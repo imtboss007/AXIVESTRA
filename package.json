@@ -38,7 +38,9 @@
     "echarts": "^6.1.0",
     "react-hook-form": "^7.92.0",
     "zod": "^4.6.7",
-    "motion": "14.14.0"
+    "motion": "14.14.0",
+    "@supabase/postgrest-js": "^2.119.2",
+    "keycloak-js": "^26.2.5"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
