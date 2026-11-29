@@ -6,6 +6,7 @@ import { buildEnrichmentCandidates } from "./enrichment.mjs";
 
 // Optional E10 adapter engine; no providers are registered or enabled by default.
 export { runCompanyProviderWaterfall } from "./company-provider-waterfall.mjs";
+export { createOpenBbV5FinancialAdapter } from "./openbb-v5-financial-data-adapter.mjs";
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
