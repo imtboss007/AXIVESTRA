@@ -415,3 +415,82 @@ GRANT SELECT ON public.companies, public.company_memberships, public.company_rec
 
 COMMENT ON TABLE public.oss_backend_probe_records IS
   'Synthetic local-only tenant-isolation fixture for the open-source backend prototype.';
+
+-- Provision the verified Keycloak subject into the legacy-compatible auth.users table.
+-- The identity and email come only from the signed JWT claims, never request JSON.
+CREATE OR REPLACE FUNCTION public.ensure_axivestra_auth_user()
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $identity$
+DECLARE
+  caller_id uuid := auth.uid();
+  token_email text := lower(trim(auth.jwt() ->> 'email'));
+  affected integer;
+BEGIN
+  IF caller_id IS NULL THEN RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '28000'; END IF;
+  IF token_email IS NULL OR token_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' OR length(token_email) > 254 THEN
+    RAISE EXCEPTION 'A verified email claim is required for AXIVESTRA account provisioning.' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO auth.users(id, email) VALUES (caller_id, token_email)
+  ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email
+    WHERE auth.users.email = EXCLUDED.email;
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 1 THEN
+    RAISE EXCEPTION 'This Keycloak identity is already linked to a different AXIVESTRA email.' USING ERRCODE = '23505';
+  END IF;
+END;
+$identity$;
+REVOKE ALL ON FUNCTION public.ensure_axivestra_auth_user() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.ensure_axivestra_auth_user() TO authenticated;
+
+-- Grant an existing Keycloak account access to one company.
+-- New identities must first complete Keycloak registration and sign in once;
+-- this endpoint does not silently create users or send invitation email.
+CREATE OR REPLACE FUNCTION public.invite_existing_company_member(
+  target_company uuid,
+  target_email text,
+  target_role text
+)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $invite$
+DECLARE
+  caller_id uuid := auth.uid();
+  invited_user_id uuid;
+  existing_role text;
+  clean_email text := lower(trim(target_email));
+BEGIN
+  IF caller_id IS NULL THEN RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '28000'; END IF;
+  IF target_role NOT IN ('admin','manager','staff','read_only') THEN
+    RAISE EXCEPTION 'Owner access cannot be granted by invitation.' USING ERRCODE = '22023';
+  END IF;
+  IF clean_email IS NULL OR clean_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' OR length(clean_email) > 254 THEN
+    RAISE EXCEPTION 'Enter a valid email address.' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.company_memberships m
+    WHERE m.company_id = target_company AND m.user_id = caller_id AND m.role IN ('owner','admin')
+  ) THEN
+    RAISE EXCEPTION 'Only this company owner or admin can grant membership.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT u.id INTO invited_user_id FROM auth.users u WHERE lower(u.email) = clean_email;
+  IF invited_user_id IS NULL THEN
+    RAISE EXCEPTION 'This email has no AXIVESTRA account yet. The user must register and sign in before company access can be granted.' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT m.role INTO existing_role FROM public.company_memberships m
+  WHERE m.company_id = target_company AND m.user_id = invited_user_id;
+  IF existing_role = 'owner' THEN
+    RAISE EXCEPTION 'This user is already an owner. Owner access cannot be changed by invitations.' USING ERRCODE = '23505';
+  END IF;
+
+  INSERT INTO public.company_memberships(company_id, user_id, role, created_by, updated_by)
+  VALUES (target_company, invited_user_id, target_role, caller_id, caller_id)
+  ON CONFLICT (company_id, user_id) DO UPDATE
+    SET role = EXCLUDED.role, updated_by = caller_id
+    WHERE public.company_memberships.role <> 'owner';
+  RETURN invited_user_id;
+END;
+$invite$;
+REVOKE ALL ON FUNCTION public.invite_existing_company_member(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.invite_existing_company_member(uuid, text, text) TO authenticated;
