@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from "./supabase";
+import { isOpenSourceBackendEnabled, isSupabaseConfigured, supabase } from "./supabase";
 
 export type CloudWhatsAppStatus = {
   ready: boolean;
@@ -59,6 +59,9 @@ function phoneDigits(value: string) {
   return digits;
 }
 async function currentIdentity(companyIdOverride = "") {
+  if (isOpenSourceBackendEnabled) {
+    throw new Error("WhatsApp Cloud is temporarily unavailable in the Keycloak backend prototype. Its Cloudflare worker still requires Supabase-issued tokens; no message has been sent or queued.");
+  }
   if (!isSupabaseConfigured || !supabase) throw new Error("AXIVESTRA cloud storage is not configured in this build.");
   const companyId = String(companyIdOverride || activeCompanyId());
   if (!companyId) throw new Error("Choose your AXIVESTRA cloud company first.");
@@ -77,6 +80,13 @@ async function currentIdentity(companyIdOverride = "") {
 }
 
 export async function getCloudWhatsAppStatus(companyIdOverride = ""): Promise<CloudWhatsAppStatus> {
+  if (isOpenSourceBackendEnabled) {
+    return {
+      ready: false,
+      configured: false,
+      error: "WhatsApp Cloud is disabled in the Keycloak backend prototype until its Cloudflare worker authentication and queue contracts are migrated."
+    };
+  }
   const base = workerBaseUrl();
   if (!base) {
     return { ready: false, configured: false, error: "The AXIVESTRA Cloudflare Worker URL has not been configured in this build." };
