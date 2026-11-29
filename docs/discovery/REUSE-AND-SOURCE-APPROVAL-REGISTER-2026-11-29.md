@@ -8,9 +8,11 @@
 
 Reviewed upstream: [clawnify/OpenProspector](https://github.com/clawnify/OpenProspector)  
 Reviewed upstream commit: `925d8df2f4cb7742c59f43eeafaf1cfe49862cce`  
-Licence: MIT; retain the upstream copyright and licence notice if any substantial code is copied. This change adapts the design only and does not copy its source files.
+Licence: MIT; the adapted AXIVESTRA E10 provider-waterfall utility preserves the upstream notice in `third_party/licenses/OpenProspector-MIT.txt`. The implementation is independently adapted to AXIVESTRA's company-scoped source and evidence controls.
 
 ### Reuse only the company/organisation provider-waterfall pattern
+
+**Implemented in this draft:** `services/discovery-worker/company-provider-waterfall.mjs`, exposed through the E10 enrichment-worker package, with synthetic contract tests in `company-provider-waterfall.test.mjs`.
 
 The useful pieces are:
 - a small vendor-neutral company-provider contract;
@@ -111,3 +113,10 @@ After the source owner review:
 - [MIT licence](https://github.com/clawnify/OpenProspector/blob/925d8df2f4cb7742c59f43eeafaf1cfe49862cce/LICENSE)
 - [RBI NBFC/ARC register](https://www.rbi.org.in/scripts/bs_nbfclist.aspx)
 - [SEBI Registered AIFs](https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doRecognisedFpi=yes&intmId=16)
+
+
+### Provider-waterfall implementation boundary
+
+The new runner accepts injected provider adapters only. Each adapter must reference a company-scoped source that is already approved as an official API, licensed API or open dataset, with HTTPS terms, a reviewed licence reference, explicit `enrichment` purpose and exact allowed fields. It checks the evidence URL against that source's registered origin/path before accepting any value. It skips fields outside both the source allow-list and provider coverage, keeps earlier configured values from being overwritten, returns conflicting values for human review, records provider attempts/costs, and bounds the number of provider calls.
+
+No provider adapters, credentials, external calls, or live worker registrations are included. The adapter engine is tested with synthetic fixtures and remains inert unless a separately approved adapter is injected by a future implementation.
