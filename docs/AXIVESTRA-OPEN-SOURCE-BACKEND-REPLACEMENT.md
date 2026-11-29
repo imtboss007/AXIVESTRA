@@ -102,23 +102,53 @@ Versions were checked against the upstream GitHub release pages on 2026-11-28. R
 
 ## 9. Current prototype status
 
-The isolated prototype passed GitHub Actions run #11:
+The isolated backend prototype and optional browser-side data/auth adapter are implemented in this branch. The consolidated full-stack acceptance run #29 passed on commit `fc3d4048ce473df76ecdc950b818720aa11bce60`:
 
-- Compose configuration validation passed.
-- Hono API unit tests passed.
-- PostgreSQL schema and two synthetic tenants initialized successfully.
-- Keycloak realm import and RS256 JWKS bootstrap passed.
-- PostgREST started and accepted Keycloak-signed JWTs.
-- Hono accepted the Keycloak token and listed the user's company under transaction-scoped RLS.
-- Both LENDER and CUSTOMER synthetic users saw exactly one own-company row.
-- Cross-tenant company reads returned no rows for both users.
-- SeaweedFS authenticated S3 bucket/object create, read and delete round-trip passed.
-- All disposable containers, networks and volumes were removed by CI cleanup.
+[Successful isolated backend workflow run #29](https://github.com/imtboss007/AXIVESTRA/actions/runs/46219989102)
 
-[Successful workflow run #11](https://github.com/imtboss007/AXIVESTRA/actions/runs/46147539159)
+Verified in that disposable run:
 
-This remains a compatibility proof, not a complete replacement. The main AXIVESTRA app is still connected to Supabase. The prototype has not migrated any production data or ported the complete Auth, query, RPC, Edge Function, worker, invitation, recovery, realtime or storage API surface.
+- Compose configuration validation and Hono API unit tests passed.
+- PostgreSQL 17, Keycloak 26.8.2, PostgREST 16.6, Hono and SeaweedFS started successfully.
+- Keycloak issued RS256 tokens containing the AXIVESTRA API audience, authenticated database role, UUID subject and email claim.
+- LENDER and CUSTOMER users accessed only their own company records through both Hono and PostgREST.
+- Company-record and personal-record contracts were available through PostgREST; personal RLS hid the other user's records.
+- Company creation RPC worked for both existing demo users.
+- A newly registered synthetic Keycloak user was provisioned on first authenticated use and could create a company.
+- The company invitation route rejected an unregistered address and allowed a LENDER owner to grant the already-registered CUSTOMER account staff access to the LENDER company.
+- The new company membership appeared for the invited user; access remained membership-based rather than inferred from a client-supplied company ID.
+- SeaweedFS S3-compatible bucket/object create-read-delete round trip passed.
+- All disposable containers, networks and database/object-store volumes were removed by CI cleanup.
 
+The root AXIVESTRA regression/build workflow also passed on the same consolidated PR head:
+
+[Successful root checks and app build — run #2267](https://github.com/imtboss007/AXIVESTRA/actions/runs/46219994294)
+
+This included npm tests, repository checks, Supabase Edge Function type checks, security/RBAC contracts, cross-workspace relationship tests, and the React/Vite app build.
+
+### Browser adapter implementation
+
+- The app can opt in to Keycloak OIDC Authorization Code + PKCE on standard web browser origins using `VITE_AXIVESTRA_BACKEND_PROVIDER=opensource`.
+- The adapter preserves the existing Supabase-shaped `.from()`, `.rpc()`, Auth and `functions.invoke("invite-company-member")` call sites for the implemented company/personal workspace slice.
+- The PostgreSQL bootstrap contains the current company/personal sync tables and corresponding RLS/RBAC functions, triggers and constraints.
+- First-login identity provisioning derives the user UUID and email from the verified Keycloak JWT; it does not accept those fields from an untrusted request body.
+- The existing Supabase provider remains the default. If the open-source flag is set in an unsupported native/desktop environment, the app falls back to its configured Supabase client rather than partially initializing Keycloak.
+- The app's Keycloak mode explicitly disables the WhatsApp Cloud path because the current Cloudflare worker still validates Supabase-issued tokens.
+
+### Still not ported / cutover gates
+
+This is **not yet a complete replacement** of every Supabase service or every AXIVESTRA module:
+
+1. Android/Capacitor and Electron native/deep-link OIDC callbacks, secure token storage and sign-in acceptance are not implemented. Those builds continue to use Supabase or local-only mode.
+2. Existing Supabase accounts and UUIDs have not been imported or linked to Keycloak. The local demo realm uses synthetic identities only.
+3. The SQL bootstrap is compatibility coverage for the current company/personal workspace slice, not a replay of every AXIVESTRA Supabase migration or every discovery/orchestration table and RPC.
+4. The invitation port grants access to an existing Keycloak account after its first sign-in; it does not send invitation email or create accounts on behalf of a company admin. Keycloak SMTP, email verification and password recovery delivery need configuration and testing before shared use.
+5. Discovery-control/orchestration Edge Function workflows, discovery worker leases/quotas/evidence writes and Supabase service-role operations remain unported.
+6. WhatsApp Cloudflare worker/proxy still uses Supabase credentials and is intentionally unavailable when the Keycloak web provider is selected.
+7. SeaweedFS is tested via an isolated S3 round trip but is not yet connected to AXIVESTRA document/evidence screens. Retention, signed URLs, malware scanning, encryption policies, backup and restore need separate acceptance tests.
+8. Realtime/subscription parity, account disablement/revocation propagation, production secrets/rotation, MFA policy, monitoring, HA, backup/restore and a rehearsed rollback remain outstanding.
+
+No hosted Supabase or Render settings were changed; no real company, personal, lender, customer, financial or evidence records were migrated; no merge or deployment was performed. PR #97 remains draft until the remaining module adapters, native flows and migration/security review are completed.
 
 ## 10. Consolidation note — 2026-11-29
 
