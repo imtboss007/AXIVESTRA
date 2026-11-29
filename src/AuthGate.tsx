@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { ArrowRight, Building2, Cloud, HardDrive, KeyRound, LoaderCircle, LockKeyhole, LogOut, Mail, Plus, ShieldCheck, UserPlus } from "lucide-react";
 import App from "./App";
 import { assignLegacyVaultToCompany } from "./lib/local-db";
-import { hasLegacyLocalRecords, hasPersonalWorkspaceCache, prepareCompanyWorkspace, preparePersonalWorkspace, scopedStorageKey, supabase, type CompanyRole, type WorkspaceCompany } from "./lib/supabase";
+import { hasLegacyLocalRecords, hasPersonalWorkspaceCache, prepareCompanyWorkspace, preparePersonalWorkspace, scopedStorageKey, supabase, isOpenSourceBackendEnabled, type CompanyRole, type WorkspaceCompany } from "./lib/supabase";
 
 type AuthMode = "signin" | "signup" | "reset";
 type Membership = { company_id: string; role: CompanyRole };
@@ -155,7 +155,7 @@ export default function AuthGate() {
       } else {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(emailInput.trim(), { redirectTo: AUTH_REDIRECT_URL });
         if (authError) throw authError;
-        setInfo("Password recovery instructions have been sent if the account exists.");
+        setInfo(isOpenSourceBackendEnabled ? "On the secure Keycloak sign-in page, select \"Forgot Password?\" and follow the email instructions. Keycloak handles the reset; AXIVESTRA never asks you to send a new password to its API." : "Password recovery instructions have been sent if the account exists.");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
