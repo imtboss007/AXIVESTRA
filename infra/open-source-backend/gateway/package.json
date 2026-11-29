@@ -1,0 +1,15 @@
+{
+  "name": "axivestra-open-source-auth-gateway",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "hono": "4.13.23",
+    "jose": "6.1.3",
+    "pg": "8.16.3"
+  }
+}
