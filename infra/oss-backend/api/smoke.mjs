@@ -16,14 +16,18 @@ const tenants = [
     password: "LenderDemoOnly!2026",
     expectedCompany: "AXIVESTRA Lender Demo Company",
     expectedRecord: "LENDER-DEMO-ONLY",
-    foreignCompanyId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    expectedPersonalRecord: "LENDER-DEMO-PRIVATE",
+    foreignCompanyId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    foreignUserId: "22222222-2222-4222-8222-222222222222"
   },
   {
     username: "customer.demo",
     password: "CustomerDemoOnly!2026",
     expectedCompany: "AXIVESTRA Customer Demo Company",
     expectedRecord: "CUSTOMER-DEMO-ONLY",
-    foreignCompanyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    expectedPersonalRecord: "CUSTOMER-DEMO-PRIVATE",
+    foreignCompanyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    foreignUserId: "11111111-1111-4111-8111-111111111111"
   }
 ];
 
@@ -197,12 +201,39 @@ for (const tenant of tenants) {
   assert.equal(restCompanies.data[0].name, tenant.expectedCompany);
 
   const restRecords = await authorizedJson(
-    postgrest + "/oss_backend_probe_records?select=record_key",
+    postgrest + "/company_records?select=record_key",
     token
   );
-  assert.equal(restRecords.status, 200);
+  assert.equal(restRecords.status, 200, "PostgREST must expose the migrated company record contract");
   assert.equal(restRecords.data.length, 1);
   assert.equal(restRecords.data[0].record_key, tenant.expectedRecord);
+
+  const personalRecords = await authorizedJson(
+    postgrest + "/personal_records?select=record_key",
+    token
+  );
+  assert.equal(personalRecords.status, 200, "PostgREST must expose the personal workspace contract");
+  assert.equal(personalRecords.data.length, 1);
+  assert.equal(personalRecords.data[0].record_key, tenant.expectedPersonalRecord);
+
+  const foreignPersonalRead = await authorizedJson(
+    postgrest + "/personal_records?select=record_key&user_id=eq." + tenant.foreignUserId,
+    token
+  );
+  assert.equal(foreignPersonalRead.status, 200);
+  assert.deepEqual(foreignPersonalRead.data, [], "Personal RLS must hide another user's records");
+
+  const createCompany = await fetch(postgrest + "/rpc/create_company_with_owner", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ company_name: "DEMO ONLY — RPC tenant creation test" })
+  });
+  assert.equal(createCompany.status, 200, "The existing company-creation RPC contract must work");
+  const createdCompanyId = await createCompany.json();
+  assert.match(String(createdCompanyId), /^[0-9a-f-]{36}$/i, "RPC must return a new company UUID");
 
   const foreignRead = await authorizedJson(
     postgrest + "/companies?select=id,name&id=eq." + tenant.foreignCompanyId,
