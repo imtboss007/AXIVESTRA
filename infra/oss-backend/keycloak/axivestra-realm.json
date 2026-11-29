@@ -32,7 +32,9 @@
         "pkce.code.challenge.method": "S256"
       },
       "defaultClientScopes": [
-        "axivestra-api"
+        "axivestra-api",
+        "profile",
+        "email"
       ]
     },
     {
@@ -46,7 +48,9 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
       "defaultClientScopes": [
-        "axivestra-api"
+        "axivestra-api",
+        "profile",
+        "email"
       ]
     }
   ],
@@ -132,6 +136,22 @@
         {
           "type": "password",
           "value": "CustomerDemoOnly!2026",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "username": "new.demo",
+      "enabled": true,
+      "email": "new.demo@axivestra.local",
+      "emailVerified": true,
+      "firstName": "Synthetic",
+      "lastName": "New User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "NewUserDemoOnly!2026",
           "temporary": false
         }
       ]
