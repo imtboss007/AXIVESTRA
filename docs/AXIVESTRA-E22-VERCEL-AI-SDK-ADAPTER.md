@@ -1,7 +1,7 @@
 # AXIVESTRA E22 — Vercel AI SDK provider adapter
 
 **Upstream:** [vercel/ai](https://github.com/vercel/ai)  
-**Packages:** `ai@7.0.183`, `@ai-sdk/openai@4.0.125` (Apache-2.0); `zod@4.6.7) (MIT)  
+**Packages:** `ai@7.0.183`, `@ai-sdk/openai@4.0.125` (Apache-2.0); `zod@4.6.7` (MIT)  
 **Integration:** `services/discovery-worker/ai-matching-vercel-adapter.mjs`
 
 ## Why this adapter
@@ -32,3 +32,8 @@ AXIVESTRA already has E22's model-agnostic advisory request/response contract, d
 A platform operator must review the provider contract, data-processing terms, jurisdiction, retention and cost; a company owner/admin must separately approve the source and purpose. Only then may a trusted server construct the adapter with a server-managed credential and explicit `enabled: true`. The current E20 adapter registry/dispatch controls remain independent and are not enabled by adding this package.
 
 Before activation, run the synthetic contract suite and a company-authorised, adjudicated E22 evaluation set. A passing evaluation remains advisory and does not bypass owner/admin review.
+
+
+## AI quality gate
+
+The E22 worker suite now includes [Promptfoo offline evaluation](./AXIVESTRA-E22-PROMPTFOO-EVALUATION.md). It validates synthetic structured outputs only; it does not invoke this provider adapter or claim live-model accuracy.
