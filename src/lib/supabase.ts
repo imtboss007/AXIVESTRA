@@ -28,12 +28,15 @@ const openSourceConfigured = Boolean(
 );
 export const isOpenSourceBackendRequested = isOpenSourceBackend;
 export const isOpenSourceBackendEnabled = isOpenSourceBackend && openSourceConfigured;
-export const isSupabaseConfigured = isOpenSourceBackend
-  ? openSourceConfigured
+// On unsupported native/desktop protocols, fail back to the configured Supabase
+// client rather than leaving the app without cloud auth. The requested OSB mode is
+// shown as unavailable in AuthGate, but it is never partially initialized.
+export const isSupabaseConfigured = isOpenSourceBackendEnabled
+  ? true
   : Boolean(url && publishableKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? isOpenSourceBackend
+  ? isOpenSourceBackendEnabled
     ? createOpenSourceBackendClient(openSourceConfig) as unknown as SupabaseClient
     : createClient(url, publishableKey, {
         auth: {
