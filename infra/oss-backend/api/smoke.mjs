@@ -55,8 +55,7 @@ async function getToken(username, password) {
     grant_type: "password",
     client_id: "axivestra-test",
     username,
-    password,
-    scope: "profile email axivestra-api"
+    password
   });
   const response = await fetch(keycloak + "/realms/axivestra/protocol/openid-connect/token", {
     method: "POST",
