@@ -102,7 +102,7 @@ Versions were checked against the upstream GitHub release pages on 2026-11-28. R
 
 ## 9. Current prototype status
 
-The isolated prototype passed GitHub Actions run #10:
+The isolated prototype passed GitHub Actions run #11:
 
 - Compose configuration validation passed.
 - Hono API unit tests passed.
@@ -115,6 +115,13 @@ The isolated prototype passed GitHub Actions run #10:
 - SeaweedFS authenticated S3 bucket/object create, read and delete round-trip passed.
 - All disposable containers, networks and volumes were removed by CI cleanup.
 
-[Successful workflow run #10](https://github.com/imtboss007/AXIVESTRA/actions/runs/46147384406)
+[Successful workflow run #11](https://github.com/imtboss007/AXIVESTRA/actions/runs/46147539159)
 
 This remains a compatibility proof, not a complete replacement. The main AXIVESTRA app is still connected to Supabase. The prototype has not migrated any production data or ported the complete Auth, query, RPC, Edge Function, worker, invitation, recovery, realtime or storage API surface.
+
+
+## 10. Consolidation note — 2026-11-29
+
+The canonical implementation is the existing `infra/oss-backend/` stack and its matching workflow `.github/workflows/axivestra-open-source-backend-prototype.yml`. Keep this as the single backend prototype; do not maintain a second duplicate Compose/auth architecture. The separate experimental duplicate directory was removed from this branch. The existing validated code path remains unchanged, and PR #97 remains draft for review only.
+
+The last full integration result is run #11: https://github.com/imtboss007/AXIVESTRA/actions/runs/46147539159 . Re-run the canonical workflow after this documentation-only consolidation so the current PR head also has a fresh result.
