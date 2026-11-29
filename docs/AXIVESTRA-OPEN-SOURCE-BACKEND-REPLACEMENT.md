@@ -102,9 +102,9 @@ Versions were checked against the upstream GitHub release pages on 2026-11-28. R
 
 ## 9. Current prototype status
 
-The isolated backend prototype and optional browser-side data/auth adapter are implemented in this branch. The consolidated full-stack acceptance run #29 passed on commit `fc3d4048ce473df76ecdc950b818720aa11bce60`:
+The isolated backend prototype and optional browser-side data/auth adapter are implemented in this branch. The consolidated full-stack acceptance run #31 passed on commit `aea26a8900e729b72ec132b21852d9d5df569e9d`:
 
-[Successful isolated backend workflow run #29](https://github.com/imtboss007/AXIVESTRA/actions/runs/46219989102)
+[Successful isolated backend workflow run #31](https://github.com/imtboss007/AXIVESTRA/actions/runs/46220160233)
 
 Verified in that disposable run:
 
@@ -117,12 +117,14 @@ Verified in that disposable run:
 - A newly registered synthetic Keycloak user was provisioned on first authenticated use and could create a company.
 - The company invitation route rejected an unregistered address and allowed a LENDER owner to grant the already-registered CUSTOMER account staff access to the LENDER company.
 - The new company membership appeared for the invited user; access remained membership-based rather than inferred from a client-supplied company ID.
+- Staff could create a permitted company record but could not soft-delete it.
+- A company owner could downgrade the member to read-only; the read-only member was then denied record creation.
 - SeaweedFS S3-compatible bucket/object create-read-delete round trip passed.
 - All disposable containers, networks and database/object-store volumes were removed by CI cleanup.
 
 The root AXIVESTRA regression/build workflow also passed on the same consolidated PR head:
 
-[Successful root checks and app build — run #2267](https://github.com/imtboss007/AXIVESTRA/actions/runs/46219994294)
+[Successful root checks and app build — run #2269](https://github.com/imtboss007/AXIVESTRA/actions/runs/46220164772)
 
 This included npm tests, repository checks, Supabase Edge Function type checks, security/RBAC contracts, cross-workspace relationship tests, and the React/Vite app build.
 
