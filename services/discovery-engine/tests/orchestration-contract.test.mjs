@@ -335,3 +335,69 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(integration, /20261123130000_axivestra_agent_orchestration\.sql/);
   assert.match(integration, /E20: plan-only orchestration/);
 });
+
+
+
+
+test("E20.8 limits orchestration catalogues and views to authenticated read-only access", async () => {
+  const migration = await read("supabase/migrations/20261129150000_axivestra_orchestration_view_access_hardening.sql");
+  const tables = [
+    "discovery_orchestration_stage_registry",
+    "discovery_orchestration_workflows"
+  ];
+  for (const table of tables) {
+    assert.ok(migration.includes("alter table public." + table + " enable row level security"));
+    assert.ok(migration.includes("create policy " + table + "_authenticated_read"));
+  }
+  assert.ok(migration.includes("for select to authenticated\n  using (true)"));
+  assert.ok(migration.includes("revoke all on public.discovery_orchestration_stage_registry,"));
+  assert.ok(migration.includes("grant select on public.discovery_orchestration_stage_registry,"));
+
+  const views = [
+    "discovery_orchestration_worker_directory",
+    "discovery_orchestration_execution_lease_inbox",
+    "discovery_orchestration_company_worker_gate",
+    "discovery_orchestration_active_worker_stage_scopes",
+    "discovery_orchestration_execution_inbox",
+    "discovery_orchestration_attempt_inbox",
+    "discovery_orchestration_operations_inbox"
+  ];
+  for (const view of views) {
+    assert.ok(migration.includes("public." + view), "E20.8 must include " + view);
+  }
+  assert.ok(migration.includes("revoke all on public.discovery_orchestration_worker_directory,"));
+  assert.ok(migration.includes("grant select on public.discovery_orchestration_worker_directory,"));
+  assert.ok(migration.includes("alter view public.discovery_orchestration_execution_inbox\n  set (security_invoker = true)"));
+  assert.ok(migration.includes("credential_hash"));
+  assert.ok(migration.includes("lease_token_hash"));
+  assert.ok(migration.includes("from public, anon, authenticated, service_role"));
+  assert.ok(migration.includes("to authenticated, service_role"));
+});
+
+
+test("E20.8 applies grants consistently to every orchestration projection", async () => {
+  const migration = await read("supabase/migrations/20261129150000_axivestra_orchestration_view_access_hardening.sql");
+  const views = [
+    "discovery_orchestration_worker_directory",
+    "discovery_orchestration_execution_lease_inbox",
+    "discovery_orchestration_company_worker_gate",
+    "discovery_orchestration_active_worker_stage_scopes",
+    "discovery_orchestration_execution_inbox",
+    "discovery_orchestration_attempt_inbox",
+    "discovery_orchestration_operations_inbox"
+  ];
+  const revokeStart = migration.indexOf("revoke all on public.discovery_orchestration_worker_directory,");
+  const revokeEnd = migration.indexOf("from public, anon, authenticated, service_role;", revokeStart);
+  const grantStart = migration.indexOf("grant select on public.discovery_orchestration_worker_directory,");
+  const grantEnd = migration.indexOf("to authenticated, service_role;", grantStart);
+  assert.ok(revokeStart >= 0 && revokeEnd > revokeStart, "all orchestration views must be in one explicit revoke list");
+  assert.ok(grantStart > revokeEnd && grantEnd > grantStart, "the authenticated SELECT grant must follow the revoke list");
+  const revokeList = migration.slice(revokeStart, revokeEnd);
+  const grantList = migration.slice(grantStart, grantEnd);
+  for (const view of views) {
+    assert.ok(revokeList.includes(view), "anonymous and DML rights must be revoked for " + view);
+    assert.ok(grantList.includes(view), "authenticated read access must remain for " + view);
+  }
+  assert.doesNotMatch(grantList, /\\bto\\s+(?:anon|public)\\b/i);
+  assert.doesNotMatch(migration, /create policy [^;]+ for (insert|update|delete|all)/i);
+});
