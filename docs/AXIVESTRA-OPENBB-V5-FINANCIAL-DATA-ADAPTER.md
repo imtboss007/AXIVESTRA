@@ -15,7 +15,7 @@ This software licence applies to the OpenBB code, not to the financial datasets 
 
 AXIVESTRA does not install the full OpenBB Python stack as an application dependency. The existing TypeScript discovery worker uses its native `fetch` boundary and existing `zod` dependency to call a separately operated OpenBB ODP V5 REST service.
 
-The adapter supports only exact, pre-approved V5 route paths and query parameter names. It is a transport bridge, not a universal OpenBB route proxy. The backend operator must configure a dedicated service origin and allow-list it. Remote services must use HTTPS; HTTP is allowed only for loopback development/testing.
+The adapter supports only exact, pre-approved V5 route paths and query parameter names. It is a transport bridge, not a universal OpenBB route proxy. The backend operator must configure a dedicated service origin and allow-list it. Remote services must use HTTPS; HTTP is allowed only for loopback development/testing. OpenBB REST is unauthenticated by default; enable its native Basic authentication for direct network access, or put it behind an authenticated reverse proxy. The adapter supports both native Basic authentication and an explicitly injected gateway bearer token, but never both at once. Never expose an unauthenticated ODP API to the network.
 
 ## Controls implemented
 
@@ -72,7 +72,7 @@ No provider feed is approved by this code change. No actual OpenBB service URL, 
 
 - [OpenBQ ODP V5 repository](https://github.com/openbq-org/OpenBB)
 - [OpenBQ ODP V5 licence](https://github.com/openbq-org/OpenBB/blob/develop/LICENSE)
-- [OpenBB V5 licensing FAQ](https://docs.openbb.co/odp/faq/licensing)
-- [OpenBB V5 REST API documentation](https://docs.openbb.co/odp/api)
+- [OpenBB V5 licensing FAQ](https://docs.openbb.co/odp/python/faqs/license)
+- [OpenBB V5 REST API quickstart](https://docs.openbb.co/odp/python/quickstart/rest_api)
 - [OpenBB provider documentation](https://docs.openbb.co/odp/python/reference)
-- [OpenBB V4 licensing FAQ](https://docs.openbb.co/odp/v4/faq/licensing)
+- [OpenBB V4 licensing FAQ](https://docs.openbb.co/odp/v4/python/faqs/license)
