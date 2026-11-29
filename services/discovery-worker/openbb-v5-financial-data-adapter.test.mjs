@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createOpenBbV5FinancialAdapter } from "./openbb-v5-financial-data-adapter.mjs";
+import { createOpenBbV5FinancialAdapter as createFromE10Worker } from "./enrichment-worker.mjs";
 
 const BASE_URL = "http://127.0.0.1:6900";
 const SOURCE = Object.freeze({
@@ -38,6 +39,10 @@ function enabledAdapter(fetchImpl, extra = {}) {
     ...extra
   });
 }
+
+test("E10 enrichment worker exposes the optional OpenBB V5 adapter without starting it", () => {
+  assert.equal(createFromE10Worker, createOpenBbV5FinancialAdapter);
+});
 
 test("OpenBB V5 adapter is disabled by default and makes no request", async () => {
   let called = false;
