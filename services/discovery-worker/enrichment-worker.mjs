@@ -4,6 +4,9 @@ import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { buildEnrichmentCandidates } from "./enrichment.mjs";
 
+// Optional E10 adapter engine; no providers are registered or enabled by default.
+export { runCompanyProviderWaterfall } from "./company-provider-waterfall.mjs";
+
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 function requiredEnv(name){
