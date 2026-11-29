@@ -35,6 +35,13 @@ function normalizeUrl(value) {
   return url;
 }
 
+/**
+ * Public search is opt-in: missing, malformed or differently-cased flags stay disabled.
+ */
+export function isSearxngEnabled(value) {
+  return value === "true";
+}
+
 export function buildSearxngQueries(criteria, filters = {}) {
   if (!criteria || typeof criteria !== "object" || Array.isArray(criteria)) {
     throw new Error("A workspace-specific discovery profile is required.");
