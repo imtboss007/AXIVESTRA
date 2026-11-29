@@ -67,7 +67,7 @@ test("approved V5 route returns only approved financial fields with provenance m
       contact_email: "not-for-ingestion@example.invalid",
       unapproved_value: "drop-me"
     }] });
-  }, { bearerToken: "server-test-token-only" });
+  }, { gatewayBearerToken: "server-test-token-only" });
 
   const result = await adapter.fetchFinancialData({
     companyId: "company-01",
@@ -217,7 +217,7 @@ test("upstream transport errors are suppressed and never echo service secrets", 
   const secret = "provider-secret-that-must-not-escape";
   const adapter = enabledAdapter(async () => {
     throw new Error(`upstream echoed ${secret}`);
-  }, { bearerToken: "server-test-token" });
+  }, { gatewayBearerToken: "server-test-token" });
 
   await assert.rejects(adapter.fetchFinancialData({
     companyId: "company-01", source: SOURCE, route: SOURCE.allowedRoutes[0]
@@ -227,3 +227,35 @@ test("upstream transport errors are suppressed and never echo service secrets", 
     return true;
   });
 });
+
+test("native OpenBB Basic authentication is supported for a secured ODP REST service", async () => {
+  let request;
+  const adapter = enabledAdapter(async (_url, options) => {
+    request = options;
+    return okResponse({ results: [] });
+  }, {
+    basicAuth: { username: "axivestra-worker", password: "test-password-not-a-secret" }
+  });
+  await adapter.fetchFinancialData({
+    companyId: "company-01",
+    source: SOURCE,
+    route: SOURCE.allowedRoutes[0],
+    params: { symbol: "AAPL" }
+  });
+  assert.equal(
+    request.headers.authorization,
+    "Basic " + Buffer.from("axivestra-worker:test-password-not-a-secret").toString("base64")
+  );
+});
+
+test("native Basic auth and gateway bearer auth cannot be mixed", () => {
+  assert.throws(() => createOpenBbV5FinancialAdapter({
+    enabled: true,
+    baseUrl: BASE_URL,
+    allowedServiceOrigins: [BASE_URL],
+    basicAuth: { username: "worker", password: "test-password-long" },
+    gatewayBearerToken: "test-gateway-token",
+    fetchImpl: async () => okResponse({ results: [] })
+  }), /not both/);
+});
+
