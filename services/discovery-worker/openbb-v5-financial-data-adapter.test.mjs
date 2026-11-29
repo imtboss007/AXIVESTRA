@@ -141,6 +141,12 @@ test("unapproved route and query parameters fail before the network boundary", a
   await assert.rejects(adapter.fetchFinancialData({
     companyId: "company-01",
     source: SOURCE,
+    route: "/api/v1/cboe/equity\\historical"
+  }), /exact V5 API route/);
+
+  await assert.rejects(adapter.fetchFinancialData({
+    companyId: "company-01",
+    source: SOURCE,
     route: SOURCE.allowedRoutes[0],
     params: { symbol: "AAPL", api_key: "should-not-pass" }
   }), /unapproved query parameter/);
