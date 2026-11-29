@@ -311,6 +311,84 @@ assert.ok(
 );
 process.stdout.write("PASS company invitation: existing identity lookup, tenant owner authorization and membership grant.\n");
 
+// Verify the same PostgreSQL RBAC tiers used by AXIVESTRA company workspaces.
+const staffInsert = await fetch(
+  postgrest + "/company_records?select=company_id,record_key,created_by,updated_by",
+  {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + customerTokenForInvite,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({
+      company_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      record_type: "property",
+      record_key: "SYNTHETIC-STAFF-CREATED",
+      payload: { classification: "synthetic", actorRole: "staff" }
+    })
+  }
+);
+assert.equal(staffInsert.status, 201, "Staff members may create permitted company records");
+const staffInsertRows = await staffInsert.json();
+assert.equal(staffInsertRows[0].record_key, "SYNTHETIC-STAFF-CREATED");
+assert.equal(staffInsertRows[0].created_by, "22222222-2222-4222-8222-222222222222");
+assert.equal(staffInsertRows[0].updated_by, "22222222-2222-4222-8222-222222222222");
+
+const staffSoftDelete = await fetch(
+  postgrest + "/company_records?company_id=eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&record_key=eq.SYNTHETIC-STAFF-CREATED",
+  {
+    method: "PATCH",
+    headers: {
+      Authorization: "Bearer " + customerTokenForInvite,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({ deleted_at: new Date().toISOString() })
+  }
+);
+assert.ok(!staffSoftDelete.ok, "Staff must not soft-delete company records; manager/owner/admin is required");
+
+const downgradeMember = await fetch(
+  postgrest + "/company_memberships?company_id=eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&user_id=eq.22222222-2222-4222-8222-222222222222",
+  {
+    method: "PATCH",
+    headers: {
+      Authorization: "Bearer " + lenderTokenForInvite,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({ role: "read_only" })
+  }
+);
+assert.ok(downgradeMember.ok, "Company owner may downgrade an existing staff member to read-only");
+
+const readOnlyInsert = await fetch(
+  postgrest + "/company_records",
+  {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + customerTokenForInvite,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({
+      company_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      record_type: "property",
+      record_key: "SYNTHETIC-READONLY-ATTACK",
+      payload: { classification: "synthetic", shouldBeDenied: true }
+    })
+  }
+);
+assert.ok(!readOnlyInsert.ok, "Read-only members must not create company records");
+const readOnlyMembership = await authorizedJson(
+  postgrest + "/company_memberships?select=role&company_id=eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&user_id=eq.22222222-2222-4222-8222-222222222222",
+  customerTokenForInvite
+);
+assert.equal(readOnlyMembership.status, 200);
+assert.equal(readOnlyMembership.data[0].role, "read_only");
+process.stdout.write("PASS company RBAC: staff insert allowed, staff soft-delete denied, owner role downgrade works, read-only insert denied.\\n");
+
 await assertStorageRoundTrip();
 process.stdout.write("PASS unauthenticated API access is rejected.\n");
 process.stdout.write("AXIVESTRA open-source backend smoke suite passed.\n");
