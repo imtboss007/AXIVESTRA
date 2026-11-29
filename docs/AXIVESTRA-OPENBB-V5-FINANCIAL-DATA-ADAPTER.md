@@ -43,7 +43,8 @@ The adapter returns a bounded observation with `companyId`, `sourceId`, `provide
 
 ## Test coverage
 
-`openbb-v5-financial-data-adapter.test.mjs` covers:- exposure through the existing E10 enrichment-worker boundary without starting or enabling it;
+`openbb-v5-financial-data-adapter.test.mjs` covers:
+- exposure through the existing E10 enrichment-worker boundary without starting or enabling it;
 - disabled-by-default no-call behaviour;
 - allow-listed V5 route and query use;
 - response field filtering;
@@ -51,6 +52,7 @@ The adapter returns a bounded observation with `companyId`, `sourceId`, `provide
 - rejection of unapproved routes and parameters;
 - rejection of V4/AGPL and unreviewed data-rights records;
 - origin allow-list and HTTPS enforcement;
+- native ODP Basic authentication and authenticated gateway bearer mode;
 - malformed/oversized response handling;
 - upstream error suppression.
 
