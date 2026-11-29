@@ -10,6 +10,9 @@ const s3Endpoint = new URL(env.S3_ENDPOINT || "http://seaweedfs:8333");
 const s3AccessKey = env.S3_ACCESS_KEY || "axivestra-local-s3-user";
 const s3SecretKey = env.S3_SECRET_KEY || "axivestra-local-s3-secret-change-me";
 
+let lenderTokenForInvite = "";
+let customerTokenForInvite = "";
+
 const tenants = [
   {
     username: "lender.demo",
@@ -182,6 +185,8 @@ await waitFor(keycloak + "/realms/axivestra/.well-known/openid-configuration", "
 
 for (const tenant of tenants) {
   const token = await getToken(tenant.username, tenant.password);
+  if (tenant.username === "lender.demo") lenderTokenForInvite = token;
+  if (tenant.username === "customer.demo") customerTokenForInvite = token;
 
   const session = await authorizedJson(api + "/v1/session", token);
   assert.equal(session.status, 200, "Hono session endpoint must accept the Keycloak token");
@@ -247,6 +252,53 @@ for (const tenant of tenants) {
 
 const unauthenticated = await fetch(api + "/v1/session");
 assert.equal(unauthenticated.status, 401, "Hono API must reject missing bearer tokens");
+
+const newUserToken = await getToken("new.demo", "NewUserDemoOnly!2026");
+const provisioned = await fetch(postgrest + "/rpc/ensure_axivestra_auth_user", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + newUserToken, "Content-Type": "application/json" },
+  body: "{}"
+});
+assert.ok(provisioned.ok, "A newly registered Keycloak subject must provision its auth.users compatibility row");
+const createdCompany = await fetch(postgrest + "/rpc/create_company_with_owner", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + newUserToken, "Content-Type": "application/json" },
+  body: JSON.stringify({ company_name: "DEMO ONLY — First Login Company" })
+});
+assert.equal(createdCompany.status, 200, "A new Keycloak account must be able to create its first company");
+const newUserCompanies = await authorizedJson(api + "/v1/companies", newUserToken);
+assert.equal(newUserCompanies.status, 200);
+assert.equal(newUserCompanies.data.companies.length, 1);
+assert.equal(newUserCompanies.data.companies[0].name, "DEMO ONLY — First Login Company");
+process.stdout.write("PASS first-login identity provisioning and company creation for a new Keycloak user.\n");
+
+const unknownInvite = await fetch(api + "/v1/functions/invite-company-member", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + lenderTokenForInvite, "Content-Type": "application/json" },
+  body: JSON.stringify({
+    companyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    email: "not-registered@example.invalid",
+    role: "staff"
+  })
+});
+assert.equal(unknownInvite.status, 404, "An unregistered address must not be silently provisioned or granted access");
+
+const inviteExisting = await fetch(api + "/v1/functions/invite-company-member", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + lenderTokenForInvite, "Content-Type": "application/json" },
+  body: JSON.stringify({
+    companyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    email: "customer.demo@axivestra.local",
+    role: "staff"
+  })
+});
+assert.equal(inviteExisting.status, 200, "A company owner must be able to grant an existing registered user's membership");
+const inviteResult = await inviteExisting.json();
+assert.equal(inviteResult.userId, "22222222-2222-4222-8222-222222222222");
+const customerCompaniesAfterInvite = await authorizedJson(api + "/v1/companies", customerTokenForInvite);
+assert.equal(customerCompaniesAfterInvite.status, 200);
+assert.equal(customerCompaniesAfterInvite.data.companies.length, 2, "A successful grant should expose the newly joined company to the member");
+process.stdout.write("PASS company invitation: existing identity lookup, tenant owner authorization and membership grant.\n");
 
 await assertStorageRoundTrip();
 process.stdout.write("PASS unauthenticated API access is rejected.\n");
