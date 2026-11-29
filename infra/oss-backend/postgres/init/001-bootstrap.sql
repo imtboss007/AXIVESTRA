@@ -350,7 +350,7 @@ CREATE POLICY personal_records_owner_delete ON public.personal_records FOR DELET
   USING ((SELECT auth.uid()) = user_id);
 
 REVOKE ALL ON TABLE public.companies, public.company_memberships, public.company_records,
-  public.personal_records, public.company_audit_events, public.oss_backend_probe_records FROM anon, authenticated;
+  public.personal_records, public.company_audit_events FROM anon, authenticated;
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT SELECT, UPDATE ON public.companies TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.company_memberships TO authenticated;
@@ -374,6 +374,7 @@ CREATE TABLE public.oss_backend_probe_records (
   payload jsonb NOT NULL DEFAULT '{}'::jsonb,
   UNIQUE (company_id, record_type, record_key)
 );
+REVOKE ALL ON TABLE public.oss_backend_probe_records FROM anon, authenticated;
 ALTER TABLE public.oss_backend_probe_records ENABLE ROW LEVEL SECURITY;
 CREATE POLICY oss_backend_probe_records_member_read ON public.oss_backend_probe_records FOR SELECT TO authenticated
   USING (public.is_company_member(company_id));
