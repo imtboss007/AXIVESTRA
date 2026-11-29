@@ -335,3 +335,38 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(integration, /20261123130000_axivestra_agent_orchestration\.sql/);
   assert.match(integration, /E20: plan-only orchestration/);
 });
+
+
+test("E20.8 limits orchestration catalogues and views to authenticated read-only access", async () => {
+  const migration = await read("supabase/migrations/20261129150000_axivestra_orchestration_view_access_hardening.sql");
+  const tables = [
+    "discovery_orchestration_stage_registry",
+    "discovery_orchestration_workflows"
+  ];
+  for (const table of tables) {
+    assert.match(migration, new RegExp("alter table public\\." + table + " enable row level security"));
+    assert.match(migration, new RegExp("create policy " + table + "_authenticated_read"));
+    assert.match(migration, new RegExp("for select to authenticated\\s+using \\(true\\)"));
+  }
+  assert.match(migration, /revoke all on public\\.discovery_orchestration_stage_registry,[\\s\\S]*?from public, anon, authenticated, service_role/);
+  assert.match(migration, /grant select on public\\.discovery_orchestration_stage_registry,[\\s\\S]*?to authenticated, service_role/);
+
+  const views = [
+    "discovery_orchestration_worker_directory",
+    "discovery_orchestration_execution_lease_inbox",
+    "discovery_orchestration_company_worker_gate",
+    "discovery_orchestration_active_worker_stage_scopes",
+    "discovery_orchestration_execution_inbox",
+    "discovery_orchestration_attempt_inbox",
+    "discovery_orchestration_operations_inbox"
+  ];
+  for (const view of views) {
+    assert.ok(migration.includes("public." + view), "E20.8 must include " + view);
+  }
+  assert.match(migration, /revoke all on public\\.discovery_orchestration_worker_directory,[\\s\\S]*?from public, anon, authenticated, service_role/);
+  assert.match(migration, /grant select on public\\.discovery_orchestration_worker_directory,[\\s\\S]*?to authenticated, service_role/);
+  assert.match(migration, /alter view public\\.discovery_orchestration_execution_inbox\\s+set \\(security_invoker = true\\)/);
+  assert.match(migration, /credential_hash/);
+  assert.match(migration, /lease_token_hash/);
+  assert.doesNotMatch(migration, /grant (insert|update|delete|all)[\\s\\S]{0,200}to anon/i);
+});
