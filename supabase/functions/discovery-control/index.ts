@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { redactExtractedFacts } from "../_shared/discovery-contact-redaction.mjs";
-import { buildSearxngQueries, searchSearxng } from "../_shared/discovery-search-connectors.mjs";
+import { buildSearxngQueries, isSearxngEnabled, searchSearxng } from "../_shared/discovery-search-connectors.mjs";
 import { normalizeDiscoverySearchFilters } from "../_shared/discovery-search-filters.mjs";
 import { buildE11CandidateFromAcceptedObservations, scoreDiscoveryMatch } from "../_shared/discovery-matching.mjs";
 import {
@@ -104,7 +104,7 @@ Deno.serve(async request => {
 
   try {
     if (action === "search.status") {
-      const enabled = Deno.env.get("DISCOVERY_SEARXNG_ENABLED") !== "false";
+      const enabled = isSearxngEnabled(Deno.env.get("DISCOVERY_SEARXNG_ENABLED"));
       const endpoint = Deno.env.get("DISCOVERY_SEARXNG_URL") || "https://axivestra-public-search.onrender.com";
       const { data: gatewayToken, error: gatewayTokenError } = await admin.rpc("get_axivestra_search_gateway_token");
       const configured = enabled && endpoint.startsWith("https://") &&
@@ -153,8 +153,8 @@ Deno.serve(async request => {
 
     if (action === "search.preview") {
       if (!isUuid(payload.profileId)) return jsonResponse(400, { error: "A valid workspace discovery profile is required." });
-      if (Deno.env.get("DISCOVERY_SEARXNG_ENABLED") === "false") {
-        return jsonResponse(503, { error: "Live public search is disabled by AXIVESTRA server configuration." });
+      if (!isSearxngEnabled(Deno.env.get("DISCOVERY_SEARXNG_ENABLED"))) {
+        return jsonResponse(503, { error: "Live public search is not explicitly enabled by AXIVESTRA server configuration." });
       }
       const searchBaseUrl = Deno.env.get("DISCOVERY_SEARXNG_URL") || "https://axivestra-public-search.onrender.com";
       const { data: vaultGatewayToken, error: vaultTokenError } = await admin.rpc("get_axivestra_search_gateway_token");
