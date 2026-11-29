@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { createRemoteJWKSet } from "jose";
 import pg from "pg";
 import { pathToFileURL } from "node:url";
@@ -10,6 +11,15 @@ const { Pool } = pg;
 
 export function createApp({ pool, requireAuth }) {
   const app = new Hono();
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173")
+    .split(",").map(value => value.trim()).filter(Boolean);
+  app.use("*", cors({
+    origin: origin => allowedOrigins.includes(origin) ? origin : "",
+    allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["Authorization", "Content-Type", "Accept", "Prefer", "Range", "X-Request-Id"],
+    exposeHeaders: ["Content-Range", "Preference-Applied"],
+    maxAge: 600
+  }));
 
   app.get("/healthz", async context => {
     try {
@@ -48,6 +58,53 @@ export function createApp({ pool, requireAuth }) {
       return context.json({ companies });
     } catch {
       return context.json({ error: "Could not load the authenticated company workspace." }, 500);
+    }
+  });
+
+  app.post("/v1/functions/invite-company-member", async context => {
+    const rawBody = await context.req.text();
+    if (rawBody.length > 32_000) return context.json({ error: "Invitation request is too large." }, 413);
+    let body;
+    try { body = JSON.parse(rawBody || "{}"); }
+    catch { return context.json({ error: "Invitation request must be valid JSON." }, 400); }
+
+    const companyId = typeof body.companyId === "string" ? body.companyId.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const role = typeof body.role === "string" ? body.role : "staff";
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!uuidPattern.test(companyId)) return context.json({ error: "A valid company ID is required." }, 400);
+    if (!emailPattern.test(email) || email.length > 254) return context.json({ error: "Enter a valid email address." }, 400);
+    if (!["admin", "manager", "staff", "read_only"].includes(role)) {
+      return context.json({ error: "Choose Admin, Manager, Staff or Read-only. Owner access cannot be granted by invitation." }, 400);
+    }
+
+    try {
+      const identity = context.get("identity");
+      const userId = await withAuthenticatedRls(pool, identity, async client => {
+        const result = await client.query(
+          "SELECT public.invite_existing_company_member($1::uuid, $2::text, $3::text) AS user_id",
+          [companyId, email, role]
+        );
+        return result.rows[0]?.user_id || null;
+      });
+      if (!userId) return context.json({ error: "Company membership was not created." }, 500);
+      return context.json({
+        ok: true,
+        userId,
+        email,
+        role,
+        message: "Company access granted to the existing AXIVESTRA account " + email + ". Access is limited to " + role.replace("_", " ") + " in this company."
+      });
+    } catch (error) {
+      const code = typeof error?.code === "string" ? error.code : "";
+      const message = error instanceof Error ? error.message : "";
+      if (code === "P0002") return context.json({ error: message }, 404);
+      if (code === "42501") return context.json({ error: "Only this company's owner or admin can invite members." }, 403);
+      if (code === "23505") return context.json({ error: message || "This user is already an owner. Owner access cannot be changed by invitations." }, 409);
+      if (["22023", "22P02"].includes(code)) return context.json({ error: message || "Invitation details are invalid." }, 400);
+      console.error("Company membership grant failed:", code || "unknown", message.slice(0, 300));
+      return context.json({ error: "Could not grant company access. Review the AXIVESTRA API logs before retrying." }, 500);
     }
   });
 
