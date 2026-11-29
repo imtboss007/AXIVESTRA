@@ -199,6 +199,7 @@ The narrow adapter enforces:
 - company-specific approved source and `financial_research` purpose;
 - separately reviewed downstream financial provider terms and data-rights reference;
 - exact trusted service origin, V5 route, query parameter and response field allow-lists;
+- support for native ODP HTTP Basic auth when enabled, or an explicitly injected bearer token for an authenticated reverse proxy (not both); OpenBB must never be exposed on the network unauthenticated;
 - HTTPS for remote services, no redirects, bounded request timeout and response size;
 - no sensitive contact, identity or credential fields in the returned dataset;
 - a result label of `unverified_provider_observation`, with company/source/provider/route/time metadata;
@@ -220,7 +221,7 @@ Before enabling a real feed, the owner/admin and platform operator must approve 
 
 - [OpenBQ ODP V5 repository](https://github.com/openbq-org/OpenBB)
 - [OpenBQ ODP V5 licence](https://github.com/openbq-org/OpenBB/blob/develop/LICENSE)
-- [OpenBB V5 licensing FAQ](https://docs.openbb.co/odp/faq/licensing)
-- [OpenBB V5 REST API documentation](https://docs.openbb.co/odp/api)
+- [OpenBB V5 licensing FAQ](https://docs.openbb.co/odp/python/faqs/license)
+- [OpenBB V5 REST API quickstart](https://docs.openbb.co/odp/python/quickstart/rest_api)
 - [OpenBB V5 provider documentation](https://docs.openbb.co/odp/python/reference)
-- [OpenBB V4 licensing FAQ](https://docs.openbb.co/odp/v4/faq/licensing)
+- [OpenBB V4 licensing FAQ](https://docs.openbb.co/odp/v4/python/faqs/license)
