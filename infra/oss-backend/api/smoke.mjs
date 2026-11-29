@@ -271,6 +271,10 @@ assert.equal(newUserCompanies.data.companies.length, 1);
 assert.equal(newUserCompanies.data.companies[0].name, "DEMO ONLY — First Login Company");
 process.stdout.write("PASS first-login identity provisioning and company creation for a new Keycloak user.\n");
 
+const customerBeforeInvite = await authorizedJson(api + "/v1/companies", customerTokenForInvite);
+assert.equal(customerBeforeInvite.status, 200);
+const customerCompanyCountBeforeInvite = customerBeforeInvite.data.companies.length;
+
 const unknownInvite = await fetch(api + "/v1/functions/invite-company-member", {
   method: "POST",
   headers: { Authorization: "Bearer " + lenderTokenForInvite, "Content-Type": "application/json" },
@@ -296,7 +300,15 @@ const inviteResult = await inviteExisting.json();
 assert.equal(inviteResult.userId, "22222222-2222-4222-8222-222222222222");
 const customerCompaniesAfterInvite = await authorizedJson(api + "/v1/companies", customerTokenForInvite);
 assert.equal(customerCompaniesAfterInvite.status, 200);
-assert.equal(customerCompaniesAfterInvite.data.companies.length, 2, "A successful grant should expose the newly joined company to the member");
+assert.equal(
+  customerCompaniesAfterInvite.data.companies.length,
+  customerCompanyCountBeforeInvite + 1,
+  "A successful grant should add exactly one company to the member"
+);
+assert.ok(
+  customerCompaniesAfterInvite.data.companies.some(company => company.name === "AXIVESTRA Lender Demo Company"),
+  "The invited member must see the LENDER demo company"
+);
 process.stdout.write("PASS company invitation: existing identity lookup, tenant owner authorization and membership grant.\n");
 
 await assertStorageRoundTrip();
