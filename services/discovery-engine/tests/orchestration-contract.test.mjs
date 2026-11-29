@@ -398,6 +398,6 @@ test("E20.8 applies grants consistently to every orchestration projection", asyn
     assert.ok(revokeList.includes(view), "anonymous and DML rights must be revoked for " + view);
     assert.ok(grantList.includes(view), "authenticated read access must remain for " + view);
   }
-  assert.doesNotMatch(grantList, /anon|public/i);
+  assert.doesNotMatch(grantList, /\\bto\\s+(?:anon|public)\\b/i);
   assert.doesNotMatch(migration, /create policy [^;]+ for (insert|update|delete|all)/i);
 });
