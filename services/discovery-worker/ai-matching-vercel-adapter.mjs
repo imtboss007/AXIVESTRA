@@ -7,6 +7,7 @@ const CRITERIA = Object.freeze([
 ]);
 const REASON_CODES = Object.freeze(["aligned", "misaligned", "unknown", "needs_verification"]);
 const MAX_INPUT_BYTES = 24_000;
+const OLLAMA_LOCAL_BASE_URL = "http://127.0.0.1:11434/v1";
 
 const suggestionSchema = z.object({
   recommendation: z.enum(["possible_match", "not_a_match", "insufficient_evidence"]),
@@ -79,14 +80,13 @@ function validateProviderInput(input) {
 }
 
 /**
- * Creates an explicitly opt-in OpenAI adapter using Vercel AI SDK.
+ * Creates an explicitly opt-in local Ollama adapter using Vercel AI SDK.
  *
- * The key and model are supplied by a trusted server-side caller; this module
- * never reads process.env, persists credentials, or activates a provider.
- * The returned adapter is disabled unless enabled:true is explicitly passed.
+ * Requests are pinned to the loopback Ollama OpenAI-compatible endpoint. The
+ * placeholder API key is ignored by Ollama; no cloud API key is accepted,
+ * read, persisted or required. The adapter remains disabled by default.
  */
-export function createOpenAiE22Adapter({
-  apiKey,
+export function createOllamaE22Adapter({
   modelId,
   enabled = false,
   timeoutMs = 20_000,
@@ -97,7 +97,7 @@ export function createOpenAiE22Adapter({
     throw new TypeError("E22 provider timeout must be between 1000 and 60000 ms.");
   }
 
-  const providerId = "openai-via-vercel-ai-sdk";
+  const providerId = "ollama-local-via-vercel-ai-sdk";
   const version = typeof modelId === "string" && modelId.trim()
     ? modelId.trim().slice(0, 120)
     : "unconfigured";
@@ -108,20 +108,24 @@ export function createOpenAiE22Adapter({
       providerId,
       modelVersion: version,
       async propose() {
-        throw new Error("E22 OpenAI adapter is disabled.");
+        throw new Error("E22 local Ollama adapter is disabled.");
       }
     });
   }
 
-  if (typeof apiKey !== "string" || apiKey.trim().length < 8 ||
-      typeof modelId !== "string" || !modelId.trim() || modelId.length > 120) {
-    throw new TypeError("Explicit E22 provider activation requires a server-side API key and model ID.");
+  if (typeof modelId !== "string" || !modelId.trim() || modelId.length > 120) {
+    throw new TypeError("Explicit E22 Ollama activation requires a local model ID.");
   }
   if (typeof generateTextFn !== "function" || typeof outputFactory !== "function") {
     throw new TypeError("E22 AI SDK generation functions are invalid.");
   }
 
-  const openai = createOpenAI({ apiKey: apiKey.trim() });
+  const openai = createOpenAI({
+    // Ollama requires an API-key field in OpenAI-compatible clients but ignores it.
+    // The fixed loopback URL prevents this adapter from calling a paid cloud API.
+    apiKey: "ollama",
+    baseURL: OLLAMA_LOCAL_BASE_URL
+  });
   const model = openai(modelId.trim());
 
   return Object.freeze({
