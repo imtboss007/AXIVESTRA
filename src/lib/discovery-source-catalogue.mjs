@@ -82,6 +82,29 @@ export const OFFICIAL_SOURCE_STARTERS = Object.freeze([
     policyNotes: "Portal and dataset landing page only. Dataset classification, access method, terms and permissible automated use must be reviewed before any query or extraction. Do not bypass forms, authentication or access controls.",
     category: "CUSTOMER",
     description: "Official company master-data portal for company identity research, not a lead list or contact directory."
+  },
+  {
+    id: "sebi-registered-aifs",
+    name: "SEBI — Registered Alternative Investment Funds",
+    canonicalUrl: "https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doRecognisedFpi=yes&intmId=16",
+    domain: "www.sebi.gov.in",
+    sourceType: "permitted_public_page",
+    renderMode: "http",
+    jurisdiction: "IN",
+    allowedPaths: ["/sebiweb/other/OtherAction.do"],
+    allowedPurposes: ["fund institution discovery", "fund registration verification", "enrichment"],
+    allowedFields: ["legal_name", "registration_id", "institution_type", "registered_office_address", "registered_state"],
+    fieldSchema: {
+      legal_name: { type: "string", aliases: ["Name"], required: true, entityKind: "organization" },
+      registration_id: { type: "identifier", aliases: ["Registration No."] },
+      institution_type: { type: "string", aliases: ["Category"] },
+      registered_office_address: { type: "string", aliases: ["Address"] },
+      registered_state: { type: "string", aliases: ["State", "Registered State"] }
+    },
+    attribution: "Source: Securities and Exchange Board of India — Registered Alternative Investment Funds.",
+    policyNotes: "Public directory entry point; the page displayed 2,076 records as of 28 November 2026. It also displays personal email and contact-person fields, which are deliberately excluded from the AXIVESTRA allow-list. Terms, commercial reuse, automated access, pagination and exact path/query behaviour require owner/legal review before approval. Do not infer that an AIF is a property lender or has available capital.",
+    category: "FUND",
+    description: "SEBI AIF register for fund/institution identity and registration research; not proof of lending availability."
   }
 ]);
 
