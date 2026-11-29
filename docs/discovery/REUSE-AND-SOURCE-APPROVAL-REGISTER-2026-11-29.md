@@ -171,3 +171,56 @@ The repository choices above are evidence-based fit decisions, not claims that t
 - The runner is an optional adapter core only. No official/licensed provider adapters are registered; no API keys or network endpoints are configured; and no external enrichment call is active.
 - PR #102 remains draft and unmerged. Its latest CI run is the authority for code acceptance.
 - The live source registry/profile/profile-link/candidate counts last checked were all zero. A real discovery pilot remains blocked on owner-reviewed source registrations, source terms/data rights and approved profiles.
+
+
+## 10. OpenBB ODP V5 financial-data bridge
+
+**Upstream selected:** [openbq-org/OpenBB](https://github.com/openbq-org/OpenBB)  
+**AXIVESTRA adapter:** `services/discovery-worker/openbb-v5-financial-data-adapter.mjs`  
+**Software licence:** OpenBB ODP V5 Apache-2.0; V4 and earlier are AGPL-3.0-only.  
+**Adoption status:** narrow TypeScript REST adapter and synthetic tests added; no OpenBB server, financial provider, API credential or feed enabled.
+
+### Reconciliation of the supplied audit
+
+The Markdown audit describes OpenBB's current repository as Apache-2.0, while spreadsheet row #45 records the older AGPL/commercial licensing path. Both descriptions have a version context:
+
+- Current OpenBQ/OpenBB ODP V5 repository root `LICENSE` identifies Apache-2.0, and the `openbb-core` package metadata also declares Apache-2.0.
+- OpenBB's V5 licensing FAQ describes V5 packages as Apache-2.0.
+- The older V4 licensing documentation describes the AGPL-3.0-only line.
+
+The current integration is therefore pinned to the V5 service contract and fails closed unless the approved source descriptor identifies major version 5 and the reviewed Apache-2.0 software licence. V4/older service records are rejected. This is a correction-by-version, not a blanket conclusion that every historic OpenBB release was Apache-2.0.
+
+### What was integrated
+
+The adapter calls a separately operated OpenBB ODP V5 REST service through the existing TypeScript discovery worker. It does not install a second Python application runtime or duplicate the app's data platform.
+
+The narrow adapter enforces:
+- explicit disabled-by-default opt-in;
+- company-specific approved source and `financial_research` purpose;
+- separately reviewed downstream financial provider terms and data-rights reference;
+- exact trusted service origin, V5 route, query parameter and response field allow-lists;
+- HTTPS for remote services, no redirects, bounded request timeout and response size;
+- no sensitive contact, identity or credential fields in the returned dataset;
+- a result label of `unverified_provider_observation`, with company/source/provider/route/time metadata;
+- no Supabase writes, canonical company updates, automatic investment/loan decisions, valuation, NAV, or outreach.
+
+### What remains separate and unapproved
+
+OpenBB is an integration platform; it does not grant rights to the financial data returned by an external provider. Provider credentials, paid plans/credits, market-data rights, coverage, limits, attribution, retention, jurisdiction and terms are separate decisions. An Apache-2.0 OpenBB service does not make a downstream financial feed free or commercially reusable.
+
+No data provider is preselected or active. No market-data endpoint, source registration, provider key, hosted OpenBB service, company data request or live feed has been configured. This adapter is not a property-title, land-record, encumbrance or ownership database. A market-price response is not a validated property valuation or company NAV.
+
+### Tests and next approval gate
+
+The new synthetic mocked-fetch tests are included in the discovery worker `npm test` suite. They cover default-disabled behaviour, company/source gating, V5-only licence check, route/parameter allow-lists, sensitive-field filtering, origin/HTTPS constraints, malformed/oversized results and error suppression.
+
+Before enabling a real feed, the owner/admin and platform operator must approve the exact ODP deployment/version/origin, downstream provider, terms and data-rights basis, intended purpose, fields/parameters, credentials, costs, quotas, retention and provenance/review rules. No live rollout is included in this PR.
+
+### Upstream references
+
+- [OpenBQ ODP V5 repository](https://github.com/openbq-org/OpenBB)
+- [OpenBQ ODP V5 licence](https://github.com/openbq-org/OpenBB/blob/develop/LICENSE)
+- [OpenBB V5 licensing FAQ](https://docs.openbb.co/odp/faq/licensing)
+- [OpenBB V5 REST API documentation](https://docs.openbb.co/odp/api)
+- [OpenBB V5 provider documentation](https://docs.openbb.co/odp/python/reference)
+- [OpenBB V4 licensing FAQ](https://docs.openbb.co/odp/v4/faq/licensing)
