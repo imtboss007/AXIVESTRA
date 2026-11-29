@@ -75,3 +75,53 @@ The local keycloak-jwks-init service downloads current RS256 public keys when th
     docker compose exec -T api npm test
     docker compose exec -T api node smoke.mjs
     docker compose down --volumes --remove-orphans
+
+
+## Optional AXIVESTRA web-app adapter (experimental)
+
+The repository now has an **opt-in browser adapter** that keeps the existing `supabase.auth`, `.from()`, `.rpc()`, and the one app-level `functions.invoke("invite-company-member")` call surface. When selected, it uses:
+
+- `keycloak-js` for Authorization Code + PKCE sign-in, registration, refresh and logout;
+- `@supabase/postgrest-js` directly against PostgREST, preserving the existing fluent query/filter/upsert API used by company and personal sync;
+- a signed-claim-only `ensure_axivestra_auth_user` RPC to provision a newly authenticated Keycloak subject into the compatibility `auth.users` table;
+- the Hono `/v1/functions/invite-company-member` endpoint for company invitations.
+
+### Enable only in a local web browser
+
+Start the Compose stack from this directory as described above. In a separate terminal, create or edit the repository-root `.env.local` file and set:
+
+    VITE_AXIVESTRA_BACKEND_PROVIDER=opensource
+    VITE_AXIVESTRA_OSB_KEYCLOAK_URL=http://localhost:8180
+    VITE_AXIVESTRA_OSB_KEYCLOAK_REALM=axivestra
+    VITE_AXIVESTRA_OSB_KEYCLOAK_CLIENT_ID=axivestra-web
+    VITE_AXIVESTRA_OSB_POSTGREST_URL=http://localhost:8300
+    VITE_AXIVESTRA_OSB_API_URL=http://localhost:8380
+
+Then run `npm run dev` from the repository root and open http://localhost:5173.
+
+Demo test accounts:
+
+| Account | Username | Password |
+|---|---|---|
+| LENDER | lender.demo | LenderDemoOnly!2026 |
+| CUSTOMER | customer.demo | CustomerDemoOnly!2026 |
+| First-login test | new.demo | NewUserDemoOnly!2026 |
+
+These credentials are for the disposable local realm only. Never reuse them outside the test stack.
+
+When `VITE_AXIVESTRA_BACKEND_PROVIDER` is omitted, the existing Supabase implementation remains selected. To return to Supabase in your local web build, remove the provider variable or set it to `supabase`, then restart Vite.
+
+### Adapter boundaries
+
+- This first app adapter is enabled only in a standard HTTP/HTTPS browser. Native Capacitor/Android and Electron `file://` builds deliberately do not select it yet; keep Supabase or local-only mode on those builds until the platform-specific OIDC callback, deep-link and secure token-storage paths are implemented.
+- Local Keycloak registration is enabled for prototype testing. Email verification is disabled in the local realm because no SMTP server is configured. Configure SMTP, turn on email verification and reset-password delivery, and test those workflows before any shared deployment.
+- Password entry takes place on Keycloak's own page; the AXIVESTRA frontend does not send the password to the Hono/PostgREST APIs. Password recovery is handled in Keycloak's sign-in screen.
+- Company/personal record sync and the company creation RPC use the new PostgREST adapter. Existing accounts are not automatically imported from Supabase; preserving account IDs and mapping existing users to Keycloak subjects is a separate migration.
+- The current company-member action can grant access to an already registered Keycloak user after that user has signed in at least once. It does **not** send an email invitation or silently create an identity. Unknown email addresses are rejected.
+- Discovery-control and orchestration Edge Functions, the discovery worker's queues/leases/quota RPCs, WhatsApp cloud server proxy, full module database catalogue, realtime, and document/evidence upload are not yet ported. Their current Supabase implementation remains in place and must not be assumed to work in open-source mode.
+
+### Acceptance coverage added
+
+The disposable CI stack now also exercises the AXIVESTRA table contracts for `company_records` and `personal_records`, per-company and per-user RLS, a newly authenticated Keycloak user's first-login provisioning, company creation via the existing RPC contract, and owner-authorized membership grants (including refusal of unknown/unregistered emails). These tests use synthetic local identities only.
+
+A successful infrastructure run is still a partial migration milestone, not authorization to cut over hosted users or company data.
