@@ -120,3 +120,52 @@ After the source owner review:
 The new runner accepts injected provider adapters only. Each adapter must reference a company-scoped source that is already approved as an official API, licensed API or open dataset, with HTTPS terms, a reviewed licence reference, explicit `enrichment` purpose and exact allowed fields. It checks the evidence URL against that source's registered origin/path before accepting any value. It skips fields outside both the source allow-list and provider coverage, keeps earlier configured values from being overwritten, returns conflicting values for human review, records provider attempts/costs, and bounds the number of provider calls.
 
 No provider adapters, credentials, external calls, or live worker registrations are included. The adapter engine is tested with synthetic fixtures and remains inert unless a separately approved adapter is injected by a future implementation.
+
+
+## 7. Existing open-source integrations already present in AXIVESTRA
+
+The following are already present in the application or discovery worker. Versions shown are from the current feature-branch manifests; presence in a manifest does not by itself prove every optional capability is activated.
+
+| Upstream project | Current AXIVESTRA package/service | Existing use |
+|---|---|---|
+| [Supabase](https://github.com/supabase/supabase) | `@supabase/supabase-js ^2.118.0` | Authenticated data access, Postgres, storage and Edge Function boundary |
+| [Crawlee](https://github.com/apify/crawlee) | worker `crawlee 3.18.2` | Governed HTTP crawling and request handling in E04 |
+| [Playwright](https://github.com/microsoft/playwright) | worker `playwright 1.56.1`; app test dependency | Permitted browser mode and desktop/mobile acceptance tests |
+| [Cheerio](https://github.com/cheeriojs/cheerio) | worker `cheerio 1.2.0` | Deterministic HTML parsing in E05 |
+| [PDF.js](https://github.com/mozilla/pdf.js) | worker `pdfjs-dist 6.5.438` | PDF text-layer extraction in E05 |
+| [AG-UI](https://github.com/ag-ui-protocol/ag-ui) | `@ag-ui/client` and `@ag-ui/core 1.0.0` | Agent-to-UI protocol |
+| [Dexie](https://github.com/dexie/Dexie.js) | `dexie ^4.0.8` | Local-first IndexedDB persistence |
+| [TanStack Table](https://github.com/TanStack/table) and [Virtual](https://github.com/TanStack/virtual) | `@tanstack/react-table ^8.21.3`, `@tanstack/react-virtual ^3.14.24` | Data tables and virtualized lists |
+| [Apache ECharts](https://github.com/apache/echarts) | `echarts ^6.1.0` | Dashboard and analytics visualisations |
+| [React Hook Form](https://github.com/react-hook-form/react-hook-form) | `react-hook-form ^7.92.0` | Form state |
+| [Zod](https://github.com/colinhacks/zod) | `zod ^4.6.7` | Runtime schema validation |
+| [Motion](https://github.com/motiondivision/motion) | `motion 14.14.0` | UI animation |
+| [Baileys](https://github.com/WhiskeySockets/Baileys) | `@whiskeysockets/baileys 6.7.24` | Existing WhatsApp Web session integration; not the official WhatsApp Cloud API |
+| [SearXNG](https://github.com/searxng/searxng) | Existing E03 self-hosted gateway and connector | Search preview integration is disabled until server-side configuration and source approvals |
+| [Scrapling](https://github.com/D4Vinci/Scrapling) | Optional pinned Python parser-only dependency | Parser for already captured HTML; network fetchers/stealth/proxy features are not used |
+| [Photon](https://github.com/komoot/photon) | Optional geocoding worker/client | Geocoding capability is separate and not a property title/ownership source |
+
+### Separate backend experiment — not the live application backend
+
+Draft PR #97 contains a disposable local prototype using PostgreSQL, Keycloak, PostgREST, Hono and SeaweedFS. It is not the production backend, is not a Supabase replacement in use, and is not a hosted cutover. Its remaining native/mobile, invitation, migration and module-parity work is tracked separately.
+
+## 8. Other GitHub repositories researched in this pass
+
+| Repository | Licence | What it could add | Decision for the current AXIVESTRA gap |
+|---|---|---|---|
+| [Meltano](https://github.com/meltano/meltano) | MIT | Declarative bulk ELT and a broad tap/target ecosystem | Defer: useful for licensed bulk data feeds, but adds a Python runtime and is not needed for interactive E03 search/E04 fetch |
+| [Splink](https://github.com/moj-analytical-services/splink) | MIT | Probabilistic linkage using DuckDB/Spark, suited to large multi-column datasets | Defer to an offline benchmark if AXIVESTRA's deterministic E06 matching shows measurable recall problems; do not replace current review-first Node matcher now |
+| [pyJedAI](https://github.com/AI-team-UoA/pyJedAI) | Apache-2.0 | Python entity-resolution workflows with blocking and ML algorithms | Defer: valuable research/benchmark candidate, but introduces a large Python ML stack before a labelled evaluation set exists |
+| [Temporal TypeScript SDK](https://github.com/temporalio/sdk-typescript) | MIT | Long-running durable workflow engine and activity workers | Defer: E20 already has company-scoped orchestration plans, execution records, worker identities and leases; Temporal would add a separate server/runtime and migration |
+| [xyflow / React Flow](https://github.com/xyflow/xyflow) | MIT | Editable node-based workflow and graph editor | Defer: add only if AXIVESTRA requires a user-editable visual workflow designer; do not replace existing read-only relationship/workflow views merely for decoration |
+| [Crawl4AI](https://github.com/unclecode/crawl4ai) | Apache-2.0 | HTML-to-Markdown and AI-oriented extraction | Defer: current E05 deliberately uses deterministic, evidence-bound parsers; a model-backed extraction path needs a separate accuracy, injection, privacy and cost evaluation |
+| [Firecrawl](https://github.com/firecrawl/firecrawl) | AGPL-3.0 | Self-hosted crawl/extraction API | Reject for this slice: duplicates existing Crawlee/Playwright/E04 and creates additional AGPL and operational review |
+
+The repository choices above are evidence-based fit decisions, not claims that these tools are defective. A future adoption should be triggered by a measured gap, a compatible licence, a pinned upstream version, a small adapter and a reproducible test—not repository count.
+
+## 9. Current status after the additional implementation
+
+- The OpenProspector-inspired E10 provider runner is now code-backed in the draft branch and included in the worker/discovery test commands.
+- The runner is an optional adapter core only. No official/licensed provider adapters are registered; no API keys or network endpoints are configured; and no external enrichment call is active.
+- PR #102 remains draft and unmerged. Its latest CI run is the authority for code acceptance.
+- The live source registry/profile/profile-link/candidate counts last checked were all zero. A real discovery pilot remains blocked on owner-reviewed source registrations, source terms/data rights and approved profiles.
