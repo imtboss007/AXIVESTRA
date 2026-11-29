@@ -101,8 +101,13 @@ test("E03 search status requires an enabled HTTPS gateway, secure Vault token an
   const statusEnd = handler.indexOf('if (action === "sources.list")', statusStart);
   const statusAction = handler.slice(statusStart, statusEnd);
   assert.ok(statusStart >= 0 && statusEnd > statusStart);
-  assert.match(statusAction, /DISCOVERY_SEARXNG_ENABLED/);
+  assert.match(statusAction, /isSearxngEnabled\(Deno\.env\.get\("DISCOVERY_SEARXNG_ENABLED"\)\)/);
   assert.match(statusAction, /DISCOVERY_SEARXNG_URL/);
+  const previewStart = handler.indexOf('if (action === "search.preview")');
+  const previewEnd = handler.indexOf('if (action === "search.candidates.list")', previewStart);
+  const previewAction = handler.slice(previewStart, previewEnd);
+  assert.match(previewAction, /if \(!isSearxngEnabled\(Deno\.env\.get\("DISCOVERY_SEARXNG_ENABLED"\)\)\)/);
+  assert.match(connector, /export function isSearxngEnabled\(value\)/);
   assert.match(statusAction, /get_axivestra_search_gateway_token/);
   assert.match(statusAction, /endpoint\.startsWith\("https:\/\/"\)/);
   assert.match(statusAction, /new URL\("\/healthz", endpoint\)/);
