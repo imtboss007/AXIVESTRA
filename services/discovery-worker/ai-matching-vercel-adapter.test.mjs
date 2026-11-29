@@ -4,7 +4,7 @@ import {
   buildAiMatchingRequest,
   requestAiMatchingSuggestion
 } from "./ai-matching.mjs";
-import { createOpenAiE22Adapter } from "./ai-matching-vercel-adapter.mjs";
+import { createOllamaE22Adapter } from "./ai-matching-vercel-adapter.mjs";
 
 const deterministicResult = {
   method: "deterministic_weighted_rules_v1",
@@ -59,8 +59,7 @@ const modelOutput = {
 
 test("Vercel AI SDK adapter is disabled by default and makes no model call", async () => {
   let called = false;
-  const adapter = createOpenAiE22Adapter({
-    apiKey: "test-key-not-a-real-secret",
+  const adapter = createOllamaE22Adapter({
     modelId: "test-model",
     generateTextFn: async () => { called = true; return { output: modelOutput }; }
   });
@@ -73,8 +72,7 @@ test("Vercel AI SDK adapter is disabled by default and makes no model call", asy
 
 test("Vercel AI SDK adapter sends only minimised E22 data and returns a validated suggestion", async () => {
   let captured;
-  const adapter = createOpenAiE22Adapter({
-    apiKey: "test-key-not-a-real-secret",
+  const adapter = createOllamaE22Adapter({
     modelId: "test-model",
     enabled: true,
     generateTextFn: async options => {
@@ -85,7 +83,7 @@ test("Vercel AI SDK adapter sends only minimised E22 data and returns a validate
 
   const result = await requestAiMatchingSuggestion({ adapter, request });
   assert.equal(result.status, "suggestion_ready");
-  assert.equal(result.providerId, "openai-via-vercel-ai-sdk");
+  assert.equal(result.providerId, "ollama-local-via-vercel-ai-sdk");
   assert.equal(result.modelVersion, "test-model");
   assert.equal(result.suggestion.recommendation, "possible_match");
   assert.equal(result.suggestion.requiresHumanReview, true);
@@ -107,8 +105,7 @@ test("Vercel AI SDK adapter sends only minimised E22 data and returns a validate
 
 test("Vercel AI SDK adapter rejects unapproved input before calling the model", async () => {
   let called = false;
-  const adapter = createOpenAiE22Adapter({
-    apiKey: "test-key-not-a-real-secret",
+  const adapter = createOllamaE22Adapter({
     modelId: "test-model",
     enabled: true,
     generateTextFn: async () => { called = true; return { output: modelOutput }; }
@@ -129,24 +126,20 @@ test("Vercel AI SDK adapter rejects unapproved input before calling the model", 
   assert.equal(called, false);
 });
 
-test("Vercel AI SDK adapter refuses activation without explicit server credentials", () => {
+test("local Ollama adapter requires an explicit model ID before activation", () => {
   assert.throws(
-    () => createOpenAiE22Adapter({ enabled: true, modelId: "test-model" }),
-    /server-side API key and model ID/
+    () => createOllamaE22Adapter({ enabled: true }),
+    /local model ID/
   );
-  assert.throws(
-    () => createOpenAiE22Adapter({ enabled: true, apiKey: "short", modelId: "test-model" }),
-    /server-side API key and model ID/
-  );
+  assert.equal(createOllamaE22Adapter({ modelId: "qwen3:8b" }).enabled, false);
 });
 
-test("Vercel AI SDK adapter suppresses provider errors and credential text", async () => {
-  const apiKey = "secret-test-key-value";
-  const adapter = createOpenAiE22Adapter({
-    apiKey,
+test("local Ollama adapter suppresses provider errors and upstream text", async () => {
+  const secretMarker = "upstream-private-error-marker";
+  const adapter = createOllamaE22Adapter({
     modelId: "test-model",
     enabled: true,
-    generateTextFn: async () => { throw new Error("provider echoed " + apiKey); }
+    generateTextFn: async () => { throw new Error("provider echoed " + secretMarker); }
   });
   await assert.rejects(adapter.propose({
     requestHash: request.requestHash,
@@ -158,7 +151,7 @@ test("Vercel AI SDK adapter suppresses provider errors and credential text", asy
     constraints: request.constraints
   }), error => {
     assert.match(error.message, /provider details were suppressed/);
-    assert.equal(error.message.includes(apiKey), false);
+    assert.equal(error.message.includes(secretMarker), false);
     return true;
   });
 });
