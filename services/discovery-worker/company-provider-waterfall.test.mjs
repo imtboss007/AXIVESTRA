@@ -40,9 +40,19 @@ const provider = (overrides = {}) => ({
   ...overrides
 });
 
-test("only explicitly enabled providers for approved company-scoped sources can run", async () => {
+test("disabled providers and non-approved company sources cannot run", async () => {
   let calls = 0;
-  const result = await runCompanyProviderWaterfall({
+  const disabled = await runCompanyProviderWaterfall({
+    companyId: "company-1", subject: COMPANY,
+    requiredFields: ["industry"],
+    sources: [SOURCE],
+    providers: [provider({ enabled: false, enrich: async () => { calls += 1; return { outcome: "hit", data: { industry: "X" }, evidence }; } })],
+    providerOrder: ["provider-a"]
+  });
+  assert.equal(calls, 0);
+  assert.equal(disabled.attempts.length, 0);
+
+  const pending = await runCompanyProviderWaterfall({
     companyId: "company-1", subject: COMPANY,
     requiredFields: ["industry"],
     sources: [{ ...SOURCE, status: "pending" }],
@@ -50,7 +60,7 @@ test("only explicitly enabled providers for approved company-scoped sources can 
     providerOrder: ["provider-a"]
   });
   assert.equal(calls, 0);
-  assert.equal(result.attempts[0].outcome, "ineligible");
+  assert.equal(pending.attempts[0].outcome, "ineligible");
 });
 
 test("credential lookup happens only after source and field policy pass", async () => {
@@ -146,7 +156,22 @@ test("public-page crawlers, unreviewed licences and personal-data fields are not
   }), /exclude personal\/contact identifiers/);
 });
 
-test("provider errors and unconfigured credentials are visible without exposing secrets", async () => {
+
+test("missing server credential records an unconfigured attempt without calling the provider", async () => {
+  let calls = 0;
+  const result = await runCompanyProviderWaterfall({
+    companyId: "company-1", subject: COMPANY,
+    requiredFields: ["industry"],
+    sources: [SOURCE],
+    providers: [provider({ requiresCredential: true, enrich: async () => { calls += 1; return { outcome: "hit", data: { industry: "Manufacturing" }, evidence }; } })],
+    providerOrder: ["provider-a"],
+    resolveCredential: async () => null
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.attempts[0].outcome, "unconfigured");
+});
+
+test("provider errors are visible without exposing secrets", async () => {
   const result = await runCompanyProviderWaterfall({
     companyId: "company-1", subject: COMPANY,
     requiredFields: ["industry", "annual_turnover"],
