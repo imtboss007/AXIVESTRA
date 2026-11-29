@@ -65,14 +65,18 @@ app.all("/api/*", async c => {
   try {
     const email = typeof claims.email === "string" ? claims.email.slice(0, 320) : null;
     const displayName = typeof claims.name === "string" ? claims.name.slice(0, 160) : null;
-    await pool.query(
+    const identity = await pool.query(
       `INSERT INTO private.app_users (id, keycloak_subject, email, display_name, last_seen_at)
        VALUES ($1::uuid, $2, $3, $4, now())
        ON CONFLICT (id) DO UPDATE
          SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, last_seen_at = now()
-       WHERE private.app_users.keycloak_subject = EXCLUDED.keycloak_subject`,
+       WHERE private.app_users.keycloak_subject = EXCLUDED.keycloak_subject
+       RETURNING id`,
       [userId, userId, email, displayName]
     );
+    if (identity.rowCount !== 1) {
+      return c.json({ error: "The identity subject is already linked to another AXIVESTRA account." }, 409);
+    }
 
     const tokenExpiry = Number(claims.exp || Math.floor(Date.now() / 1000) + 60);
     const dbExpiry = Math.min(tokenExpiry, Math.floor(Date.now() / 1000) + 60);
