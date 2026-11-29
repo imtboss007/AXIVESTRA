@@ -37,7 +37,7 @@ function approvedOrigin(baseUrl, allowedServiceOrigins) {
 function validateRoute(route, source) {
   if (typeof route !== "string" || !route.startsWith("/api/v1/") ||
       route.includes("%") || route.includes("?") || route.includes("#") ||
-      route.includes("\\\\")) {
+      route.includes("\\")) {
     throw new TypeError("OpenBB route must be an exact V5 API route.");
   }
   const segments = route.split("/").slice(1);
