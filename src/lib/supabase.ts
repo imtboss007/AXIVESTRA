@@ -1,11 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
 import { createOpenSourceBackendClient } from "./open-source-backend";
 import { loadCompanySyncBaseline, saveCompanySyncBaseline } from "./local-db";
 
 const backendProvider = String(import.meta.env.VITE_AXIVESTRA_BACKEND_PROVIDER || "supabase").trim().toLowerCase();
 const isOpenSourceBackend = backendProvider === "opensource";
-export const isOpenSourceBackendEnabled = isOpenSourceBackend;
-
 const url = import.meta.env.VITE_SUPABASE_URL?.trim() || "";
 const publishableKey = (
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
@@ -20,10 +19,15 @@ const openSourceConfig = {
   postgrestUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_POSTGREST_URL || "").trim(),
   apiUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_API_URL || "").trim()
 };
+const browserProtocolSupported = typeof window !== "undefined" &&
+  ["http:", "https:"].includes(window.location.protocol) &&
+  !Capacitor.isNativePlatform();
 const openSourceConfigured = Boolean(
   openSourceConfig.keycloakUrl && openSourceConfig.realm && openSourceConfig.clientId &&
-  openSourceConfig.postgrestUrl && openSourceConfig.apiUrl
+  openSourceConfig.postgrestUrl && openSourceConfig.apiUrl && browserProtocolSupported
 );
+export const isOpenSourceBackendRequested = isOpenSourceBackend;
+export const isOpenSourceBackendEnabled = isOpenSourceBackend && openSourceConfigured;
 export const isSupabaseConfigured = isOpenSourceBackend
   ? openSourceConfigured
   : Boolean(url && publishableKey);
