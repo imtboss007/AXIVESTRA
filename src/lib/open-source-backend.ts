@@ -33,6 +33,8 @@ export function createOpenSourceBackendClient(config: OpenSourceBackendConfig) {
     clientId: config.clientId
   });
   let initPromise: Promise<boolean> | null = null;
+  let identityProvisionedFor = "";
+  let identityProvisioning: Promise<void> | null = null;
 
   const readSession = (): AuthSession | null => {
     if (!keycloak.authenticated || !keycloak.token || !keycloak.tokenParsed) return null;
@@ -109,10 +111,32 @@ export function createOpenSourceBackendClient(config: OpenSourceBackendConfig) {
     return keycloak.token;
   };
 
+  const provisionIdentity = async (token: string) => {
+    const subject = keycloak.subject || "";
+    if (!subject) throw new Error("The identity provider did not return a user subject.");
+    if (identityProvisionedFor === subject) return;
+    if (!identityProvisioning) {
+      identityProvisioning = fetch(config.postgrestUrl.replace(/\/+$/, "") + "/rpc/ensure_axivestra_auth_user", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: "{}",
+        cache: "no-store"
+      }).then(async response => {
+        if (!response.ok) {
+          const body = await response.text().catch(() => "");
+          throw new Error(body.slice(0, 500) || "Could not provision the authenticated AXIVESTRA identity.");
+        }
+        identityProvisionedFor = subject;
+      }).finally(() => { identityProvisioning = null; });
+    }
+    await identityProvisioning;
+  };
+
   const rest = new PostgrestClient(config.postgrestUrl.replace(/\/+$/, ""), {
     schema: "public",
     fetch: async (input, init) => {
       const token = await getAccessToken();
+      await provisionIdentity(token);
       const headers = new Headers(init?.headers);
       headers.set("Authorization", "Bearer " + token);
       headers.set("Accept-Profile", "public");
@@ -185,6 +209,7 @@ export function createOpenSourceBackendClient(config: OpenSourceBackendConfig) {
     signOut: async () => {
       try {
         await initialize();
+        identityProvisionedFor = "";
         await keycloak.logout({ redirectUri: window.location.origin + window.location.pathname });
         return { error: null };
       } catch (cause) { return { error: asAuthError(cause) }; }
