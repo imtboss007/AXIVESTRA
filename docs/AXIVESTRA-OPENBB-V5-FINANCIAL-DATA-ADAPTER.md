@@ -1,7 +1,7 @@
 # AXIVESTRA — OpenBB ODP V5 financial-data adapter
 
 **Upstream:** [openbq-org/OpenBB](https://github.com/openbq-org/OpenBB)  
-**Integration:** `services/discovery-worker/openbb-v5-financial-data-adapter.mjs`  
+**Integration:** `services/discovery-worker/openbb-v5-financial-data-adapter.mjs`, exported through `services/discovery-worker/enrichment-worker.mjs`  
 **Licence scope:** OpenBB ODP V5 code/packages — Apache-2.0; V4 and earlier releases — AGPL-3.0-only  
 **Status:** Optional transport adapter; disabled by default; no provider or data source activated
 
@@ -43,7 +43,7 @@ The adapter returns a bounded observation with `companyId`, `sourceId`, `provide
 
 ## Test coverage
 
-`openbb-v5-financial-data-adapter.test.mjs` covers:
+`openbb-v5-financial-data-adapter.test.mjs` covers:- exposure through the existing E10 enrichment-worker boundary without starting or enabling it;
 - disabled-by-default no-call behaviour;
 - allow-listed V5 route and query use;
 - response field filtering;
