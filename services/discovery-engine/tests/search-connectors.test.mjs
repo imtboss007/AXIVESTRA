@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildSearxngQueries,
+  isSearxngEnabled,
   normalizeSearxngResults,
   searchSearxng
 } from "../../../supabase/functions/_shared/discovery-search-connectors.mjs";
@@ -103,4 +104,14 @@ test("long but valid module filter sets retain a bounded search query instead of
   assert.ok(queries[0].startsWith("housing finance company"));
   assert.ok(queries[0].includes("Karnataka, India"));
   assert.ok(queries[0].length <= 500);
+});
+
+
+test("SearXNG stays disabled unless the server flag is exactly true", () => {
+  assert.equal(isSearxngEnabled("true"), true);
+  assert.equal(isSearxngEnabled("false"), false);
+  assert.equal(isSearxngEnabled(undefined), false);
+  assert.equal(isSearxngEnabled(""), false);
+  assert.equal(isSearxngEnabled("TRUE"), false);
+  assert.equal(isSearxngEnabled("1"), false);
 });
