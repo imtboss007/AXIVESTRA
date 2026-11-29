@@ -160,12 +160,14 @@ Draft PR #97 contains a disposable local prototype using PostgreSQL, Keycloak, P
 | [xyflow / React Flow](https://github.com/xyflow/xyflow) | MIT | Editable node-based workflow and graph editor | Defer: add only if AXIVESTRA requires a user-editable visual workflow designer; do not replace existing read-only relationship/workflow views merely for decoration |
 | [Crawl4AI](https://github.com/unclecode/crawl4ai) | Apache-2.0 | HTML-to-Markdown and AI-oriented extraction | Defer: current E05 deliberately uses deterministic, evidence-bound parsers; a model-backed extraction path needs a separate accuracy, injection, privacy and cost evaluation |
 | [Firecrawl](https://github.com/firecrawl/firecrawl) | AGPL-3.0 | Self-hosted crawl/extraction API | Reject for this slice: duplicates existing Crawlee/Playwright/E04 and creates additional AGPL and operational review |
+| [Promptfoo](https://github.com/promptfoo/promptfoo) | MIT | LLM evaluation, deterministic output assertions and red-team testing | Adopted as a worker-only development dependency (`promptfoo@0.126.0`) for offline E22 synthetic-output policy regression. No provider/API key or company data is used. Live model evaluation/red-team runs remain gated on provider and data approval. |
 
 The repository choices above are evidence-based fit decisions, not claims that these tools are defective. A future adoption should be triggered by a measured gap, a compatible licence, a pinned upstream version, a small adapter and a reproducible test—not repository count.
 
 ## 9. Current status after the additional implementation
 
 - The OpenProspector-inspired E10 provider runner is now code-backed in the draft branch and included in the worker/discovery test commands.
+- Promptfoo `0.126.0` (MIT) is added as a worker-only dev dependency. Its safe-mode offline evaluation checks synthetic E22 outputs for schema, bounded reasons, evidence-reference shape and mandatory human-review/no-mutation invariants. It does not call a model or send company data.
 - The runner is an optional adapter core only. No official/licensed provider adapters are registered; no API keys or network endpoints are configured; and no external enrichment call is active.
 - PR #102 remains draft and unmerged. Its latest CI run is the authority for code acceptance.
 - The live source registry/profile/profile-link/candidate counts last checked were all zero. A real discovery pilot remains blocked on owner-reviewed source registrations, source terms/data rights and approved profiles.
