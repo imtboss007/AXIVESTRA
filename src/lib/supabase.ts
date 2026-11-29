@@ -1,5 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createOpenSourceBackendClient } from "./open-source-backend";
 import { loadCompanySyncBaseline, saveCompanySyncBaseline } from "./local-db";
+
+const backendProvider = String(import.meta.env.VITE_AXIVESTRA_BACKEND_PROVIDER || "supabase").trim().toLowerCase();
+const isOpenSourceBackend = backendProvider === "opensource";
+export const isOpenSourceBackendEnabled = isOpenSourceBackend;
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim() || "";
 const publishableKey = (
@@ -8,15 +13,31 @@ const publishableKey = (
   ""
 ).trim();
 
-export const isSupabaseConfigured = Boolean(url && publishableKey);
-export const supabase = isSupabaseConfigured
-  ? createClient(url, publishableKey, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: true
-      }
-    })
+const openSourceConfig = {
+  keycloakUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_KEYCLOAK_URL || "").trim(),
+  realm: String(import.meta.env.VITE_AXIVESTRA_OSB_KEYCLOAK_REALM || "axivestra").trim(),
+  clientId: String(import.meta.env.VITE_AXIVESTRA_OSB_KEYCLOAK_CLIENT_ID || "axivestra-web").trim(),
+  postgrestUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_POSTGREST_URL || "").trim(),
+  apiUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_API_URL || "").trim()
+};
+const openSourceConfigured = Boolean(
+  openSourceConfig.keycloakUrl && openSourceConfig.realm && openSourceConfig.clientId &&
+  openSourceConfig.postgrestUrl && openSourceConfig.apiUrl
+);
+export const isSupabaseConfigured = isOpenSourceBackend
+  ? openSourceConfigured
+  : Boolean(url && publishableKey);
+
+export const supabase: SupabaseClient | null = isSupabaseConfigured
+  ? isOpenSourceBackend
+    ? createOpenSourceBackendClient(openSourceConfig) as unknown as SupabaseClient
+    : createClient(url, publishableKey, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: true
+        }
+      })
   : null;
 
 export type CompanyRole = "owner" | "admin" | "manager" | "staff" | "read_only";
