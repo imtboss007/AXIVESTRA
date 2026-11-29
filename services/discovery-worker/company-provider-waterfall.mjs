@@ -210,7 +210,7 @@ export async function runCompanyProviderWaterfall({
     const accepted = {};
     const rejectedKeys = [];
     for (const [field, value] of Object.entries(result.data)) {
-      if (!providerFields.includes(field) || !allowed.has(field) || !covered.has(field)) {
+      if (!fields.includes(field) || !allowed.has(field) || !covered.has(field)) {
         rejectedKeys.push(field);
         continue;
       }
