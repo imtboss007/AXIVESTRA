@@ -177,7 +177,7 @@ export function createOpenSourceBackendClient(config: OpenSourceBackendConfig) {
         await keycloak.login({
           loginHint: email.trim(),
           redirectUri: window.location.href,
-          scope: "openid profile email"
+          scope: "openid"
         });
         return { error: null };
       } catch (cause) { return { error: asAuthError(cause) }; }
@@ -188,7 +188,7 @@ export function createOpenSourceBackendClient(config: OpenSourceBackendConfig) {
         await keycloak.register({
           loginHint: email.trim(),
           redirectUri: window.location.href,
-          scope: "openid profile email"
+          scope: "openid"
         });
         return { data: { user: null, session: null }, error: null };
       } catch (cause) { return { data: { user: null, session: null }, error: asAuthError(cause) }; }
