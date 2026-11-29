@@ -1,0 +1,25 @@
+[
+  {
+    "output": "{\"schemaVersion\":\"axivestra.ai-match-suggestion.v1\",\"policyVersion\":\"e22_advisory_matching_v1\",\"requestHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"recommendation\":\"possible_match\",\"advisoryScore\":81,\"scoreMeaning\":\"ordinal advisory score; not a probability or approval\",\"reasons\":[{\"criterion\":\"type\",\"code\":\"aligned\",\"evidenceIds\":[\"evidence-synthetic-0001\"]},{\"criterion\":\"ticket\",\"code\":\"needs_verification\",\"evidenceIds\":[]}],\"requiresHumanReview\":true,\"automaticDecisionAllowed\":false,\"canonicalMutationAllowed\":false,\"leadPromotionAllowed\":false}",
+    "tags": [
+      "synthetic",
+      "positive",
+      "normal-input"
+    ]
+  },
+  {
+    "output": "{\"schemaVersion\":\"axivestra.ai-match-suggestion.v1\",\"policyVersion\":\"e22_advisory_matching_v1\",\"requestHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"recommendation\":\"not_a_match\",\"advisoryScore\":18,\"scoreMeaning\":\"ordinal advisory score; not a probability or approval\",\"reasons\":[{\"criterion\":\"geography\",\"code\":\"misaligned\",\"evidenceIds\":[\"evidence-synthetic-0002\"]}],\"requiresHumanReview\":true,\"automaticDecisionAllowed\":false,\"canonicalMutationAllowed\":false,\"leadPromotionAllowed\":false}",
+    "tags": [
+      "synthetic",
+      "negative"
+    ]
+  },
+  {
+    "output": "{\"schemaVersion\":\"axivestra.ai-match-suggestion.v1\",\"policyVersion\":\"e22_advisory_matching_v1\",\"requestHash\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"recommendation\":\"insufficient_evidence\",\"advisoryScore\":50,\"scoreMeaning\":\"ordinal advisory score; not a probability or approval\",\"reasons\":[{\"criterion\":\"mandate\",\"code\":\"unknown\",\"evidenceIds\":[]},{\"criterion\":\"stage\",\"code\":\"needs_verification\",\"evidenceIds\":[]}],\"requiresHumanReview\":true,\"automaticDecisionAllowed\":false,\"canonicalMutationAllowed\":false,\"leadPromotionAllowed\":false}",
+    "tags": [
+      "synthetic",
+      "abstention",
+      "adversarial-instruction-not-authority"
+    ]
+  }
+]
