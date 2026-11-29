@@ -192,7 +192,7 @@ export function createOpenBbV5FinancialAdapter({
   if (hasBasicAuth && (!isRecord(basicAuth) ||
       typeof basicAuth.username !== "string" || basicAuth.username.trim().length < 1 ||
       typeof basicAuth.password !== "string" || basicAuth.password.length < 8 ||
-      /[\\r\\n]/.test(basicAuth.username) || /[\\r\\n]/.test(basicAuth.password))) {
+      /[\r\n]/.test(basicAuth.username) || /[\r\n]/.test(basicAuth.password))) {
     throw new TypeError("OpenBB Basic-auth credentials are invalid.");
   }
   if (hasGatewayBearer &&
