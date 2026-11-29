@@ -357,7 +357,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.company_memberships TO authentica
 GRANT SELECT, INSERT, UPDATE ON public.company_records TO authenticated;
 GRANT SELECT ON public.company_audit_events TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.personal_records TO authenticated;
-GRANT SELECT ON public.oss_backend_probe_records TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_company_member(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.has_company_role(uuid, text[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_company_with_owner(text) TO authenticated;
@@ -378,6 +377,7 @@ REVOKE ALL ON TABLE public.oss_backend_probe_records FROM anon, authenticated;
 ALTER TABLE public.oss_backend_probe_records ENABLE ROW LEVEL SECURITY;
 CREATE POLICY oss_backend_probe_records_member_read ON public.oss_backend_probe_records FOR SELECT TO authenticated
   USING (public.is_company_member(company_id));
+GRANT SELECT ON public.oss_backend_probe_records TO authenticated;
 
 -- Synthetic identities, companies and workspace records are confined to this local database.
 INSERT INTO auth.users (id, email) VALUES
