@@ -52,9 +52,18 @@ function validateRoute(route, source) {
   }
 }
 
+function isHttpsUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 function validateSource({ companyId, source, origin }) {
   if (!isRecord(source) || !text(companyId) || source.companyId !== companyId ||
-      source.status !== "approved" || !SOURCE_TYPES.has(source.sourceType)) {
+      !text(source.id) || source.status !== "approved" || !SOURCE_TYPES.has(source.sourceType)) {
     throw new Error("An approved company-scoped financial data source is required.");
   }
   if (!Array.isArray(source.allowedPurposes) ||
@@ -69,7 +78,7 @@ function validateSource({ companyId, source, origin }) {
     throw new Error("OpenBB service origin does not match the approved source record.");
   }
   if (source.providerTermsReviewed !== true ||
-      !text(source.providerTermsUrl).startsWith("https://") ||
+      !isHttpsUrl(text(source.providerTermsUrl)) ||
       PENDING_MARKERS.has(text(source.providerDataRightsRef).toLowerCase())) {
     throw new Error("Underlying financial provider terms and data rights are not approved.");
   }
@@ -146,7 +155,8 @@ export function createOpenBbV5FinancialAdapter({
   enabled = false,
   baseUrl,
   allowedServiceOrigins = [],
-  bearerToken,
+  basicAuth,
+  gatewayBearerToken,
   fetchImpl = globalThis.fetch,
   timeoutMs = 15_000,
   maxResponseBytes = 1_000_000,
@@ -174,11 +184,24 @@ export function createOpenBbV5FinancialAdapter({
   }
 
   const origin = approvedOrigin(baseUrl, allowedServiceOrigins);
-  if (bearerToken !== undefined &&
-      (typeof bearerToken !== "string" || bearerToken.trim().length < 8)) {
-    throw new TypeError("OpenBB service bearer token is invalid.");
+  const hasBasicAuth = basicAuth !== undefined;
+  const hasGatewayBearer = gatewayBearerToken !== undefined;
+  if (hasBasicAuth && hasGatewayBearer) {
+    throw new TypeError("Choose native OpenBB Basic auth or a gateway bearer token, not both.");
   }
-  const token = typeof bearerToken === "string" ? bearerToken.trim() : null;
+  if (hasBasicAuth && (!isRecord(basicAuth) ||
+      typeof basicAuth.username !== "string" || basicAuth.username.trim().length < 1 ||
+      typeof basicAuth.password !== "string" || basicAuth.password.length < 8 ||
+      /[\\r\\n]/.test(basicAuth.username) || /[\\r\\n]/.test(basicAuth.password))) {
+    throw new TypeError("OpenBB Basic-auth credentials are invalid.");
+  }
+  if (hasGatewayBearer &&
+      (typeof gatewayBearerToken !== "string" || gatewayBearerToken.trim().length < 8)) {
+    throw new TypeError("OpenBB gateway bearer token is invalid.");
+  }
+  const authHeader = hasBasicAuth
+    ? `Basic ${Buffer.from(`${basicAuth.username.trim()}:${basicAuth.password}`, "utf8").toString("base64")}`
+    : hasGatewayBearer ? `Bearer ${gatewayBearerToken.trim()}` : null;
 
   return Object.freeze({
     enabled: true,
@@ -200,7 +223,7 @@ export function createOpenBbV5FinancialAdapter({
       }
 
       const headers = { accept: "application/json" };
-      if (token) headers.authorization = `Bearer ${token}`;
+      if (authHeader) headers.authorization = authHeader;
       const timeoutSignal = AbortSignal.timeout(timeoutMs);
       const requestSignal = signal
         ? AbortSignal.any([signal, timeoutSignal])
