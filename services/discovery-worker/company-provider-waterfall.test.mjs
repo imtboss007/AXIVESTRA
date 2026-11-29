@@ -134,7 +134,7 @@ test("public-page crawlers, unreviewed licences and personal-data fields are not
     companyId: "company-1", subject: COMPANY,
     requiredFields: ["industry"],
     sources: [{ ...SOURCE, source_type: "permitted_public_page", license_ref: "unreviewed" }],
-    providers: [provider({ enrich: async () => { calls += 1; return { outcome: "hit", data: { industry: "X" }, evidence }; })],
+    providers: [provider({ enrich: async () => { calls += 1; return { outcome: "hit", data: { industry: "X" }, evidence }; } })],
     providerOrder: ["provider-a"]
   });
   assert.equal(calls, 0);
