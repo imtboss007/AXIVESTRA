@@ -567,7 +567,7 @@ export default function DiscoverySourceManager({
     }
   };
 
-  const revokePilotActivationReceipt = async (profile: Profile, receipt: ActivationReceipt) => {
+  const revokePilotActivationReceipt = async (receipt: ActivationReceipt) => {
     setBusyKey("pilot-revoke-" + receipt.id);
     setError("");
     setNotice("");
@@ -1115,7 +1115,7 @@ export default function DiscoverySourceManager({
                         </span>;
                       })}
                     </div>
-                    {canManage && receipt.status === "active" && <button type="button" className="secondary-button" onClick={() => void revokePilotActivationReceipt(profile, receipt)} disabled={busyKey === "pilot-revoke-" + receipt.id}>
+                    {canManage && receipt.status === "active" && <button type="button" className="secondary-button" onClick={() => void revokePilotActivationReceipt(receipt)} disabled={busyKey === "pilot-revoke-" + receipt.id}>
                       {busyKey === "pilot-revoke-" + receipt.id ? "Revoking…" : "Revoke receipt and stop pilot"}
                     </button>}
                   </article>;
