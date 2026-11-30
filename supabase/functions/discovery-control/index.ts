@@ -1590,9 +1590,25 @@ Deno.serve(async request => {
           });
         }
       }
-      const activationSourceCount = workspaceKey === "property_loans" && discoveryMode === "LENDER"
+      const propertyLoansLender = workspaceKey === "property_loans" && discoveryMode === "LENDER";
+      const activationSourceCount = propertyLoansLender
         ? compatibleApprovedSources.filter((source: Record<string, unknown>) => !isManualResearchSource(source)).length
         : compatibleApprovedSources.length;
+      if (propertyLoansLender && payload.enabled === true) {
+        if (!existingProfile?.id) {
+          return jsonResponse(409, { error: "Create and attach approved sources to the disabled Property Loans profile before issuing its activation receipt." });
+        }
+        try {
+          assertPilotActivationCoversSources(
+            await getActivePilotActivation(admin, companyId, existingProfile.id),
+            compatibleApprovedSources.filter((source: Record<string, unknown>) => !isManualResearchSource(source))
+          );
+        } catch (activationError) {
+          return jsonResponse(409, {
+            error: activationError instanceof Error ? activationError.message : "An active pilot activation receipt is required before enabling Property Loans."
+          });
+        }
+      }
       const profile = normalizeProfile(payload, activationSourceCount);
       const saved = await admin.from("discovery_profiles").upsert({
         ...profile, company_id: companyId,
