@@ -782,7 +782,7 @@ export default function DiscoverySourceManager({
                 <span><b>Rights decisions</b>Automation: {source.automation_access || "not established"} · Internal: {source.internal_use || "not established"} · Commercial: {source.commercial_use || "not established"} · Redistribution: {source.redistribution || "not established"}</span>
                 {source.reviewed_at && <span><b>Review receipt</b>Reviewed {new Date(source.reviewed_at).toLocaleString()}</span>}
               </div>
-              {source.status === "pending" && canManage && <div className="discovery-review-fields">
+              {(source.status === "pending" || source.status === "paused") && canManage && <div className="discovery-review-fields">
                 <label>Terms URL<input value={draft.termsUrl} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, termsUrl: event.target.value } })} placeholder="HTTPS source terms URL"/></label>
                 <label>Licence / data-rights reference<input value={draft.licenseRef} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, licenseRef: event.target.value } })}/></label>
                 <label>Automated access
