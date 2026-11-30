@@ -5,6 +5,7 @@ on:
     branches:
       - "feature/estateflow-unified-whatsapp-automation"
       - "feat/discovery-e10-enrichment"
+      - "feat/axi03-source-rights-review-gate"
     paths:
       - "src/**"
       - "services/**"
@@ -18,6 +19,7 @@ on:
   pull_request:
     branches:
       - "feat/discovery-e10-enrichment"
+      - "fix/axivestra-orchestration-view-access-hardening"
     paths:
       - "src/**"
       - "services/**"
