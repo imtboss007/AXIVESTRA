@@ -442,18 +442,21 @@ export default function DiscoverySourceManager({
       if (enabled && criteria.disabledByPolicy) {
         throw new Error("This workspace/mode is disabled by discovery policy and cannot be enabled for external search.");
       }
-      if (enabled && profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER" &&
-          !sourcesForProfile(profile).some(source =>
-            source.status === "approved" &&
-            source.source_type !== "manual_research" &&
-            source.connector_key !== "manual_research" &&
-            source.automation_access === "allowed" &&
-            source.internal_use === "allowed" &&
-            source.commercial_use === "allowed" &&
-            source.redistribution === "allowed" &&
-            (source.allowed_purposes || []).includes(profile.purpose)
-          )) {
-        throw new Error("Property Loans cannot be enabled until a matching rights-approved source is attached.");
+      if (enabled && profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER") {
+        const eligibleSources = sourcesForProfile(profile).filter(source =>
+          isPilotSourceEligible(source) && (source.allowed_purposes || []).includes(profile.purpose)
+        );
+        if (!eligibleSources.length) {
+          throw new Error("Property Loans cannot be enabled until a matching rights-approved source is attached.");
+        }
+        const receipt = activePilotReceiptForProfile(profile);
+        if (!receipt) {
+          throw new Error("Approve a separate, unexpired bounded pilot activation receipt before enabling Property Loans.");
+        }
+        const eligibleIds = new Set(eligibleSources.map(source => source.id));
+        if (!receipt.sources.length || receipt.sources.some(scope => !eligibleIds.has(scope.source_id))) {
+          throw new Error("The active pilot receipt no longer matches current source approvals. Reissue it after source review.");
+        }
       }
       await invoke("profiles.upsert", {
         workspaceKey: profile.workspace_key,
