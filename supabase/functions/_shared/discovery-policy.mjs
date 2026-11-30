@@ -14,6 +14,10 @@ export const SOURCE_TYPES = Object.freeze([
 export const SOURCE_STATUSES = Object.freeze(["pending", "approved", "paused", "rejected"]);
 export const DISCOVERY_MODES = Object.freeze(["LENDER", "CUSTOMER"]);
 
+export function isManualResearchSource(source) {
+  return Boolean(source && (source.source_type === "manual_research" || source.connector_key === "manual_research"));
+}
+
 export const WORKSPACES = Object.freeze([
   "property_sale",
   "property_loans",
@@ -223,7 +227,7 @@ function normalizeSourceRights(input, existing, requireApproval) {
     }
   }
 
-  if (existing.source_type === "manual_research" || existing.connector_key === "manual_research") {
+  if (isManualResearchSource(existing)) {
     if (rights.automation_access !== "manual_only") {
       throw new Error("Manual research sources must remain manual_only; they cannot be approved for automated fetching.");
     }
@@ -417,7 +421,7 @@ export function normalizeProfile(input, _sourceCount = 0) {
 }
 
 export function assertSourceRightsAllowUse(source, operation) {
-  const isManualResearch = source.source_type === "manual_research" || source.connector_key === "manual_research";
+  const isManualResearch = isManualResearchSource(source);
   const expectedAutomation = isManualResearch ? "manual_only" : "allowed";
   if (source.automation_access !== expectedAutomation) {
     throw new Error("Source rights do not explicitly permit " + operation + "; complete a new source-rights review first.");
@@ -461,7 +465,7 @@ export function assertSourceCanBeAttached(profile, source) {
 
 export function assertAllowedSourceUrl(source, targetUrl) {
   if (!source || source.status !== "approved") throw new Error("Source is not approved for use.");
-  if (source.source_type === "manual_research" || source.connector_key === "manual_research") {
+  if (isManualResearchSource(source)) {
     throw new Error("Manual research sources cannot be used for automated fetching.");
   }
   assertSourceRightsAllowUse(source, "automated fetching");
