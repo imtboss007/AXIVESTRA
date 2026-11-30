@@ -67,6 +67,8 @@ test("source review UI captures four explicit rights decisions before approval",
   assert.match(manager, /commercialUse: draft\.commercialUse/);
   assert.match(manager, /redistribution: draft\.redistribution/);
   assert.match(manager, /Approval is blocked until every right is explicitly allowed/);
+  assert.match(manager, /approvalRightsReady/);
+  assert.match(manager, /source.status === "pending" \|\| source.status === "paused"/);
 });
 
 test("profile activation is independent from target-source attachment, while E04 remains source-gated", () => {
