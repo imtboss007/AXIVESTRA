@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const manager = await readFile(new URL("../../../src/DiscoverySourceManager.tsx", import.meta.url), "utf8");
 const queue = await readFile(new URL("../../../src/DiscoveryJobQueue.tsx", import.meta.url), "utf8");
 const profiles = await readFile(new URL("../../../src/lib/discovery-profiles.mjs", import.meta.url), "utf8");
+const control = await readFile(new URL("../../../supabase/functions/discovery-control/index.ts", import.meta.url), "utf8");
 
 test("workspace profile creation saves validated criteria instead of an empty object", () => {
   assert.match(manager, /getDefaultWorkspaceCriteria/);
@@ -69,6 +70,20 @@ test("source review UI captures four explicit rights decisions before approval",
   assert.match(manager, /Approval is blocked until every right is explicitly allowed/);
   assert.match(manager, /approvalRightsReady/);
   assert.match(manager, /source.status === "pending" \|\| source.status === "paused"/);
+});
+
+test("append-only source review audit receipts record every rights decision", () => {
+  const start = control.indexOf('const actionName = review.status');
+  const end = control.indexOf('if (action === "profiles.upsert")', start);
+  const action = control.slice(start, end);
+  assert.match(action, /sourceType: data\.source_type/);
+  assert.match(action, /reviewedAt: data\.reviewed_at/);
+  assert.match(action, /termsUrl: data\.terms_url/);
+  assert.match(action, /licenseRef: data\.license_ref/);
+  assert.match(action, /automationAccess: data\.automation_access/);
+  assert.match(action, /internalUse: data\.internal_use/);
+  assert.match(action, /commercialUse: data\.commercial_use/);
+  assert.match(action, /redistribution: data\.redistribution/);
 });
 
 test("profile activation is independent from target-source attachment, while E04 remains source-gated", () => {
