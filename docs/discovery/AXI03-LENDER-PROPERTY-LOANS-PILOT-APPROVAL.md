@@ -43,7 +43,7 @@ These are preliminary observations, not legal approval.
 |---|---|---|---|
 | RBI | [RBI Disclaimer and Website Policies](https://rbi.org.in/scripts/Disclaimer.aspx) | RBI's website policy describes accurate reproduction with acknowledgement, reserves access restrictions, and distinguishes third-party material. The page does not by itself establish blanket permission for automated crawling, bulk extraction, commercial database use or redistribution. | Obtain legal/admin sign-off on the exact proposed automated access and storage/use; request written permission if required. Review third-party linked content separately. |
 | NHB | [NHB Terms & Conditions](https://www.nhb.org.in/en/terms-conditions/) | The terms describe a limited, non-exclusive, non-transferable and revocable licence to access/use the website and content. They do not, by themselves, establish a blanket right to automated bulk extraction or commercial redistribution. | Legal/admin must confirm whether the proposed narrow access and internal use are permitted; otherwise use manual review only or do not register. |
-| MCA | [MCA Company Master Details](https://www.mcacdm.nic.in/company-master-details) | Portal entry point only; dataset classification, access method, fees and reuse terms have not been established in this pack. | No automated access until exact terms, access method and rights are reviewed. |
+| MCA | [MCA Company Master Details](https://www.mcacdm.nic.in/company-master-details) | Portal entry point only; dataset classification, access method, fees and reuse terms have not been established in this pack. | Keep pending until the exact access method and all four rights decisions are reviewed. If only manual use is permitted, register it as a `manual_research` source rather than approving the public-page starter; it will remain ineligible for automated fetching. |
 
 **Default:** If the terms / data-rights position is unclear, keep the source pending and do not fetch. Public availability is not the same as permission for automated collection or redistribution.
 
@@ -103,17 +103,18 @@ Use the existing `discovery-control` source registration/review path and existin
 | Gate | Required action | Allowed state / effect |
 |---|---|---|
 | G0 — Candidate | Add candidate to this review pack with canonical URL and proposed purpose. | Documentation only; no network fetch. |
-| G1 — Rights review | Record current terms URL, copyright/licence reference, automated-access position, commercial/internal use, attribution, linked-content restrictions, retention and reviewer rationale. | If unclear or not permitted: remain blocked/pending. |
+| G1 — Rights review | Record four separate decisions from current terms and evidence: automated access (`allowed`, `manual_only`, `not_allowed`, `not_established`); internal use; commercial use; and redistribution (each `allowed`, `restricted`, `not_allowed`, `not_established`). Also record terms URL, licence reference, exact path scope, linked-content restrictions, attribution, retention, legal rationale, reviewer and time. | Unknown, restricted or prohibited rights do not pass approval. Do not infer permission from public availability. |
 | G2 — Draft registration | Admin registers the exact source through the authenticated control-plane API with exact hostname/path, source type, purpose, fields, schema, jurisdiction, limits and retention. | Source status remains `pending`; terms/license fields cannot be placeholders at approval time. |
-| G3 — Owner/admin approval | Reviewer verifies the evidence from G1/G2, narrows paths/fields if needed, enters a legal-use rationale and attribution, and records reviewer identity/time. | Existing review transition may set status to `approved`; no provider is activated by this document. |
-| G4 — Profile attachment | Attach only an approved source to the exact `LENDER / property_loans` profile and only for its approved purpose. | Profile remains disabled/unconfigured until separate pilot activation approval. |
+| G3 — Owner/admin approval | Reviewer verifies the evidence from G1/G2, narrows paths/fields if needed, enters legal-use rationale and attribution, explicitly confirms all four rights decisions, and records reviewer identity/time. | An automated source can be approved only when automated access, internal use, commercial use and redistribution are all explicitly `allowed`. A `manual_research` source must be `manual_only` for automation and still have the required internal/commercial/redistribution rights. Unknown, restricted or prohibited rights remain unapproved. Approval does not activate the provider. |
+| G4 — Profile attachment | Attach only an approved, rights-eligible source to the exact `LENDER / property_loans` profile and only for its approved purpose. | Prepare the profile disabled. The application requires a matching approved non-manual source to be attached before the owner/admin can separately enable the Property Loans profile. Quick search must not create or enable it automatically. |
 | G5 — Disposable acceptance | Use synthetic company fixtures to verify exact path/purpose/field enforcement, source-as-of/freshness, provenance, duplicates/conflicts, quotas, pause/revoke and failure labels. | Test environment only; no real external source call unless a separate test permission is recorded. |
 | G6 — Pilot activation | Obtain separate explicit owner approval for a bounded live pilot: named company, source IDs, purpose, exact paths, field allow-list, request/page limits, date window, retention, spend ceiling (if any), rollback and monitoring owner. | Only then may an authorised operator enable the profile/source and dispatch a bounded fetch. |
 
 ### Hard invariants
 
-- New source records start as `pending`. Do not fill terms/licence with invented values.
-- Pending, paused, rejected or unreviewed sources must not be fetchable or attachable to an enabled profile.
+- New source records start as `pending`; all four rights fields start `not_established`. Do not fill terms/licence or rights with invented values.
+- Automated-source approval requires `automation_access=allowed`, `internal_use=allowed`, `commercial_use=allowed` and `redistribution=allowed`. A manual-research source must use `automation_access=manual_only`; it can never be used for automated fetch or execution.
+- Pending, paused, rejected, legacy-approved-without-rights, or otherwise unreviewed sources must not be fetchable or attachable to an enabled profile.
 - An `approved` source is not automatically active. Source approval, profile attachment and pilot activation are separate decisions.
 - No wildcard domains, wildcard paths, arbitrary redirects, linked-file expansion or unreviewed subdomains.
 - No source-wide crawl of a lender website. Each institution product page is a separate review.
@@ -134,9 +135,10 @@ Create one record per source. Blank means **not reviewed**; do not interpret bla
 | Canonical URL | Exact official URL |
 | Terms URL | Exact current terms/policy URL |
 | Source type | `permitted_public_page` only if reviewed as such; otherwise correct supported type |
-| Automated access allowed? | Yes / No / Manual only, with evidence |
-| Commercial/internal use allowed? | Explicit finding and restrictions |
-| Redistribution allowed? | Yes / No / Not established |
+| Automated access | `allowed` / `manual_only` / `not_allowed` / `not_established`, with terms evidence |
+| Internal use | `allowed` / `restricted` / `not_allowed` / `not_established`, with conditions |
+| Commercial use | `allowed` / `restricted` / `not_allowed` / `not_established`, with conditions |
+| Redistribution | `allowed` / `restricted` / `not_allowed` / `not_established`, with conditions |
 | Exact allowed paths / linked files | Enumerated; no wildcard |
 | Approved purpose | LENDER institution discovery / verification, or a narrower approved purpose |
 | Approved fields and field schema | Exact allow-list only |
@@ -163,8 +165,11 @@ Before any real pilot:
 - [ ] RBI NBFC and ARC records remain distinct; cancelled-CoR records are excluded from active lender candidates.
 - [ ] NHB HFC records carry their source-as-of date and a freshness warning; no unsupported current-status inference.
 - [ ] Product claims require institution-specific official product-page evidence.
-- [ ] Pending / paused / rejected source fetch attempts fail closed.
+- [ ] Pending / paused / rejected and legacy-approved-without-rights source fetch and attachment attempts fail closed.
+- [ ] Automated source approval is blocked unless all four rights decisions are explicitly allowed; manual research is manual-only and cannot start automated execution.
 - [ ] Out-of-scope path, purpose, field, company and profile requests fail closed.
+- [ ] The Property Loans profile is created disabled; it cannot be enabled until a matching approved non-manual source is attached, and quick search cannot auto-enable it.
+- [ ] Profile enablement is a separate owner/admin action after the bounded pilot activation receipt is approved.
 - [ ] No personal-contact fields can pass the source allow-list.
 - [ ] Provenance, source date, capture time, content hash, conflicts and stale/failure status are retained.
 - [ ] Pause/revoke blocks new dispatch and queued work.
