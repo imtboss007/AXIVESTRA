@@ -4,6 +4,7 @@ import {
   normalizeSourceRegistration,
   normalizeSourceReview,
   normalizeProfile,
+  isManualResearchSource,
   assertSourceCanBeAttached,
   assertAllowedSourceUrl
 } from "../../../supabase/functions/_shared/discovery-policy.mjs";
@@ -161,6 +162,12 @@ test("source approval requires explicit rights for automated, internal, commerci
   assert.equal(approved.internal_use, "allowed");
   assert.equal(approved.commercial_use, "allowed");
   assert.equal(approved.redistribution, "allowed");
+});
+
+test("manual research is identified from either source type or connector key", () => {
+  assert.equal(isManualResearchSource({ source_type: "manual_research", connector_key: "http" }), true);
+  assert.equal(isManualResearchSource({ source_type: "permitted_public_page", connector_key: "manual_research" }), true);
+  assert.equal(isManualResearchSource({ source_type: "permitted_public_page", connector_key: "http" }), false);
 });
 
 test("manual research can be approved only for manual-only access and never automated URL fetch", () => {
