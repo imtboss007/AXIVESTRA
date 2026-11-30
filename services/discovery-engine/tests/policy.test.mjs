@@ -24,7 +24,11 @@ const baseSource = {
   allowedPurposes: ["company identity verification"],
   allowedFields: ["legal_name", "registration_id", "status"],
   attribution: "Source: official company registry",
-  legalBasis: "Official public company identity data for business verification."
+  legalBasis: "Official public company identity data for business verification.",
+  automationAccess: "allowed",
+  internalUse: "allowed",
+  commercialUse: "allowed",
+  redistribution: "allowed"
 };
 
 function approvedSource() {
@@ -56,6 +60,10 @@ test("source registration normalises exact HTTPS host and always begins pending"
   const source = normalizeSourceRegistration(baseSource);
   assert.equal(source.domain, "registry.example.gov.in");
   assert.equal(source.status, "pending");
+  assert.equal(source.automation_access, "not_established");
+  assert.equal(source.internal_use, "not_established");
+  assert.equal(source.commercial_use, "not_established");
+  assert.equal(source.redistribution, "not_established");
   assert.deepEqual(source.allowed_paths, ["/api/v1/entities"]);
 });
 
@@ -112,6 +120,77 @@ test("source approval requires a reviewed licence reference and legal basis", ()
   const pending = normalizeSourceRegistration(baseSource);
   assert.throws(() => normalizeSourceReview({ status: "approved", licenseRef: "unreviewed", legalBasis: "x" }, pending, "reviewer"), /verified licence/);
   assert.throws(() => normalizeSourceReview({ status: "approved", licenseRef: baseSource.licenseRef }, pending, "reviewer"), /Legal basis/);
+});
+
+test("source approval requires explicit rights for automated, internal, commercial and redistribution use", () => {
+  const pending = normalizeSourceRegistration(baseSource);
+  const existing = {
+    ...pending,
+    terms_url: baseSource.termsUrl,
+    license_ref: baseSource.licenseRef,
+    attribution: baseSource.attribution
+  };
+  const rights = {
+    automationAccess: "allowed",
+    internalUse: "allowed",
+    commercialUse: "allowed",
+    redistribution: "allowed",
+    legalBasis: baseSource.legalBasis
+  };
+  for (const [field, value, message] of [
+    ["automationAccess", "not_established", /Automated access must be explicitly reviewed/],
+    ["automationAccess", "manual_only", /Automated access must be explicitly allowed/],
+    ["internalUse", "restricted", /Internal use must be explicitly allowed/],
+    ["commercialUse", "not_allowed", /Commercial use must be explicitly allowed/],
+    ["redistribution", "not_established", /Redistribution must be explicitly reviewed/]
+  ]) {
+    assert.throws(() => normalizeSourceReview({
+      status: "approved", ...rights, [field]: value
+    }, existing, "reviewer"), message);
+  }
+  const approved = normalizeSourceReview({ status: "approved", ...rights }, existing, "reviewer");
+  assert.equal(approved.automation_access, "allowed");
+  assert.equal(approved.internal_use, "allowed");
+  assert.equal(approved.commercial_use, "allowed");
+  assert.equal(approved.redistribution, "allowed");
+});
+
+test("manual research can be approved only for manual-only access and never automated URL fetch", () => {
+  const pending = normalizeSourceRegistration({
+    ...baseSource,
+    sourceType: "manual_research",
+    canonicalUrl: "https://registry.example.gov.in/manual"
+  });
+  const approved = {
+    ...pending,
+    ...normalizeSourceReview({
+      status: "approved",
+      licenseRef: "User-provided evidence; no automated retrieval",
+      legalBasis: baseSource.legalBasis,
+      automationAccess: "manual_only",
+      internalUse: "allowed",
+      commercialUse: "allowed",
+      redistribution: "allowed"
+    }, { ...pending, terms_url: null, license_ref: "User-provided evidence; no automated retrieval" }, "reviewer")
+  };
+  assert.equal(approved.status, "approved");
+  assert.equal(approved.automation_access, "manual_only");
+  assert.throws(() => assertAllowedSourceUrl(approved, "https://registry.example.gov.in/manual/record"), /cannot be used for automated fetching/);
+});
+
+test("legacy approved rows without rights confirmation fail closed for attachment and fetch", () => {
+  const legacy = {
+    ...approvedSource(),
+    automation_access: "not_established",
+    internal_use: "not_established",
+    commercial_use: "not_established",
+    redistribution: "not_established"
+  };
+  assert.throws(() => assertSourceCanBeAttached({
+    workspace_key: "startup", discovery_mode: "LENDER", purpose,
+    criteria: {}
+  }, legacy), /rights do not explicitly permit profile use/);
+  assert.throws(() => assertAllowedSourceUrl(legacy, endpoint + "/1"), /rights do not explicitly permit automated fetching/);
 });
 
 test("only approved source policies can be returned by approval decision", () => {
