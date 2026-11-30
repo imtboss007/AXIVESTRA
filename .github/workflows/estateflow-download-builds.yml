@@ -35,6 +35,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: axivestra-download-builds-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows-installer:
     name: Build Windows installer
