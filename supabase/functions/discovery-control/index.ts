@@ -57,7 +57,7 @@ function isPropertyLoansLender(profile: Record<string, unknown>) {
 function isPathWithinScope(targetUrl: string, allowedPaths: string[]) {
   const pathname = new URL(targetUrl).pathname;
   return allowedPaths.some(rawPath => {
-    const prefix = rawPath === "/" ? "/" : rawPath.replace(/\\/+$/, "");
+    const prefix = rawPath === "/" ? "/" : rawPath.replace(/\/+$/, "");
     return prefix === "/" || pathname === prefix || pathname.startsWith(prefix + "/");
   });
 }
@@ -656,12 +656,33 @@ Deno.serve(async request => {
       const purpose = typeof payload.purpose === "string" ? payload.purpose.trim() : profile.purpose;
       if (!purpose || purpose !== profile.purpose) return jsonResponse(400, { error: "The job purpose must exactly match the profile's approved purpose." });
       if (!(Array.isArray(source.allowed_purposes) ? source.allowed_purposes : []).includes(purpose)) return jsonResponse(403, { error: "The purpose is not in this source's approved purpose allow-list." });
+      let pilotPayload: Record<string, unknown> = {};
+      if (isPropertyLoansLender(profile)) {
+        const activation = assertPilotActivationCoversSources(
+          await getActivePilotActivation(admin, companyId, profile.id),
+          [source]
+        );
+        const scope = activation.scopes.find(item => String(item.source_id) === String(source.id));
+        if (!scope) return jsonResponse(403, { error: "This source is not included in the active Property Loans activation receipt." });
+        if (candidateUrls.length > Number(scope.max_pages_per_job)) {
+          return jsonResponse(400, { error: "Candidate URL count exceeds the pilot receipt's per-job page limit." });
+        }
+        if (candidateUrls.some(url => !isPathWithinScope(url, scope.allowed_paths || []))) {
+          return jsonResponse(403, { error: "A candidate URL is outside the exact path scope approved in the pilot activation receipt." });
+        }
+        pilotPayload = {
+          activationReceiptId: activation.receipt.id,
+          activationAllowedFields: scope.allowed_fields,
+          activationAllowedPaths: scope.allowed_paths,
+          pilotRetentionDays: scope.retention_days
+        };
+      }
       const { data: queued, error: enqueueError } = await admin.rpc("enqueue_discovery_job", {
         p_company_id: companyId,
         p_profile_id: profile.id,
         p_source_id: source.id,
         p_requested_by: caller.id,
-        p_payload: { purpose, criteria, candidateUrls },
+        p_payload: { purpose, criteria, candidateUrls, ...pilotPayload },
         p_idempotency_key: idempotencyKey,
         p_profile_updated_at: profile.updated_at,
         p_source_updated_at: source.updated_at
