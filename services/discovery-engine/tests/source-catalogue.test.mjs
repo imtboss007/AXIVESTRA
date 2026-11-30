@@ -17,6 +17,14 @@ test("official source starters are limited to identified RBI, NHB and MCA public
   }
 });
 
+test("all lender regulator starters support the exact Property Loans default purpose", () => {
+  const lenders = OFFICIAL_SOURCE_STARTERS.filter(source => source.category === "LENDER");
+  assert.equal(lenders.length, 3);
+  for (const source of lenders) {
+    assert.ok(source.allowedPurposes.includes("lender institution discovery"), source.id + " must match the Property Loans profile purpose");
+  }
+});
+
 test("official source starter attributes reach the E10 enrichment registry", async () => {
   const migration = await readFile(new URL("../../../supabase/migrations/20261124002500_discovery_e11_matching_dimensions.sql", import.meta.url), "utf8");
   for (const source of OFFICIAL_SOURCE_STARTERS) {
