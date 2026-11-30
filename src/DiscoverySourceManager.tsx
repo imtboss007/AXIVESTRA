@@ -33,6 +33,11 @@ type Source = {
   allowed_paths: string[];
   attribution: string;
   legal_basis: string;
+  automation_access: string;
+  internal_use: string;
+  commercial_use: string;
+  redistribution: string;
+  reviewed_at?: string | null;
   status: SourceStatus;
   rate_limit_per_minute: number;
   max_pages_per_job: number;
@@ -160,6 +165,10 @@ export default function DiscoverySourceManager({
     licenseRef: string;
     legalBasis: string;
     attribution: string;
+    automationAccess: string;
+    internalUse: string;
+    commercialUse: string;
+    redistribution: string;
   }>>({});
   const [selectedSources, setSelectedSources] = useState<Record<string, string>>({});
   const [searchResults, setSearchResults] = useState<Record<string, SearchCandidate[]>>({});
@@ -268,7 +277,11 @@ export default function DiscoverySourceManager({
         termsUrl: source.terms_url || "",
         licenseRef: source.license_ref || "unreviewed",
         legalBasis: source.legal_basis || "",
-        attribution: source.attribution || ""
+        attribution: source.attribution || "",
+        automationAccess: source.automation_access || "not_established",
+        internalUse: source.internal_use || "not_established",
+        commercialUse: source.commercial_use || "not_established",
+        redistribution: source.redistribution || "not_established"
       };
       await invoke("sources.review", {
         sourceId: source.id,
@@ -278,6 +291,10 @@ export default function DiscoverySourceManager({
           licenseRef: draft.licenseRef,
           legalBasis: draft.legalBasis,
           attribution: draft.attribution,
+          automationAccess: draft.automationAccess,
+          internalUse: draft.internalUse,
+          commercialUse: draft.commercialUse,
+          redistribution: draft.redistribution,
           allowedPaths: source.allowed_paths,
           allowedPurposes: source.allowed_purposes,
           allowedFields: source.allowed_fields,
@@ -743,7 +760,11 @@ export default function DiscoverySourceManager({
               termsUrl: source.terms_url || "",
               licenseRef: source.license_ref || "unreviewed",
               legalBasis: source.legal_basis || "",
-              attribution: source.attribution || ""
+              attribution: source.attribution || "",
+              automationAccess: source.automation_access || "not_established",
+              internalUse: source.internal_use || "not_established",
+              commercialUse: source.commercial_use || "not_established",
+              redistribution: source.redistribution || "not_established"
             };
             return <article className="discovery-source-card" key={source.id}>
               <div className="discovery-source-head">
@@ -758,12 +779,47 @@ export default function DiscoverySourceManager({
                 <span><b>E10 enrichment purpose</b>{(source.allowed_purposes || []).includes("enrichment") ? "Allowed by this source's policy; field mappings still apply" : "Not approved for E10 enrichment"}</span>
                 <span><b>Fetch adapter</b>{source.render_mode === "browser" ? "Playwright browser render" : "Static HTTPS / API"}</span>
                 <span><b>Rate / retention</b>{source.rate_limit_per_minute}/min · {source.retention_days} days</span>
+                <span><b>Rights decisions</b>Automation: {source.automation_access || "not established"} · Internal: {source.internal_use || "not established"} · Commercial: {source.commercial_use || "not established"} · Redistribution: {source.redistribution || "not established"}</span>
+                {source.reviewed_at && <span><b>Review receipt</b>Reviewed {new Date(source.reviewed_at).toLocaleString()}</span>}
               </div>
               {source.status === "pending" && canManage && <div className="discovery-review-fields">
                 <label>Terms URL<input value={draft.termsUrl} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, termsUrl: event.target.value } })} placeholder="HTTPS source terms URL"/></label>
                 <label>Licence / data-rights reference<input value={draft.licenseRef} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, licenseRef: event.target.value } })}/></label>
+                <label>Automated access
+                  <select value={draft.automationAccess} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, automationAccess: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed by source terms</option>
+                    <option value="manual_only">Manual use only</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
+                <label>Internal use
+                  <select value={draft.internalUse} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, internalUse: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed</option>
+                    <option value="restricted">Restricted / conditions apply</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
+                <label>Commercial use
+                  <select value={draft.commercialUse} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, commercialUse: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed</option>
+                    <option value="restricted">Restricted / conditions apply</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
+                <label>Redistribution
+                  <select value={draft.redistribution} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, redistribution: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed</option>
+                    <option value="restricted">Restricted / conditions apply</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
                 <label>Permitted-use rationale<input value={draft.legalBasis} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, legalBasis: event.target.value } })} placeholder="Why this source and these fields may be used"/></label>
                 <label>Attribution instruction<input value={draft.attribution} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, attribution: event.target.value } })}/></label>
+                <p className="discovery-readonly">Approval is blocked until every right is explicitly allowed (manual research sources must be manual-only). Restricted, prohibited or unknown rights remain pending.</p>
                 <div className="discovery-action-row">
                   <button type="button" className="primary-button" onClick={() => void reviewSource(source, "approved")} disabled={busyKey === "review-" + source.id}><CheckCircle2 size={15}/>Approve</button>
                   <button type="button" className="secondary-button" onClick={() => void reviewSource(source, "rejected")} disabled={busyKey === "review-" + source.id}>Reject</button>
