@@ -395,6 +395,9 @@ export function normalizeProfile(input, _sourceCount = 0) {
   if (JSON.stringify(rawCriteria).length > 12000) throw new Error("Profile criteria are too large.");
   const criteria = normalizeProfileCriteria(rawCriteria, workspaceKey, discoveryMode);
   const enabled = input.enabled === true;
+  if (workspaceKey === "property_loans" && discoveryMode === "LENDER" && enabled && _sourceCount < 1) {
+    throw new Error("Property Loans cannot be enabled until at least one rights-approved source is attached. Keep the pilot profile disabled until its separate activation step.");
+  }
   if (workspaceKey === "personal_loan" && discoveryMode === "CUSTOMER" && enabled) {
     throw new Error("Personal Loan customer discovery cannot scrape or harvest individuals. Use user-entered, referred, inbound or explicitly consented intake instead.");
   }
