@@ -58,6 +58,14 @@ test("new profiles use a selected-module default purpose with an optional advanc
   assert.doesNotMatch(manager, /Exact permitted purpose/);
 });
 
+test("Property Loans profile is prepared disabled and quick search cannot auto-enable it", () => {
+  assert.match(manager, /propertyLoansPilot/);
+  assert.match(manager, /Prepare disabled profile/);
+  assert.match(manager, /Property Loans pilot search is locked/);
+  assert.match(manager, /rights-approved source must be attached before an owner\/admin can separately enable the pilot/);
+  assert.match(manager, /Property Loans cannot be enabled until a matching rights-approved source is attached/);
+});
+
 test("source review UI captures four explicit rights decisions before approval", () => {
   assert.match(manager, /Automated access/);
   assert.match(manager, /Internal use/);
