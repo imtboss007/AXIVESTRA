@@ -76,7 +76,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: axivestra-discovery-governance-${{ github.event_name }}-${{ github.ref }}
+  group: axivestra-discovery-governance-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
