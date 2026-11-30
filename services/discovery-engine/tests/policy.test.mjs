@@ -250,6 +250,17 @@ test("profiles can be enabled for E03 search without a target source; E04 remain
     workspaceKey: "personal_loan", discoveryMode: "CUSTOMER",
     purpose: "Find borrowers", enabled: true
   }, 0), /cannot scrape or harvest individuals/);
+  assert.throws(() => normalizeProfile({
+    workspaceKey: "property_loans", discoveryMode: "LENDER",
+    purpose: "Find property-loan lenders", enabled: true,
+    criteria: { targetClasses: ["bank"], disabledByPolicy: false }
+  }, 0), /cannot be enabled until at least one rights-approved source is attached/);
+  const activatedPropertyLoans = normalizeProfile({
+    workspaceKey: "property_loans", discoveryMode: "LENDER",
+    purpose: "Find property-loan lenders", enabled: true,
+    criteria: { targetClasses: ["bank"], disabledByPolicy: false }
+  }, 1);
+  assert.equal(activatedPropertyLoans.enabled, true);
 });
 
 test("server profile normalization enforces the explicit E11 match criteria contract", () => {
