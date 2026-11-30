@@ -7,6 +7,7 @@ import {
   normalizeSourceRegistration,
   normalizeSourceReview,
   normalizeProfile,
+  isManualResearchSource,
   assertSourceCanBeAttached,
   assertAllowedSourceUrl
 } from "../_shared/discovery-policy.mjs";
@@ -1400,7 +1401,7 @@ Deno.serve(async request => {
         }
       }
       const activationSourceCount = workspaceKey === "property_loans" && discoveryMode === "LENDER"
-        ? compatibleApprovedSources.filter((source: Record<string, unknown>) => source.connector_key !== "manual_research").length
+        ? compatibleApprovedSources.filter((source: Record<string, unknown>) => !isManualResearchSource(source)).length
         : compatibleApprovedSources.length;
       const profile = normalizeProfile(payload, activationSourceCount);
       const saved = await admin.from("discovery_profiles").upsert({
