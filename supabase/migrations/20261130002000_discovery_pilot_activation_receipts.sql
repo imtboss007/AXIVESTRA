@@ -539,6 +539,38 @@ begin
 end;
 $$;
 
+create or replace function public.consume_discovery_pilot_activation_request(
+  p_company_id uuid,
+  p_receipt_id uuid
+) returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_receipt public.discovery_pilot_activation_receipts%rowtype;
+begin
+  update public.discovery_pilot_activation_receipts
+    set requests_used = requests_used + 1
+    where company_id = p_company_id and id = p_receipt_id
+      and status = 'active' and requests_used < max_requests
+    returning * into v_receipt;
+  if not found then
+    raise exception 'Pilot activation request cap is exhausted or the receipt is no longer active' using errcode = '42501';
+  end if;
+  if v_receipt.requests_used >= v_receipt.max_requests then
+    update public.discovery_profiles
+      set enabled = false, updated_by = v_receipt.approved_by, updated_at = clock_timestamp()
+      where company_id = p_company_id and id = v_receipt.profile_id;
+    update public.discovery_jobs
+      set status = 'cancelled', lease_owner = null, lease_expires_at = null, heartbeat_at = null,
+          finished_at = clock_timestamp(), updated_at = clock_timestamp()
+      where company_id = p_company_id and activation_receipt_id = p_receipt_id
+        and status in ('queued','running');
+  end if;
+end;
+$$;
+
 create or replace function public.reserve_discovery_fetch_request(
   p_company_id uuid,
   p_source_id uuid,
@@ -641,7 +673,7 @@ begin
   if v_elapsed >= 60 then
     if v_is_pilot then
       update public.discovery_pilot_activation_receipts
-        set requests_used = requests_used + 1 where id = v_receipt.id;
+        (p_company_id, v_receipt.id);
     end if;
     update public.discovery_source_quota_windows
       set window_started_at = v_now, requests_used = 1, last_request_at = v_now, updated_at = v_now
@@ -657,7 +689,7 @@ begin
 
   if v_is_pilot then
     update public.discovery_pilot_activation_receipts
-      set requests_used = requests_used + 1 where id = v_receipt.id;
+      (p_company_id, v_receipt.id);
   end if;
   update public.discovery_source_quota_windows
     set requests_used = requests_used + 1, last_request_at = v_now, updated_at = v_now
@@ -667,6 +699,8 @@ begin
 end;
 $$;
 
+revoke all on function public.consume_discovery_pilot_activation_request(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.consume_discovery_pilot_activation_request(uuid,uuid) to service_role;
 revoke all on function public.create_discovery_pilot_activation_receipt(uuid,uuid,uuid,integer,integer,text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.create_discovery_pilot_activation_receipt(uuid,uuid,uuid,integer,integer,text,text,jsonb) to service_role;
 revoke all on function public.revoke_discovery_pilot_activation_receipt(uuid,uuid,uuid,text) from public, anon, authenticated;
