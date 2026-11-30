@@ -199,6 +199,9 @@ test("legacy approved rows without rights confirmation fail closed for attachmen
     criteria: {}
   }, legacy), /rights do not explicitly permit profile use/);
   assert.throws(() => assertAllowedSourceUrl(legacy, endpoint + "/1"), /rights do not explicitly permit automated fetching/);
+  const mismatchedManualConnector = { ...approvedSource(), connector_key: "manual_research" };
+  assert.throws(() => assertAllowedSourceUrl(mismatchedManualConnector, endpoint + "/1"), /Manual research sources cannot be used for automated fetching/);
+  assert.throws(() => session(mismatchedManualConnector), /Manual research sources cannot start automated execution sessions/);
   assert.throws(() => assertPurposeAllowed(legacy, purpose), /rights do not explicitly permit discovery use/);
   assert.throws(() => session(legacy), /rights do not explicitly permit automated execution/);
 });
