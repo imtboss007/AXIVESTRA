@@ -23,7 +23,7 @@ test("Property Loans activation receipts are separate, expiring and bounded reco
 test("only a company owner/admin can create or revoke a receipt and source scope is revalidated transactionally", () => {
   assert.match(migration, /create or replace function public\.create_discovery_pilot_activation_receipt/);
   assert.match(migration, /coalesce\(v_role,''\) not in \('owner','admin'\)/);
-  assert.match(migration, /workspace_key <> 'property_loans' or v_profile\.discovery_mode <> 'LENDER'/);
+  assert.match(migration, /v_profile.workspace_key <> 'property_loans' or v_profile.discovery_mode <> 'LENDER'/);
   assert.match(migration, /not \(v_paths <@ v_source\.allowed_paths\)/);
   assert.match(migration, /not \(v_fields <@ v_source\.allowed_fields\)/);
   assert.match(migration, /v_source\.automation_access <> 'allowed'/);
@@ -59,6 +59,9 @@ test("worker claim, heartbeat and every outbound request recheck pilot validity 
   assert.match(reserve, /for update/);
   assert.match(reserve, /v_receipt\.requests_used >= v_receipt\.max_requests/);
   assert.match(reserve, /least\(v_source\.rate_limit_per_minute, v_scope\.rate_limit_per_minute\)/);
+  assert.match(reserve, /consume_discovery_pilot_activation_request/);
+  assert.match(migration, /set enabled = false, updated_by = v_receipt\.approved_by/);
+  assert.match(migration, /status = 'cancelled'.*activation_receipt_id = p_receipt_id/);
 });
 
 test("control plane requires receipt for Property Loans enablement, search and E04 enqueue", () => {
