@@ -50,7 +50,7 @@ export const OFFICIAL_SOURCE_STARTERS = Object.freeze([
     renderMode: "http",
     jurisdiction: "IN",
     allowedPaths: ["/supervision/list-of-hfcs-in-india/"],
-    allowedPurposes: ["housing finance provider discovery", "lender institution verification", "enrichment"],
+    allowedPurposes: ["housing finance provider discovery", "lender institution discovery", "lender institution verification", "enrichment"],
     allowedFields: ["institution_name", "registered_office_address", "certificate_status"],
     fieldSchema: {
       institution_name: { type: "string", aliases: ["Name of the HFC", "Name of Housing Finance Company"], required: true, entityKind: "organization" },
