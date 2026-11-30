@@ -337,7 +337,8 @@ export default function DiscoverySourceManager({
       const discoveryMode = selectedMode || "LENDER";
       const purpose = profileDraft.purpose.trim() || ("Public " + discoveryMode.toLowerCase() + " discovery for " + workspaceLabel);
       const criteria = validateWorkspaceCriteria(JSON.parse(criteriaText), selectedSearchWorkspace, discoveryMode);
-      const enabled = criteria.disabledByPolicy !== true;
+      const propertyLoansPilot = selectedSearchWorkspace === "property_loans" && discoveryMode === "LENDER";
+      const enabled = criteria.disabledByPolicy !== true && !propertyLoansPilot;
       await invoke("profiles.upsert", {
         workspaceKey: selectedSearchWorkspace,
         discoveryMode,
@@ -347,9 +348,11 @@ export default function DiscoverySourceManager({
         criteria
       });
       setProfileDraft(current => ({ ...current, workspaceKey: selectedSearchWorkspace, discoveryMode, purpose }));
-      setNotice(enabled
-        ? "Search profile created and enabled. Results will be stored as unverified candidates."
-        : "This workspace is policy-restricted and remains disabled.");
+      setNotice(propertyLoansPilot
+        ? "Property Loans profile prepared but kept disabled. A rights-approved source must be attached before an owner/admin can separately enable the pilot."
+        : enabled
+          ? "Search profile created and enabled. Results will be stored as unverified candidates."
+          : "This workspace is policy-restricted and remains disabled.");
       await refresh();
     } catch (reason) {
       setError(errorText(reason));
@@ -399,6 +402,12 @@ export default function DiscoverySourceManager({
         : getDefaultWorkspaceCriteria(profile.workspace_key, profile.discovery_mode);
       if (enabled && criteria.disabledByPolicy) {
         throw new Error("This workspace/mode is disabled by discovery policy and cannot be enabled for external search.");
+      }
+      if (enabled && profile.workspace_key === "property_loans" &&
+          !sourcesForProfile(profile).some(source =>
+            source.status === "approved" && (source.allowed_purposes || []).includes(profile.purpose)
+          )) {
+        throw new Error("Property Loans cannot be enabled until a matching rights-approved source is attached.");
       }
       await invoke("profiles.upsert", {
         workspaceKey: profile.workspace_key,
@@ -535,6 +544,9 @@ export default function DiscoverySourceManager({
       let profile = profiles.find(item =>
         item.workspace_key === workspaceKey && item.discovery_mode === discoveryMode
       );
+      if (workspaceKey === "property_loans" && discoveryMode === "LENDER" && !profile?.enabled) {
+        throw new Error("Property Loans pilot search is locked. First register and approve the exact source, attach it to the disabled profile, then separately enable the profile.");
+      }
       if (!profile) {
         const created = await invoke("profiles.upsert", {
           workspaceKey,
@@ -874,7 +886,7 @@ export default function DiscoverySourceManager({
           </label>
         </details>
         <button type="submit" className="primary-button" disabled={!canManage || busyKey === "add-profile" || profileAlreadyExists || getDefaultWorkspaceCriteria(selectedSearchWorkspace, activeDiscoveryMode).disabledByPolicy}>
-          <Plus size={15}/>{profileAlreadyExists ? "Profile already exists" : "Create and enable search profile"}
+          <Plus size={15}/>{profileAlreadyExists ? "Profile already exists" : selectedSearchWorkspace === "property_loans" && activeDiscoveryMode === "LENDER" ? "Prepare disabled profile" : "Create and enable search profile"}
         </button>
       </form>
       <details className="discovery-profile-coverage-details"><summary>View setup status across all 16 workspaces</summary><section className="discovery-profile-coverage" aria-label="Workspace profile coverage">
