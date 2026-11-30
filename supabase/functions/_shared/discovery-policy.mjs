@@ -413,7 +413,7 @@ export function normalizeProfile(input, _sourceCount = 0) {
   };
 }
 
-function assertSourceRightsAllowUse(source, operation) {
+export function assertSourceRightsAllowUse(source, operation) {
   const expectedAutomation = source.source_type === "manual_research" ? "manual_only" : "allowed";
   if (source.automation_access !== expectedAutomation) {
     throw new Error("Source rights do not explicitly permit " + operation + "; complete a new source-rights review first.");
