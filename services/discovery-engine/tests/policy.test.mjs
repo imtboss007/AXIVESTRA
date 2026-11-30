@@ -199,7 +199,11 @@ test("legacy approved rows without rights confirmation fail closed for attachmen
     criteria: {}
   }, legacy), /rights do not explicitly permit profile use/);
   assert.throws(() => assertAllowedSourceUrl(legacy, endpoint + "/1"), /rights do not explicitly permit automated fetching/);
-  const mismatchedManualConnector = { ...approvedSource(), connector_key: "manual_research" };
+  const mismatchedManualConnector = {
+    ...approvedSource(),
+    connector_key: "manual_research",
+    automation_access: "manual_only"
+  };
   assert.throws(() => assertAllowedSourceUrl(mismatchedManualConnector, endpoint + "/1"), /Manual research sources cannot be used for automated fetching/);
   assert.throws(() => session(mismatchedManualConnector), /Manual research sources cannot start automated execution sessions/);
   assert.throws(() => assertPurposeAllowed(legacy, purpose), /rights do not explicitly permit discovery use/);
@@ -439,7 +443,7 @@ test("manual research connector accepts explicit user-supplied evidence only", a
   received = false;
   await assert.rejects(() => registry.recordManual(legacy, evidence, { purpose }), /rights do not explicitly permit connector use/);
   assert.equal(received, false, "the manual adapter must not receive evidence from a legacy approved row without a rights receipt");
-  await assert.rejects(() => session(source), /Manual research sources cannot start automated execution sessions/);
+  assert.throws(() => session(source), /Manual research sources cannot start automated execution sessions/);
 });
 
 test("source attachment enforces exact approved purpose and field allow-lists", () => {
