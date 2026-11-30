@@ -406,7 +406,7 @@ export default function DiscoverySourceManager({
       if (enabled && criteria.disabledByPolicy) {
         throw new Error("This workspace/mode is disabled by discovery policy and cannot be enabled for external search.");
       }
-      if (enabled && profile.workspace_key === "property_loans" &&
+      if (enabled && profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER" &&
           !sourcesForProfile(profile).some(source =>
             source.status === "approved" &&
             source.source_type !== "manual_research" &&
@@ -794,7 +794,8 @@ export default function DiscoverySourceManager({
               commercialUse: source.commercial_use || "not_established",
               redistribution: source.redistribution || "not_established"
             };
-            const expectedAutomation = source.source_type === "manual_research" ? "manual_only" : "allowed";
+            const manualResearchSource = source.source_type === "manual_research" || source.connector_key === "manual_research";
+            const expectedAutomation = manualResearchSource ? "manual_only" : "allowed";
             const approvalRightsReady = draft.automationAccess === expectedAutomation &&
               draft.internalUse === "allowed" &&
               draft.commercialUse === "allowed" &&
