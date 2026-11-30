@@ -185,7 +185,53 @@ export function normalizeSourceRegistration(input) {
     attribution: typeof input.attribution === "string" ? input.attribution.trim().slice(0, 500) : "",
     legal_basis: "",
     policy_notes: typeof input.policyNotes === "string" ? input.policyNotes.trim().slice(0, 2000) : "",
+    automation_access: "not_established",
+    internal_use: "not_established",
+    commercial_use: "not_established",
+    redistribution: "not_established",
     status: "pending"
+  };
+}
+
+const AUTOMATION_ACCESS_DECISIONS = ["allowed", "manual_only", "not_allowed", "not_established"];
+const USE_RIGHTS_DECISIONS = ["allowed", "restricted", "not_allowed", "not_established"];
+
+function normalizeSourceRights(input, existing) {
+  const decision = (key, label, allowed) => {
+    const value = requiredText(input[key] ?? existing[key] ?? "not_established", label, 32);
+    if (!allowed.includes(value)) throw new Error(label + " must use a supported decision.");
+    if (value === "not_established") throw new Error(label + " must be explicitly reviewed before approval.");
+    return value;
+  };
+
+  const automationAccess = decision("automationAccess", "Automated access", AUTOMATION_ACCESS_DECISIONS);
+  const internalUse = decision("internalUse", "Internal use", USE_RIGHTS_DECISIONS);
+  const commercialUse = decision("commercialUse", "Commercial use", USE_RIGHTS_DECISIONS);
+  const redistribution = decision("redistribution", "Redistribution", USE_RIGHTS_DECISIONS);
+
+  if (existing.source_type === "manual_research") {
+    if (automationAccess !== "manual_only") {
+      throw new Error("Manual research sources must remain manual_only; they cannot be approved for automated fetching.");
+    }
+  } else if (automationAccess !== "allowed") {
+    throw new Error("Automated access must be explicitly allowed before this source can be approved for automated discovery.");
+  }
+
+  for (const [label, value] of [
+    ["Internal use", internalUse],
+    ["Commercial use", commercialUse],
+    ["Redistribution", redistribution]
+  ]) {
+    if (value !== "allowed") {
+      throw new Error(label + " must be explicitly allowed for this AXIVESTRA source workflow; restricted, prohibited or unestablished rights remain pending.");
+    }
+  }
+
+  return {
+    automation_access: automationAccess,
+    internal_use: internalUse,
+    commercial_use: commercialUse,
+    redistribution
   };
 }
 
@@ -218,6 +264,8 @@ export function normalizeSourceReview(input, existing, reviewerId) {
   if (!Number.isInteger(rateLimitPerMinute) || rateLimitPerMinute < 1 || rateLimitPerMinute > 60) throw new Error("Rate limit must be an integer from 1 to 60.");
   if (!Number.isInteger(maxPagesPerJob) || maxPagesPerJob < 1 || maxPagesPerJob > 100) throw new Error("Maximum pages per job must be an integer from 1 to 100.");
   if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 3650) throw new Error("Retention must be an integer from 1 to 3650 days.");
+  const sourceRights = normalizeSourceRights(input, existing);
+  Object.assign(update, sourceRights);
   update.terms_url = termsUrl;
   update.license_ref = licenseRef;
   update.allowed_paths = allowedPaths;
@@ -355,9 +403,26 @@ export function normalizeProfile(input, _sourceCount = 0) {
   };
 }
 
+function assertSourceRightsAllowUse(source, operation) {
+  const expectedAutomation = source.source_type === "manual_research" ? "manual_only" : "allowed";
+  if (source.automation_access !== expectedAutomation) {
+    throw new Error("Source rights do not explicitly permit " + operation + "; complete a new source-rights review first.");
+  }
+  for (const [key, label] of [
+    ["internal_use", "internal use"],
+    ["commercial_use", "commercial use"],
+    ["redistribution", "redistribution"]
+  ]) {
+    if (source[key] !== "allowed") {
+      throw new Error("Source rights do not explicitly permit " + label + "; complete a new source-rights review first.");
+    }
+  }
+}
+
 export function assertSourceCanBeAttached(profile, source) {
   if (!profile || !source) throw new Error("The profile and source are required.");
   if (source.status !== "approved") throw new Error("Only approved sources can be attached to a discovery profile.");
+  assertSourceRightsAllowUse(source, "profile use");
   const restrictedMode =
     (profile.workspace_key === "personal_loan" && profile.discovery_mode === "CUSTOMER") ||
     (profile.workspace_key === "litigation" && profile.discovery_mode === "LENDER") ||
@@ -382,6 +447,10 @@ export function assertSourceCanBeAttached(profile, source) {
 
 export function assertAllowedSourceUrl(source, targetUrl) {
   if (!source || source.status !== "approved") throw new Error("Source is not approved for use.");
+  if (source.source_type === "manual_research") {
+    throw new Error("Manual research sources cannot be used for automated fetching.");
+  }
+  assertSourceRightsAllowUse(source, "automated fetching");
   const target = httpsUrl(targetUrl, "Target URL");
   const approvedCanonical = httpsUrl(source.canonical_url, "Registered canonical URL");
   if (target.origin !== approvedCanonical.origin ||
