@@ -78,6 +78,11 @@ test("Property Loans profile is prepared disabled and quick search cannot auto-e
   assert.match(manager, /source\.internal_use === "allowed"/);
   assert.match(manager, /source\.commercial_use === "allowed"/);
   assert.match(manager, /source\.redistribution === "allowed"/);
+  const toggleStart = manager.indexOf("const toggleProfile =");
+  const toggleEnd = manager.indexOf("const attachSource =", toggleStart);
+  const toggleAction = manager.slice(toggleStart, toggleEnd);
+  assert.match(toggleAction, /profile\.discovery_mode === "LENDER"/);
+  assert.match(manager, /source\.source_type === "manual_research" \|\| source\.connector_key === "manual_research"/);
 });
 
 test("source review UI captures four explicit rights decisions before approval", () => {
