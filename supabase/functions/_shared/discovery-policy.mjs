@@ -196,43 +196,52 @@ export function normalizeSourceRegistration(input) {
 const AUTOMATION_ACCESS_DECISIONS = ["allowed", "manual_only", "not_allowed", "not_established"];
 const USE_RIGHTS_DECISIONS = ["allowed", "restricted", "not_allowed", "not_established"];
 
-function normalizeSourceRights(input, existing) {
-  const decision = (key, label, allowed) => {
-    const value = requiredText(input[key] ?? existing[key] ?? "not_established", label, 32);
+function normalizeSourceRights(input, existing, requireApproval) {
+  const decision = (inputKey, databaseKey, label, allowed) => {
+    const value = requiredText(input[inputKey] ?? existing[databaseKey] ?? "not_established", label, 32);
     if (!allowed.includes(value)) throw new Error(label + " must use a supported decision.");
-    if (value === "not_established") throw new Error(label + " must be explicitly reviewed before approval.");
     return value;
   };
 
-  const automationAccess = decision("automationAccess", "Automated access", AUTOMATION_ACCESS_DECISIONS);
-  const internalUse = decision("internalUse", "Internal use", USE_RIGHTS_DECISIONS);
-  const commercialUse = decision("commercialUse", "Commercial use", USE_RIGHTS_DECISIONS);
-  const redistribution = decision("redistribution", "Redistribution", USE_RIGHTS_DECISIONS);
+  const rights = {
+    automation_access: decision("automationAccess", "automation_access", "Automated access", AUTOMATION_ACCESS_DECISIONS),
+    internal_use: decision("internalUse", "internal_use", "Internal use", USE_RIGHTS_DECISIONS),
+    commercial_use: decision("commercialUse", "commercial_use", "Commercial use", USE_RIGHTS_DECISIONS),
+    redistribution: decision("redistribution", "redistribution", "Redistribution", USE_RIGHTS_DECISIONS)
+  };
+
+  if (!requireApproval) return rights;
+
+  for (const [key, label] of [
+    ["automation_access", "Automated access"],
+    ["internal_use", "Internal use"],
+    ["commercial_use", "Commercial use"],
+    ["redistribution", "Redistribution"]
+  ]) {
+    if (rights[key] === "not_established") {
+      throw new Error(label + " must be explicitly reviewed before approval.");
+    }
+  }
 
   if (existing.source_type === "manual_research") {
-    if (automationAccess !== "manual_only") {
+    if (rights.automation_access !== "manual_only") {
       throw new Error("Manual research sources must remain manual_only; they cannot be approved for automated fetching.");
     }
-  } else if (automationAccess !== "allowed") {
+  } else if (rights.automation_access !== "allowed") {
     throw new Error("Automated access must be explicitly allowed before this source can be approved for automated discovery.");
   }
 
-  for (const [label, value] of [
-    ["Internal use", internalUse],
-    ["Commercial use", commercialUse],
-    ["Redistribution", redistribution]
+  for (const [key, label] of [
+    ["internal_use", "Internal use"],
+    ["commercial_use", "Commercial use"],
+    ["redistribution", "Redistribution"]
   ]) {
-    if (value !== "allowed") {
+    if (rights[key] !== "allowed") {
       throw new Error(label + " must be explicitly allowed for this AXIVESTRA source workflow; restricted, prohibited or unestablished rights remain pending.");
     }
   }
 
-  return {
-    automation_access: automationAccess,
-    internal_use: internalUse,
-    commercial_use: commercialUse,
-    redistribution
-  };
+  return rights;
 }
 
 export function normalizeSourceReview(input, existing, reviewerId) {
@@ -242,6 +251,7 @@ export function normalizeSourceReview(input, existing, reviewerId) {
   const update = { status, reviewed_by: reviewerId, reviewed_at: new Date().toISOString() };
   if (status !== "approved") {
     update.policy_notes = (typeof input.reason === "string" ? input.reason.trim() : "").slice(0, 2000);
+    Object.assign(update, normalizeSourceRights(input, existing, false));
     return update;
   }
 
@@ -264,7 +274,7 @@ export function normalizeSourceReview(input, existing, reviewerId) {
   if (!Number.isInteger(rateLimitPerMinute) || rateLimitPerMinute < 1 || rateLimitPerMinute > 60) throw new Error("Rate limit must be an integer from 1 to 60.");
   if (!Number.isInteger(maxPagesPerJob) || maxPagesPerJob < 1 || maxPagesPerJob > 100) throw new Error("Maximum pages per job must be an integer from 1 to 100.");
   if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 3650) throw new Error("Retention must be an integer from 1 to 3650 days.");
-  const sourceRights = normalizeSourceRights(input, existing);
+  const sourceRights = normalizeSourceRights(input, existing, true);
   Object.assign(update, sourceRights);
   update.terms_url = termsUrl;
   update.license_ref = licenseRef;
