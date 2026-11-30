@@ -766,6 +766,11 @@ export default function DiscoverySourceManager({
               commercialUse: source.commercial_use || "not_established",
               redistribution: source.redistribution || "not_established"
             };
+            const expectedAutomation = source.source_type === "manual_research" ? "manual_only" : "allowed";
+            const approvalRightsReady = draft.automationAccess === expectedAutomation &&
+              draft.internalUse === "allowed" &&
+              draft.commercialUse === "allowed" &&
+              draft.redistribution === "allowed";
             return <article className="discovery-source-card" key={source.id}>
               <div className="discovery-source-head">
                 <div><strong>{source.name}</strong><small>{source.domain} · {source.source_type.replaceAll("_", " ")}</small></div>
@@ -821,12 +826,11 @@ export default function DiscoverySourceManager({
                 <label>Attribution instruction<input value={draft.attribution} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, attribution: event.target.value } })}/></label>
                 <p className="discovery-readonly">Approval is blocked until every right is explicitly allowed (manual research sources must be manual-only). Restricted, prohibited or unknown rights remain pending.</p>
                 <div className="discovery-action-row">
-                  <button type="button" className="primary-button" onClick={() => void reviewSource(source, "approved")} disabled={busyKey === "review-" + source.id}><CheckCircle2 size={15}/>Approve</button>
+                  <button type="button" className="primary-button" onClick={() => void reviewSource(source, "approved")} disabled={busyKey === "review-" + source.id || !approvalRightsReady}><CheckCircle2 size={15}/>{source.status === "paused" ? "Re-review and approve" : "Approve"}</button>
                   <button type="button" className="secondary-button" onClick={() => void reviewSource(source, "rejected")} disabled={busyKey === "review-" + source.id}>Reject</button>
                 </div>
               </div>}
               {source.status === "approved" && canManage && <div className="discovery-action-row"><button type="button" className="secondary-button" onClick={() => void reviewSource(source, "paused")} disabled={busyKey === "review-" + source.id}>Pause source</button></div>}
-              {source.status === "paused" && canManage && <div className="discovery-action-row"><button type="button" className="secondary-button" onClick={() => void reviewSource(source, "approved")} disabled={busyKey === "review-" + source.id}>Re-review and approve</button></div>}
             </article>;
           })}</div>}
       </section>
