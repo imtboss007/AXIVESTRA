@@ -672,8 +672,7 @@ begin
 
   if v_elapsed >= 60 then
     if v_is_pilot then
-      update public.discovery_pilot_activation_receipts
-        (p_company_id, v_receipt.id);
+      perform public.consume_discovery_pilot_activation_request(p_company_id, v_receipt.id);
     end if;
     update public.discovery_source_quota_windows
       set window_started_at = v_now, requests_used = 1, last_request_at = v_now, updated_at = v_now
@@ -688,8 +687,7 @@ begin
   end if;
 
   if v_is_pilot then
-    update public.discovery_pilot_activation_receipts
-      (p_company_id, v_receipt.id);
+    perform public.consume_discovery_pilot_activation_request(p_company_id, v_receipt.id);
   end if;
   update public.discovery_source_quota_windows
     set requests_used = requests_used + 1, last_request_at = v_now, updated_at = v_now
