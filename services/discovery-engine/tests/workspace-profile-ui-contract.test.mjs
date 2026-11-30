@@ -78,8 +78,17 @@ test("append-only source review audit receipts record every rights decision", ()
   const action = control.slice(start, end);
   assert.match(action, /sourceType: data\.source_type/);
   assert.match(action, /reviewedAt: data\.reviewed_at/);
+  assert.match(action, /canonicalUrl: data\.canonical_url/);
   assert.match(action, /termsUrl: data\.terms_url/);
   assert.match(action, /licenseRef: data\.license_ref/);
+  assert.match(action, /legalBasis: data\.legal_basis/);
+  assert.match(action, /attribution: data\.attribution/);
+  assert.match(action, /allowedPaths: data\.allowed_paths/);
+  assert.match(action, /allowedPurposes: data\.allowed_purposes/);
+  assert.match(action, /allowedFields: data\.allowed_fields/);
+  assert.match(action, /rateLimitPerMinute: data\.rate_limit_per_minute/);
+  assert.match(action, /maxPagesPerJob: data\.max_pages_per_job/);
+  assert.match(action, /retentionDays: data\.retention_days/);
   assert.match(action, /automationAccess: data\.automation_access/);
   assert.match(action, /internalUse: data\.internal_use/);
   assert.match(action, /commercialUse: data\.commercial_use/);
