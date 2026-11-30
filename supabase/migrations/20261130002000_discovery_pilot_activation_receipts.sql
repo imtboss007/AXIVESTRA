@@ -172,19 +172,20 @@ begin
     raise exception 'Disable the Property Loans LENDER profile before issuing a new activation receipt' using errcode = '42501';
   end if;
 
-  -- A replacement receipt supersedes prior authority and cancels any remaining queued work.
+  -- Use the same profile -> jobs -> receipt lock order as explicit revocation.
   for v_old_receipt_id in
-    update public.discovery_pilot_activation_receipts
-      set status = 'revoked', revoked_by = p_actor_user_id, revoked_at = clock_timestamp(),
-          revocation_reason = 'Superseded by a replacement owner/admin activation receipt'
-      where company_id = p_company_id and profile_id = p_profile_id and status = 'active'
-      returning id
+    select id from public.discovery_pilot_activation_receipts
+    where company_id = p_company_id and profile_id = p_profile_id and status = 'active'
   loop
     update public.discovery_jobs
       set status = 'cancelled', lease_owner = null, lease_expires_at = null, heartbeat_at = null,
           finished_at = clock_timestamp(), updated_at = clock_timestamp()
       where company_id = p_company_id and activation_receipt_id = v_old_receipt_id
         and status in ('queued','running');
+    update public.discovery_pilot_activation_receipts
+      set status = 'revoked', revoked_by = p_actor_user_id, revoked_at = clock_timestamp(),
+          revocation_reason = 'Superseded by a replacement owner/admin activation receipt'
+      where company_id = p_company_id and id = v_old_receipt_id and status = 'active';
   end loop;
 
   insert into public.discovery_pilot_activation_receipts(
@@ -298,15 +299,13 @@ begin
     raise exception 'A revocation reason of 10 to 500 characters is required' using errcode = '22023';
   end if;
 
-  update public.discovery_pilot_activation_receipts
-    set status = 'revoked', revoked_by = p_actor_user_id, revoked_at = clock_timestamp(),
-        revocation_reason = trim(p_reason)
-    where company_id = p_company_id and id = p_receipt_id and status = 'active'
-    returning * into v_receipt;
+  select * into v_receipt from public.discovery_pilot_activation_receipts
+    where company_id = p_company_id and id = p_receipt_id and status = 'active';
   if not found then
     raise exception 'An active pilot activation receipt was not found' using errcode = 'P0002';
   end if;
 
+  -- Disable/cancel before locking the receipt row, matching worker request lock order.
   update public.discovery_profiles
     set enabled = false, updated_by = p_actor_user_id, updated_at = clock_timestamp()
     where company_id = p_company_id and id = v_receipt.profile_id;
@@ -316,6 +315,15 @@ begin
     where company_id = p_company_id and activation_receipt_id = p_receipt_id
       and status in ('queued','running');
   get diagnostics v_cancelled = row_count;
+
+  update public.discovery_pilot_activation_receipts
+    set status = 'revoked', revoked_by = p_actor_user_id, revoked_at = clock_timestamp(),
+        revocation_reason = trim(p_reason)
+    where company_id = p_company_id and id = p_receipt_id and status = 'active'
+    returning * into v_receipt;
+  if not found then
+    raise exception 'The pilot activation receipt was already revoked' using errcode = 'P0002';
+  end if;
 
   insert into public.discovery_audit_events(
     company_id, actor_user_id, action, entity_type, entity_id, details
