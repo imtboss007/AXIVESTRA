@@ -1057,7 +1057,103 @@ Deno.serve(async request => {
 
     if (!canManage && action !== "jobs.enqueue") return jsonResponse(403, { error: "Only this company's owner or admin can change discovery sources, profiles or worker permissions." });
 
+    if (action === "pilot.activation.create") {
+      if (!isUuid(payload.profileId)) return jsonResponse(400, { error: "A valid Property Loans profile ID is required." });
+      const sourceIds = Array.isArray(payload.sourceIds) ? [...new Set(payload.sourceIds.filter(isUuid))] : [];
+      if (!sourceIds.length || sourceIds.length > 20 || sourceIds.length !== payload.sourceIds.length) {
+        return jsonResponse(400, { error: "Select 1 to 20 unique, already attached, rights-approved sources." });
+      }
+      const validityHours = Number(payload.validityHours);
+      const maxRequests = Number(payload.maxRequests);
+      if (!Number.isInteger(validityHours) || validityHours < 1 || validityHours > 168) {
+        return jsonResponse(400, { error: "Receipt validity must be 1 to 168 hours." });
+      }
+      if (!Number.isInteger(maxRequests) || maxRequests < 1 || maxRequests > 2000) {
+        return jsonResponse(400, { error: "Total outbound request cap must be 1 to 2000." });
+      }
+      const monitoringOwner = typeof payload.monitoringOwner === "string" ? payload.monitoringOwner.trim() : "";
+      const rollbackOwner = typeof payload.rollbackOwner === "string" ? payload.rollbackOwner.trim() : "";
+      if (monitoringOwner.length < 2 || monitoringOwner.length > 120 || rollbackOwner.length < 2 || rollbackOwner.length > 120) {
+        return jsonResponse(400, { error: "Enter a named monitoring owner and a named rollback owner." });
+      }
 
+      const { data: profile, error: profileError } = await admin.from("discovery_profiles")
+        .select("*").eq("company_id", companyId).eq("id", payload.profileId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile || !isPropertyLoansLender(profile)) return jsonResponse(404, { error: "The Property Loans LENDER profile was not found." });
+      if (profile.enabled) return jsonResponse(409, { error: "Disable the profile before creating a new bounded activation receipt." });
+
+      const [{ data: links, error: linksError }, { data: sources, error: sourcesError }] = await Promise.all([
+        admin.from("discovery_profile_sources").select("source_id").eq("company_id", companyId)
+          .eq("profile_id", profile.id).in("source_id", sourceIds),
+        admin.from("discovery_source_registry").select("*").eq("company_id", companyId)
+          .eq("status", "approved").in("id", sourceIds)
+      ]);
+      if (linksError) throw linksError;
+      if (sourcesError) throw sourcesError;
+      const attachedIds = new Set((links || []).map((link: Record<string, unknown>) => String(link.source_id)));
+      if (sourceIds.some(id => !attachedIds.has(id)) || (sources || []).length !== sourceIds.length) {
+        return jsonResponse(403, { error: "Every selected source must be attached and currently approved for this exact profile." });
+      }
+
+      const sourceScopes = (sources || []).map((source: Record<string, unknown>) => {
+        if (isManualResearchSource(source)) throw new Error("Manual research sources cannot be included in an automated Property Loans pilot.");
+        assertSourceCanBeAttached(profile, source);
+        const allowedPaths = Array.isArray(source.allowed_paths) ? source.allowed_paths : [];
+        const allowedFields = Array.isArray(source.allowed_fields) ? source.allowed_fields : [];
+        if (!allowedPaths.length || !allowedFields.length) {
+          throw new Error("Every pilot source must have explicit approved paths and fields.");
+        }
+        return {
+          source_id: source.id,
+          allowed_paths: allowedPaths,
+          allowed_fields: allowedFields,
+          max_pages_per_job: Math.min(Number(source.max_pages_per_job || 1), 5),
+          rate_limit_per_minute: Math.min(Number(source.rate_limit_per_minute || 1), 2),
+          retention_days: Math.min(Number(source.retention_days || 1), 30)
+        };
+      });
+
+      const { data, error } = await admin.rpc("create_discovery_pilot_activation_receipt", {
+        p_company_id: companyId,
+        p_profile_id: profile.id,
+        p_actor_user_id: caller.id,
+        p_validity_hours: validityHours,
+        p_max_requests: maxRequests,
+        p_monitoring_owner: monitoringOwner,
+        p_rollback_owner: rollbackOwner,
+        p_source_scopes: sourceScopes
+      });
+      if (error) throw error;
+      const receipt = Array.isArray(data) ? data[0] : data;
+      if (!receipt?.id) throw new Error("The pilot activation transaction returned no receipt.");
+      const { data: scopedSources, error: scopeError } = await admin.from("discovery_pilot_activation_receipt_sources")
+        .select("*").eq("company_id", companyId).eq("receipt_id", receipt.id);
+      if (scopeError) throw scopeError;
+      return jsonResponse(201, {
+        ok: true, activationReceipt: { ...receipt, sources: scopedSources || [] },
+        message: "Bounded activation receipt approved. The Property Loans profile remains disabled until a separate owner/admin enable action."
+      });
+    }
+
+    if (action === "pilot.activation.revoke") {
+      if (!isUuid(payload.receiptId)) return jsonResponse(400, { error: "A valid activation receipt ID is required." });
+      const reason = typeof payload.reason === "string" ? payload.reason.trim().slice(0, 500) : "";
+      if (reason.length < 10) return jsonResponse(400, { error: "Provide a revocation reason of at least 10 characters." });
+      const { data, error } = await admin.rpc("revoke_discovery_pilot_activation_receipt", {
+        p_company_id: companyId,
+        p_receipt_id: payload.receiptId,
+        p_actor_user_id: caller.id,
+        p_reason: reason
+      });
+      if (error) throw error;
+      const result = Array.isArray(data) ? data[0] : data;
+      if (!result?.receipt_id) throw new Error("The pilot receipt revocation transaction returned no receipt.");
+      return jsonResponse(200, {
+        ok: true, revokedReceipt: result,
+        message: "Pilot receipt revoked, Property Loans profile disabled, and queued/running pilot jobs cancelled."
+      });
+    }
 
     if (action === "orchestration.bindContext") {
       if (!isUuid(payload.runId) || !isUuid(payload.profileId) || !isUuid(payload.sourceId)) {
