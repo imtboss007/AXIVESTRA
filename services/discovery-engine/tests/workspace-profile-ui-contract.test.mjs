@@ -64,6 +64,7 @@ test("Property Loans profile is prepared disabled and quick search cannot auto-e
   assert.match(manager, /Property Loans pilot search is locked/);
   assert.match(manager, /rights-approved source must be attached before an owner\/admin can separately enable the pilot/);
   assert.match(manager, /Property Loans cannot be enabled until a matching rights-approved source is attached/);
+  assert.match(control, /compatibleApprovedSources\.filter\(\(source: Record<string, unknown>\) => source\.connector_key !== "manual_research"\)\.length/);
 });
 
 test("source review UI captures four explicit rights decisions before approval", () => {
