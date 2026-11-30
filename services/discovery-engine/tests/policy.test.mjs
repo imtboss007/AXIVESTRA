@@ -408,12 +408,24 @@ test("manual research connector accepts explicit user-supplied evidence only", a
   const source = {
     ...approvedSource(),
     connector_key: "manual_research",
-    source_type: "manual_research"
+    source_type: "manual_research",
+    automation_access: "manual_only"
   };
   const evidence = { sourceUrl: "https://registry.example.gov.in/public-record", note: "User reviewed source" };
   assert.deepEqual(await registry.recordManual(source, evidence, { purpose }), evidence);
   assert.equal(received, true);
   await assert.rejects(() => registry.recordManual(source, "not-an-object", { purpose }), /must be an object/);
+  const legacy = {
+    ...source,
+    automation_access: "not_established",
+    internal_use: "not_established",
+    commercial_use: "not_established",
+    redistribution: "not_established"
+  };
+  received = false;
+  await assert.rejects(() => registry.recordManual(legacy, evidence, { purpose }), /rights do not explicitly permit connector use/);
+  assert.equal(received, false, "the manual adapter must not receive evidence from a legacy approved row without a rights receipt");
+  await assert.rejects(() => session(source), /Manual research sources cannot start automated execution sessions/);
 });
 
 test("source attachment enforces exact approved purpose and field allow-lists", () => {
