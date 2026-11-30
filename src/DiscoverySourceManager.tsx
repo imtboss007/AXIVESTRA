@@ -1059,6 +1059,9 @@ export default function DiscoverySourceManager({
           );
           const profileReceipts = activationReceipts.filter(receipt => receipt.profile_id === profile.id);
           const activeReceipt = activePilotReceiptForProfile(profile);
+          const pilotEligibleIds = new Set(pilotEligibleSources.map(source => source.id));
+          const pilotReceiptReady = Boolean(activeReceipt && activeReceipt.sources.length > 0 &&
+            activeReceipt.sources.every(scope => pilotEligibleIds.has(scope.source_id)));
           const activationDraft = activationDrafts[profile.id] || {
             sourceIds: [],
             validityHours: "24",
@@ -1118,7 +1121,10 @@ export default function DiscoverySourceManager({
                   </article>;
                 })}
               </div>}
-              {activeReceipt && <p className="discovery-readonly">An active receipt is available. Enabling the profile remains a separate owner/admin action.</p>}
+              {activeReceipt && <p className="discovery-readonly">{pilotReceiptReady
+                ? "An active receipt is available. Enabling the profile remains a separate owner/admin action."
+                : "The receipt no longer matches currently approved source scopes. Re-review sources and issue a replacement receipt before enabling."}</p>}
+              {!activeReceipt && !profile.enabled && <p className="discovery-readonly">Property Loans cannot be enabled until an owner/admin approves a current bounded activation receipt.</p>}
               {!profile.enabled && canManage && <div className="discovery-review-fields">
                 <strong>Select exact attached source scopes</strong>
                 {pilotEligibleSources.length ? pilotEligibleSources.map(source => {
@@ -1185,7 +1191,8 @@ export default function DiscoverySourceManager({
                 {choices.map(source => <option value={source.id} key={source.id}>{source.name} · {source.domain}</option>)}
               </select>
               <button type="button" className="secondary-button" onClick={() => void attachSource(profile)} disabled={!selected || busyKey === "attach-" + profile.id}>Attach source</button>
-              <button type="button" className={profile.enabled ? "secondary-button" : "primary-button"} onClick={() => void toggleProfile(profile, !profile.enabled)} disabled={busyKey === "profile-" + profile.id}>
+              <button type="button" className={profile.enabled ? "secondary-button" : "primary-button"} onClick={() => void toggleProfile(profile, !profile.enabled)}
+                disabled={busyKey === "profile-" + profile.id || (!profile.enabled && isPropertyLoansPilot && !pilotReceiptReady)}>
                 {profile.enabled ? "Disable profile" : "Enable profile"}
               </button>
             </div>}
