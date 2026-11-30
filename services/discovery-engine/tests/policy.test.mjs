@@ -200,6 +200,23 @@ test("legacy approved rows without rights confirmation fail closed for attachmen
   assert.throws(() => assertAllowedSourceUrl(legacy, endpoint + "/1"), /rights do not explicitly permit automated fetching/);
 });
 
+test("rejected review records the explicit rights decisions without enabling the source", () => {
+  const pending = normalizeSourceRegistration(baseSource);
+  const rejected = normalizeSourceReview({
+    status: "rejected",
+    reason: "The source terms do not allow automated commercial reuse.",
+    automationAccess: "not_allowed",
+    internalUse: "allowed",
+    commercialUse: "not_allowed",
+    redistribution: "restricted"
+  }, pending, "reviewer");
+  assert.equal(rejected.status, "rejected");
+  assert.equal(rejected.automation_access, "not_allowed");
+  assert.equal(rejected.internal_use, "allowed");
+  assert.equal(rejected.commercial_use, "not_allowed");
+  assert.equal(rejected.redistribution, "restricted");
+});
+
 test("only approved source policies can be returned by approval decision", () => {
   const source = approvedSource();
   assert.equal(source.status, "approved");
