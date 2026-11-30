@@ -50,6 +50,45 @@ async function writeAudit(admin: any, event: {
   if (error) throw new Error("The change was saved, but the audit event could not be written. Do not repeat the action blindly; contact your AXIVESTRA administrator.");
 }
 
+function isPropertyLoansLender(profile: Record<string, unknown>) {
+  return profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER";
+}
+
+function isPathWithinScope(targetUrl: string, allowedPaths: string[]) {
+  const pathname = new URL(targetUrl).pathname;
+  return allowedPaths.some(rawPath => {
+    const prefix = rawPath === "/" ? "/" : rawPath.replace(/\\/+$/, "");
+    return prefix === "/" || pathname === prefix || pathname.startsWith(prefix + "/");
+  });
+}
+
+async function getActivePilotActivation(admin: any, companyId: string, profileId: string) {
+  const now = new Date().toISOString();
+  const { data: receipt, error } = await admin.from("discovery_pilot_activation_receipts")
+    .select("*").eq("company_id", companyId).eq("profile_id", profileId).eq("status", "active")
+    .lte("valid_from", now).gt("expires_at", now).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  if (!receipt) return null;
+  const { data: scopes, error: scopeError } = await admin.from("discovery_pilot_activation_receipt_sources")
+    .select("*").eq("company_id", companyId).eq("receipt_id", receipt.id).limit(20);
+  if (scopeError) throw scopeError;
+  return { receipt, scopes: scopes || [] };
+}
+
+function assertPilotActivationCoversSources(
+  activation: { receipt: Record<string, unknown>; scopes: Record<string, unknown>[] } | null,
+  compatibleSources: Record<string, unknown>[]
+) {
+  if (!activation || Number(activation.receipt.requests_used) >= Number(activation.receipt.max_requests)) {
+    throw new Error("An active, unexpired Property Loans pilot activation receipt with request capacity is required.");
+  }
+  const compatibleIds = new Set(compatibleSources.map(source => String(source.id)));
+  if (!activation.scopes.length || activation.scopes.some(scope => !compatibleIds.has(String(scope.source_id)))) {
+    throw new Error("The pilot receipt source scope no longer matches approved, attached sources. Re-review and issue a new receipt.");
+  }
+  return activation;
+}
+
 Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return jsonResponse(405, { error: "Use POST for discovery governance actions." });
