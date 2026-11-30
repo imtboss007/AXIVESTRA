@@ -190,9 +190,14 @@ Deno.serve(async request => {
         : { data: [], error: null };
       if (sourceResult.error) throw sourceResult.error;
       const eligibleSources = (sourceResult.data || []).filter((source: Record<string, unknown>) => {
-        if (source.connector_key === "manual_research") return false;
+        if (isManualResearchSource(source)) return false;
         try { assertSourceCanBeAttached(profile, source); return true; } catch { return false; }
       });
+      if (profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER" && eligibleSources.length === 0) {
+        return jsonResponse(409, {
+          error: "Property Loans search requires a matching rights-approved non-manual source to be attached and the profile to be separately enabled."
+        });
+      }
 
       const filterInput = payload.filters && typeof payload.filters === "object" && !Array.isArray(payload.filters)
         ? payload.filters as Record<string, unknown> : {};
