@@ -513,6 +513,75 @@ export default function DiscoverySourceManager({
     .map(link => sources.find(source => source.id === link.source_id))
     .filter((source): source is Source => Boolean(source));
 
+  const isPilotSourceEligible = (source: Source) =>
+    source.status === "approved" &&
+    source.source_type !== "manual_research" &&
+    source.connector_key !== "manual_research" &&
+    source.automation_access === "allowed" &&
+    source.internal_use === "allowed" &&
+    source.commercial_use === "allowed" &&
+    source.redistribution === "allowed";
+
+  const activePilotReceiptForProfile = (profile: Profile) => activationReceipts.find(receipt =>
+    receipt.profile_id === profile.id &&
+    receipt.status === "active" &&
+    Date.parse(receipt.valid_from) <= Date.now() &&
+    Date.parse(receipt.expires_at) > Date.now() &&
+    receipt.requests_used < receipt.max_requests
+  );
+
+  const createPilotActivationReceipt = async (profile: Profile, draft: ActivationDraft) => {
+    if (draft.confirmation !== "AUTHORIZE PROPERTY LOANS PILOT") {
+      setError("Type AUTHORIZE PROPERTY LOANS PILOT exactly to approve this bounded receipt.");
+      return;
+    }
+    if (!draft.sourceIds.length) {
+      setError("Select at least one attached, rights-approved source for the pilot receipt.");
+      return;
+    }
+    setBusyKey("pilot-activation-" + profile.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await invoke("pilot.activation.create", {
+        profileId: profile.id,
+        sourceIds: draft.sourceIds,
+        validityHours: Number(draft.validityHours),
+        maxRequests: Number(draft.maxRequests),
+        monitoringOwner: draft.monitoringOwner.trim(),
+        rollbackOwner: draft.rollbackOwner.trim()
+      });
+      setNotice(result.message || "Bounded Property Loans activation receipt approved. The profile is still disabled.");
+      setActivationDrafts(current => ({
+        ...current,
+        [profile.id]: { ...draft, confirmation: "" }
+      }));
+      await refresh();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusyKey("");
+    }
+  };
+
+  const revokePilotActivationReceipt = async (profile: Profile, receipt: ActivationReceipt) => {
+    setBusyKey("pilot-revoke-" + receipt.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await invoke("pilot.activation.revoke", {
+        receiptId: receipt.id,
+        reason: "Revoked by company owner/admin from the Property Loans pilot control."
+      });
+      setNotice(result.message || "Pilot receipt revoked and profile disabled.");
+      await refresh();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusyKey("");
+    }
+  };
+
   useEffect(() => {
     if (selectedWorkspaceKey && WORKSPACES.some(([key]) => key === selectedWorkspaceKey)) {
       setSelectedSearchWorkspace(selectedWorkspaceKey);
