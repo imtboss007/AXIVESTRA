@@ -1399,7 +1399,10 @@ Deno.serve(async request => {
           });
         }
       }
-      const profile = normalizeProfile(payload, compatibleApprovedSources.length);
+      const activationSourceCount = workspaceKey === "property_loans" && discoveryMode === "LENDER"
+        ? compatibleApprovedSources.filter((source: Record<string, unknown>) => source.connector_key !== "manual_research").length
+        : compatibleApprovedSources.length;
+      const profile = normalizeProfile(payload, activationSourceCount);
       const saved = await admin.from("discovery_profiles").upsert({
         ...profile, company_id: companyId,
         ...(existingProfile?.id ? {} : { created_by: caller.id }),
