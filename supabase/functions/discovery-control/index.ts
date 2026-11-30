@@ -1338,7 +1338,21 @@ Deno.serve(async request => {
       await writeAudit(admin, {
         company_id: companyId, actor_user_id: caller.id, action: actionName,
         entity_type: "source", entity_id: data.id,
-        details: { status: data.status, domain: data.domain, disabledProfiles: disabledProfiles.length }
+        details: {
+          status: data.status,
+          domain: data.domain,
+          sourceType: data.source_type,
+          reviewedAt: data.reviewed_at,
+          termsUrl: data.terms_url,
+          licenseRef: data.license_ref,
+          rights: {
+            automationAccess: data.automation_access,
+            internalUse: data.internal_use,
+            commercialUse: data.commercial_use,
+            redistribution: data.redistribution
+          },
+          disabledProfiles: disabledProfiles.length
+        }
       });
       return jsonResponse(200, { ok: true, source: data, disabledProfiles: disabledProfiles.length });
     }
