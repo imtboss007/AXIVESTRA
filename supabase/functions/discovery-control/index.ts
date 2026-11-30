@@ -77,13 +77,20 @@ async function getActivePilotActivation(admin: any, companyId: string, profileId
 
 function assertPilotActivationCoversSources(
   activation: { receipt: Record<string, unknown>; scopes: Record<string, unknown>[] } | null,
-  compatibleSources: Record<string, unknown>[]
+  compatibleSources: Record<string, unknown>[],
+  requireEveryReceiptSource = true
 ) {
   if (!activation || Number(activation.receipt.requests_used) >= Number(activation.receipt.max_requests)) {
     throw new Error("An active, unexpired Property Loans pilot activation receipt with request capacity is required.");
   }
   const compatibleById = new Map(compatibleSources.map(source => [String(source.id), source]));
-  if (!activation.scopes.length || activation.scopes.some(scope => {
+  const scopesToCheck = requireEveryReceiptSource
+    ? activation.scopes
+    : activation.scopes.filter(scope => compatibleById.has(String(scope.source_id)));
+  if (!activation.scopes.length || !scopesToCheck.length || (requireEveryReceiptSource && scopesToCheck.length !== activation.scopes.length)) {
+    throw new Error("The pilot receipt source scope no longer matches approved, attached sources. Re-review and issue a new receipt.");
+  }
+  if (scopesToCheck.some(scope => {
     const source = compatibleById.get(String(scope.source_id));
     const allowedPaths = Array.isArray(scope.allowed_paths) ? scope.allowed_paths : [];
     const allowedFields = Array.isArray(scope.allowed_fields) ? scope.allowed_fields : [];
@@ -660,7 +667,8 @@ Deno.serve(async request => {
       if (isPropertyLoansLender(profile)) {
         const activation = assertPilotActivationCoversSources(
           await getActivePilotActivation(admin, companyId, profile.id),
-          [source]
+          [source],
+          false
         );
         const scope = activation.scopes.find(item => String(item.source_id) === String(source.id));
         if (!scope) return jsonResponse(403, { error: "This source is not included in the active Property Loans activation receipt." });
