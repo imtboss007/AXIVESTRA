@@ -55,6 +55,37 @@ type Profile = {
   criteria: Record<string, unknown>;
 };
 type SourceLink = { profile_id: string; source_id: string };
+type ActivationReceiptSource = {
+  source_id: string;
+  allowed_paths: string[];
+  allowed_fields: string[];
+  max_pages_per_job: number;
+  rate_limit_per_minute: number;
+  retention_days: number;
+};
+type ActivationReceipt = {
+  id: string;
+  profile_id: string;
+  status: "active" | "revoked";
+  valid_from: string;
+  expires_at: string;
+  max_requests: number;
+  requests_used: number;
+  spend_ceiling_inr: number;
+  monitoring_owner: string;
+  rollback_owner: string;
+  approved_at: string;
+  revocation_reason?: string | null;
+  sources: ActivationReceiptSource[];
+};
+type ActivationDraft = {
+  sourceIds: string[];
+  validityHours: string;
+  maxRequests: string;
+  monitoringOwner: string;
+  rollbackOwner: string;
+  confirmation: string;
+};
 type SearchCandidate = { title: string; url: string; domain: string; snippet: string; status: string; fetchEligible: boolean; approvedSourceName?: string | null; retrievedAt?: string; firstSeenAt?: string; lastSeenAt?: string };
 type ApiResponse = {
   ok?: boolean;
@@ -63,6 +94,8 @@ type ApiResponse = {
   sources?: Source[];
   profiles?: Profile[];
   sourceLinks?: SourceLink[];
+  activationReceipts?: ActivationReceipt[];
+  activationReceipt?: ActivationReceipt;
   source?: Source;
   profile?: Profile;
   remainingSources?: number;
@@ -143,6 +176,8 @@ export default function DiscoverySourceManager({
   const [sources, setSources] = useState<Source[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [links, setLinks] = useState<SourceLink[]>([]);
+  const [activationReceipts, setActivationReceipts] = useState<ActivationReceipt[]>([]);
+  const [activationDrafts, setActivationDrafts] = useState<Record<string, ActivationDraft>>({});
   const [loading, setLoading] = useState(false);
   const [busyKey, setBusyKey] = useState("");
   const [error, setError] = useState("");
@@ -204,6 +239,7 @@ export default function DiscoverySourceManager({
       setSources(sourceResponse.sources || []);
       setProfiles(profileResponse.profiles || []);
       setLinks(profileResponse.sourceLinks || []);
+      setActivationReceipts(profileResponse.activationReceipts || []);
       const [searchStatusResult, candidateResult] = await Promise.allSettled([
         invoke("search.status"),
         invoke("search.candidates.list")
