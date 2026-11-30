@@ -36,7 +36,14 @@ function approvedSource() {
   return {
     id: "source-test-1",
     ...pending,
-    ...normalizeSourceReview({ status: "approved", legalBasis: baseSource.legalBasis }, {
+    ...normalizeSourceReview({
+      status: "approved",
+      legalBasis: baseSource.legalBasis,
+      automationAccess: baseSource.automationAccess,
+      internalUse: baseSource.internalUse,
+      commercialUse: baseSource.commercialUse,
+      redistribution: baseSource.redistribution
+    }, {
       ...pending,
       terms_url: baseSource.termsUrl,
       license_ref: baseSource.licenseRef,
