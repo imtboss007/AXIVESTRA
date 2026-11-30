@@ -301,7 +301,13 @@ export default function DiscoverySourceManager({
           rateLimitPerMinute: source.rate_limit_per_minute,
           maxPagesPerJob: source.max_pages_per_job,
           retentionDays: source.retention_days
-        } : { reason: status === "paused" ? "Paused by company administrator." : "Rejected by company administrator." })
+        } : {
+          reason: status === "paused" ? "Paused by company administrator." : "Rejected by company administrator.",
+          automationAccess: draft.automationAccess,
+          internalUse: draft.internalUse,
+          commercialUse: draft.commercialUse,
+          redistribution: draft.redistribution
+        })
       });
       setNotice(status === "approved" ? "Source approved. It is now eligible to be attached to matching profiles." : "Source status updated.");
       await refresh();
