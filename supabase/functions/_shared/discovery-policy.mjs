@@ -223,7 +223,7 @@ function normalizeSourceRights(input, existing, requireApproval) {
     }
   }
 
-  if (existing.source_type === "manual_research") {
+  if (existing.source_type === "manual_research" || existing.connector_key === "manual_research") {
     if (rights.automation_access !== "manual_only") {
       throw new Error("Manual research sources must remain manual_only; they cannot be approved for automated fetching.");
     }
@@ -414,7 +414,8 @@ export function normalizeProfile(input, _sourceCount = 0) {
 }
 
 export function assertSourceRightsAllowUse(source, operation) {
-  const expectedAutomation = source.source_type === "manual_research" ? "manual_only" : "allowed";
+  const isManualResearch = source.source_type === "manual_research" || source.connector_key === "manual_research";
+  const expectedAutomation = isManualResearch ? "manual_only" : "allowed";
   if (source.automation_access !== expectedAutomation) {
     throw new Error("Source rights do not explicitly permit " + operation + "; complete a new source-rights review first.");
   }
@@ -457,7 +458,7 @@ export function assertSourceCanBeAttached(profile, source) {
 
 export function assertAllowedSourceUrl(source, targetUrl) {
   if (!source || source.status !== "approved") throw new Error("Source is not approved for use.");
-  if (source.source_type === "manual_research") {
+  if (source.source_type === "manual_research" || source.connector_key === "manual_research") {
     throw new Error("Manual research sources cannot be used for automated fetching.");
   }
   assertSourceRightsAllowUse(source, "automated fetching");
