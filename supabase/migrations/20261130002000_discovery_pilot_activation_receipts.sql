@@ -143,7 +143,7 @@ begin
     from public.company_memberships
     where company_id = p_company_id and user_id = p_actor_user_id
     for share;
-  if p_actor_user_id is null or v_role not in ('owner','admin') then
+  if p_actor_user_id is null or coalesce(v_role,'') not in ('owner','admin') then
     raise exception 'Only a company owner or admin can approve a pilot activation receipt' using errcode = '42501';
   end if;
   if p_validity_hours is null or p_validity_hours < 1 or p_validity_hours > 168 then
@@ -577,7 +577,7 @@ begin
     where j.id = p_job_id and j.company_id = p_company_id
       and j.source_id = p_source_id and j.status = 'running'
       and j.lease_owner = p_worker_id and j.lease_expires_at > v_now
-    for share of j, p, ps, wc;
+    for share of j, ps, wc;
   if not found then
     raise exception 'Discovery job lease, profile, source link or worker enablement is no longer valid' using errcode = '42501';
   end if;
