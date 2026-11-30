@@ -335,9 +335,11 @@ export default function DiscoverySourceManager({
     try {
       const workspaceLabel = WORKSPACES.find(([key]) => key === selectedSearchWorkspace)?.[1] || selectedSearchWorkspace;
       const discoveryMode = selectedMode || "LENDER";
-      const purpose = profileDraft.purpose.trim() || ("Public " + discoveryMode.toLowerCase() + " discovery for " + workspaceLabel);
-      const criteria = validateWorkspaceCriteria(JSON.parse(criteriaText), selectedSearchWorkspace, discoveryMode);
       const propertyLoansPilot = selectedSearchWorkspace === "property_loans" && discoveryMode === "LENDER";
+      const purpose = profileDraft.purpose.trim() || (propertyLoansPilot
+        ? "lender institution discovery"
+        : "Public " + discoveryMode.toLowerCase() + " discovery for " + workspaceLabel);
+      const criteria = validateWorkspaceCriteria(JSON.parse(criteriaText), selectedSearchWorkspace, discoveryMode);
       const enabled = criteria.disabledByPolicy !== true && !propertyLoansPilot;
       await invoke("profiles.upsert", {
         workspaceKey: selectedSearchWorkspace,
