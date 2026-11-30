@@ -57,6 +57,18 @@ test("new profiles use a selected-module default purpose with an optional advanc
   assert.doesNotMatch(manager, /Exact permitted purpose/);
 });
 
+test("source review UI captures four explicit rights decisions before approval", () => {
+  assert.match(manager, /Automated access/);
+  assert.match(manager, /Internal use/);
+  assert.match(manager, /Commercial use/);
+  assert.match(manager, /Redistribution/);
+  assert.match(manager, /automationAccess: draft\.automationAccess/);
+  assert.match(manager, /internalUse: draft\.internalUse/);
+  assert.match(manager, /commercialUse: draft\.commercialUse/);
+  assert.match(manager, /redistribution: draft\.redistribution/);
+  assert.match(manager, /Approval is blocked until every right is explicitly allowed/);
+});
+
 test("profile activation is independent from target-source attachment, while E04 remains source-gated", () => {
   assert.match(manager, /Search-only profile enabled/);
   assert.match(manager, /E04 stays blocked until an exact target source is approved and attached/);
