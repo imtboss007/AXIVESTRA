@@ -59,6 +59,12 @@ test("new profiles use a selected-module default purpose with an optional advanc
 });
 
 test("Property Loans profile is prepared disabled and quick search cannot auto-enable it", () => {
+  const searchStart = control.indexOf('if (action === "search.preview")');
+  const searchEnd = control.indexOf('if (action === "search.candidates.list")', searchStart);
+  const searchAction = control.slice(searchStart, searchEnd);
+  assert.match(searchAction, /isManualResearchSource\\(source\\)/);
+  assert.match(searchAction, /profile\\.workspace_key === "property_loans" && profile\\.discovery_mode === "LENDER" && eligibleSources\\.length === 0/);
+  assert.match(searchAction, /Property Loans search requires a matching rights-approved non-manual source/);
   assert.match(manager, /propertyLoansPilot/);
   assert.match(manager, /Prepare disabled profile/);
   assert.match(manager, /\(propertyLoansPilot\s*\?\s*"lender institution discovery"/);
