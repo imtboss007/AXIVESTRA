@@ -188,7 +188,22 @@ Deno.serve(async request => {
       const { data: links, error: linkError } = await admin.from("discovery_profile_sources")
         .select("profile_id,source_id,created_at").eq("company_id", companyId);
       if (linkError) throw linkError;
-      return jsonResponse(200, { ok: true, profiles: profiles || [], sourceLinks: links || [] });
+      const { data: receipts, error: receiptError } = await admin.from("discovery_pilot_activation_receipts")
+        .select("*").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100);
+      if (receiptError) throw receiptError;
+      const receiptIds = (receipts || []).map((receipt: Record<string, unknown>) => receipt.id);
+      const { data: receiptSources, error: receiptSourceError } = receiptIds.length
+        ? await admin.from("discovery_pilot_activation_receipt_sources").select("*")
+          .eq("company_id", companyId).in("receipt_id", receiptIds).limit(500)
+        : { data: [], error: null };
+      if (receiptSourceError) throw receiptSourceError;
+      const activationReceipts = (receipts || []).map((receipt: Record<string, unknown>) => ({
+        ...receipt,
+        sources: (receiptSources || []).filter((scope: Record<string, unknown>) => scope.receipt_id === receipt.id)
+      }));
+      return jsonResponse(200, {
+        ok: true, profiles: profiles || [], sourceLinks: links || [], activationReceipts
+      });
     }
 
     if (action === "search.preview") {
