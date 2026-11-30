@@ -10,6 +10,7 @@ import {
 import { ConnectorRegistry } from "../../../supabase/functions/_shared/discovery-connector-registry.mjs";
 import {
   createExecutionSession,
+  assertPurposeAllowed,
   buildEvidenceProvenance
 } from "../../../supabase/functions/_shared/discovery-execution-policy.mjs";
 
@@ -198,6 +199,8 @@ test("legacy approved rows without rights confirmation fail closed for attachmen
     criteria: {}
   }, legacy), /rights do not explicitly permit profile use/);
   assert.throws(() => assertAllowedSourceUrl(legacy, endpoint + "/1"), /rights do not explicitly permit automated fetching/);
+  assert.throws(() => assertPurposeAllowed(legacy, purpose), /rights do not explicitly permit discovery use/);
+  assert.throws(() => session(legacy), /rights do not explicitly permit automated execution/);
 });
 
 test("rejected review records the explicit rights decisions without enabling the source", () => {
