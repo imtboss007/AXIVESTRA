@@ -23,6 +23,7 @@ type Source = {
   canonical_url: string;
   domain: string;
   source_type: string;
+  connector_key?: string | null;
   render_mode: "http" | "browser";
   jurisdiction: string;
   terms_url: string | null;
@@ -407,7 +408,14 @@ export default function DiscoverySourceManager({
       }
       if (enabled && profile.workspace_key === "property_loans" &&
           !sourcesForProfile(profile).some(source =>
-            source.status === "approved" && (source.allowed_purposes || []).includes(profile.purpose)
+            source.status === "approved" &&
+            source.source_type !== "manual_research" &&
+            source.connector_key !== "manual_research" &&
+            source.automation_access === "allowed" &&
+            source.internal_use === "allowed" &&
+            source.commercial_use === "allowed" &&
+            source.redistribution === "allowed" &&
+            (source.allowed_purposes || []).includes(profile.purpose)
           )) {
         throw new Error("Property Loans cannot be enabled until a matching rights-approved source is attached.");
       }
