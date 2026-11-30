@@ -82,9 +82,16 @@ function assertPilotActivationCoversSources(
   if (!activation || Number(activation.receipt.requests_used) >= Number(activation.receipt.max_requests)) {
     throw new Error("An active, unexpired Property Loans pilot activation receipt with request capacity is required.");
   }
-  const compatibleIds = new Set(compatibleSources.map(source => String(source.id)));
-  if (!activation.scopes.length || activation.scopes.some(scope => !compatibleIds.has(String(scope.source_id)))) {
-    throw new Error("The pilot receipt source scope no longer matches approved, attached sources. Re-review and issue a new receipt.");
+  const compatibleById = new Map(compatibleSources.map(source => [String(source.id), source]));
+  if (!activation.scopes.length || activation.scopes.some(scope => {
+    const source = compatibleById.get(String(scope.source_id));
+    const allowedPaths = Array.isArray(scope.allowed_paths) ? scope.allowed_paths : [];
+    const allowedFields = Array.isArray(scope.allowed_fields) ? scope.allowed_fields : [];
+    return !source || !allowedPaths.length || !allowedFields.length ||
+      allowedPaths.some(path => !(source.allowed_paths || []).includes(path)) ||
+      allowedFields.some(field => !(source.allowed_fields || []).includes(field));
+  })) {
+    throw new Error("The pilot receipt source scope no longer matches approved, attached paths and fields. Re-review and issue a new receipt.");
   }
   return activation;
 }
@@ -243,14 +250,21 @@ Deno.serve(async request => {
           .select("*").eq("company_id", companyId).eq("status", "approved").in("id", sourceIds).limit(100)
         : { data: [], error: null };
       if (sourceResult.error) throw sourceResult.error;
-      const eligibleSources = (sourceResult.data || []).filter((source: Record<string, unknown>) => {
+      const policyEligibleSources = (sourceResult.data || []).filter((source: Record<string, unknown>) => {
         if (isManualResearchSource(source)) return false;
         try { assertSourceCanBeAttached(profile, source); return true; } catch { return false; }
       });
-      if (profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER" && eligibleSources.length === 0) {
-        return jsonResponse(409, {
-          error: "Property Loans search requires a matching rights-approved non-manual source to be attached and the profile to be separately enabled."
-        });
+      let eligibleSources = policyEligibleSources;
+      if (isPropertyLoansLender(profile)) {
+        const activation = assertPilotActivationCoversSources(
+          await getActivePilotActivation(admin, companyId, profile.id),
+          policyEligibleSources
+        );
+        const receiptSourceIds = new Set(activation.scopes.map(scope => String(scope.source_id)));
+        eligibleSources = policyEligibleSources.filter(source => receiptSourceIds.has(String(source.id)));
+        if (!eligibleSources.length) {
+          return jsonResponse(409, { error: "The Property Loans pilot receipt has no currently compatible attached source. Re-issue a narrower receipt after source review." });
+        }
       }
 
       const filterInput = payload.filters && typeof payload.filters === "object" && !Array.isArray(payload.filters)
