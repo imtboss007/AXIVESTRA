@@ -1053,6 +1053,24 @@ export default function DiscoverySourceManager({
           const primaryFilterFields = filterFields.slice(0, 3);
           const additionalFilterFields = filterFields.slice(3);
           const hasAmountFilters = filterFields.some(field => /(amount|ticket|loan|investment|capital|value|exposure|commitment|budget|price)/i.test(field.label));
+          const isPropertyLoansPilot = profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER";
+          const pilotEligibleSources = attached.filter(source =>
+            isPilotSourceEligible(source) && (source.allowed_purposes || []).includes(profile.purpose)
+          );
+          const profileReceipts = activationReceipts.filter(receipt => receipt.profile_id === profile.id);
+          const activeReceipt = activePilotReceiptForProfile(profile);
+          const activationDraft = activationDrafts[profile.id] || {
+            sourceIds: [],
+            validityHours: "24",
+            maxRequests: "50",
+            monitoringOwner: "",
+            rollbackOwner: "",
+            confirmation: ""
+          };
+          const updateActivationDraft = (patch: Partial<ActivationDraft>) => setActivationDrafts(current => ({
+            ...current,
+            [profile.id]: { ...activationDraft, ...patch }
+          }));
           return <article className="discovery-profile-card" key={profile.id}>
             <div className="discovery-profile-head">
               <div><span className="section-kicker">{profile.discovery_mode}</span><strong>{WORKSPACES.find(([key]) => key === profile.workspace_key)?.[1] || profile.workspace_key}</strong><small>{profile.purpose} · {profile.jurisdiction}</small></div>
@@ -1062,6 +1080,89 @@ export default function DiscoverySourceManager({
               <b>Attached sources ({attached.length})</b>
               {attached.length ? attached.map(source => <span key={source.id}>{source.name} <button type="button" onClick={() => void detachSource(profile, source.id)} disabled={!canManage || busyKey === "detach-" + profile.id} aria-label={"Detach " + source.name}>×</button></span>) : <small>No approved sources attached.</small>}
             </div>
+            {isPropertyLoansPilot && <section className="discovery-search-filter-panel" aria-label="Property Loans bounded pilot activation">
+              <div className="discovery-search-filter-heading">
+                <div><span className="section-kicker">AXI-03 · OWNER/ADMIN AUTHORIZATION</span><strong>Bounded pilot activation receipt</strong>
+                  <small>A receipt is separate from source approval and profile enablement. It expires automatically and does not enable the profile.</small>
+                </div>
+              </div>
+              {profileReceipts.length > 0 && <div className="discovery-source-list">
+                {profileReceipts.map(receipt => {
+                  const expired = Date.parse(receipt.expires_at) <= Date.now();
+                  const capReached = receipt.requests_used >= receipt.max_requests;
+                  const receiptState = receipt.status === "revoked" ? "Revoked" : capReached ? "Request cap reached" : expired ? "Expired" : "Active";
+                  return <article className="discovery-source-card" key={receipt.id}>
+                    <div className="discovery-source-head">
+                      <div><strong>Receipt {receipt.id.slice(0, 8)}</strong><small>{receiptState} · Approved {new Date(receipt.approved_at).toLocaleString()}</small></div>
+                      <StatusPill status={receipt.status === "active" && !expired && !capReached ? "enabled" : "disabled"}/>
+                    </div>
+                    <div className="discovery-meta-grid">
+                      <span><b>Validity</b>{new Date(receipt.valid_from).toLocaleString()} – {new Date(receipt.expires_at).toLocaleString()}</span>
+                      <span><b>Outbound requests</b>{receipt.requests_used} / {receipt.max_requests} used</span>
+                      <span><b>Paid-provider spend</b>₹{Number(receipt.spend_ceiling_inr || 0).toLocaleString("en-IN")} authorized</span>
+                      <span><b>Monitoring owner</b>{receipt.monitoring_owner}</span>
+                      <span><b>Rollback owner</b>{receipt.rollback_owner}</span>
+                    </div>
+                    <div className="discovery-meta-grid">
+                      {receipt.sources.map(scope => {
+                        const source = sources.find(item => item.id === scope.source_id);
+                        return <span key={scope.source_id}>
+                          <b>{source?.name || scope.source_id.slice(0, 8)}</b>
+                          Paths: {scope.allowed_paths.join(", ")} · Fields: {scope.allowed_fields.join(", ")} · {scope.max_pages_per_job} pages/job · {scope.rate_limit_per_minute} requests/min · {scope.retention_days} days retention
+                        </span>;
+                      })}
+                    </div>
+                    {canManage && receipt.status === "active" && <button type="button" className="secondary-button" onClick={() => void revokePilotActivationReceipt(profile, receipt)} disabled={busyKey === "pilot-revoke-" + receipt.id}>
+                      {busyKey === "pilot-revoke-" + receipt.id ? "Revoking…" : "Revoke receipt and stop pilot"}
+                    </button>}
+                  </article>;
+                })}
+              </div>}
+              {activeReceipt && <p className="discovery-readonly">An active receipt is available. Enabling the profile remains a separate owner/admin action.</p>}
+              {!profile.enabled && canManage && <div className="discovery-review-fields">
+                <strong>Select exact attached source scopes</strong>
+                {pilotEligibleSources.length ? pilotEligibleSources.map(source => {
+                  const selected = activationDraft.sourceIds.includes(source.id);
+                  const pageLimit = Math.min(source.max_pages_per_job, 5);
+                  const requestLimit = Math.min(source.rate_limit_per_minute, 2);
+                  const retentionLimit = Math.min(source.retention_days, 30);
+                  return <label key={source.id}>
+                    <span><input type="checkbox" checked={selected} onChange={event => updateActivationDraft({
+                      sourceIds: event.target.checked
+                        ? [...activationDraft.sourceIds, source.id]
+                        : activationDraft.sourceIds.filter(id => id !== source.id)
+                    })}/><b>{source.name}</b></span>
+                    <small>Paths: {source.allowed_paths.join(", ")} · Fields: {source.allowed_fields.join(", ")}</small>
+                    <small>Receipt limits: up to {pageLimit} pages/job, {requestLimit} requests/minute, {retentionLimit} days retention</small>
+                  </label>;
+                }) : <p className="discovery-readonly">No attached, rights-approved, non-manual sources are eligible. Approve and attach a source first.</p>}
+                <div className="discovery-search-filter-grid">
+                  <label>Receipt validity (hours)
+                    <input type="number" min={1} max={168} step={1} value={activationDraft.validityHours} onChange={event => updateActivationDraft({ validityHours: event.target.value })}/>
+                  </label>
+                  <label>Total outbound HTTP request cap
+                    <input type="number" min={1} max={2000} step={1} value={activationDraft.maxRequests} onChange={event => updateActivationDraft({ maxRequests: event.target.value })}/>
+                  </label>
+                  <label>Monitoring owner
+                    <input maxLength={120} value={activationDraft.monitoringOwner} onChange={event => updateActivationDraft({ monitoringOwner: event.target.value })} placeholder="Named person responsible for monitoring"/>
+                  </label>
+                  <label>Rollback owner
+                    <input maxLength={120} value={activationDraft.rollbackOwner} onChange={event => updateActivationDraft({ rollbackOwner: event.target.value })} placeholder="Named person responsible for stopping the pilot"/>
+                  </label>
+                </div>
+                <p className="discovery-readonly">The receipt enforces the selected sources' exact approved paths and fields, a maximum of 5 pages per job, at most 2 requests per minute per source, up to 30 days retention, a total outbound request cap, and ₹0 paid-provider spend. The receipt itself will not enable the profile.</p>
+                <label>Type AUTHORIZE PROPERTY LOANS PILOT to approve
+                  <input value={activationDraft.confirmation} onChange={event => updateActivationDraft({ confirmation: event.target.value })} placeholder="AUTHORIZE PROPERTY LOANS PILOT"/>
+                </label>
+                <button type="button" className="primary-button" onClick={() => void createPilotActivationReceipt(profile, activationDraft)}
+                  disabled={busyKey === "pilot-activation-" + profile.id || !activationDraft.sourceIds.length ||
+                    activationDraft.confirmation !== "AUTHORIZE PROPERTY LOANS PILOT" ||
+                    !activationDraft.monitoringOwner.trim() || !activationDraft.rollbackOwner.trim()}>
+                  {busyKey === "pilot-activation-" + profile.id ? "Approving receipt…" : "Approve bounded activation receipt"}
+                </button>
+              </div>}
+              {profile.enabled && <p className="discovery-readonly">Disable this profile before replacing its activation receipt. Revocation is always available while a receipt is active.</p>}
+            </section>}
             <details className="discovery-profile-criteria">
               <summary>Workspace criteria and guardrails</summary>
               <textarea rows={8}
