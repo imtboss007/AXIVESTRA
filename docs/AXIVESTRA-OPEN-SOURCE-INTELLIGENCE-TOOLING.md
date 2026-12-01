@@ -1,118 +1,113 @@
-# AXIVESTRA Open-Source Intelligence Tooling
+# AXIVESTRA — Free-Only Open-Source Integration Plan
 
-## Scope
+## Non-negotiable cost rule
 
-This workstream retains communication, documents, commerce, scheduling, discovery, research, analysis, qualification, internal automation and marketing.
+Use only free/open-source software that can be self-hosted or run locally. AXIVESTRA must not depend on paid SaaS plans, paid API keys, purchased lead credits, paid proxy services, hosted AI inference, paid cloud video generation or paid-only Enterprise components.
 
-Communication, document workflows and commerce are all explicitly in scope. The existing AXIVESTRA WhatsApp Hub and communication workflows remain in scope. Chatwoot is a self-hosted, MIT-licensed candidate for a unified communication inbox. Documenso is an optional document/e-signature candidate. Medusa is an optional commerce engine. Invoice Ninja is an optional invoicing service, subject to its Elastic License 2.0 restrictions. Cal.diy is an optional scheduling candidate.
+The provider spend ceiling is INR 0. Optional integrations remain disabled until reviewed. Existing hardware/server capacity can be reused; self-hosting still consumes hardware, electricity, bandwidth and storage.
 
-These are roadmap inclusions, not approval to deploy or activate the projects.
+A free software licence does not make every data source, AI model, messaging channel, payment gateway, add-on or hosting environment free. Check each one separately.
 
-This scope decision does not delete existing AXIVESTRA workspaces or existing records.
+## Selected free/self-hosted projects
 
-## Selected repositories
-
-| Repository | Licence screening | Intended boundary | Default state |
+| Area | Repository | Licence scope | Free-only use |
 |---|---|---|---|
-| documenso/documenso | AGPL-3.0 | Optional document and e-signature service; AGPL review required | Disabled |
-| medusajs/medusa | MIT core; separately licensed enterprise components | Optional separate commerce service | Disabled |
-| invoiceninja/invoiceninja | Elastic License 2.0 | Optional invoicing service; hosted-service restrictions require review | Disabled |
-| calcom/cal.diy | MIT | Optional scheduling candidate; production readiness to be verified | Disabled |
-| chatwoot/chatwoot | MIT | Self-hosted communication inbox adapter; consent, opt-out and audit controls required | Disabled |
-| eracle/OpenOutreach | Apache-2.0 | Isolated lead discovery/qualification adapter only | Disabled |
-| Lissy93/web-check | MIT | User-authorised domain technical inspection | Disabled |
-| karust/openserp | MIT | Self-hosted public-search adapter; results remain unverified candidates | Disabled |
-| apify/crawlee | Apache-2.0 | Existing bounded fetch-worker implementation only | Disabled by source policy |
-| n8n-io/n8n | Sustainable Use License | Optional internal operations only; not bundled as a customer feature | Excluded from core |
-| harry0703/MoneyPrinterTurbo | MIT | Separate optional marketing studio, not part of AXIVESTRA core runtime | Disabled |
+| Communication inbox | chatwoot/chatwoot | MIT community code outside enterprise/ | Self-host webchat/inbox; exclude Enterprise code and paid channels |
+| Documents/e-signature | documenso/documenso | AGPL-3.0 | Self-host; preserve AGPL obligations for modified network-served versions |
+| Commerce | saleor/saleor | BSD-3-Clause | Self-host core; no paid cloud, enterprise add-ons or paid payment gateway |
+| Invoicing/business admin | Dolibarr/dolibarr | GPL-3.0 | Built-in self-hosted modules; no paid marketplace add-ons |
+| Scheduling | alextselegidis/easyappointments | GPL-3.0 | Self-host; no paid SMS/calendar provider |
+| Lead discovery | Atum246/keelead | MIT | No-key/free sources after individual rights review; local Ollama; no premium connectors |
+| Website intelligence | Lissy93/web-check | MIT | Public technical checks for explicitly authorised domains |
+| Search | karust/openserp | MIT | Self-hosted; no paid search API keys |
+| Fetch worker | apify/crawlee | Apache-2.0 | Local library; no Apify hosted plan or paid proxy |
+| Internal automation | activepieces/activepieces | MIT community core; packages/ee excluded | Self-host community core only; no paid cloud or Enterprise components |
+| Local video creation | harry0703/MoneyPrinterTurbo | MIT | Local-only: Ollama, local media, local image generation and local TTS |
+| Local AI runtime | ollama/ollama | MIT | Local inference; check each model's separate licence |
+| Local image generation | Comfy-Org/ComfyUI | GPL-3.0 | Local inference; check each model/checkpoint licence |
+| Video editing | OpenShot/openshot-qt | GPL-3.0 | Free local editing; keep separate from AXIVESTRA runtime |
 
-Licence screening is not a substitute for legal review of dependencies, trademarks, data rights, service terms or the intended deployment model. Re-check repository licences and notices at the exact commit before distribution.
+## Excluded previous options
 
-## Integration constraints
+| Repository | Reason for exclusion | Alternative |
+|---|---|---|
+| eracle/OpenOutreach | Documented lead workflow uses licensed data providers/credits | KeeLead free-source subset + local Ollama |
+| n8n-io/n8n | Sustainable Use License restricts commercial use | Activepieces MIT community core |
+| invoiceninja/invoiceninja | Elastic License 2.0 hosted-service restrictions | Dolibarr GPL-3.0 |
+| calcom/cal.diy | README recommends personal, non-production use | EasyAppointments GPL-3.0 |
+| medusajs/medusa | Current repo includes separately licensed Enterprise materials | Saleor BSD-3-Clause core |
 
-### Documents / Documenso
-- Document workflows are retained as an optional AXIVESTRA capability.
-- Evaluate Documenso for document preparation, approval and e-signature workflows.
-- Review AGPL-3.0 obligations, storage/security boundaries, audit trails, identity binding and signing-provider costs before deployment.
-- Do not treat a generated or signed document as legally valid without the required jurisdiction-specific process and verification.
+## Provider restrictions
 
-### Commerce / Medusa
-- Commerce and marketplace workflows are retained as optional AXIVESTRA capabilities.
-- Evaluate Medusa's MIT-licensed core as a separate service; do not assume enterprise components are MIT-licensed.
-- Keep customer, order, inventory, payment and refund records behind explicit access controls and audit.
-- Payment gateways and other paid providers require separate cost/security approval.
+### KeeLead
+- Use only no-API-key/free sources, after reviewing that exact source's terms, purpose, fields and access path.
+- Its README advertises 35 free and 27 premium sources. This plan does not enable all advertised sources.
+- Use Ollama locally for AI analysis.
+- Exclude premium sources, paid search, remote AI APIs, proxy products, personal-contact harvesting and automatic outreach.
+- Public visibility is not proof of permission to collect or reuse data.
 
-### Invoicing / Invoice Ninja
-- Optional invoicing and billing workflow candidate.
-- Elastic License 2.0 restrictions require legal review before any hosted or embedded use.
-- Do not make it a second financial system of record without an approved reconciliation design.
+### MoneyPrinterTurbo
+- Its sample config defaults to cloud/paid choices such as Moonshot and Pexels; do not use those defaults.
+- Set LLM provider to local Ollama.
+- Set video source to local assets.
+- Set image generation to a local ComfyUI/Stable Diffusion endpoint.
+- Set TTS to local Chatterbox/Kokoro or another approved local model.
+- Block paid video, image, voice, music, aggregator and model APIs.
+- Review model and asset licences individually before commercial use.
 
-### Scheduling / Cal.diy
-- Optional scheduling capability for appointments and customer bookings.
-- Verify maintenance, production-readiness, authentication and calendar-provider dependencies before adoption.
+### Activepieces
+- Use MIT-licensed community paths only.
+- Exclude packages/ee, Enterprise connectors and paid cloud.
 
-### Communication / Chatwoot
-- Communication remains a first-class AXIVESTRA capability; do not remove the existing WhatsApp Hub or communication records/workflows.
-- Evaluate Chatwoot as a self-hosted communication inbox, not as a replacement for the AXIVESTRA system of record.
-- Preserve channel permissions, recipient identity, consent, opt-out/suppression, delivery status, message audit and user-level send approval.
-- Do not send messages merely because an automation or lead-discovery event occurred. Require an explicit recipient, an opt-out check and user confirmation for outbound sends.
-- Keep WhatsApp provider credentials server-side and preserve the existing WhatsApp Hub's feature flags and approval gates.
+### Chatwoot
+- Use MIT-licensed community code outside enterprise/.
+- Use a self-hosted web widget/inbox or another zero-cost channel.
+- Do not enable paid WhatsApp/SMS/email providers or Enterprise features.
 
-### OpenOutreach
-- Use the discovery and qualification capability only.
-- Do not call its paid/credit-based provider functions without a separately approved provider and cost review.
-- Outbound email, mailbox access, address purchase and automatic sending are disabled.
-- Do not treat a discovered person or organisation as verified without AXIVESTRA evidence and verification stages.
-- Do not import OpenOutreach's application database as a second AXIVESTRA system of record.
+### Documents, commerce, invoicing and scheduling
+- Run each as a separate self-hosted service; do not merge GPL/AGPL code into AXIVESTRA's proprietary application without a licence review.
+- Use local storage and existing infrastructure.
+- Do not enable paid signing, payment, SMS, calendar, mail or marketplace add-ons.
+- Respect licence notices and source obligations when distributing modifications.
 
-### Web-Check
-- Accept only a domain explicitly submitted by an authenticated, authorised user.
-- Restrict to non-intrusive public technical inspection.
-- No broad scanning, exploit checks, credential testing, stealth, bypass, or crawling beyond the approved domain and exact inspection scope.
-- Keep results as technical observations, not financial, legal, title or credit conclusions.
+### OpenSERP and Crawlee
+- Search results remain unverified candidates; search does not authorise fetching.
+- Fetch remains subject to AXIVESTRA exact-host/path, source-rights, purpose, robots, quota, evidence and audit controls.
+- No paid search endpoint, Apify hosted service, paid proxy, stealth or access-control bypass.
 
-### OpenSERP
-- Run self-hosted, with no paid search API dependency in the selected configuration.
-- Results are candidate URLs/snippets only, not verified facts.
-- Search never grants permission to fetch a result. Fetch remains subject to AXIVESTRA source registration, exact host/path, purpose, rights, quota, audit and approval controls.
+## Communication cost rule
 
-### Crawlee
-- Use only inside the existing AXIVESTRA discovery worker.
-- Preserve HTTPS, DNS/IP protections, exact source path allow-lists, robots policy where applicable, quotas, request budgets, evidence capture, audit and stop controls.
-- Do not enable browser automation, proxy rotation, stealth or challenge bypass.
+The existing AXIVESTRA WhatsApp Hub remains in scope, but WhatsApp Business Platform is not universally free. Meta's current rate card is per delivered message and may change. AXIVESTRA must:
+- Block marketing, utility and authentication template sends in free-only mode.
+- Permit a non-template service reply only when the current remaining free quota is verified and the send is confirmed to cost INR 0.
+- Stop immediately when the free quota is unavailable or uncertain.
+- Require explicit recipient, opt-out check and user confirmation.
+- Offer self-hosted website chat/inbox as the no-message-fee alternative.
 
-### n8n and MoneyPrinterTurbo
-- n8n is not embedded as a customer-facing AXIVESTRA workflow engine; its Sustainable Use License requires a separate deployment/use review.
-- MoneyPrinterTurbo remains a separate optional marketing tool. Paid model, media and voice providers must remain disabled unless separately selected and cost-approved.
+Do not hard-code an old quota. Read current account quota/cost data at send time or keep outbound WhatsApp disabled.
 
-## Approval sequence
+## Approval and rollout
 
-1. Repository and dependency licence review at pinned commit.
-2. Architecture/security review and isolated adapter design.
-3. Owner approval for the integration.
-4. Separate source rights and data-use approval for each external source.
-5. Separate provider/cost approval for any provider that can incur charges.
-6. Disabled-by-default configuration and negative tests.
-7. Disposable test environment and security acceptance.
-8. Bounded pilot with explicit expiry, request limits, audit and rollback.
-9. Production enablement only after explicit owner approval.
+1. Verify the exact repository commit, licences and bundled dependency notices.
+2. Confirm every service can run without paid credentials.
+3. Keep optional components disabled and isolated.
+4. Record owner approval and exact selected free mode.
+5. Review every source, channel, model, data source and asset licence separately.
+6. Test in a disposable local environment.
+7. Enforce zero provider spend, audit, request caps and rollback.
+8. Production enablement requires explicit owner approval.
 
-## Implemented in this branch
+## Branch implementation status
 
-- Added a central shortlist/permission registry covering communication, documents, commerce, scheduling, discovery, inspection, search, crawling, internal automation and marketing candidates.
-- Added strict disabled-by-default checks.
-- Added guard contracts for owner approval, source rights, provider cost and authorised-domain scope.
-- Added tests to the normal and discovery test commands.
-- No third-party application has been cloned into the AXIVESTRA runtime.
-- No source has been registered, approved, fetched or activated by this change.
-- No production configuration, hosted database or deployment has been changed.
+This branch adds a free-only shortlist/permission registry and contract tests. It is not yet a full integration of all third-party applications. No sources are approved or activated by this registry. No production database, deployment, paid subscription or external provider has been changed.
 
-## Next engineering steps
+## Next implementation order
 
-1. Run the registry contract tests and full discovery governance workflow.
-2. Evaluate Chatwoot compatibility with the existing AXIVESTRA WhatsApp Hub and communication records before any integration.
-3. Evaluate Documenso and Medusa separately, including licence and data-boundary review.
-4. Build an isolated OpenOutreach adapter that can call discovery/qualification only, with sending and paid provider actions unreachable.
-5. Build a read-only Web-Check adapter limited to explicitly authorised domains.
-6. Add OpenSERP behind the existing search gateway after compatibility and deployment review.
-7. Re-run Windows, Android, browser and security acceptance.
+1. Run free-only policy tests and the full discovery governance workflow.
+2. Build the KeeLead free-source adapter using local Ollama and AXIVESTRA's source-rights gates.
+3. Add self-hosted OpenSERP behind the existing search gateway.
+4. Add Web-Check for explicitly authorised domains.
+5. Evaluate Chatwoot community web inbox compatibility; block paid WhatsApp messages.
+6. Evaluate Documenso, Saleor, Dolibarr and EasyAppointments as separate self-hosted services.
+7. Configure MoneyPrinterTurbo local-only with Ollama, ComfyUI, local assets and local TTS.
+8. Re-run Windows, Android, browser and security acceptance.
