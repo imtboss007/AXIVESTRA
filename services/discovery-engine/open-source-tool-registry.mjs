@@ -7,6 +7,18 @@
  */
 export const OPEN_SOURCE_TOOL_REGISTRY = Object.freeze([
   Object.freeze({
+    id: "chatwoot",
+    repository: "chatwoot/chatwoot",
+    license: "MIT",
+    purpose: "self_hosted_customer_communication_inbox",
+    integrationMode: "isolated_communication_adapter",
+    requiresSourceRightsReview: false,
+    requiresProviderCostReview: false,
+    outboundMessaging: "requires_explicit_recipient_and_user_confirmation",
+    defaultEnabled: false,
+    notes: "Restore communication capability through a self-hosted inbox; preserve consent, opt-out, audit and existing WhatsApp Hub controls."
+  }),
+  Object.freeze({
     id: "openoutreach",
     repository: "eracle/OpenOutreach",
     license: "Apache-2.0",
@@ -80,8 +92,17 @@ export const OPEN_SOURCE_TOOL_REGISTRY = Object.freeze([
   })
 ]);
 
-export const REMOVED_OPTIONAL_PRODUCT_AREAS = Object.freeze([
+export const RETAINED_PRODUCT_AREAS = Object.freeze([
   "communication",
+  "discovery",
+  "research",
+  "analysis",
+  "qualification",
+  "internal_automation",
+  "marketing"
+]);
+
+export const REMOVED_OPTIONAL_PRODUCT_AREAS = Object.freeze([
   "documents",
   "commerce"
 ]);
@@ -111,6 +132,11 @@ export function assertToolCanRun(toolId, context = {}) {
   }
   if (tool.outboundMessaging === "disabled" && context.requestOutboundMessaging === true) {
     throw new Error("Outbound messaging is disabled for this AXIVESTRA integration.");
+  }
+  if (tool.outboundMessaging === "requires_explicit_recipient_and_user_confirmation" &&
+      context.requestOutboundMessaging === true &&
+      (!context.explicitRecipient || context.userConfirmedSend !== true || context.optOutChecked !== true)) {
+    throw new Error("Communication sends require an explicit recipient, user confirmation and opt-out check.");
   }
   if (tool.id === "web_check" && context.authorisedDomain !== true) {
     throw new Error("Web-Check requires an explicitly authorised target domain.");
