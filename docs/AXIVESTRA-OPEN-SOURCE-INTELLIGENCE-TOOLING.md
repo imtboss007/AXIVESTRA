@@ -2,13 +2,11 @@
 
 ## Scope
 
-This workstream retains AXIVESTRA communication alongside discovery, research, analysis, qualification, internal automation and marketing.
+This workstream retains communication, documents, commerce, scheduling, discovery, research, analysis, qualification, internal automation and marketing.
 
-The following optional product areas remain out of scope and are not to be added to the AXIVESTRA roadmap by this integration:
-- Document generation/signing products
-- Commerce/storefront products
+Communication, document workflows and commerce are all explicitly in scope. The existing AXIVESTRA WhatsApp Hub and communication workflows remain in scope. Chatwoot is a self-hosted, MIT-licensed candidate for a unified communication inbox. Documenso is an optional document/e-signature candidate. Medusa is an optional commerce engine. Invoice Ninja is an optional invoicing service, subject to its Elastic License 2.0 restrictions. Cal.diy is an optional scheduling candidate.
 
-Communication is explicitly restored. The existing AXIVESTRA WhatsApp Hub and communication workflows remain in scope. Chatwoot is added as a self-hosted, MIT-licensed candidate for a unified communication inbox; it is not enabled by this change.
+These are roadmap inclusions, not approval to deploy or activate the projects.
 
 This scope decision does not delete existing AXIVESTRA workspaces or existing records.
 
@@ -16,6 +14,10 @@ This scope decision does not delete existing AXIVESTRA workspaces or existing re
 
 | Repository | Licence screening | Intended boundary | Default state |
 |---|---|---|---|
+| documenso/documenso | AGPL-3.0 | Optional document and e-signature service; AGPL review required | Disabled |
+| medusajs/medusa | MIT core; separately licensed enterprise components | Optional separate commerce service | Disabled |
+| invoiceninja/invoiceninja | Elastic License 2.0 | Optional invoicing service; hosted-service restrictions require review | Disabled |
+| calcom/cal.diy | MIT | Optional scheduling candidate; production readiness to be verified | Disabled |
 | chatwoot/chatwoot | MIT | Self-hosted communication inbox adapter; consent, opt-out and audit controls required | Disabled |
 | eracle/OpenOutreach | Apache-2.0 | Isolated lead discovery/qualification adapter only | Disabled |
 | Lissy93/web-check | MIT | User-authorised domain technical inspection | Disabled |
@@ -27,6 +29,27 @@ This scope decision does not delete existing AXIVESTRA workspaces or existing re
 Licence screening is not a substitute for legal review of dependencies, trademarks, data rights, service terms or the intended deployment model. Re-check repository licences and notices at the exact commit before distribution.
 
 ## Integration constraints
+
+### Documents / Documenso
+- Document workflows are retained as an optional AXIVESTRA capability.
+- Evaluate Documenso for document preparation, approval and e-signature workflows.
+- Review AGPL-3.0 obligations, storage/security boundaries, audit trails, identity binding and signing-provider costs before deployment.
+- Do not treat a generated or signed document as legally valid without the required jurisdiction-specific process and verification.
+
+### Commerce / Medusa
+- Commerce and marketplace workflows are retained as optional AXIVESTRA capabilities.
+- Evaluate Medusa's MIT-licensed core as a separate service; do not assume enterprise components are MIT-licensed.
+- Keep customer, order, inventory, payment and refund records behind explicit access controls and audit.
+- Payment gateways and other paid providers require separate cost/security approval.
+
+### Invoicing / Invoice Ninja
+- Optional invoicing and billing workflow candidate.
+- Elastic License 2.0 restrictions require legal review before any hosted or embedded use.
+- Do not make it a second financial system of record without an approved reconciliation design.
+
+### Scheduling / Cal.diy
+- Optional scheduling capability for appointments and customer bookings.
+- Verify maintenance, production-readiness, authentication and calendar-provider dependencies before adoption.
 
 ### Communication / Chatwoot
 - Communication remains a first-class AXIVESTRA capability; do not remove the existing WhatsApp Hub or communication records/workflows.
@@ -76,7 +99,7 @@ Licence screening is not a substitute for legal review of dependencies, trademar
 
 ## Implemented in this branch
 
-- Added a central shortlist/permission registry.
+- Added a central shortlist/permission registry covering communication, documents, commerce, scheduling, discovery, inspection, search, crawling, internal automation and marketing candidates.
 - Added strict disabled-by-default checks.
 - Added guard contracts for owner approval, source rights, provider cost and authorised-domain scope.
 - Added tests to the normal and discovery test commands.
@@ -88,7 +111,8 @@ Licence screening is not a substitute for legal review of dependencies, trademar
 
 1. Run the registry contract tests and full discovery governance workflow.
 2. Evaluate Chatwoot compatibility with the existing AXIVESTRA WhatsApp Hub and communication records before any integration.
-3. Build an isolated OpenOutreach adapter that can call discovery/qualification only, with sending and paid provider actions unreachable.
-4. Build a read-only Web-Check adapter limited to explicitly authorised domains.
-5. Add OpenSERP behind the existing search gateway after compatibility and deployment review.
-6. Re-run Windows, Android, browser and security acceptance.
+3. Evaluate Documenso and Medusa separately, including licence and data-boundary review.
+4. Build an isolated OpenOutreach adapter that can call discovery/qualification only, with sending and paid provider actions unreachable.
+5. Build a read-only Web-Check adapter limited to explicitly authorised domains.
+6. Add OpenSERP behind the existing search gateway after compatibility and deployment review.
+7. Re-run Windows, Android, browser and security acceptance.
