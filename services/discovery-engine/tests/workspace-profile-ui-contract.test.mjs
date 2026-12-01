@@ -70,7 +70,7 @@ test("Property Loans profile is prepared disabled and quick search cannot auto-e
   assert.match(control, /An active, unexpired Property Loans pilot activation receipt with request capacity is required/);
   assert.match(control, /if \(propertyLoansLender && payload\.enabled === true\)/);
   assert.match(manager, /const enabled = criteria\.disabledByPolicy !== true && !propertyLoansPilot;/);
-  assert.match(searchAction, /Property Loans search requires a matching rights-approved non-manual source/);
+  assert.match(searchAction, /The Property Loans pilot receipt has no currently compatible attached source/);
   assert.match(manager, /propertyLoansPilot/);
   assert.match(manager, /Prepare disabled profile/);
   assert.match(manager, /\(propertyLoansPilot\s*\?\s*"lender institution discovery"/);
