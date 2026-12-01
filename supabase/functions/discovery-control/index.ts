@@ -92,11 +92,17 @@ function assertPilotActivationCoversSources(
   }
   if (scopesToCheck.some(scope => {
     const source = compatibleById.get(String(scope.source_id));
-    const allowedPaths = Array.isArray(scope.allowed_paths) ? scope.allowed_paths : [];
-    const allowedFields = Array.isArray(scope.allowed_fields) ? scope.allowed_fields : [];
+    const allowedPaths = Array.isArray(scope.allowed_paths)
+      ? scope.allowed_paths.filter((path): path is string => typeof path === "string") : [];
+    const allowedFields = Array.isArray(scope.allowed_fields)
+      ? scope.allowed_fields.filter((field): field is string => typeof field === "string") : [];
+    const sourceAllowedPaths = Array.isArray(source?.allowed_paths)
+      ? source.allowed_paths.filter((path): path is string => typeof path === "string") : [];
+    const sourceAllowedFields = Array.isArray(source?.allowed_fields)
+      ? source.allowed_fields.filter((field): field is string => typeof field === "string") : [];
     return !source || !allowedPaths.length || !allowedFields.length ||
-      allowedPaths.some(path => !(source.allowed_paths || []).includes(path)) ||
-      allowedFields.some(field => !(source.allowed_fields || []).includes(field));
+      allowedPaths.some(path => !sourceAllowedPaths.includes(path)) ||
+      allowedFields.some(field => !sourceAllowedFields.includes(field));
   })) {
     throw new Error("The pilot receipt source scope no longer matches approved, attached paths and fields. Re-review and issue a new receipt.");
   }
@@ -675,13 +681,18 @@ Deno.serve(async request => {
         if (candidateUrls.length > Number(scope.max_pages_per_job)) {
           return jsonResponse(400, { error: "Candidate URL count exceeds the pilot receipt's per-job page limit." });
         }
-        if (candidateUrls.some(url => !isPathWithinScope(url, scope.allowed_paths || []))) {
+        const receiptAllowedPaths = Array.isArray(scope.allowed_paths)
+          ? scope.allowed_paths.filter((path): path is string => typeof path === "string") : [];
+        const receiptAllowedFields = Array.isArray(scope.allowed_fields)
+          ? scope.allowed_fields.filter((field): field is string => typeof field === "string") : [];
+        if (!receiptAllowedPaths.length || !receiptAllowedFields.length ||
+            candidateUrls.some(url => !isPathWithinScope(url, receiptAllowedPaths))) {
           return jsonResponse(403, { error: "A candidate URL is outside the exact path scope approved in the pilot activation receipt." });
         }
         pilotPayload = {
           activationReceiptId: activation.receipt.id,
-          activationAllowedFields: scope.allowed_fields,
-          activationAllowedPaths: scope.allowed_paths,
+          activationAllowedFields: receiptAllowedFields,
+          activationAllowedPaths: receiptAllowedPaths,
           pilotRetentionDays: scope.retention_days
         };
       }
@@ -1067,8 +1078,9 @@ Deno.serve(async request => {
 
     if (action === "pilot.activation.create") {
       if (!isUuid(payload.profileId)) return jsonResponse(400, { error: "A valid Property Loans profile ID is required." });
-      const sourceIds = Array.isArray(payload.sourceIds) ? [...new Set(payload.sourceIds.filter(isUuid))] : [];
-      if (!sourceIds.length || sourceIds.length > 20 || sourceIds.length !== payload.sourceIds.length) {
+      const requestedSourceIds = Array.isArray(payload.sourceIds) ? payload.sourceIds : [];
+      const sourceIds = [...new Set(requestedSourceIds.filter(isUuid))];
+      if (!sourceIds.length || sourceIds.length > 20 || sourceIds.length !== requestedSourceIds.length) {
         return jsonResponse(400, { error: "Select 1 to 20 unique, already attached, rights-approved sources." });
       }
       const validityHours = Number(payload.validityHours);
