@@ -17,13 +17,23 @@ test("communication, documents and commerce are excluded from optional product s
   assert.deepEqual(REMOVED_OPTIONAL_PRODUCT_AREAS, ["communication", "documents", "commerce"]);
 });
 
-test("all optional integrations are disabled by default and cannot be enabled by an environment flag alone", () => {
+test("all optional integrations are disabled by default and require approval even when the server flag is true", () => {
   for (const tool of OPEN_SOURCE_TOOL_REGISTRY) {
     assert.equal(tool.defaultEnabled, false);
     assert.equal(isOpenSourceToolEnabled(tool.id, {
       ["AXIVESTRA_TOOL_" + tool.id.toUpperCase() + "_ENABLED"]: "true"
     }), false);
   }
+  assert.equal(isOpenSourceToolEnabled("openoutreach", {
+    AXIVESTRA_TOOL_OPENOUTREACH_ENABLED: "true"
+  }, {
+    ownerApproved: true, sourceRightsApproved: true, providerCostReviewed: true
+  }), true);
+  assert.equal(isOpenSourceToolEnabled("web_check", {
+    AXIVESTRA_TOOL_WEB_CHECK_ENABLED: "true"
+  }, {
+    ownerApproved: true, sourceRightsApproved: true, authorisedDomain: true
+  }), true);
 });
 
 test("unknown tools fail closed", () => {
