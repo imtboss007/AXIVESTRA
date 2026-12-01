@@ -10,13 +10,24 @@ import {
 
 test("communication and the approved discovery, inspection, internal automation and marketing tools are listed", () => {
   assert.deepEqual(OPEN_SOURCE_TOOL_REGISTRY.map(tool => tool.id), [
-    "chatwoot", "openoutreach", "web_check", "openserp", "crawlee", "n8n_internal", "moneyprinterturbo"
+    "documenso", "medusa", "invoice_ninja", "cal_diy", "chatwoot",
+    "openoutreach", "web_check", "openserp", "crawlee", "n8n_internal", "moneyprinterturbo"
   ]);
 });
 
-test("communication is retained while documents and commerce remain excluded", () => {
-  assert.ok(RETAINED_PRODUCT_AREAS.includes("communication"));
-  assert.deepEqual(REMOVED_OPTIONAL_PRODUCT_AREAS, ["documents", "commerce"]);
+test("communication, documents, commerce and scheduling are retained", () => {
+  for (const area of ["communication", "documents", "commerce", "scheduling"]) {
+    assert.ok(RETAINED_PRODUCT_AREAS.includes(area));
+  }
+  assert.deepEqual(REMOVED_OPTIONAL_PRODUCT_AREAS, []);
+});
+
+test("document and commerce tools remain optional and disabled by default", () => {
+  for (const id of ["documenso", "medusa", "invoice_ninja", "cal_diy"]) {
+    const tool = OPEN_SOURCE_TOOL_REGISTRY.find(item => item.id === id);
+    assert.ok(tool, id + " should be present in the optional tool registry");
+    assert.equal(tool.defaultEnabled, false);
+  }
 });
 
 test("Chatwoot outbound communication requires recipient, confirmation and opt-out checks", () => {
