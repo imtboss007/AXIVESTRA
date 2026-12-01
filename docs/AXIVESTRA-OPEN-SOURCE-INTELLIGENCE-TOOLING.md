@@ -1,0 +1,84 @@
+# AXIVESTRA Open-Source Intelligence Tooling
+
+## Scope
+
+This workstream keeps AXIVESTRA focused on discovery, research, analysis, qualification and internal automation.
+
+The following optional product areas are out of scope and are not to be added to the AXIVESTRA roadmap by this integration:
+- Communication products and call-centre capabilities
+- Document generation/signing products
+- Commerce/storefront products
+
+This scope decision does not delete existing AXIVESTRA workspaces or existing records.
+
+## Selected repositories
+
+| Repository | Licence screening | Intended boundary | Default state |
+|---|---|---|---|
+| eracle/OpenOutreach | Apache-2.0 | Isolated lead discovery/qualification adapter only | Disabled |
+| Lissy93/web-check | MIT | User-authorised domain technical inspection | Disabled |
+| karust/openserp | MIT | Self-hosted public-search adapter; results remain unverified candidates | Disabled |
+| apify/crawlee | Apache-2.0 | Existing bounded fetch-worker implementation only | Disabled by source policy |
+| n8n-io/n8n | Sustainable Use License | Optional internal operations only; not bundled as a customer feature | Excluded from core |
+| harry0703/MoneyPrinterTurbo | MIT | Separate optional marketing studio, not part of AXIVESTRA core runtime | Disabled |
+
+Licence screening is not a substitute for legal review of dependencies, trademarks, data rights, service terms or the intended deployment model. Re-check repository licences and notices at the exact commit before distribution.
+
+## Integration constraints
+
+### OpenOutreach
+- Use the discovery and qualification capability only.
+- Do not call its paid/credit-based provider functions without a separately approved provider and cost review.
+- Outbound email, mailbox access, address purchase and automatic sending are disabled.
+- Do not treat a discovered person or organisation as verified without AXIVESTRA evidence and verification stages.
+- Do not import OpenOutreach's application database as a second AXIVESTRA system of record.
+
+### Web-Check
+- Accept only a domain explicitly submitted by an authenticated, authorised user.
+- Restrict to non-intrusive public technical inspection.
+- No broad scanning, exploit checks, credential testing, stealth, bypass, or crawling beyond the approved domain and exact inspection scope.
+- Keep results as technical observations, not financial, legal, title or credit conclusions.
+
+### OpenSERP
+- Run self-hosted, with no paid search API dependency in the selected configuration.
+- Results are candidate URLs/snippets only, not verified facts.
+- Search never grants permission to fetch a result. Fetch remains subject to AXIVESTRA source registration, exact host/path, purpose, rights, quota, audit and approval controls.
+
+### Crawlee
+- Use only inside the existing AXIVESTRA discovery worker.
+- Preserve HTTPS, DNS/IP protections, exact source path allow-lists, robots policy where applicable, quotas, request budgets, evidence capture, audit and stop controls.
+- Do not enable browser automation, proxy rotation, stealth or challenge bypass.
+
+### n8n and MoneyPrinterTurbo
+- n8n is not embedded as a customer-facing AXIVESTRA workflow engine; its Sustainable Use License requires a separate deployment/use review.
+- MoneyPrinterTurbo remains a separate optional marketing tool. Paid model, media and voice providers must remain disabled unless separately selected and cost-approved.
+
+## Approval sequence
+
+1. Repository and dependency licence review at pinned commit.
+2. Architecture/security review and isolated adapter design.
+3. Owner approval for the integration.
+4. Separate source rights and data-use approval for each external source.
+5. Separate provider/cost approval for any provider that can incur charges.
+6. Disabled-by-default configuration and negative tests.
+7. Disposable test environment and security acceptance.
+8. Bounded pilot with explicit expiry, request limits, audit and rollback.
+9. Production enablement only after explicit owner approval.
+
+## Implemented in this branch
+
+- Added a central shortlist/permission registry.
+- Added strict disabled-by-default checks.
+- Added guard contracts for owner approval, source rights, provider cost and authorised-domain scope.
+- Added tests to the normal and discovery test commands.
+- No third-party application has been cloned into the AXIVESTRA runtime.
+- No source has been registered, approved, fetched or activated by this change.
+- No production configuration, hosted database or deployment has been changed.
+
+## Next engineering steps
+
+1. Run the registry contract tests and full discovery governance workflow.
+2. Build an isolated OpenOutreach adapter that can call discovery/qualification only, with sending and paid provider actions unreachable.
+3. Build a read-only Web-Check adapter limited to explicitly authorised domains.
+4. Add OpenSERP behind the existing search gateway after compatibility and deployment review.
+5. Re-run Windows, Android, browser and security acceptance.
