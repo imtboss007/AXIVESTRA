@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  OPEN_SOURCE_TOOL_REGISTRY,
+  REMOVED_OPTIONAL_PRODUCT_AREAS,
+  isOpenSourceToolEnabled,
+  assertToolCanRun
+} from "../open-source-tool-registry.mjs";
+
+test("only the approved discovery, inspection, internal automation and marketing tools are listed", () => {
+  assert.deepEqual(OPEN_SOURCE_TOOL_REGISTRY.map(tool => tool.id), [
+    "openoutreach", "web_check", "openserp", "crawlee", "n8n_internal", "moneyprinterturbo"
+  ]);
+});
+
+test("communication, documents and commerce are excluded from optional product scope", () => {
+  assert.deepEqual(REMOVED_OPTIONAL_PRODUCT_AREAS, ["communication", "documents", "commerce"]);
+});
+
+test("all optional integrations are disabled by default and cannot be enabled by an environment flag alone", () => {
+  for (const tool of OPEN_SOURCE_TOOL_REGISTRY) {
+    assert.equal(tool.defaultEnabled, false);
+    assert.equal(isOpenSourceToolEnabled(tool.id, {
+      ["AXIVESTRA_TOOL_" + tool.id.toUpperCase() + "_ENABLED"]: "true"
+    }), false);
+  }
+});
+
+test("unknown tools fail closed", () => {
+  assert.throws(() => isOpenSourceToolEnabled("unknown"), /Unknown AXIVESTRA open-source tool/);
+  assert.throws(() => assertToolCanRun("unknown"), /Unknown AXIVESTRA open-source tool/);
+});
+
+test("OpenOutreach requires owner, source-rights and provider-cost approval", () => {
+  assert.throws(() => assertToolCanRun("openoutreach"), /Owner approval/);
+  assert.throws(() => assertToolCanRun("openoutreach", { ownerApproved: true }), /Source rights review/);
+  assert.throws(() => assertToolCanRun("openoutreach", {
+    ownerApproved: true, sourceRightsApproved: true
+  }), /Provider cost review/);
+  assert.equal(assertToolCanRun("openoutreach", {
+    ownerApproved: true, sourceRightsApproved: true, providerCostReviewed: true
+  }), true);
+});
+
+test("OpenOutreach cannot send outbound messages through the AXIVESTRA integration", () => {
+  assert.throws(() => assertToolCanRun("openoutreach", {
+    ownerApproved: true, sourceRightsApproved: true, providerCostReviewed: true,
+    requestOutboundMessaging: true
+  }), /Outbound messaging is disabled/);
+});
+
+test("Web-Check requires explicit authorisation for the target domain", () => {
+  assert.throws(() => assertToolCanRun("web_check", {
+    ownerApproved: true, sourceRightsApproved: true
+  }), /explicitly authorised target domain/);
+  assert.equal(assertToolCanRun("web_check", {
+    ownerApproved: true, sourceRightsApproved: true, authorisedDomain: true
+  }), true);
+});
+
+test("OpenSERP results cannot bypass source-rights approval", () => {
+  assert.throws(() => assertToolCanRun("openserp", { ownerApproved: true }), /Source rights review/);
+  assert.equal(assertToolCanRun("openserp", {
+    ownerApproved: true, sourceRightsApproved: true
+  }), true);
+});
+
+test("n8n internal and MoneyPrinterTurbo remain subject to provider-cost review", () => {
+  assert.throws(() => assertToolCanRun("n8n_internal", { ownerApproved: true }), /Provider cost review/);
+  assert.throws(() => assertToolCanRun("moneyprinterturbo", { ownerApproved: true }), /Provider cost review/);
+});
