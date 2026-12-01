@@ -7,6 +7,54 @@
  */
 export const OPEN_SOURCE_TOOL_REGISTRY = Object.freeze([
   Object.freeze({
+    id: "documenso",
+    repository: "documenso/documenso",
+    license: "AGPL-3.0",
+    purpose: "document_preparation_and_e_signature",
+    integrationMode: "isolated_document_service",
+    requiresSourceRightsReview: false,
+    requiresProviderCostReview: true,
+    outboundMessaging: "not_applicable",
+    defaultEnabled: false,
+    notes: "Restore document workflows as an optional self-hosted service; review AGPL obligations, storage, signing-provider costs and audit requirements before deployment."
+  }),
+  Object.freeze({
+    id: "medusa",
+    repository: "medusajs/medusa",
+    license: "MIT core; separately licensed enterprise components",
+    purpose: "commerce_and_marketplace",
+    integrationMode: "separate_optional_commerce_service",
+    requiresSourceRightsReview: false,
+    requiresProviderCostReview: true,
+    outboundMessaging: "not_applicable",
+    defaultEnabled: false,
+    notes: "Restore commerce as an optional separate service; use only MIT-licensed core components unless enterprise licensing is approved."
+  }),
+  Object.freeze({
+    id: "invoice_ninja",
+    repository: "invoiceninja/invoiceninja",
+    license: "Elastic License 2.0",
+    purpose: "invoicing_and_billing",
+    integrationMode: "separate_optional_finance_service",
+    requiresSourceRightsReview: false,
+    requiresProviderCostReview: true,
+    outboundMessaging: "not_applicable",
+    defaultEnabled: false,
+    notes: "Optional invoicing service only; Elastic License 2.0 and hosted-service restrictions require legal review."
+  }),
+  Object.freeze({
+    id: "cal_diy",
+    repository: "calcom/cal.diy",
+    license: "MIT",
+    purpose: "appointment_scheduling",
+    integrationMode: "separate_optional_scheduling_service",
+    requiresSourceRightsReview: false,
+    requiresProviderCostReview: false,
+    outboundMessaging: "not_applicable",
+    defaultEnabled: false,
+    notes: "Optional scheduling candidate; verify current project maintenance and production-readiness before adoption."
+  }),
+  Object.freeze({
     id: "chatwoot",
     repository: "chatwoot/chatwoot",
     license: "MIT",
@@ -94,18 +142,18 @@ export const OPEN_SOURCE_TOOL_REGISTRY = Object.freeze([
 
 export const RETAINED_PRODUCT_AREAS = Object.freeze([
   "communication",
+  "documents",
+  "commerce",
   "discovery",
   "research",
   "analysis",
   "qualification",
   "internal_automation",
-  "marketing"
+  "marketing",
+  "scheduling"
 ]);
 
-export const REMOVED_OPTIONAL_PRODUCT_AREAS = Object.freeze([
-  "documents",
-  "commerce"
-]);
+export const REMOVED_OPTIONAL_PRODUCT_AREAS = Object.freeze([]);
 
 export function isOpenSourceToolEnabled(toolId, env = process.env, context = {}) {
   const tool = OPEN_SOURCE_TOOL_REGISTRY.find(item => item.id === toolId);
