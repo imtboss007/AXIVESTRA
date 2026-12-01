@@ -2,20 +2,34 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   OPEN_SOURCE_TOOL_REGISTRY,
+  RETAINED_PRODUCT_AREAS,
   REMOVED_OPTIONAL_PRODUCT_AREAS,
   isOpenSourceToolEnabled,
   assertToolCanRun
 } from "../open-source-tool-registry.mjs";
 
-test("only the approved discovery, inspection, internal automation and marketing tools are listed", () => {
+test("communication and the approved discovery, inspection, internal automation and marketing tools are listed", () => {
   assert.deepEqual(OPEN_SOURCE_TOOL_REGISTRY.map(tool => tool.id), [
-    "openoutreach", "web_check", "openserp", "crawlee", "n8n_internal", "moneyprinterturbo"
+    "chatwoot", "openoutreach", "web_check", "openserp", "crawlee", "n8n_internal", "moneyprinterturbo"
   ]);
 });
 
-test("communication, documents and commerce are excluded from optional product scope", () => {
-  assert.deepEqual(REMOVED_OPTIONAL_PRODUCT_AREAS, ["communication", "documents", "commerce"]);
+test("communication is retained while documents and commerce remain excluded", () => {
+  assert.ok(RETAINED_PRODUCT_AREAS.includes("communication"));
+  assert.deepEqual(REMOVED_OPTIONAL_PRODUCT_AREAS, ["documents", "commerce"]);
 });
+
+test("Chatwoot outbound communication requires recipient, confirmation and opt-out checks", () => {
+  assert.throws(() => assertToolCanRun("chatwoot", {
+    ownerApproved: true, requestOutboundMessaging: true
+  }), /explicit recipient, user confirmation and opt-out check/);
+  assert.equal(assertToolCanRun("chatwoot", {
+    ownerApproved: true, requestOutboundMessaging: true,
+    explicitRecipient: "customer@example.com", userConfirmedSend: true, optOutChecked: true
+  }), true);
+});
+
+
 
 test("all optional integrations are disabled by default and require approval even when the server flag is true", () => {
   for (const tool of OPEN_SOURCE_TOOL_REGISTRY) {
