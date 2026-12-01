@@ -63,7 +63,13 @@ test("Property Loans profile is prepared disabled and quick search cannot auto-e
   const searchEnd = control.indexOf('if (action === "search.candidates.list")', searchStart);
   const searchAction = control.slice(searchStart, searchEnd);
   assert.match(searchAction, /isManualResearchSource\(source\)/);
-  assert.match(searchAction, /profile\.workspace_key === "property_loans" && profile\.discovery_mode === "LENDER" && eligibleSources\.length === 0/);
+  assert.match(searchAction, /if \(isPropertyLoansLender\(profile\)\)/);
+  assert.match(searchAction, /assertPilotActivationCoversSources\(/);
+  assert.match(searchAction, /getActivePilotActivation\(admin, companyId, profile\.id\)/);
+  assert.match(searchAction, /eligibleSources = policyEligibleSources\.filter\(source => receiptSourceIds\.has\(String\(source\.id\)\)\)/);
+  assert.match(control, /An active, unexpired Property Loans pilot activation receipt with request capacity is required/);
+  assert.match(control, /if \(propertyLoansLender && payload\.enabled === true\)/);
+  assert.match(manager, /const enabled = criteria\.disabledByPolicy !== true && !propertyLoansPilot;/);
   assert.match(searchAction, /Property Loans search requires a matching rights-approved non-manual source/);
   assert.match(manager, /propertyLoansPilot/);
   assert.match(manager, /Prepare disabled profile/);
