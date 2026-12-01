@@ -21,7 +21,11 @@ test("E03 search preview is disabled unless the server-side SearXNG feature flag
   assert.match(action, /\.eq\("status", "approved"\)/);
   assert.match(action, /assertSourceCanBeAttached/);
   assert.match(action, /isManualResearchSource\(source\)/);
-  assert.match(action, /profile\.workspace_key === "property_loans" && profile\.discovery_mode === "LENDER" && eligibleSources\.length === 0/);
+  assert.match(handler, /function isPropertyLoansLender\(profile: Record<string, unknown>\)/);
+  assert.match(action, /if \(isPropertyLoansLender\(profile\)\)/);
+  assert.match(action, /assertPilotActivationCoversSources\(/);
+  assert.match(action, /receiptSourceIds/);
+  assert.match(action, /The Property Loans pilot receipt has no currently compatible attached source/);
   const auditIndex = action.indexOf('action: "discovery_search_previewed"');
   const searchIndex = action.indexOf("searchSearxng(");
   assert.ok(auditIndex >= 0 && searchIndex > auditIndex, "audit receipt must be written before the provider call");
