@@ -2,12 +2,13 @@
 
 ## Scope
 
-This workstream keeps AXIVESTRA focused on discovery, research, analysis, qualification and internal automation.
+This workstream retains AXIVESTRA communication alongside discovery, research, analysis, qualification, internal automation and marketing.
 
-The following optional product areas are out of scope and are not to be added to the AXIVESTRA roadmap by this integration:
-- Communication products and call-centre capabilities
+The following optional product areas remain out of scope and are not to be added to the AXIVESTRA roadmap by this integration:
 - Document generation/signing products
 - Commerce/storefront products
+
+Communication is explicitly restored. The existing AXIVESTRA WhatsApp Hub and communication workflows remain in scope. Chatwoot is added as a self-hosted, MIT-licensed candidate for a unified communication inbox; it is not enabled by this change.
 
 This scope decision does not delete existing AXIVESTRA workspaces or existing records.
 
@@ -15,6 +16,7 @@ This scope decision does not delete existing AXIVESTRA workspaces or existing re
 
 | Repository | Licence screening | Intended boundary | Default state |
 |---|---|---|---|
+| chatwoot/chatwoot | MIT | Self-hosted communication inbox adapter; consent, opt-out and audit controls required | Disabled |
 | eracle/OpenOutreach | Apache-2.0 | Isolated lead discovery/qualification adapter only | Disabled |
 | Lissy93/web-check | MIT | User-authorised domain technical inspection | Disabled |
 | karust/openserp | MIT | Self-hosted public-search adapter; results remain unverified candidates | Disabled |
@@ -25,6 +27,13 @@ This scope decision does not delete existing AXIVESTRA workspaces or existing re
 Licence screening is not a substitute for legal review of dependencies, trademarks, data rights, service terms or the intended deployment model. Re-check repository licences and notices at the exact commit before distribution.
 
 ## Integration constraints
+
+### Communication / Chatwoot
+- Communication remains a first-class AXIVESTRA capability; do not remove the existing WhatsApp Hub or communication records/workflows.
+- Evaluate Chatwoot as a self-hosted communication inbox, not as a replacement for the AXIVESTRA system of record.
+- Preserve channel permissions, recipient identity, consent, opt-out/suppression, delivery status, message audit and user-level send approval.
+- Do not send messages merely because an automation or lead-discovery event occurred. Require an explicit recipient, an opt-out check and user confirmation for outbound sends.
+- Keep WhatsApp provider credentials server-side and preserve the existing WhatsApp Hub's feature flags and approval gates.
 
 ### OpenOutreach
 - Use the discovery and qualification capability only.
@@ -78,7 +87,8 @@ Licence screening is not a substitute for legal review of dependencies, trademar
 ## Next engineering steps
 
 1. Run the registry contract tests and full discovery governance workflow.
-2. Build an isolated OpenOutreach adapter that can call discovery/qualification only, with sending and paid provider actions unreachable.
-3. Build a read-only Web-Check adapter limited to explicitly authorised domains.
-4. Add OpenSERP behind the existing search gateway after compatibility and deployment review.
-5. Re-run Windows, Android, browser and security acceptance.
+2. Evaluate Chatwoot compatibility with the existing AXIVESTRA WhatsApp Hub and communication records before any integration.
+3. Build an isolated OpenOutreach adapter that can call discovery/qualification only, with sending and paid provider actions unreachable.
+4. Build a read-only Web-Check adapter limited to explicitly authorised domains.
+5. Add OpenSERP behind the existing search gateway after compatibility and deployment review.
+6. Re-run Windows, Android, browser and security acceptance.
