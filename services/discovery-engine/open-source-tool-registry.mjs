@@ -86,11 +86,17 @@ export const REMOVED_OPTIONAL_PRODUCT_AREAS = Object.freeze([
   "commerce"
 ]);
 
-export function isOpenSourceToolEnabled(toolId, env = process.env) {
+export function isOpenSourceToolEnabled(toolId, env = process.env, context = {}) {
   const tool = OPEN_SOURCE_TOOL_REGISTRY.find(item => item.id === toolId);
   if (!tool) throw new Error("Unknown AXIVESTRA open-source tool: " + toolId);
   const flag = "AXIVESTRA_TOOL_" + toolId.toUpperCase() + "_ENABLED";
-  return tool.defaultEnabled === true && env[flag] === "true";
+  if (tool.defaultEnabled !== true && env[flag] !== "true") return false;
+  try {
+    assertToolCanRun(toolId, context);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function assertToolCanRun(toolId, context = {}) {
