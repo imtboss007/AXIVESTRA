@@ -8,7 +8,7 @@ network calls, or paid tooling is required.
 from pathlib import Path
 import argparse
 import re
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 DENSITIES = {
@@ -25,8 +25,8 @@ GOLD_B = (166, 93, 36, 255)
 BLUE_A = (37, 229, 255, 255)
 BLUE_B = (21, 80, 200, 255)
 
-GOLD_SHAPE = [(98, 402), (151, 402), (414, 110), (361, 110)]
-BLUE_SHAPE = [(98, 110), (151, 110), (414, 402), (361, 402)]
+GOLD_SHAPE = [(128, 350), (180, 352), (406, 118), (354, 116)]
+BLUE_SHAPE = [(128, 180), (180, 178), (406, 458), (354, 460)]
 
 
 def vertical_gradient(size, start, end):
@@ -51,29 +51,19 @@ def create_icon(size=1024):
     scale = size / 512
     image = Image.new("RGBA", (size, size), BG)
     draw = ImageDraw.Draw(image)
-    rect = (round(20 * scale), round(20 * scale), round(492 * scale), round(492 * scale))
+    rect = (round(54 * scale), round(40 * scale), round(480 * scale), round(466 * scale))
     draw.rounded_rectangle(
         rect,
-        radius=round(112 * scale),
+        radius=round(94 * scale),
         fill=(8, 28, 50, 255),
         outline=(218, 168, 91, 255),
-        width=max(2, round(12 * scale)),
+        width=max(2, round(8 * scale)),
     )
     draw.rounded_rectangle(
-        (round(38*scale), round(38*scale), round(474*scale), round(474*scale)),
-        radius=round(94*scale),
-        outline=(57, 191, 255, 150),
+        (round(67*scale), round(53*scale), round(467*scale), round(453*scale)),
+        radius=round(81*scale),
+        outline=(216, 185, 120, 184),
         width=max(1, round(2*scale)),
-    )
-
-    bloom = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    ImageDraw.Draw(bloom).ellipse(
-        (round(105*scale), round(105*scale), round(410*scale), round(410*scale)),
-        fill=(0, 145, 255, 34),
-    )
-    image = Image.alpha_composite(
-        image,
-        bloom.filter(ImageFilter.GaussianBlur(max(1, round(34*scale)))),
     )
 
     gold_points = [(round(x*scale), round(y*scale)) for x, y in GOLD_SHAPE]
@@ -81,17 +71,6 @@ def create_icon(size=1024):
     gradient_polygon(image, gold_points, GOLD_A, GOLD_B)
     gradient_polygon(image, blue_points, BLUE_A, BLUE_B)
 
-    draw = ImageDraw.Draw(image)
-    draw.line(
-        [(round(x*scale), round(y*scale)) for x, y in [(90, 131), (145, 131), (425, 413)]],
-        fill=(184, 250, 255, 145),
-        width=max(1, round(3*scale)),
-    )
-    draw.line(
-        [(round(x*scale), round(y*scale)) for x, y in [(88, 379), (371, 95)]],
-        fill=(255, 240, 199, 170),
-        width=max(1, round(3*scale)),
-    )
     return image
 
 
@@ -106,17 +85,6 @@ def create_adaptive_foreground(size=432):
 
     gradient_polygon(image, transform(GOLD_SHAPE), GOLD_A, GOLD_B)
     gradient_polygon(image, transform(BLUE_SHAPE), BLUE_A, BLUE_B)
-    draw = ImageDraw.Draw(image)
-    draw.line(
-        transform([(90, 131), (145, 131), (425, 413)]),
-        fill=(184, 250, 255, 175),
-        width=max(1, round(3*scale)),
-    )
-    draw.line(
-        transform([(88, 379), (371, 95)]),
-        fill=(255, 240, 199, 190),
-        width=max(1, round(3*scale)),
-    )
     return image
 
 
