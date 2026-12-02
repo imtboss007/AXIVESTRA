@@ -7,6 +7,7 @@ network calls, or paid tooling is required.
 """
 from pathlib import Path
 import argparse
+import re
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -150,6 +151,30 @@ def write_adaptive_resources(res):
         (adaptive / name).write_text(xml, encoding="utf-8")
 
 
+
+def ensure_manifest_launcher_icons():
+    manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+    if not manifest.is_file():
+        raise RuntimeError(f"Android manifest not found: {manifest}")
+    source = manifest.read_text(encoding="utf-8")
+    match = re.search(r"<application\b[^>]*>", source, flags=re.S)
+    if not match:
+        raise RuntimeError("AndroidManifest.xml does not contain an application element")
+    tag = match.group(0)
+    for name, value in (
+        ("android:icon", "@mipmap/ic_launcher"),
+        ("android:roundIcon", "@mipmap/ic_launcher_round"),
+    ):
+        pattern = rf'{re.escape(name)}\s*=\s*["\'][^"\']*["\']'
+        replacement = f'{name}="{value}"'
+        if re.search(pattern, tag):
+            tag = re.sub(pattern, replacement, tag)
+        else:
+            tag = tag[:-1] + f' {replacement}>'
+    updated = source[:match.start()] + tag + source[match.end():]
+    if updated != source:
+        manifest.write_text(updated, encoding="utf-8")
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--desktop", action="store_true", help="write Windows ICO")
@@ -178,7 +203,8 @@ def main():
             rendered.save(target / "ic_launcher.png", optimize=True)
             rendered.save(target / "ic_launcher_round.png", optimize=True)
         write_adaptive_resources(res)
-        print("Generated AXIVESTRA legacy and adaptive Android launcher icons")
+        ensure_manifest_launcher_icons()
+        print("Generated AXIVESTRA legacy/adaptive icons and wired manifest launcher references")
 
 
 if __name__ == "__main__":
