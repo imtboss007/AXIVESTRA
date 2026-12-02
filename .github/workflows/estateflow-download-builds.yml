@@ -17,6 +17,9 @@ on:
       - "package-lock.json"
       - "vite.config.*"
       - ".github/workflows/estateflow-download-builds.yml"
+      - "scripts/**"
+      - "public/**"
+      - "index.html"
   pull_request:
     branches:
       - "feat/discovery-e10-enrichment"
@@ -32,6 +35,9 @@ on:
       - "package-lock.json"
       - "vite.config.*"
       - ".github/workflows/estateflow-download-builds.yml"
+      - "scripts/**"
+      - "public/**"
+      - "index.html"
   workflow_dispatch:
 
 permissions:
