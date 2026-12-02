@@ -10,9 +10,11 @@ on:
     branches:
       - main
       - feat/discovery-e11-explainable-matching
+      - feat/open-source-intelligence-tooling
   pull_request:
     branches:
       - main
+      - feat/axi03-source-rights-review-gate
   workflow_dispatch:
 
 permissions:
