@@ -601,8 +601,8 @@ body,.app-shell{background:#071525;color:#dceaf6}
 .app-shell:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.14;background-image:linear-gradient(#5ec5ee18 1px,transparent 1px),linear-gradient(90deg,#5ec5ee18 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to bottom,#000 0%,transparent 78%)}
 .sidebar{background:linear-gradient(180deg,#061321 0%,#0a1e31 50%,#0b263c 100%);border-right:1px solid #1c405a;box-shadow:10px 0 50px #00000012}
 .brand{padding-bottom:30px}
-.brand-mark.ax-brand-mark{width:42px;height:42px;display:grid;place-items:center;background:linear-gradient(135deg,#eafcff,#9ed6f7 48%,#1b6cff);border:1px solid #7adcf7;border-radius:12px;overflow:hidden;box-shadow:0 0 25px #12cafa30,inset 0 1px 0 #fff}
-.ax-brand-mark img{width:100%;height:100%;object-fit:contain;padding:2px;filter:drop-shadow(0 2px 4px #04152d50)}
+.brand-mark.ax-brand-mark{width:42px;height:42px;display:grid;place-items:center;background:#07172b;border:1px solid #d6a85b;border-radius:12px;overflow:hidden;box-shadow:0 5px 18px #00000035,inset 0 1px 0 #ffffff12}
+.ax-brand-mark img{width:100%;height:100%;display:block;object-fit:contain;padding:0;filter:none}
 .brand strong{font-size:18px;letter-spacing:1.5px;color:#f3f9ff;text-shadow:0 0 18px #26d9f333}
 .brand span,.profile-text span{color:#88aac3;letter-spacing:1.6px}
 .workspace-label{color:#64859e}
@@ -3522,7 +3522,7 @@ h2,h3{color:#e5f2fc}
 .ax-brand-mark{background:#071b31!important;border:1px solid #bd8a42;box-shadow:0 5px 16px #0b263e24}
 .ax-brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
 .auth-brand-mark{overflow:hidden;background:#071b31!important;border:1px solid #d6a85b!important;box-shadow:0 8px 20px #0b263e20}
-.auth-brand-mark img{width:100%;height:100%;display:block;object-fit:cover}
+.auth-brand-mark img{width:100%;height:100%;display:block;object-fit:contain;padding:0}
 .ax-health-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media(max-width:1180px){.ax-universal-pinned{display:none}}
 @media(max-width:800px){
