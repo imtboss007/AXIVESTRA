@@ -29,8 +29,8 @@ test("enqueue ignores browser-supplied criteria and snapshots the company profil
   assert.match(enqueue, /\?\s*profile\.criteria as Record<string, unknown> : \{\}/s);
   assert.match(enqueue, /p_payload:\s*\{\s*purpose,\s*criteria,\s*candidateUrls,\s*\.\.\.pilotPayload\s*\}/);
   assert.match(enqueue, /activationReceiptId: activation\.receipt\.id/);
-  assert.match(enqueue, /activationAllowedFields: scope\.allowed_fields/);
-  assert.match(enqueue, /activationAllowedPaths: scope\.allowed_paths/);
+  assert.match(enqueue, /activationAllowedFields: receiptAllowedFields/);
+  assert.match(enqueue, /activationAllowedPaths: receiptAllowedPaths/);
   assert.match(enqueue, /pilotRetentionDays: scope\.retention_days/);
   assert.match(enqueue, /Candidate URL is outside the exact path scope approved in the pilot activation receipt|candidate URL is outside the exact path scope approved in the pilot activation receipt/i);
   assert.doesNotMatch(enqueue, /payload\.criteria/);
