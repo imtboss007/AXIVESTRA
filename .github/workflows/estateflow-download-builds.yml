@@ -163,9 +163,9 @@ jobs:
           unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher_round.xml'
           unzip -l "$APK" | grep -q 'res/drawable-nodpi-v4/axivestra_launcher_foreground.png'
           APK_ENTRIES="$(unzip -Z1 "$APK")"
-          if printf '%s\n' "$APK_ENTRIES" | grep -Eq 'res/drawable-(anydpi-)?v24/(\\$)?ic_launcher_foreground.xml'; then
+          if printf '%s\n' "$APK_ENTRIES" | grep -Eq 'res/drawable-(anydpi-)?v24/(\$)?ic_launcher_foreground.xml'; then
             echo "ERROR: Capacitor's v24 robot foreground is still packaged"
-            printf '%s\n' "$APK_ENTRIES" | grep -E 'res/drawable-(anydpi-)?v24/(\\$)?ic_launcher_foreground.xml'
+            printf '%s\n' "$APK_ENTRIES" | grep -E 'res/drawable-(anydpi-)?v24/(\$)?ic_launcher_foreground.xml'
             exit 1
           fi
           if printf '%s\n' "$APK_ENTRIES" | grep -q 'res/drawable/ic_launcher_background.xml'; then
