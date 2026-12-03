@@ -77,7 +77,7 @@ def create_icon(size=1024):
 def create_adaptive_foreground(size=432):
     """Transparent Android foreground with the complete gold-framed master mark."""
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    scale = (size * 0.70) / 512
+    scale = (size * 0.76) / 512
     offset = size / 2 - 256 * scale
 
     def xy(value):
