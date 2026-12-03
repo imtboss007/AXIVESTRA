@@ -131,6 +131,20 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: Verify compiled Android launcher branding
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
+          unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher_round.xml'
+          unzip -l "$APK" | grep -q 'res/drawable-nodpi-v4/ic_launcher_foreground.png'
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | tee /tmp/axivestra-apk-badging.txt
+          grep -Eq "application:.*icon='res/mipmap-.*ic_launcher" /tmp/axivestra-apk-badging.txt
+          echo "Verified AXIVESTRA launcher resources are embedded and referenced by the APK manifest."
       - name: Save APK for download
         uses: actions/upload-artifact@v4
         with:
