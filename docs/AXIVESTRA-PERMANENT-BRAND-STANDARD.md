@@ -33,6 +33,8 @@ Generated icons are derivatives, never independent redesigns. If the master mark
 
 ## 4. Core palette
 
+The master mark includes the reference's blue-gray outer canvas, layered metallic-gold outer frame, dark bevel grooves, navy inset and two crossing ribbons. The entire border is part of the symbol and must never be omitted from adaptive launcher icons.
+
 | Token | Value | Use |
 |---|---|---|
 | Midnight navy | `#07172B` | Background and frame interior |
