@@ -123,17 +123,26 @@ jobs:
       - name: Sync Android project
         run: npx cap sync android
       - name: Generate AXIVESTRA Android launcher icons
+        shell: bash
         run: |
+          set -euo pipefail
           python -m pip install --disable-pip-version-check Pillow
           python scripts/generate-platform-icons.py --android
           RES="android/app/src/main/res"
-          # Capacitor's template vector robot wins over the custom PNG on API 24+.
+          # Capacitor's Android template robot is in drawable-v24.
+          # This more-specific API qualifier overrides unqualified drawables.
+          rm -f "$RES/drawable-v24/ic_launcher_foreground.xml"
+          rm -f "$RES/drawable-v24/\$ic_launcher_foreground__0.xml"
+          rm -f "$RES/drawable/ic_launcher_foreground.xml"
+          rm -f "$RES/drawable/ic_launcher_background.xml"
+          # Also purge stale resources from previous generator attempts.
           rm -f "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
           rm -f "$RES/drawable-anydpi-v24/\$ic_launcher_foreground__0.xml"
-          rm -f "$RES/drawable/ic_launcher_foreground.xml"
+          rmdir "$RES/drawable-v24" 2>/dev/null || true
+          rmdir "$RES/drawable-anydpi-v24" 2>/dev/null || true
           test -s "$RES/drawable-nodpi/axivestra_launcher_foreground.png"
-          test ! -e "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
-          test ! -e "$RES/drawable-anydpi-v24/\$ic_launcher_foreground__0.xml"
+          test ! -e "$RES/drawable-v24/ic_launcher_foreground.xml"
+          test ! -e "$RES/drawable-v24/\$ic_launcher_foreground__0.xml"
       - name: Build APK
         run: |
           cd android
@@ -153,15 +162,23 @@ jobs:
           unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
           unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher_round.xml'
           unzip -l "$APK" | grep -q 'res/drawable-nodpi-v4/axivestra_launcher_foreground.png'
-          if unzip -l "$APK" | grep -q 'res/drawable-anydpi-v24/ic_launcher_foreground.xml'; then
-            echo "ERROR: Capacitor robot vector still overrides AXIVESTRA foreground icon"
+          APK_ENTRIES="$(unzip -Z1 "$APK")"
+          if printf '%s\n' "$APK_ENTRIES" | grep -Eq 'res/drawable-(anydpi-)?v24/(\\$)?ic_launcher_foreground.xml'; then
+            echo "ERROR: Capacitor's v24 robot foreground is still packaged"
+            printf '%s\n' "$APK_ENTRIES" | grep -E 'res/drawable-(anydpi-)?v24/(\\$)?ic_launcher_foreground.xml'
             exit 1
           fi
-                    AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if printf '%s\n' "$APK_ENTRIES" | grep -q 'res/drawable/ic_launcher_background.xml'; then
+            echo "ERROR: unused Capacitor robot/grid background is still packaged"
+            exit 1
+          fi
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
           "$AAPT" dump badging "$APK" | tee /tmp/axivestra-apk-badging.txt
           grep -Eq "application:.*icon='res/mipmap-.*ic_launcher" /tmp/axivestra-apk-badging.txt
-          echo "Verified AXIVESTRA launcher resources are embedded and referenced by the APK manifest."
+          "$AAPT" dump xmltree "$APK" res/mipmap-anydpi-v26/ic_launcher.xml | tee /tmp/axivestra-adaptive.xmltree.txt
+          grep -q "axivestra_launcher_foreground" /tmp/axivestra-adaptive.xmltree.txt
+          echo "Verified APK launcher XML uses AXIVESTRA artwork and contains no Capacitor robot foreground."
       - name: Save APK for download
         uses: actions/upload-artifact@v4
         with:
