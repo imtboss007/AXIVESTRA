@@ -75,13 +75,34 @@ def create_icon(size=1024):
 
 
 def create_adaptive_foreground(size=432):
-    """Transparent X artwork kept inside Android's central 72dp safe zone."""
+    """Full master mark, including its double-gold frame, inside Android's safe zone."""
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    scale = (size * (2 / 3)) / 512
+    scale = (size * 0.70) / 512
     offset = size / 2 - 256 * scale
 
+    def xy(value):
+        return round(offset + value * scale)
+
+    # Match the master mark's double rounded-square gold frame.
+    draw = ImageDraw.Draw(image)
+    outer = (xy(54), xy(40), xy(480), xy(466))
+    draw.rounded_rectangle(
+        outer,
+        radius=round(94 * scale),
+        fill=(8, 28, 50, 255),
+        outline=(218, 168, 91, 255),
+        width=max(2, round(8 * scale)),
+    )
+    inner = (xy(67), xy(53), xy(467), xy(453))
+    draw.rounded_rectangle(
+        inner,
+        radius=round(81 * scale),
+        outline=(216, 185, 120, 184),
+        width=max(1, round(2 * scale)),
+    )
+
     def transform(points):
-        return [(round(offset + x * scale), round(offset + y * scale)) for x, y in points]
+        return [(xy(x), xy(y)) for x, y in points]
 
     gradient_polygon(image, transform(GOLD_SHAPE), GOLD_A, GOLD_B)
     gradient_polygon(image, transform(BLUE_SHAPE), BLUE_A, BLUE_B)
