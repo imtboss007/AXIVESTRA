@@ -25,6 +25,7 @@ on:
       - "feat/discovery-e10-enrichment"
       - "fix/axivestra-orchestration-view-access-hardening"
       - "feat/axi03-source-rights-review-gate"
+      - "feat/open-source-intelligence-tooling"
     paths:
       - "src/**"
       - "services/**"
@@ -119,12 +120,12 @@ jobs:
         run: npm run build
       - name: Create Android project
         run: npx cap add android
+      - name: Sync Android project
+        run: npx cap sync android
       - name: Generate AXIVESTRA Android launcher icons
         run: |
           python -m pip install --disable-pip-version-check Pillow
           python scripts/generate-platform-icons.py --android
-      - name: Sync Android project
-        run: npx cap sync android
       - name: Build APK
         run: |
           cd android
