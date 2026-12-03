@@ -106,6 +106,17 @@ def create_adaptive_foreground(size=432):
 
 
 def write_adaptive_resources(res):
+    # Capacitor's template leaves a vector robot in drawable-anydpi-v24.
+    # Android prefers that API-24-qualified vector over drawable-nodpi PNG,
+    # so remove the stale template foreground resources before packaging.
+    for stale in (
+        res / "drawable-anydpi-v24" / "ic_launcher_foreground.xml",
+        res / "drawable-anydpi-v24" / "$ic_launcher_foreground__0.xml",
+        res / "drawable" / "ic_launcher_foreground.xml",
+    ):
+        if stale.exists():
+            stale.unlink()
+
     foreground = res / "drawable-nodpi"
     foreground.mkdir(parents=True, exist_ok=True)
     create_adaptive_foreground().save(
