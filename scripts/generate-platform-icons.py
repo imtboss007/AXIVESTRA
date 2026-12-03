@@ -120,7 +120,7 @@ def write_adaptive_resources(res):
     foreground = res / "drawable-nodpi"
     foreground.mkdir(parents=True, exist_ok=True)
     create_adaptive_foreground().save(
-        foreground / "ic_launcher_foreground.png",
+        foreground / "axivestra_launcher_foreground.png",
         optimize=True,
     )
 
@@ -140,7 +140,7 @@ def write_adaptive_resources(res):
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
         '    <background android:drawable="@color/ic_launcher_background" />\n'
-        '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+        '    <foreground android:drawable="@drawable/axivestra_launcher_foreground" />\n'
         '</adaptive-icon>\n'
     )
     for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
