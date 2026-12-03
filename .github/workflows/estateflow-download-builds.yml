@@ -126,6 +126,14 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check Pillow
           python scripts/generate-platform-icons.py --android
+          RES="android/app/src/main/res"
+          # Capacitor's template vector robot wins over the custom PNG on API 24+.
+          rm -f "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
+          rm -f "$RES/drawable-anydpi-v24/\$ic_launcher_foreground__0.xml"
+          rm -f "$RES/drawable/ic_launcher_foreground.xml"
+          test -s "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          test ! -e "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
+          test ! -e "$RES/drawable-anydpi-v24/\$ic_launcher_foreground__0.xml"
       - name: Build APK
         run: |
           cd android
@@ -140,6 +148,14 @@ jobs:
           unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
           unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher_round.xml'
           unzip -l "$APK" | grep -q 'res/drawable-nodpi-v4/ic_launcher_foreground.png'
+          if unzip -l "$APK" | grep -q 'res/drawable-anydpi-v24/ic_launcher_foreground.xml'; then
+            echo "ERROR: Capacitor robot vector still overrides AXIVESTRA foreground icon"
+            exit 1
+          fi
+          if unzip -l "$APK" | grep -q 'res/drawable-anydpi-v24/\\$ic_launcher_foreground__0.xml'; then
+            echo "ERROR: stale Capacitor robot vector alias is still packaged"
+            exit 1
+          fi
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
           "$AAPT" dump badging "$APK" | tee /tmp/axivestra-apk-badging.txt
