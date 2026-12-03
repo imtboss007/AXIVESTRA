@@ -176,9 +176,12 @@ jobs:
           test -n "$AAPT"
           "$AAPT" dump badging "$APK" | tee /tmp/axivestra-apk-badging.txt
           grep -Eq "application:.*icon='res/mipmap-.*ic_launcher" /tmp/axivestra-apk-badging.txt
+          "$AAPT" dump resources "$APK" | tee /tmp/axivestra-resources.txt
           "$AAPT" dump xmltree "$APK" res/mipmap-anydpi-v26/ic_launcher.xml | tee /tmp/axivestra-adaptive.xmltree.txt
-          grep -q "axivestra_launcher_foreground" /tmp/axivestra-adaptive.xmltree.txt
-          echo "Verified APK launcher XML uses AXIVESTRA artwork and contains no Capacitor robot foreground."
+          FG_ID="$(awk '/resource 0x[0-9a-f]+ drawable\/axivestra_launcher_foreground$/ { print $2; exit }' /tmp/axivestra-resources.txt)"
+          test -n "$FG_ID"
+          grep -Fq "=@$FG_ID" /tmp/axivestra-adaptive.xmltree.txt
+          echo "Verified adaptive launcher XML references AXIVESTRA foreground resource $FG_ID and contains no Capacitor robot foreground."
       - name: Save APK for download
         uses: actions/upload-artifact@v4
         with:
