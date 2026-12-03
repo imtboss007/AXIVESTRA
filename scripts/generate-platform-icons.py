@@ -186,7 +186,7 @@ def ensure_manifest_launcher_icons():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--desktop", action="store_true", help="write Windows ICO")
-    parser.add_argument("--android", action="store_true", help="write Android launcher resources")
+    parser.add_argument("--android", action="store_true", help="write official Capacitor source icon assets")
     args = parser.parse_args()
     if not args.desktop and not args.android:
         args.desktop = args.android = True
@@ -203,16 +203,16 @@ def main():
         print(f"Generated {target}")
 
     if args.android:
-        res = ROOT / "android" / "app" / "src" / "main" / "res"
-        for folder, edge in DENSITIES.items():
-            target = res / folder
-            target.mkdir(parents=True, exist_ok=True)
-            rendered = icon.resize((edge, edge), Image.Resampling.LANCZOS)
-            rendered.save(target / "ic_launcher.png", optimize=True)
-            rendered.save(target / "ic_launcher_round.png", optimize=True)
-        write_adaptive_resources(res)
-        ensure_manifest_launcher_icons()
-        print("Generated approved AXIVESTRA metallic-frame master mark for legacy/adaptive Android launchers")
+        # Generate source artwork only. Let the official ionic-team Capacitor
+        # Assets project generate and wire every Android resource and XML.
+        assets = ROOT / "assets"
+        assets.mkdir(parents=True, exist_ok=True)
+        icon.save(assets / "icon-only.png", optimize=True)
+        foreground = create_adaptive_foreground(1024)
+        foreground.save(assets / "icon-foreground.png", optimize=True)
+        background = Image.new("RGBA", (1024, 1024), (7, 29, 53, 255))
+        background.save(assets / "icon-background.png", optimize=True)
+        print("Generated AXIVESTRA source assets for official @capacitor/assets generator")
 
 
 if __name__ == "__main__":
