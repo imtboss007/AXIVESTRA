@@ -1,23 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">AXIVESTRA master symbol</title>
-  <desc id="desc">Exact AXIVESTRA X mark from the approved login-screen reference: a cyan-to-blue ribbon descending from upper left to lower right, crossed by a champagne-gold ribbon rising from lower left to upper right, inside a double gold rounded-square frame on midnight navy.</desc>
+  <title id="title">AXIVESTRA official master symbol</title>
+  <desc id="desc">The AXIVESTRA X symbol from the approved reference: cyan-blue descending diagonal crossing a champagne-gold ascending diagonal inside a dark navy rounded square with a multi-layer metallic-gold outer frame.</desc>
   <defs>
-    <linearGradient id="navy" x1="0" y1="0" x2="0.9" y2="1">
-      <stop stop-color="#09213A"/><stop offset="1" stop-color="#06172B"/>
-    </linearGradient>
-    <linearGradient id="goldFrame" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#FFF0C8"/><stop offset=".24" stop-color="#B98543"/><stop offset=".48" stop-color="#F6D99A"/><stop offset=".72" stop-color="#8E5B2D"/><stop offset="1" stop-color="#E8C27A"/>
-    </linearGradient>
-    <linearGradient id="blueRibbon" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#25E7F5"/><stop offset=".45" stop-color="#1599F4"/><stop offset="1" stop-color="#1554C9"/>
-    </linearGradient>
-    <linearGradient id="goldRibbon" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#F5C56F"/><stop offset=".55" stop-color="#DFA64F"/><stop offset="1" stop-color="#B97A35"/>
-    </linearGradient>
+    <linearGradient id="canvas" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#142B40"/><stop offset="1" stop-color="#1A3043"/></linearGradient>
+    <linearGradient id="goldFrame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F7E4B4"/><stop offset=".15" stop-color="#7B5A31"/><stop offset=".32" stop-color="#EBCB8A"/><stop offset=".53" stop-color="#6C4D2A"/><stop offset=".72" stop-color="#F4DDA5"/><stop offset="1" stop-color="#8F6637"/></linearGradient>
+    <linearGradient id="goldHighlight" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF0C9"/><stop offset=".48" stop-color="#B88B4B"/><stop offset="1" stop-color="#F0D293"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#37E7F6"/><stop offset=".42" stop-color="#1599F4"/><stop offset="1" stop-color="#1254C7"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F5C56F"/><stop offset=".48" stop-color="#DEA34D"/><stop offset="1" stop-color="#B97832"/></linearGradient>
   </defs>
-  <rect width="512" height="512" fill="#07172B"/>
-  <rect x="54" y="40" width="426" height="426" rx="94" fill="url(#navy)" stroke="url(#goldFrame)" stroke-width="8"/>
-  <rect x="67" y="53" width="400" height="400" rx="81" fill="none" stroke="#D8B978" stroke-opacity=".72" stroke-width="2.5"/>
-  <path d="M128 350 L180 352 L406 118 L354 116 Z" fill="url(#goldRibbon)"/>
-  <path d="M128 180 L180 178 L406 458 L354 460 Z" fill="url(#blueRibbon)"/>
+  <rect width="512" height="512" fill="url(#canvas)"/>
+  <rect x="53" y="35" width="426" height="442" rx="111" fill="#0B0D0C" stroke="#49351E" stroke-width="17"/>
+  <rect x="59" y="40" width="414" height="432" rx="106" fill="#211B12" stroke="url(#goldFrame)" stroke-width="10"/>
+  <rect x="68" y="49" width="396" height="414" rx="96" fill="#101B27" stroke="url(#goldHighlight)" stroke-width="5"/>
+  <rect x="76" y="57" width="380" height="398" rx="88" fill="#071D35" stroke="#6B593B" stroke-width="5"/>
+  <rect x="82" y="63" width="368" height="386" rx="82" fill="none" stroke="#CDA866" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M88 136 L150 136 L419 410 L359 410 Z" fill="url(#blue)"/>
+  <path d="M357 106 L416 106 L149 372 L88 372 Z" fill="url(#gold)"/>
 </svg>
