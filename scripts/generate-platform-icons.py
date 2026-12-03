@@ -18,15 +18,15 @@ DENSITIES = {
     "mipmap-xxhdpi": 144,
     "mipmap-xxxhdpi": 192,
 }
-BG = (7, 23, 43, 255)
+BG = (20, 43, 64, 255)
 
 GOLD_A = (255, 232, 168, 255)
 GOLD_B = (166, 93, 36, 255)
 BLUE_A = (37, 229, 255, 255)
 BLUE_B = (21, 80, 200, 255)
 
-GOLD_SHAPE = [(128, 350), (180, 352), (406, 118), (354, 116)]
-BLUE_SHAPE = [(128, 180), (180, 178), (406, 458), (354, 460)]
+GOLD_SHAPE = [(357, 106), (416, 106), (149, 372), (88, 372)]
+BLUE_SHAPE = [(88, 136), (150, 136), (419, 410), (359, 410)]
 
 
 def vertical_gradient(size, start, end):
@@ -48,34 +48,34 @@ def gradient_polygon(image, points, start, end):
 
 
 def create_icon(size=1024):
+    """Render the full master mark, including the multi-layer metallic frame."""
     scale = size / 512
     image = Image.new("RGBA", (size, size), BG)
     draw = ImageDraw.Draw(image)
-    rect = (round(54 * scale), round(40 * scale), round(480 * scale), round(466 * scale))
-    draw.rounded_rectangle(
-        rect,
-        radius=round(94 * scale),
-        fill=(8, 28, 50, 255),
-        outline=(218, 168, 91, 255),
-        width=max(2, round(8 * scale)),
-    )
-    draw.rounded_rectangle(
-        (round(67*scale), round(53*scale), round(467*scale), round(453*scale)),
-        radius=round(81*scale),
-        outline=(216, 185, 120, 184),
-        width=max(1, round(2*scale)),
-    )
 
-    gold_points = [(round(x*scale), round(y*scale)) for x, y in GOLD_SHAPE]
-    blue_points = [(round(x*scale), round(y*scale)) for x, y in BLUE_SHAPE]
+    def box(values):
+        return tuple(round(v * scale) for v in values)
+
+    def rounded(values, radius, fill, outline=None, width=1):
+        draw.rounded_rectangle(box(values), radius=round(radius * scale),
+                               fill=fill, outline=outline,
+                               width=max(1, round(width * scale)))
+
+    rounded((53, 35, 479, 477), 111, (10, 12, 13, 255), (73, 53, 30, 255), 17)
+    rounded((59, 40, 473, 472), 106, (31, 25, 17, 255), (225, 184, 105, 255), 10)
+    rounded((68, 49, 464, 463), 96, (16, 27, 39, 255), (244, 218, 162, 255), 5)
+    rounded((76, 57, 456, 455), 88, (7, 29, 53, 255), (107, 89, 59, 255), 5)
+    rounded((82, 63, 450, 449), 82, (7, 29, 53, 255), (205, 168, 102, 145), 2)
+
+    gold_points = [(round(x * scale), round(y * scale)) for x, y in GOLD_SHAPE]
+    blue_points = [(round(x * scale), round(y * scale)) for x, y in BLUE_SHAPE]
     gradient_polygon(image, gold_points, GOLD_A, GOLD_B)
     gradient_polygon(image, blue_points, BLUE_A, BLUE_B)
-
     return image
 
 
 def create_adaptive_foreground(size=432):
-    """Full master mark, including its double-gold frame, inside Android's safe zone."""
+    """Transparent Android foreground with the complete gold-framed master mark."""
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     scale = (size * 0.70) / 512
     offset = size / 2 - 256 * scale
@@ -83,23 +83,19 @@ def create_adaptive_foreground(size=432):
     def xy(value):
         return round(offset + value * scale)
 
-    # Match the master mark's double rounded-square gold frame.
     draw = ImageDraw.Draw(image)
-    outer = (xy(54), xy(40), xy(480), xy(466))
-    draw.rounded_rectangle(
-        outer,
-        radius=round(94 * scale),
-        fill=(8, 28, 50, 255),
-        outline=(218, 168, 91, 255),
-        width=max(2, round(8 * scale)),
-    )
-    inner = (xy(67), xy(53), xy(467), xy(453))
-    draw.rounded_rectangle(
-        inner,
-        radius=round(81 * scale),
-        outline=(216, 185, 120, 184),
-        width=max(1, round(2 * scale)),
-    )
+
+    def rounded(values, radius, fill, outline=None, width=1):
+        draw.rounded_rectangle(tuple(xy(v) for v in values),
+                               radius=round(radius * scale),
+                               fill=fill, outline=outline,
+                               width=max(1, round(width * scale)))
+
+    rounded((53, 35, 479, 477), 111, (10, 12, 13, 255), (73, 53, 30, 255), 17)
+    rounded((59, 40, 473, 472), 106, (31, 25, 17, 255), (225, 184, 105, 255), 10)
+    rounded((68, 49, 464, 463), 96, (16, 27, 39, 255), (244, 218, 162, 255), 5)
+    rounded((76, 57, 456, 455), 88, (7, 29, 53, 255), (107, 89, 59, 255), 5)
+    rounded((82, 63, 450, 449), 82, (7, 29, 53, 255), (205, 168, 102, 145), 2)
 
     def transform(points):
         return [(xy(x), xy(y)) for x, y in points]
@@ -122,7 +118,7 @@ def write_adaptive_resources(res):
     (colors / "ic_launcher_background.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<resources>\n'
-        '    <color name="ic_launcher_background">#07172B</color>\n'
+        '    <color name="ic_launcher_background">#142B40</color>\n'
         '</resources>\n',
         encoding="utf-8",
     )
@@ -193,7 +189,7 @@ def main():
             rendered.save(target / "ic_launcher_round.png", optimize=True)
         write_adaptive_resources(res)
         ensure_manifest_launcher_icons()
-        print("Generated AXIVESTRA legacy/adaptive icons and wired manifest launcher references")
+        print("Generated approved AXIVESTRA metallic-frame master mark for legacy/adaptive Android launchers")
 
 
 if __name__ == "__main__":
