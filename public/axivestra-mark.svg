@@ -14,6 +14,6 @@
   <rect x="68" y="49" width="396" height="414" rx="96" fill="#101B27" stroke="url(#goldHighlight)" stroke-width="5"/>
   <rect x="76" y="57" width="380" height="398" rx="88" fill="#071D35" stroke="#6B593B" stroke-width="5"/>
   <rect x="82" y="63" width="368" height="386" rx="82" fill="none" stroke="#CDA866" stroke-opacity=".55" stroke-width="2"/>
-  <path d="M88 136 L150 136 L419 410 L359 410 Z" fill="url(#blue)"/>
   <path d="M357 106 L416 106 L149 372 L88 372 Z" fill="url(#gold)"/>
+  <path d="M88 136 L150 136 L419 410 L359 410 Z" fill="url(#blue)"/>
 </svg>
