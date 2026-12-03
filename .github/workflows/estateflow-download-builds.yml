@@ -45,7 +45,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: axivestra-download-builds-${{ github.head_ref || github.ref_name }}
+  group: axivestra-download-builds-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
