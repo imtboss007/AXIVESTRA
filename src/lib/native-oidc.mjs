@@ -1,5 +1,3 @@
-const BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-
 function encodeBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -161,7 +159,7 @@ export function createAuthorizationCodeTokenForm({ code, redirectUri, clientId, 
     code: requireText(code, "Authorization code", 4096),
     redirect_uri: normalizedRedirect(redirectUri).href,
     client_id: requireText(clientId, "OIDC client ID", 256),
-    code_verifier: requireText(codeVerifier, "PKCE code verifier", 128)
+    code_verifier: (() => { const verifier=requireText(codeVerifier, "PKCE code verifier", 128); if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) throw new Error("PKCE code verifier is invalid."); return verifier; })()
   });
 }
 
