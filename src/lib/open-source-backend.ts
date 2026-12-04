@@ -219,7 +219,9 @@ export function createOpenSourceBackendClient(config: OpenSourceBackendConfig) {
   const functions = {
     invoke: async (name: string, options: { body?: unknown; method?: string; headers?: Record<string, string> } = {}) => {
       const routes: Record<string, string> = {
-        "invite-company-member": "/v1/functions/invite-company-member"
+        "invite-company-member": "/v1/functions/invite-company-member",
+        "accept-company-invitation": "/v1/functions/accept-company-invitation",
+        "revoke-company-invitation": "/v1/functions/revoke-company-invitation"
       };
       const path = routes[name];
       if (!path || !config.apiUrl) {
