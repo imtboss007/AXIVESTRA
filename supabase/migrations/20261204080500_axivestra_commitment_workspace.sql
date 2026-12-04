@@ -84,6 +84,23 @@ create table if not exists public.company_commitment_events (
   foreign key(company_id,commitment_id)
     references public.company_action_commitments(company_id,id) on delete cascade
 );
+
+-- Preserve before/after values for editable details, not only the event category.
+alter table public.company_commitment_events
+  add column if not exists changed_fields text[] not null default '{}'::text[],
+  add column if not exists previous_title text,
+  add column if not exists new_title text not null default '',
+  add column if not exists previous_summary text,
+  add column if not exists new_summary text not null default '',
+  add column if not exists previous_next_action_code text,
+  add column if not exists new_next_action_code text not null default 'review_internal',
+  add column if not exists previous_deal_record_key text,
+  add column if not exists new_deal_record_key text,
+  add column if not exists previous_party_record_key text,
+  add column if not exists new_party_record_key text,
+  add column if not exists previous_relationship_id uuid,
+  add column if not exists new_relationship_id uuid;
+
 create index if not exists company_commitment_events_timeline_idx
   on public.company_commitment_events(company_id,commitment_id,occurred_at desc);
 
@@ -146,6 +163,7 @@ begin
       select 1 from public.company_deal_parties p
       where p.company_id=new.company_id and p.id=new.relationship_id
         and p.deal_record_key=new.deal_record_key and p.party_record_key=new.party_record_key
+        and p.effective_from<=current_date
         and (p.effective_to is null or p.effective_to>=current_date)
     ) then raise exception 'The selected relationship must connect this deal and party.' using errcode='22023'; end if;
   end if;
@@ -177,7 +195,9 @@ begin
   if old.company_id is distinct from new.company_id
     or old.record_key is distinct from new.record_key
     or old.commitment_type is distinct from new.commitment_type
-    or old.created_by is distinct from new.created_by then
+    or old.created_by is distinct from new.created_by
+    or old.source_task_record_type is distinct from new.source_task_record_type
+    or old.source_task_record_key is distinct from new.source_task_record_key then
     raise exception 'Commitment identity and creator are immutable.';
   end if;
   if v_role='staff' and old.responsible_user_id is distinct from auth.uid()
@@ -252,35 +272,59 @@ create trigger company_commitment_events_no_mutation
 create or replace function public.capture_company_action_commitment_event()
 returns trigger language plpgsql security definer set search_path=public,pg_temp
 as $capture$
-declare v_event_type text;
+declare
+  v_event_type text;
+  v_changed_fields text[];
 begin
   if tg_op='INSERT' then
     v_event_type:='commitment_created';
-  elsif old.status is distinct from new.status then
-    v_event_type:='status_changed';
-  elsif old.responsible_user_id is distinct from new.responsible_user_id then
-    v_event_type:='assignee_changed';
-  elsif old.due_at is distinct from new.due_at then
-    v_event_type:='due_date_changed';
-  elsif old.title is distinct from new.title or old.summary is distinct from new.summary
-    or old.priority is distinct from new.priority or old.next_action_code is distinct from new.next_action_code
-    or old.deal_record_key is distinct from new.deal_record_key
-    or old.party_record_key is distinct from new.party_record_key
-    or old.relationship_id is distinct from new.relationship_id then
-    v_event_type:='details_changed';
+    v_changed_fields:=array['created']::text[];
   else
-    return new;
+    v_changed_fields:=array_remove(array[
+      case when old.status is distinct from new.status then 'status' end,
+      case when old.priority is distinct from new.priority then 'priority' end,
+      case when old.responsible_user_id is distinct from new.responsible_user_id then 'responsible_user_id' end,
+      case when old.due_at is distinct from new.due_at then 'due_at' end,
+      case when old.title is distinct from new.title then 'title' end,
+      case when old.summary is distinct from new.summary then 'summary' end,
+      case when old.next_action_code is distinct from new.next_action_code then 'next_action_code' end,
+      case when old.deal_record_key is distinct from new.deal_record_key then 'deal_record_key' end,
+      case when old.party_record_key is distinct from new.party_record_key then 'party_record_key' end,
+      case when old.relationship_id is distinct from new.relationship_id then 'relationship_id' end
+    ]::text[],null);
+    if cardinality(v_changed_fields)=0 then return new; end if;
+    if old.status is distinct from new.status then
+      v_event_type:='status_changed';
+    elsif old.responsible_user_id is distinct from new.responsible_user_id then
+      v_event_type:='assignee_changed';
+    elsif old.due_at is distinct from new.due_at then
+      v_event_type:='due_date_changed';
+    else
+      v_event_type:='details_changed';
+    end if;
   end if;
+
   insert into public.company_commitment_events(
-    company_id,commitment_id,event_type,previous_status,new_status,
-    previous_priority,new_priority,previous_responsible_user_id,new_responsible_user_id,
-    previous_due_at,new_due_at,reason_code,actor_user_id
+    company_id,commitment_id,event_type,changed_fields,
+    previous_status,new_status,previous_priority,new_priority,
+    previous_responsible_user_id,new_responsible_user_id,previous_due_at,new_due_at,
+    previous_title,new_title,previous_summary,new_summary,
+    previous_next_action_code,new_next_action_code,
+    previous_deal_record_key,new_deal_record_key,
+    previous_party_record_key,new_party_record_key,
+    previous_relationship_id,new_relationship_id,reason_code,actor_user_id
   ) values (
-    new.company_id,new.id,v_event_type,
+    new.company_id,new.id,v_event_type,v_changed_fields,
     case when tg_op='INSERT' then null else old.status end,new.status,
     case when tg_op='INSERT' then null else old.priority end,new.priority,
     case when tg_op='INSERT' then null else old.responsible_user_id end,new.responsible_user_id,
     case when tg_op='INSERT' then null else old.due_at end,new.due_at,
+    case when tg_op='INSERT' then null else old.title end,new.title,
+    case when tg_op='INSERT' then null else old.summary end,new.summary,
+    case when tg_op='INSERT' then null else old.next_action_code end,new.next_action_code,
+    case when tg_op='INSERT' then null else old.deal_record_key end,new.deal_record_key,
+    case when tg_op='INSERT' then null else old.party_record_key end,new.party_record_key,
+    case when tg_op='INSERT' then null else old.relationship_id end,new.relationship_id,
     new.change_reason_code,auth.uid()
   );
   return new;
