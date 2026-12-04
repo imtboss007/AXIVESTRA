@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.company_invitations (
   email text NOT NULL CHECK (
     email = lower(trim(email))
     AND length(email) <= 254
-    AND email ~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+    AND email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
   ),
   role text NOT NULL CHECK (role IN ('admin','manager','staff','read_only')),
   token_hash text NOT NULL UNIQUE CHECK (token_hash ~ '^[a-f0-9]{64}$'),
@@ -66,7 +66,7 @@ BEGIN
   IF target_role NOT IN ('admin','manager','staff','read_only') THEN
     RAISE EXCEPTION 'Owner access cannot be granted by invitation.' USING ERRCODE='22023';
   END IF;
-  IF clean_email IS NULL OR clean_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' OR length(clean_email)>254 THEN
+  IF clean_email IS NULL OR clean_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' OR length(clean_email)>254 THEN
     RAISE EXCEPTION 'Enter a valid email address.' USING ERRCODE='22023';
   END IF;
   IF target_token_hash IS NULL OR target_token_hash !~ '^[a-f0-9]{64}$' THEN
@@ -139,7 +139,7 @@ BEGIN
   IF verified_claim IS DISTINCT FROM 'true' THEN
     RAISE EXCEPTION 'Verify this email address with Keycloak before accepting the company invitation.' USING ERRCODE='42501';
   END IF;
-  IF caller_email IS NULL OR caller_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' OR length(caller_email)>254 THEN
+  IF caller_email IS NULL OR caller_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' OR length(caller_email)>254 THEN
     RAISE EXCEPTION 'A verified email claim is required to accept the invitation.' USING ERRCODE='22023';
   END IF;
   IF target_token_hash IS NULL OR target_token_hash !~ '^[a-f0-9]{64}$' THEN
