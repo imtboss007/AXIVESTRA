@@ -1,7 +1,8 @@
-const { app, BrowserWindow, shell, ipcMain, Tray, Menu } = require("electron");
+const { app, BrowserWindow, shell, ipcMain, Tray, Menu, safeStorage } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { createWhatsAppService } = require("./whatsapp-service.cjs");
+const { createElectronOidcService } = require("./oidc-service.cjs");
 
 // Preserve the existing Windows browser profile, linked WhatsApp session, message queue and caches
 // after the visible product is renamed AXIVESTRA. productName otherwise changes Electron userData.
@@ -17,7 +18,15 @@ if (!hasSingleInstanceLock) app.quit();
 let mainWindow = null;
 let tray = null;
 let whatsappService = null;
+let oidcService = null;
+let pendingProtocolUrl = process.argv.find(value => typeof value === "string" && value.startsWith("axivestra://auth/callback")) || null;
 let isQuitting = false;
+
+function handleProtocolUrl(url) {
+  if (typeof url !== "string" || !url.startsWith("axivestra://auth/callback")) return;
+  if (oidcService) void oidcService.handleCallback(url);
+  else pendingProtocolUrl = url;
+}
 
 function createWindow() {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -81,8 +90,10 @@ async function createTray() {
   } catch (_) {}
 }
 
-app.on("second-instance", () => {
+app.on("second-instance", (_event, commandLine) => {
   if (!hasSingleInstanceLock) return;
+  const authUrl = Array.isArray(commandLine) ? commandLine.find(value => typeof value === "string" && value.startsWith("axivestra://auth/callback")) : null;
+  if (authUrl) handleProtocolUrl(authUrl);
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
@@ -92,8 +103,14 @@ app.on("second-instance", () => {
   }
 });
 
+app.on("open-url", (event, url) => {
+  event.preventDefault();
+  handleProtocolUrl(url);
+});
+
 app.whenReady().then(() => {
   if (!hasSingleInstanceLock) return;
+  try { app.setAsDefaultProtocolClient("axivestra"); } catch (_) {}
   // Opt into run-at-login for the packaged Windows app. The background process starts
   // hidden and is controlled through its tray icon; Exit AXIVESTRA stops scheduling.
   if (process.platform === "win32" && app.isPackaged) {
@@ -101,6 +118,21 @@ app.whenReady().then(() => {
       app.setLoginItemSettings({ openAtLogin: true, path: process.execPath, args: ["--hidden"] });
     } catch (_) {}
   }
+  oidcService = createElectronOidcService({
+    app,
+    shell,
+    ipcMain,
+    safeStorage,
+    isTrustedSender: event => Boolean(
+      mainWindow && !mainWindow.isDestroyed() &&
+      event && event.sender === mainWindow.webContents
+    ),
+    notify: payload => {
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+        mainWindow.webContents.send("axivestra:auth:update", payload);
+      }
+    }
+  });
   whatsappService = createWhatsAppService({
     app, ipcMain,
     notify: payload => {
@@ -110,6 +142,11 @@ app.whenReady().then(() => {
     }
   });
   createWindow();
+  if (pendingProtocolUrl) {
+    const initialAuthUrl = pendingProtocolUrl;
+    pendingProtocolUrl = null;
+    void oidcService.handleCallback(initialAuthUrl);
+  }
   void createTray();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
