@@ -6,6 +6,7 @@ const manager = await readFile(new URL("../../../src/DiscoverySourceManager.tsx"
 const queue = await readFile(new URL("../../../src/DiscoveryJobQueue.tsx", import.meta.url), "utf8");
 const profiles = await readFile(new URL("../../../src/lib/discovery-profiles.mjs", import.meta.url), "utf8");
 const control = await readFile(new URL("../../../supabase/functions/discovery-control/index.ts", import.meta.url), "utf8");
+const policy = await readFile(new URL("../../../supabase/functions/_shared/discovery-policy.mjs", import.meta.url), "utf8");
 
 test("workspace profile creation saves validated criteria instead of an empty object", () => {
   assert.match(manager, /getDefaultWorkspaceCriteria/);
@@ -70,7 +71,16 @@ test("Property Loans profile is prepared disabled and quick search cannot auto-e
   assert.match(control, /An active, unexpired Property Loans pilot activation receipt with request capacity is required/);
   assert.match(control, /if \(propertyLoansLender && payload\.enabled === true\)/);
   assert.match(manager, /const enabled = criteria\.disabledByPolicy !== true && !propertyLoansPilot;/);
-  assert.match(searchAction, /The Property Loans pilot receipt has no currently compatible attached source/);
+  assert.match(searchAction, /assertSourceCanBeAttached\(profile, source\)/);
+  assert.match(searchAction, /assertPilotActivationCoversSources\(/);
+  assert.match(searchAction, /getActivePilotActivation\(admin, companyId, profile\.id\)/);
+  assert.match(policy, /export function assertSourceCanBeAttached/);
+  assert.match(policy, /assertSourceRightsAllowUse\(source, "profile use"\)/);
+  assert.match(policy, /assertSourceRightsAllowUse\(source, "automated fetching"\)/);
+  assert.match(policy, /automation_access/);
+  assert.match(policy, /internal_use/);
+  assert.match(policy, /commercial_use/);
+  assert.match(policy, /redistribution/);
   assert.match(manager, /propertyLoansPilot/);
   assert.match(manager, /Prepare disabled profile/);
   assert.match(manager, /\(propertyLoansPilot\s*\?\s*"lender institution discovery"/);
