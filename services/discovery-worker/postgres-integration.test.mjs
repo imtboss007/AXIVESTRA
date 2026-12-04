@@ -1329,7 +1329,7 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       assert.equal(graphView.rows[0].verification_state,"verified");
       assert.equal(graphView.rows[0].evidence_label,"Reviewed authority evidence");
       const graphResult=await partyClient.query(
-        "select public.get_company_relationship_graph($1,'2026-12-01'::date) as graph",
+        "select public.get_company_relationship_graph($1,current_date) as graph",
         [companyId]
       );
       const graph=graphResult.rows[0].graph;

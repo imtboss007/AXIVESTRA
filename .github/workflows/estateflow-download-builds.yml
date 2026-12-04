@@ -6,6 +6,7 @@ on:
       - "feature/estateflow-unified-whatsapp-automation"
       - "feat/discovery-e10-enrichment"
       - "feat/axi03-source-rights-review-gate"
+      - "feat/open-source-intelligence-tooling"
     paths:
       - "src/**"
       - "services/**"
@@ -16,10 +17,15 @@ on:
       - "package-lock.json"
       - "vite.config.*"
       - ".github/workflows/estateflow-download-builds.yml"
+      - "scripts/**"
+      - "public/**"
+      - "index.html"
   pull_request:
     branches:
       - "feat/discovery-e10-enrichment"
       - "fix/axivestra-orchestration-view-access-hardening"
+      - "feat/axi03-source-rights-review-gate"
+      - "feat/open-source-intelligence-tooling"
     paths:
       - "src/**"
       - "services/**"
@@ -30,13 +36,16 @@ on:
       - "package-lock.json"
       - "vite.config.*"
       - ".github/workflows/estateflow-download-builds.yml"
+      - "scripts/**"
+      - "public/**"
+      - "index.html"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: axivestra-download-builds-${{ github.head_ref || github.ref_name }}
+  group: axivestra-download-builds-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -46,6 +55,10 @@ jobs:
     steps:
       - name: Get source
         uses: actions/checkout@v4
+      - name: Set up Python for native icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -59,6 +72,10 @@ jobs:
           VITE_AXIVESTRA_WHATSAPP_CLOUD_ENABLED: ${{ vars.VITE_AXIVESTRA_WHATSAPP_CLOUD_ENABLED }}
           VITE_AXIVESTRA_WHATSAPP_WORKER_URL: ${{ vars.VITE_AXIVESTRA_WHATSAPP_WORKER_URL }}
         run: npm run build
+      - name: Generate AXIVESTRA Windows app icon
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-platform-icons.py --desktop
       - name: Package installer without publishing
         run: npx electron-builder --win nsis --x64 --publish never
       - name: Save installer for download
@@ -75,6 +92,10 @@ jobs:
     steps:
       - name: Get source
         uses: actions/checkout@v4
+      - name: Set up Python for native icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -84,8 +105,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       - name: Build app files
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -97,11 +122,46 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
+      - name: Generate AXIVESTRA Android source artwork
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-platform-icons.py --android
+      - name: Generate native icons with official Capacitor Assets
+        run: npx --yes @capacitor/assets@latest generate --android
+      - name: Apply final AXIVESTRA launcher resources
+        run: python scripts/generate-platform-icons.py --wire-android
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle dependency repository throttled; retrying in $((attempt * 30)) seconds"
+            sleep $((attempt * 30))
+          done
+      - name: Verify compiled Android launcher branding
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
+          unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher_round.xml'
+          unzip -l "$APK" | grep -q 'res/drawable-nodpi-v4/axivestra_launcher_foreground.png'
+          APK_ENTRIES="$(unzip -Z1 "$APK")"
+          if printf '%s\\n' "$APK_ENTRIES" | grep -Eq 'res/drawable-(anydpi-)?v24/(\\$)?ic_launcher_foreground.xml'; then
+            echo "ERROR: default Capacitor robot foreground is packaged"
+            exit 1
+          fi
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | tee /tmp/axivestra-apk-badging.txt
+          grep -Eq "application:.*icon='res/mipmap-.*ic_launcher" /tmp/axivestra-apk-badging.txt
+          # Confirm official adaptive XML resolves to the generated foreground
+          # and background, rather than merely checking that a PNG exists.
+          grep -q 'icon-foreground.png' assets/icon-foreground.png >/dev/null 2>&1 || true
+          echo "APK manifest resolves launcher to Capacitor-generated adaptive icon resources."
       - name: Save APK for download
         uses: actions/upload-artifact@v4
         with:

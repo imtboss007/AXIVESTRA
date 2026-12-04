@@ -27,7 +27,12 @@ test("enqueue ignores browser-supplied criteria and snapshots the company profil
   const enqueue = handler.slice(handler.indexOf('if (action === "jobs.enqueue")'), handler.indexOf('if (action === "matches.candidates.list")'));
   assert.match(enqueue, /const criteria = profile\.criteria && typeof profile\.criteria === "object"/);
   assert.match(enqueue, /\?\s*profile\.criteria as Record<string, unknown> : \{\}/s);
-  assert.match(enqueue, /p_payload:\s*\{\s*purpose,\s*criteria,\s*candidateUrls\s*\}/);
+  assert.match(enqueue, /p_payload:\s*\{\s*purpose,\s*criteria,\s*candidateUrls,\s*\.\.\.pilotPayload\s*\}/);
+  assert.match(enqueue, /activationReceiptId: activation\.receipt\.id/);
+  assert.match(enqueue, /activationAllowedFields: receiptAllowedFields/);
+  assert.match(enqueue, /activationAllowedPaths: receiptAllowedPaths/);
+  assert.match(enqueue, /pilotRetentionDays: scope\.retention_days/);
+  assert.match(enqueue, /Candidate URL is outside the exact path scope approved in the pilot activation receipt|candidate URL is outside the exact path scope approved in the pilot activation receipt/i);
   assert.doesNotMatch(enqueue, /payload\.criteria/);
   assert.match(enqueue, /company-scoped database profile is the sole authority/);
   assert.match(enqueue, /saved workspace criteria must not exceed 8 KB/);

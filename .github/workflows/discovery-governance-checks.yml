@@ -17,6 +17,7 @@ on:
       - feat/discovery-e11-explainable-matching
       - fix/axivestra-e03-search-fail-closed
       - feat/axi03-source-rights-review-gate
+      - feat/open-source-intelligence-tooling
   pull_request:
     branches:
       - main
@@ -32,6 +33,7 @@ on:
       - feat/discovery-e11-explainable-matching
       - fix/axivestra-e03-search-fail-closed
       - fix/axivestra-orchestration-view-access-hardening
+      - feat/axi03-source-rights-review-gate
     paths:
       - "supabase/functions/_shared/**"
       - "supabase/functions/discovery-control/**"
