@@ -191,25 +191,39 @@ create table if not exists public.discovery_privacy_retention_queue (
 create index if not exists discovery_privacy_retention_queue_claim_idx
   on public.discovery_privacy_retention_queue(company_id,status,due_at,created_at);
 
--- Make identity links nullable so erasure can preserve non-identifying role history.
+-- Keep role history after erasure without weakening tenant isolation.
+-- PostgreSQL 15+ allows ON DELETE SET NULL to target only the optional person
+-- column, leaving the company key intact on each composite foreign key.
 alter table public.discovery_professional_role_assignments
   alter column professional_person_id drop not null;
--- PostgreSQL shortens generated composite-FK identifiers. Discover the
--- constraints by their referenced relation/columns rather than relying on
--- a guessed generated name, then replace them with person_id-only SET NULL.
+
+-- Replace only the original company_id/person_id -> company_id/id links.
+-- Do not remove unrelated foreign keys that may later reference this table.
 do $drop_person_links$
 declare r record;
 begin
   for r in
-    select conrelid::regclass as table_name,conname
-    from pg_constraint
-    where contype='f'
-      and confrelid='public.discovery_professional_people'::regclass
-      and conrelid in (
+    select con.conrelid::regclass as table_name,con.conname
+    from pg_constraint con
+    where con.contype='f'
+      and con.confrelid='public.discovery_professional_people'::regclass
+      and con.conrelid in (
         'public.discovery_professional_role_assignments'::regclass,
         'public.discovery_professional_role_review_events'::regclass,
         'public.discovery_contact_points'::regclass
       )
+      and (
+        select array_agg(local_att.attname::text order by key.ordinality)
+        from unnest(con.conkey) with ordinality as key(attnum,ordinality)
+        join pg_attribute local_att
+          on local_att.attrelid=con.conrelid and local_att.attnum=key.attnum
+      )=array['company_id','professional_person_id']::text[]
+      and (
+        select array_agg(remote_att.attname::text order by key.ordinality)
+        from unnest(con.confkey) with ordinality as key(attnum,ordinality)
+        join pg_attribute remote_att
+          on remote_att.attrelid=con.confrelid and remote_att.attnum=key.attnum
+      )=array['company_id','id']::text[]
   loop
     execute format('alter table %s drop constraint %I',r.table_name,r.conname);
   end loop;
@@ -218,13 +232,19 @@ $drop_person_links$;
 
 alter table public.discovery_professional_role_assignments
   add constraint discovery_professional_role_assignments_person_erasure_fkey
-  foreign key(professional_person_id) references public.discovery_professional_people(id) on delete set null;
+  foreign key(company_id,professional_person_id)
+  references public.discovery_professional_people(company_id,id)
+  on delete set null (professional_person_id);
 alter table public.discovery_professional_role_review_events
   add constraint discovery_professional_role_review_person_erasure_fkey
-  foreign key(professional_person_id) references public.discovery_professional_people(id) on delete set null;
+  foreign key(company_id,professional_person_id)
+  references public.discovery_professional_people(company_id,id)
+  on delete set null (professional_person_id);
 alter table public.discovery_contact_points
   add constraint discovery_contact_points_person_erasure_fkey
-  foreign key(professional_person_id) references public.discovery_professional_people(id) on delete set null;
+  foreign key(company_id,professional_person_id)
+  references public.discovery_professional_people(company_id,id)
+  on delete set null (professional_person_id);
 
 -- Privacy case data is visible only to company owners/admins; all writes use
 -- SECURITY DEFINER RPCs with explicit company-role checks.
