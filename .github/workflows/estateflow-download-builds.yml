@@ -5,6 +5,7 @@ on:
     branches:
       - "feature/estateflow-unified-whatsapp-automation"
       - "feat/discovery-e10-enrichment"
+      - "prototype/axivestra-open-source-backend"
     paths:
       - "src/**"
       - "services/**"
@@ -18,6 +19,7 @@ on:
   pull_request:
     branches:
       - "feat/discovery-e10-enrichment"
+      - "fix/axivestra-search-readiness-rls"
     paths:
       - "src/**"
       - "services/**"
@@ -52,6 +54,14 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_AXIVESTRA_WHATSAPP_CLOUD_ENABLED: ${{ vars.VITE_AXIVESTRA_WHATSAPP_CLOUD_ENABLED }}
           VITE_AXIVESTRA_WHATSAPP_WORKER_URL: ${{ vars.VITE_AXIVESTRA_WHATSAPP_WORKER_URL }}
+          VITE_AXIVESTRA_BACKEND_PROVIDER: ${{ vars.VITE_AXIVESTRA_BACKEND_PROVIDER }}
+          VITE_AXIVESTRA_OSB_KEYCLOAK_URL: ${{ vars.VITE_AXIVESTRA_OSB_KEYCLOAK_URL }}
+          VITE_AXIVESTRA_OSB_KEYCLOAK_REALM: ${{ vars.VITE_AXIVESTRA_OSB_KEYCLOAK_REALM }}
+          VITE_AXIVESTRA_OSB_KEYCLOAK_CLIENT_ID: ${{ vars.VITE_AXIVESTRA_OSB_KEYCLOAK_CLIENT_ID }}
+          VITE_AXIVESTRA_OSB_NATIVE_CLIENT_ID: ${{ vars.VITE_AXIVESTRA_OSB_NATIVE_CLIENT_ID }}
+          VITE_AXIVESTRA_OSB_NATIVE_REDIRECT_URI: ${{ vars.VITE_AXIVESTRA_OSB_NATIVE_REDIRECT_URI }}
+          VITE_AXIVESTRA_OSB_POSTGREST_URL: ${{ vars.VITE_AXIVESTRA_OSB_POSTGREST_URL }}
+          VITE_AXIVESTRA_OSB_API_URL: ${{ vars.VITE_AXIVESTRA_OSB_API_URL }}
         run: npm run build
       - name: Package installer without publishing
         run: npx electron-builder --win nsis --x64 --publish never
@@ -91,6 +101,8 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
+      - name: Configure native OIDC callback deep link
+        run: node scripts/configure-android-oidc-deeplink.mjs
       - name: Build APK
         run: |
           cd android
