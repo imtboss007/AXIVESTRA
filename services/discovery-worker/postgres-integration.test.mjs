@@ -1361,6 +1361,15 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
         partyClient.query("update public.company_deal_parties set verification_state='verified' where id=$1",[partyId]),
         /check constraint|violates check/i
       );
+      const staffId="13131313-1313-4131-8131-131313131313";
+      await partyClient.query("insert into auth.users(id) values($1)",[staffId]);
+      await partyClient.query("insert into public.company_memberships(company_id,user_id,role) values($1,$2,'staff')",[companyId,staffId]);
+      await partyClient.query("select set_config('request.jwt.claim.sub',$1,false)",[staffId]);
+      await assert.rejects(
+        partyClient.query("update public.company_deal_parties set verification_state='verified',evidence_record_key='evidence-e16' where id=$1",[partyId]),
+        /Only a company owner or admin can verify/
+      );
+      await partyClient.query("select set_config('request.jwt.claim.sub',$1,false)",[actorId]);
       const verifiedParty=await partyClient.query(
         "update public.company_deal_parties set verification_state='verified',evidence_record_key='evidence-e16',effective_to='2027-01-31' where id=$1 returning *",
         [partyId]

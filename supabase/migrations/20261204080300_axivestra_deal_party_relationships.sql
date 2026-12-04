@@ -106,6 +106,10 @@ begin
   if v_role is null or v_role not in ('owner','admin','manager','staff') then
     raise exception 'Only an authorised company member can change deal-party links.' using errcode='42501';
   end if;
+  if tg_op <> 'DELETE' and new.verification_state in ('evidence_supported','verified')
+    and v_role not in ('owner','admin') then
+    raise exception 'Only a company owner or admin can verify a deal-party relationship.' using errcode='42501';
+  end if;
   if tg_op='DELETE' then
     raise exception 'Deal-party links cannot be deleted; close the effective period instead.' using errcode='42501';
   end if;
