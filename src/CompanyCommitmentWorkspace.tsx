@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarClock, CheckCircle2, CircleAlert, ClipboardList, LoaderCircle, RefreshCw, ShieldCheck, UserRound, Pencil, Link2, FileCheck2 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
@@ -6,7 +6,7 @@ type Deal={id:string;title:string;module:string};
 type Contact={id:string;name:string;role?:string};
 type Member={user_id:string;role:string};
 type LegacyTask={id:string;title:string;date:string;time:string;type:string;property:string;propertyId?:string;contactId?:string;notes:string;done:boolean;priority?:string;nextAction?:string};
-type Relationship={id:string;deal_record_key:string;party_record_key:string;role_code:string;responsibility_code:string;verification_state:string;effective_to:string|null};
+type Relationship={id:string;deal_record_key:string;party_record_key:string;role_code:string;responsibility_code:string;verification_state:string;effective_from:string;effective_to:string|null};
 type LegacyTaskRow={record_key:string;payload:LegacyTask};
 type Commitment={
   id:string;record_key:string;commitment_type:string;title:string;summary:string;status:string;
@@ -22,8 +22,17 @@ const PRIORITIES=["low","normal","high","urgent"];
 const ACTIONS=["review_internal","verify_evidence","prepare_document","collect_internal_input","schedule_internal_review","confirm_milestone","none"];
 const STATES=["open","in_progress","blocked","completed","cancelled"];
 const label=(value:string)=>String(value||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
-const dateValue=(value?:string|null)=>value?new Date(value).toISOString().slice(0,10):"";
-const localDateTime=(value:string)=>value?new Date(value+"T17:00:00").toISOString():null;
+const dateValue=(value?:string|null)=>{
+  if(!value)return "";
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"":`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+};
+const localDateString=()=>{const date=new Date();return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;};
+const localDateTime=(value:string)=>{
+  if(!value)return null;
+  const date=new Date(value+"T17:00:00");
+  return Number.isNaN(date.getTime())?null:date.toISOString();
+};
 const taskDue=(task:LegacyTask)=>{
   if(!task.date)return null;
   const time=/^\d{2}:\d{2}$/.test(task.time||"")?task.time:"17:00";
@@ -59,11 +68,12 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
   const [dueDrafts,setDueDrafts]=useState<Record<string,string>>({});
   const [detailDrafts,setDetailDrafts]=useState<Record<string,DetailDraft>>({});
   const [editingDetails,setEditingDetails]=useState<Record<string,boolean>>({});
+  const requestSequence=useRef(0);
 
   const load=useCallback(async()=>{
-    if(!companyId||!supabase){setRows([]);setMembers([]);setRelationships([]);setLegacyTaskRows([]);return;}
+    const requestId=++requestSequence.current;
+    if(!companyId||!supabase){setRows([]);setMembers([]);setRelationships([]);setLegacyTaskRows([]);setLoading(false);return;}
     const client=supabase;
-    if(!client){setRows([]);setMembers([]);setRelationships([]);setLegacyTaskRows([]);return;}
     setLoading(true);setError("");
     try{
       const readAllPages=async<T,>(readPage:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:{message:string}|null}>,pageSize=500):Promise<T[]>=>{
@@ -82,21 +92,30 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
         readAllPages((from,to)=>client.from("company_commitment_inbox").select("*").eq("company_id",companyId).order("due_at",{ascending:true}).range(from,to)),
         client.from("company_memberships").select("user_id,role").eq("company_id",companyId).order("role"),
         client.auth.getUser(),
-        readAllPages((from,to)=>client.from("company_deal_parties").select("id,deal_record_key,party_record_key,role_code,responsibility_code,verification_state,effective_to").eq("company_id",companyId).range(from,to)),
+        readAllPages((from,to)=>client.from("company_deal_parties").select("id,deal_record_key,party_record_key,role_code,responsibility_code,verification_state,effective_from,effective_to").eq("company_id",companyId).range(from,to)),
         readAllPages((from,to)=>client.from("company_records").select("record_key,payload").eq("company_id",companyId).eq("record_type","task").is("deleted_at",null).order("record_key").range(from,to))
       ]);
       if(people.error)throw people.error;
+      if(user.error)throw user.error;
+      if(requestId!==requestSequence.current)return;
       setRows(items as Commitment[]);
       setMembers((people.data||[]) as Member[]);
       setCurrentUserId(user.data.user?.id||"");
       setRelationships(links as Relationship[]);
       setLegacyTaskRows(sourceTasks.map((row:{record_key:string;payload:LegacyTask})=>({record_key:row.record_key,payload:{...row.payload,id:row.record_key}})));
-    }catch(reason){setError(reason instanceof Error?reason.message:"Could not load commitments.");}
-    finally{setLoading(false);}
+    }catch(reason){if(requestId===requestSequence.current)setError(reason instanceof Error?reason.message:"Could not load commitments.");}
+    finally{if(requestId===requestSequence.current)setLoading(false);}
   },[companyId]);
-  useEffect(()=>{void load();},[load]);
+  useEffect(()=>{
+    setRows([]);setMembers([]);setRelationships([]);setLegacyTaskRows([]);
+    void load();
+    return ()=>{requestSequence.current+=1;};
+  },[load]);
 
-  const activeRelationships=useMemo(()=>relationships.filter(link=>!link.effective_to||link.effective_to>=new Date().toISOString().slice(0,10)),[relationships]);
+  const activeRelationships=useMemo(()=>{
+    const today=localDateString();
+    return relationships.filter(link=>link.effective_from<=today&&(!link.effective_to||link.effective_to>=today));
+  },[relationships]);
   const createRelationships=useMemo(()=>activeRelationships.filter(link=>link.deal_record_key===dealKey&&link.party_record_key===partyKey),[activeRelationships,dealKey,partyKey]);
   const linkedTaskKeys=useMemo(()=>new Set(rows.map(row=>row.source_task_record_key).filter((value):value is string=>Boolean(value))),[rows]);
   const unlinkedLegacyTasks=useMemo(()=>legacyTaskRows.filter(row=>!linkedTaskKeys.has(row.record_key)),[legacyTaskRows,linkedTaskKeys]);
@@ -125,9 +144,10 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
     if(!companyId||!supabase)return;
     setBusy(key);setError("");setNotice("");
     try{
-      const {error:updateError}=await supabase.from("company_action_commitments").update(patch)
-        .eq("company_id",companyId).eq("id",id);
+      const {data:updatedRow,error:updateError}=await supabase.from("company_action_commitments").update(patch)
+        .eq("company_id",companyId).eq("id",id).select("id").maybeSingle();
       if(updateError)throw updateError;
+      if(!updatedRow)throw new Error("No commitment row was updated. It may have changed or your edit access may have been revoked.");
       setNotice(success);await load();
     }catch(reason){setError(reason instanceof Error?reason.message:"Commitment update was rejected.");}
     finally{setBusy("");}
@@ -184,9 +204,10 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
       }).select("id").single();
       if(insertError)throw insertError;
       if(task.done&&created?.id){
-        const {error:closeError}=await supabase.from("company_action_commitments").update({status:"completed",change_reason_code:"completed"})
-          .eq("company_id",companyId).eq("id",created.id);
+        const {data:closedRow,error:closeError}=await supabase.from("company_action_commitments").update({status:"completed",change_reason_code:"completed"})
+          .eq("company_id",companyId).eq("id",created.id).select("id").maybeSingle();
         if(closeError)throw new Error("The commitment was linked, but the completed state could not be copied: "+closeError.message);
+        if(!closedRow)throw new Error("The commitment was linked, but its completed state was not saved because no row was updated.");
       }
       setLegacyTaskKey("");setNotice(task.done?"Completed legacy task linked; the original task remains unchanged.":"Legacy task linked as a structured commitment; the original task remains unchanged.");
       await load();
