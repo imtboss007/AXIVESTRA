@@ -142,12 +142,12 @@ export default function AuthGate() {
       if (mode === "signin") {
         const { error: authError } = await supabase.auth.signInWithPassword({ email: emailInput.trim(), password });
         if (authError) throw authError;
-        setInfo("Signed in. Opening your workspace…");
+        setInfo(isOpenSourceBackendEnabled ? "Complete secure Keycloak sign-in in the browser. AXIVESTRA will open your workspace when you return." : "Signed in. Opening your workspace…");
       } else if (mode === "signup") {
         const { data, error: authError } = await supabase.auth.signUp({ email: emailInput.trim(), password, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
         if (authError) throw authError;
         if (!data.session) {
-          setInfo("Account created. Check your email to confirm it, then return here to sign in.");
+          setInfo(isOpenSourceBackendEnabled ? "Complete registration in the secure Keycloak browser. Return to AXIVESTRA after registration finishes." : "Account created. Check your email to confirm it, then return here to sign in.");
           setMode("signin");
         } else {
           setInfo("Account created. Your private Personal Mode workspace is ready; Company Mode is optional.");
