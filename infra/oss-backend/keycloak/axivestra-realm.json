@@ -192,6 +192,22 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "username": "invite.demo",
+      "enabled": true,
+      "email": "invite.demo@axivestra.local",
+      "emailVerified": true,
+      "firstName": "Synthetic",
+      "lastName": "Invited Member",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "InviteDemoOnly!2026",
+          "temporary": false
+        }
+      ]
     }
   ],
   "verifyEmail": true,
