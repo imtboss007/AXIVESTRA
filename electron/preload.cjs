@@ -23,3 +23,20 @@ contextBridge.exposeInMainWorld("estateflowWhatsApp", {
     return () => ipcRenderer.removeListener("estateflow:wa:update", handler);
   }
 });
+
+
+contextBridge.exposeInMainWorld("axivestraAuth", {
+  isElectron: true,
+  configure: config => ipcRenderer.invoke("axivestra:auth:configure", config),
+  startLogin: options => ipcRenderer.invoke("axivestra:auth:start-login", options || {}),
+  getSession: () => ipcRenderer.invoke("axivestra:auth:get-session"),
+  getAccessToken: () => ipcRenderer.invoke("axivestra:auth:get-access-token"),
+  signOut: () => ipcRenderer.invoke("axivestra:auth:sign-out"),
+  getLastError: () => ipcRenderer.invoke("axivestra:auth:get-last-error"),
+  onUpdate: callback => {
+    if (typeof callback !== "function") return () => {};
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on("axivestra:auth:update", handler);
+    return () => ipcRenderer.removeListener("axivestra:auth:update", handler);
+  }
+});
