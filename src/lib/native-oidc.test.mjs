@@ -40,8 +40,15 @@ test("authorization URL is authorization-code only and always uses S256 PKCE",as
   assert.equal(url.searchParams.get("state"),transaction.state);
   assert.equal(url.searchParams.get("nonce"),transaction.nonce);
   assert.equal(url.searchParams.get("scope"),"openid profile email");
+  assert.equal(url.searchParams.has("login_hint"),false);
   assert.equal(url.searchParams.has("client_secret"),false);
   assert.equal(url.searchParams.has("access_type"),false);
+});
+
+test("authorization URL accepts a safe login hint",async()=>{
+  const transaction=await createPkceTransaction(webcrypto);
+  const url=new URL(buildAuthorizationUrl({issuer,clientId:"axivestra-native",redirectUri,transaction,loginHint:"member@example.test"}));
+  assert.equal(url.searchParams.get("login_hint"),"member@example.test");
 });
 
 test("callback accepts exactly the registered scheme, host, path and state",async()=>{
