@@ -85,7 +85,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
       && contextMigration.indexOf("false as dispatch_permitted") < contextMigration.indexOf("(ctx.run_id is not null) as execution_context_bound"),
     "E20.3 must append new preflight columns without breaking the E20.1 view's existing column order"
   );
-  assert.match(integration, /20261123190000_axivestra_orchestration_context_binding\.sql/);
+  assert.match(integration, /20261127213128_axivestra_orchestration_context_binding\.sql/);
   assert.match(integration, /bind_discovery_orchestration_run_context/);
   assert.match(integration, /run_context_missing/);
 
@@ -186,7 +186,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(consoleMigration, /where public\.is_company_member\(e\.company_id\)/);
   assert.match(consoleMigration, /grant select on public\.discovery_orchestration_operations_inbox to authenticated,service_role/);
   assert.doesNotMatch(consoleMigration, /lease_token_hash|credential_hash|raw_source_body|http\(|enqueue_discovery_/i);
-  assert.match(integration, /20261123250000_axivestra_orchestration_execution_console\.sql/);
+  assert.match(integration, /20261127213147_axivestra_orchestration_execution_console\.sql/);
   assert.match(integration, /discovery_orchestration_operations_inbox/);
   assert.match(integration, /company_approval_stale/);
   assert.match(edge, /operationsResult/);
@@ -195,7 +195,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /Oldest queue age/);
   assert.match(workspace, /Adapter\/version drift and readiness exceptions/);
   assert.match(workspace, /active lease\(s\)/);
-  assert.match(integration, /20261123240000_axivestra_orchestration_retry_recovery\.sql/);
+  assert.match(integration, /20261127213142_axivestra_orchestration_retry_recovery\.sql/);
   assert.match(integration, /REMOTE_5XX/);
   assert.match(integration, /duplicateFailureOutcome/);
   assert.match(integration, /LEASE_EXPIRED/);
@@ -236,7 +236,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /Existing stage queue map/);
   assert.match(workspace, /LEGACY QUEUE CONTRACTS/);
   assert.match(workspace, /Bridge: \{contract\.bridge_enabled \? "Enabled" : "OFF · read-only mapping"\}/);
-  assert.match(integration, /20261123230000_axivestra_orchestration_adapter_approvals\.sql/);
+  assert.match(integration, /20261127213138_axivestra_orchestration_adapter_approvals\.sql/);
   assert.match(integration, /review_discovery_orchestration_company_adapter/);
   assert.match(integration, /dependencyPreview/);
   assert.match(integration, /company_adapter_approved/);
@@ -251,7 +251,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /Dispatch: permanently OFF/);
 
   assert.ok(workerMigration.includes("revoke all on public.discovery_orchestration_execution_leases"));
-  assert.match(integration, /20261123210000_axivestra_orchestration_worker_identity_leases\.sql/);
+  assert.match(integration, /20261127213133_axivestra_orchestration_worker_identity_leases\.sql/);
   assert.match(integration, /grant_discovery_orchestration_worker_identity/);
   assert.match(integration, /claim_discovery_orchestration_lease/);
   assert.match(integration, /heartbeat_discovery_orchestration_lease/);
@@ -332,7 +332,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /No stage was dispatched/);
   assert.ok(workspace.includes("only owners/admins can approve or reject it."));
   assert.match(manager, /DiscoveryOrchestrationWorkspace/);
-  assert.match(integration, /20261123130000_axivestra_agent_orchestration\.sql/);
+  assert.match(integration, /20261127213114_axivestra_agent_orchestration\.sql/);
   assert.match(integration, /E20: plan-only orchestration/);
 });
 
