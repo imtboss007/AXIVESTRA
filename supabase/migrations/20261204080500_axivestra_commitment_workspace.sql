@@ -165,7 +165,7 @@ begin
         and p.deal_record_key=new.deal_record_key and p.party_record_key=new.party_record_key
         and p.effective_from<=current_date
         and (p.effective_to is null or p.effective_to>=current_date)
-    ) then raise exception 'The selected relationship must connect this deal and party.' using errcode='22023'; end if;
+    ) then raise exception 'The selected relationship must connect this deal and party and be effective today.' using errcode='22023'; end if;
   end if;
   if new.deal_record_key is not null and exists(select 1 from public.company_records r
     where r.company_id=new.company_id and r.record_type='property'
