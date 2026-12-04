@@ -137,12 +137,26 @@ This included npm tests, repository checks, Supabase Edge Function type checks, 
 - The existing Supabase provider remains the default. If the open-source flag is set in an unsupported native/desktop environment, the app falls back to its configured Supabase client rather than partially initializing Keycloak.
 - The app's Keycloak mode explicitly disables the WhatsApp Cloud path because the current Cloudflare worker still validates Supabase-issued tokens.
 
+### Native OIDC implementation and remaining gates
+
+The native authentication foundation is now present on the prototype branch:
+
+- Android/Capacitor uses the system browser with Authorization Code + PKCE S256 and an exact `axivestra://auth/callback` deep link.
+- State, nonce and PKCE verifier are persisted as a short-lived pending transaction in the native secure-storage plugin; session/refresh tokens are stored in the plugin-backed Android Keystore/iOS Keychain store. The native factory refuses to run on non-native platforms.
+- The callback accepts only the registered scheme, host and path; rejects duplicate/mismatched state, implicit/hybrid tokens and an unexpected issuer; exchanges the one-time code using the PKCE verifier; verifies the ID-token RS256 signature, issuer, audience and nonce; and compares the ID-token subject against the identity returned by the AXIVESTRA API.
+- A dedicated public Keycloak client `axivestra-native` is configured for the single redirect URI and PKCE S256. It has no client secret, no implicit flow and no direct-access password grant.
+- Native activation remains opt-in through `VITE_AXIVESTRA_BACKEND_PROVIDER=opensource`; Supabase remains the default. If native OSB variables are absent, the existing Supabase configuration is selected.
+- The native adapter continues to use the existing company membership/RLS model; the JWT's database role is not treated as a company role.
+
+**Verification boundary:** shared PKCE and Android manifest tests and the web TypeScript/Vite build have passed in the prototype CI. The disposable Keycloak/PostgreSQL/PostgREST/Hono/SeaweedFS smoke test also passed on the same native-integration work. The Android APK and Windows installer workflows are currently being used to verify packaging. No real-device sign-in/return-flow test has yet been completed; build success alone does not prove the external-browser callback, secure-store persistence or token refresh on a physical device.
+
+Electron Windows OIDC with OS-backed secure storage and deep-link handling remains pending. Until that separate implementation and acceptance pass, Electron builds use the configured existing Supabase provider or local-only mode.
+
 ### Still not ported / cutover gates
 
 This is **not yet a complete replacement** of every Supabase service or every AXIVESTRA module:
 
-1. Android/Capacitor and Electron native/deep-link OIDC callbacks, secure token storage and sign-in acceptance are not implemented. Those builds continue to use Supabase or local-only mode.
-2. Existing Supabase accounts and UUIDs have not been imported or linked to Keycloak. The local demo realm uses synthetic identities only.
+1. Existing Supabase accounts and UUIDs have not been imported or linked to Keycloak. The local demo realm uses synthetic identities only.
 3. The SQL bootstrap is compatibility coverage for the current company/personal workspace slice, not a replay of every AXIVESTRA Supabase migration or every discovery/orchestration table and RPC.
 4. The invitation port grants access to an existing Keycloak account after its first sign-in; it does not send invitation email or create accounts on behalf of a company admin. Keycloak SMTP, email verification and password recovery delivery need configuration and testing before shared use.
 5. Discovery-control/orchestration Edge Function workflows, discovery worker leases/quotas/evidence writes and Supabase service-role operations remain unported.
