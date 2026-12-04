@@ -2,7 +2,7 @@
 
 **Revised roadmap alias:** E13 — Verification Confidence and verification workflow  
 **Depends on:** E05 extraction, E06 company identity, E07 professional roles, E08 contact validation, E09 geo resolution, E10 enrichment and technical E13 provenance ledger  
-**Migration:** \`20261123110000_axivestra_verification_confidence.sql\`
+**Migration:** \`20261204080600_axivestra_verification_confidence.sql\`
 
 ## Purpose
 

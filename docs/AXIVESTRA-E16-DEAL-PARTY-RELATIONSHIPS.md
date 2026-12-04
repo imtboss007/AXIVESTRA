@@ -1,7 +1,7 @@
 # AXIVESTRA E16 — Canonical Deal-Party Relationships
 
 **Stage:** Gate 1 foundation → Gate 2 relationship intelligence  
-**Migration:** `20261122310000_axivestra_deal_party_relationships.sql`  
+**Migration:** `20261204080300_axivestra_deal_party_relationships.sql`  
 **Status:** Additive backend foundation; not yet wired into every workspace editor or local/device sync.
 
 ## Purpose

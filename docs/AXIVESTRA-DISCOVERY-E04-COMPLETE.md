@@ -43,7 +43,7 @@ A company member may queue jobs and view the company's queue. Only its owner/adm
 - `services/discovery-worker/worker.mjs` — Crawlee worker, leased job execution, HTTPS retrieval, private evidence persistence and cache.
 - `services/discovery-worker/worker-policy.mjs` — DNS/IP gate, robots policy, URL redaction and exact candidate validation.
 - `services/discovery-worker/package.json` — pinned Crawlee + Playwright runtime and isolated worker dependencies; run `npm run install:browser` once on the worker host to provision Chromium.
-- `supabase/migrations/20261122180000_discovery_fetch_evidence.sql` — fetch events, evidence metadata, private bucket, cache, expiring company grant and service-role-only worker RPCs.
+- `supabase/migrations/20261127212630_discovery_fetch_evidence.sql` — fetch events, evidence metadata, private bucket, cache, expiring company grant and service-role-only worker RPCs.
 - `supabase/functions/discovery-control/index.ts` — queue APIs, candidate validation, one-hour owner/admin grant and queue history.
 - `src/DiscoveryJobQueue.tsx` and `src/DiscoverySourceManager.tsx` — AXIVESTRA queue/authority UI, connected to the existing source-manager style system.
 - `services/discovery-worker/worker-policy.test.mjs`, `services/discovery-worker/postgres-integration.test.mjs`, and `services/discovery-engine/tests/fetch-worker-contract.test.mjs` — pure policy, actual PostgreSQL and integration-contract tests.

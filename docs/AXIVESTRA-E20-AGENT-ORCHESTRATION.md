@@ -2,7 +2,7 @@
 
 **Revised roadmap alias:** E16 — Agent Orchestration  
 **Depends on:** technical E04–E12 stage queues, E02 source governance, E13 provenance, E14 privacy controls and E19 verification workflow  
-**Migrations:** `20261123130000_axivestra_agent_orchestration.sql`, `20261123150000_axivestra_orchestration_preflight.sql`, `20261123170000_axivestra_orchestration_execution_contracts.sql`, `20261123190000_axivestra_orchestration_context_binding.sql`, `20261123210000_axivestra_orchestration_worker_identity_leases.sql`, `20261123230000_axivestra_orchestration_adapter_approvals.sql`, `20261123240000_axivestra_orchestration_retry_recovery.sql` and `20261123250000_axivestra_orchestration_execution_console.sql`, plus the `discovery-orchestration-worker` Edge Function
+**Migrations:** `20261127213114_axivestra_agent_orchestration.sql`, `20261123150000_axivestra_orchestration_preflight.sql`, `20261123170000_axivestra_orchestration_execution_contracts.sql`, `20261123190000_axivestra_orchestration_context_binding.sql`, `20261123210000_axivestra_orchestration_worker_identity_leases.sql`, `20261123230000_axivestra_orchestration_adapter_approvals.sql`, `20261123240000_axivestra_orchestration_retry_recovery.sql` and `20261123250000_axivestra_orchestration_execution_console.sql`, plus the `discovery-orchestration-worker` Edge Function
 
 ## Purpose
 

@@ -65,7 +65,7 @@ The connector registry is empty by default. This is deliberate: E02/E03 establis
 
 ## Deploy sequence (not performed)
 
-1. Apply `supabase/migrations/20261122150000_discovery_source_governance.sql` to the correct Supabase project.
+1. Apply `supabase/migrations/20261127210850_discovery_source_governance.sql` to the correct Supabase project.
 2. Deploy `supabase/functions/discovery-control`.
 3. Verify owner/admin and read-only roles with separate test users/companies.
 4. Register one non-sensitive test source as pending; verify it cannot be attached or fetched.

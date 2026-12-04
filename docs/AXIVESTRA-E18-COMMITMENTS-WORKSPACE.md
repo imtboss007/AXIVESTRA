@@ -1,7 +1,7 @@
 # AXIVESTRA E18 — Commitments & Operational Action Workspace
 
 **Stage:** Gate 6 operational commitments foundation  
-**Migration:** 20261122330000_axivestra_commitment_workspace.sql  
+**Migration:** 20261204080500_axivestra_commitment_workspace.sql  
 **Depends on:** E16 deal-party links and E17 relationship graph
 
 ## Delivered
