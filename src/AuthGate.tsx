@@ -83,6 +83,12 @@ export default function AuthGate() {
       setEmail(current?.email || "");
       setEmailInput(current?.email || "");
       if (!current) {
+        const getLastAuthError = (supabase as unknown as { getLastAuthError?: () => string | Promise<string> }).getLastAuthError;
+        if (event === "SIGNED_OUT" && typeof getLastAuthError === "function") {
+          void Promise.resolve(getLastAuthError()).then(message => {
+            if (active && message) setError(message);
+          }).catch(() => {});
+        }
         setRecoverySession(false);
         setMemberships([]);
         setActiveCompany(null);
