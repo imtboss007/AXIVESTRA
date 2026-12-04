@@ -48,6 +48,7 @@ export function createElectronOpenSourceBackendClient(config: ElectronOpenSource
   let initPromise: Promise<void> | null = null;
   let unsubscribeBridge: (() => void) | null = null;
   let identityProvisionedFor = "";
+  let lastAuthError = "";
   let identityProvisioning: Promise<void> | null = null;
 
   const emit = (event: AuthEvent, session: AuthSession | null) => {
@@ -136,6 +137,7 @@ export function createElectronOpenSourceBackendClient(config: ElectronOpenSource
       listeners.add(callback);
       if (!unsubscribeBridge) {
         unsubscribeBridge = bridge.onUpdate(payload => {
+          lastAuthError = payload.error || "";
           if (payload.error) console.error("AXIVESTRA Electron authentication:", payload.error);
           identityProvisionedFor = "";
           emit(payload.event, payload.session);
@@ -183,6 +185,7 @@ export function createElectronOpenSourceBackendClient(config: ElectronOpenSource
         await initialize();
         await bridge.signOut();
         identityProvisionedFor = "";
+        lastAuthError = "";
         return { error: null };
       } catch (cause) { return { error: asAuthError(cause) }; }
     }
@@ -222,6 +225,6 @@ export function createElectronOpenSourceBackendClient(config: ElectronOpenSource
     functions,
     from: (table: string) => rest.from(table),
     rpc: (name: string, args?: Record<string, unknown>) => rest.rpc(name, args),
-    getLastAuthError: () => bridge.getLastError()
+    getLastAuthError: () => lastAuthError || bridge.getLastError()
   };
 }
