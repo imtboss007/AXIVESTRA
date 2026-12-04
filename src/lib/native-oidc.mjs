@@ -1,7 +1,7 @@
 function encodeBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 function secureRandom(cryptoApi, length) {
@@ -30,7 +30,7 @@ function normalizedIssuer(value) {
   if (issuer.username || issuer.password || issuer.search || issuer.hash) {
     throw new Error("OIDC issuer must not contain credentials, a query or a fragment.");
   }
-  return issuer.href.replace(/\\/+$/, "");
+  return issuer.href.replace(/\/+$/, "");
 }
 
 function normalizedRedirect(value) {
