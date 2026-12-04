@@ -51,15 +51,15 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       returns boolean language sql stable as $role$ select true $role$;
     `);
 
-    const sourceMigration = await readFile(new URL("../../supabase/migrations/20261122150000_discovery_source_governance.sql", import.meta.url), "utf8");
-    const queueMigration = await readFile(new URL("../../supabase/migrations/20261122170000_discovery_durable_queue.sql", import.meta.url), "utf8");
-    const fetchMigration = await readFile(new URL("../../supabase/migrations/20261122180000_discovery_fetch_evidence.sql", import.meta.url), "utf8");
-    const extractionMigration = await readFile(new URL("../../supabase/migrations/20261122190000_discovery_extraction.sql", import.meta.url), "utf8");
-    const entityIntelligenceMigration = await readFile(new URL("../../supabase/migrations/20261122200000_discovery_entity_intelligence.sql", import.meta.url), "utf8");
-    const professionalRolesMigration = await readFile(new URL("../../supabase/migrations/20261122210000_discovery_professional_roles.sql", import.meta.url), "utf8");
-    const contactValidationMigration = await readFile(new URL("../../supabase/migrations/20261122220000_discovery_contact_validation.sql", import.meta.url), "utf8");
-    const geoResolutionMigration = await readFile(new URL("../../supabase/migrations/20261122230000_discovery_geo_resolution.sql", import.meta.url), "utf8");
-    const enrichmentMigration = await readFile(new URL("../../supabase/migrations/20261122240000_discovery_enrichment.sql", import.meta.url), "utf8");
+    const sourceMigration = await readFile(new URL("../../supabase/migrations/20261127210850_discovery_source_governance.sql", import.meta.url), "utf8");
+    const queueMigration = await readFile(new URL("../../supabase/migrations/20261127212625_discovery_durable_queue.sql", import.meta.url), "utf8");
+    const fetchMigration = await readFile(new URL("../../supabase/migrations/20261127212630_discovery_fetch_evidence.sql", import.meta.url), "utf8");
+    const extractionMigration = await readFile(new URL("../../supabase/migrations/20261127212635_discovery_extraction.sql", import.meta.url), "utf8");
+    const entityIntelligenceMigration = await readFile(new URL("../../supabase/migrations/20261127212642_discovery_entity_intelligence.sql", import.meta.url), "utf8");
+    const professionalRolesMigration = await readFile(new URL("../../supabase/migrations/20261127213038_discovery_professional_roles.sql", import.meta.url), "utf8");
+    const contactValidationMigration = await readFile(new URL("../../supabase/migrations/20261127213043_discovery_contact_validation.sql", import.meta.url), "utf8");
+    const geoResolutionMigration = await readFile(new URL("../../supabase/migrations/20261127213048_discovery_geo_resolution.sql", import.meta.url), "utf8");
+    const enrichmentMigration = await readFile(new URL("../../supabase/migrations/20261127213052_discovery_enrichment.sql", import.meta.url), "utf8");
     await pool.query(sourceMigration);
     await pool.query(queueMigration);
     await pool.query(fetchMigration);
@@ -69,34 +69,34 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
     await pool.query(contactValidationMigration);
     await pool.query(geoResolutionMigration);
     await pool.query(enrichmentMigration);
-    const matchingMigration = await readFile(new URL("../../supabase/migrations/20261122250000_discovery_matching.sql", import.meta.url), "utf8");
+    const matchingMigration = await readFile(new URL("../../supabase/migrations/20261127212647_discovery_matching.sql", import.meta.url), "utf8");
     await pool.query(matchingMigration);
-    const deduplicationMigration = await readFile(new URL("../../supabase/migrations/20261122260000_discovery_deduplication.sql", import.meta.url), "utf8");
+    const deduplicationMigration = await readFile(new URL("../../supabase/migrations/20261127213057_discovery_deduplication.sql", import.meta.url), "utf8");
     await pool.query(deduplicationMigration);
-    const deduplicationQueueMigration = await readFile(new URL("../../supabase/migrations/20261122270000_discovery_deduplication_queue.sql", import.meta.url), "utf8");
+    const deduplicationQueueMigration = await readFile(new URL("../../supabase/migrations/20261204080000_discovery_deduplication_queue.sql", import.meta.url), "utf8");
     await pool.query(deduplicationQueueMigration);
-    const provenanceMigration = await readFile(new URL("../../supabase/migrations/20261122280000_discovery_provenance_ledger.sql", import.meta.url), "utf8");
+    const provenanceMigration = await readFile(new URL("../../supabase/migrations/20261127213105_discovery_provenance_ledger.sql", import.meta.url), "utf8");
     await pool.query(provenanceMigration);
-    const privacyMigration = await readFile(new URL("../../supabase/migrations/20261122290000_discovery_privacy_compliance.sql", import.meta.url), "utf8");
+    const privacyMigration = await readFile(new URL("../../supabase/migrations/20261204080100_discovery_privacy_compliance.sql", import.meta.url), "utf8");
     await pool.query(privacyMigration);
-    const leadWorkspaceMigration = await readFile(new URL("../../supabase/migrations/20261122300000_discovery_lead_workspace.sql", import.meta.url), "utf8");
+    const leadWorkspaceMigration = await readFile(new URL("../../supabase/migrations/20261204080200_discovery_lead_workspace.sql", import.meta.url), "utf8");
     await pool.query(leadWorkspaceMigration);
-    const dealPartyMigration = await readFile(new URL("../../supabase/migrations/20261122310000_axivestra_deal_party_relationships.sql", import.meta.url), "utf8");
+    const dealPartyMigration = await readFile(new URL("../../supabase/migrations/20261204080300_axivestra_deal_party_relationships.sql", import.meta.url), "utf8");
     await pool.query(dealPartyMigration);
-    const legacyRelationshipBackfillMigration = await readFile(new URL("../../supabase/migrations/20261125110000_axivestra_legacy_relationship_backfill.sql", import.meta.url), "utf8");
+    const legacyRelationshipBackfillMigration = await readFile(new URL("../../supabase/migrations/20261204081000_axivestra_legacy_relationship_backfill.sql", import.meta.url), "utf8");
     await pool.query(legacyRelationshipBackfillMigration);
-    const relationshipGraphMigration = await readFile(new URL("../../supabase/migrations/20261122320000_axivestra_relationship_graph.sql", import.meta.url), "utf8");
+    const relationshipGraphMigration = await readFile(new URL("../../supabase/migrations/20261204080400_axivestra_relationship_graph.sql", import.meta.url), "utf8");
     await pool.query(relationshipGraphMigration);
-    const commitmentWorkspaceMigration = await readFile(new URL("../../supabase/migrations/20261122330000_axivestra_commitment_workspace.sql", import.meta.url), "utf8");
+    const commitmentWorkspaceMigration = await readFile(new URL("../../supabase/migrations/20261204080500_axivestra_commitment_workspace.sql", import.meta.url), "utf8");
     await pool.query(commitmentWorkspaceMigration);
 
-    const verificationConfidenceMigration = await readFile(new URL("../../supabase/migrations/20261123110000_axivestra_verification_confidence.sql", import.meta.url), "utf8");
+    const verificationConfidenceMigration = await readFile(new URL("../../supabase/migrations/20261204080600_axivestra_verification_confidence.sql", import.meta.url), "utf8");
     await pool.query(verificationConfidenceMigration);
-    const orchestrationMigration = await readFile(new URL("../../supabase/migrations/20261123130000_axivestra_agent_orchestration.sql", import.meta.url), "utf8");
+    const orchestrationMigration = await readFile(new URL("../../supabase/migrations/20261127213114_axivestra_agent_orchestration.sql", import.meta.url), "utf8");
     await pool.query(orchestrationMigration);
-    const orchestrationPreflightMigration = await readFile(new URL("../../supabase/migrations/20261123150000_axivestra_orchestration_preflight.sql", import.meta.url), "utf8");
+    const orchestrationPreflightMigration = await readFile(new URL("../../supabase/migrations/20261127213118_axivestra_orchestration_preflight.sql", import.meta.url), "utf8");
     await pool.query(orchestrationPreflightMigration);
-    const orchestrationExecutionMigration = await readFile(new URL("../../supabase/migrations/20261123170000_axivestra_orchestration_execution_contracts.sql", import.meta.url), "utf8");
+    const orchestrationExecutionMigration = await readFile(new URL("../../supabase/migrations/20261127213123_axivestra_orchestration_execution_contracts.sql", import.meta.url), "utf8");
     await pool.query(orchestrationExecutionMigration);
 
     // E20.2 is a persistence-contract migration only. Assert at this exact
@@ -122,23 +122,23 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       "E20.2 must create no worker lease, execution, completion, retry or dispatch RPCs"
     );
 
-    const orchestrationContextMigration = await readFile(new URL("../../supabase/migrations/20261123190000_axivestra_orchestration_context_binding.sql", import.meta.url), "utf8");
+    const orchestrationContextMigration = await readFile(new URL("../../supabase/migrations/20261127213128_axivestra_orchestration_context_binding.sql", import.meta.url), "utf8");
     await pool.query(orchestrationContextMigration);
-    const orchestrationWorkerMigration = await readFile(new URL("../../supabase/migrations/20261123210000_axivestra_orchestration_worker_identity_leases.sql", import.meta.url), "utf8");
+    const orchestrationWorkerMigration = await readFile(new URL("../../supabase/migrations/20261127213133_axivestra_orchestration_worker_identity_leases.sql", import.meta.url), "utf8");
     await pool.query(orchestrationWorkerMigration);
-    const orchestrationAdapterApprovalMigration = await readFile(new URL("../../supabase/migrations/20261123230000_axivestra_orchestration_adapter_approvals.sql", import.meta.url), "utf8");
+    const orchestrationAdapterApprovalMigration = await readFile(new URL("../../supabase/migrations/20261127213138_axivestra_orchestration_adapter_approvals.sql", import.meta.url), "utf8");
     await pool.query(orchestrationAdapterApprovalMigration);
-    const orchestrationRetryRecoveryMigration = await readFile(new URL("../../supabase/migrations/20261123240000_axivestra_orchestration_retry_recovery.sql", import.meta.url), "utf8");
+    const orchestrationRetryRecoveryMigration = await readFile(new URL("../../supabase/migrations/20261127213142_axivestra_orchestration_retry_recovery.sql", import.meta.url), "utf8");
     await pool.query(orchestrationRetryRecoveryMigration);
-    const orchestrationExecutionConsoleMigration = await readFile(new URL("../../supabase/migrations/20261123250000_axivestra_orchestration_execution_console.sql", import.meta.url), "utf8");
+    const orchestrationExecutionConsoleMigration = await readFile(new URL("../../supabase/migrations/20261127213147_axivestra_orchestration_execution_console.sql", import.meta.url), "utf8");
     await pool.query(orchestrationExecutionConsoleMigration);
-    const evidencePackManagementMigration = await readFile(new URL("../../supabase/migrations/20261123260000_axivestra_evidence_pack_management.sql", import.meta.url), "utf8");
+    const evidencePackManagementMigration = await readFile(new URL("../../supabase/migrations/20261127213152_axivestra_evidence_pack_management.sql", import.meta.url), "utf8");
     await pool.query(evidencePackManagementMigration);
-    const aiMatchingReviewMigration = await readFile(new URL("../../supabase/migrations/20261123270000_axivestra_e22_ai_matching_review.sql", import.meta.url), "utf8");
+    const aiMatchingReviewMigration = await readFile(new URL("../../supabase/migrations/20261127212652_axivestra_e22_ai_matching_review.sql", import.meta.url), "utf8");
     await pool.query(aiMatchingReviewMigration);
-    const e11DimensionsMigration = await readFile(new URL("../../supabase/migrations/20261124002500_discovery_e11_matching_dimensions.sql", import.meta.url), "utf8");
+    const e11DimensionsMigration = await readFile(new URL("../../supabase/migrations/20261204080800_discovery_e11_matching_dimensions.sql", import.meta.url), "utf8");
     await pool.query(e11DimensionsMigration);
-    const e11ScoringRunnerMigration = await readFile(new URL("../../supabase/migrations/20261124003000_discovery_match_scoring_runner.sql", import.meta.url), "utf8");
+    const e11ScoringRunnerMigration = await readFile(new URL("../../supabase/migrations/20261204080900_discovery_match_scoring_runner.sql", import.meta.url), "utf8");
     await pool.query(e11ScoringRunnerMigration);
     const e11Columns = await pool.query(
       "select column_name from information_schema.columns where table_schema='public' and table_name='discovery_match_results'"
