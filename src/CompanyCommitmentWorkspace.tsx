@@ -9,7 +9,7 @@ type LegacyTask={id:string;title:string;date:string;time:string;type:string;prop
 type Relationship={id:string;deal_record_key:string;party_record_key:string;role_code:string;responsibility_code:string;verification_state:string;effective_from:string;effective_to:string|null};
 type LegacyTaskRow={record_key:string;payload:LegacyTask};
 type Commitment={
-  id:string;record_key:string;commitment_type:string;title:string;summary:string;status:string;
+  id:string;record_key:string;created_by:string;commitment_type:string;title:string;summary:string;status:string;
   priority:string;next_action_code:string;due_at:string|null;responsible_user_id:string|null;
   deal_record_key:string|null;party_record_key:string|null;relationship_id:string|null;
   source_task_record_key:string|null;due_state:string;days_overdue:number;
@@ -260,6 +260,7 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
       rows.length?<div className="ax-commitment-list">{rows.map(row=>{
         const draft=detailDrafts[row.id]||{title:row.title,summary:row.summary||"",nextAction:row.next_action_code,relationshipId:row.relationship_id||""};
         const rowRelationships=activeRelationships.filter(link=>link.deal_record_key===row.deal_record_key&&link.party_record_key===row.party_record_key);
+        const canManageRow=["owner","admin","manager"].includes(companyRole||"")||row.created_by===currentUserId||row.responsible_user_id===currentUserId;
         return <article key={row.id} className="ax-commitment-card">
           <div className="ax-commitment-card-head"><div><strong>{row.title}</strong><small>{label(row.commitment_type)}{row.deal_label?" · "+row.deal_label:""}{row.party_label?" · "+row.party_label:""}</small></div>
             <span className={"discovery-lead-stage stage-"+row.due_state}>{label(row.due_state)}</span></div>
@@ -267,7 +268,7 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
           {row.relationship_id&&<small className="ax-commitment-linked-relationship">E16 link: {label(activeRelationships.find(link=>link.id===row.relationship_id)?.role_code||"recorded relationship")}</small>}
           {row.source_task_record_key&&<small className="ax-commitment-source-task">Linked legacy task: {row.source_task_record_key}</small>}
           <div className="ax-commitment-card-meta"><span>{label(row.status)}</span><span>{label(row.priority)}</span><span>Due {row.due_at?new Date(row.due_at).toLocaleString():"Not set"}</span>{row.due_state==="overdue"&&<span>{row.days_overdue} days overdue</span>}</div>
-          {canEdit&&<div className="ax-commitment-card-controls">
+          {canManageRow&&<div className="ax-commitment-card-controls">
             <div className="ax-commitment-details-tools">
               {!editingDetails[row.id]?<button type="button" className="secondary-button" onClick={()=>beginEditDetails(row)}><Pencil size={13}/>Edit title / summary / links</button>:
                 <div className="ax-commitment-detail-editor">
