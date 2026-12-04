@@ -75,7 +75,8 @@ async function getToken(username, password) {
     aud: tokenClaims.aud ?? null,
     role: tokenClaims.role,
     sub: tokenClaims.sub ?? null,
-    scope: tokenClaims.scope
+    scope: tokenClaims.scope,
+    email_verified: tokenClaims.email_verified ?? null
   }) + "\\n");
   return data.access_token;
 }
@@ -275,17 +276,6 @@ const customerBeforeInvite = await authorizedJson(api + "/v1/companies", custome
 assert.equal(customerBeforeInvite.status, 200);
 const customerCompanyCountBeforeInvite = customerBeforeInvite.data.companies.length;
 
-const unknownInvite = await fetch(api + "/v1/functions/invite-company-member", {
-  method: "POST",
-  headers: { Authorization: "Bearer " + lenderTokenForInvite, "Content-Type": "application/json" },
-  body: JSON.stringify({
-    companyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    email: "not-registered@example.invalid",
-    role: "staff"
-  })
-});
-assert.equal(unknownInvite.status, 404, "An unregistered address must not be silently provisioned or granted access");
-
 const inviteExisting = await fetch(api + "/v1/functions/invite-company-member", {
   method: "POST",
   headers: { Authorization: "Bearer " + lenderTokenForInvite, "Content-Type": "application/json" },
@@ -307,9 +297,82 @@ assert.equal(
 );
 assert.ok(
   customerCompaniesAfterInvite.data.companies.some(company => company.name === "AXIVESTRA Lender Demo Company"),
-  "The invited member must see the LENDER demo company"
+  "The granted member must see the LENDER demo company"
 );
-process.stdout.write("PASS company invitation: existing identity lookup, tenant owner authorization and membership grant.\n");
+
+const inviteeEmail = "invite.demo@axivestra.local";
+const pendingInviteResponse = await fetch(api + "/v1/functions/invite-company-member", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + lenderTokenForInvite, "Content-Type": "application/json" },
+  body: JSON.stringify({
+    companyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    email: inviteeEmail,
+    role: "manager"
+  })
+});
+assert.equal(pendingInviteResponse.status, 202, "A new email address must receive a pending one-time invitation");
+const pendingInvite = await pendingInviteResponse.json();
+assert.equal(pendingInvite.status, "invitation_sent");
+assert.equal(pendingInvite.email, inviteeEmail);
+assert.equal(pendingInvite.role, "manager");
+assert.equal("token" in pendingInvite, false, "The raw invitation token must never be returned by the API");
+
+const mailpitApi = env.MAILPIT_API_URL || "http://mailpit:8025/api/v1";
+let mailpitMessage = null;
+const mailpitDeadline = Date.now() + 20_000;
+while (Date.now() < mailpitDeadline && !mailpitMessage) {
+  const mailbox = await fetch(mailpitApi + "/messages?limit=100");
+  assert.equal(mailbox.status, 200, "Local Mailpit API must be available");
+  const mailboxData = await mailbox.json();
+  mailpitMessage = (mailboxData.messages || []).find(message =>
+    (message.To || []).some(address => String(address.Address || "").toLowerCase() === inviteeEmail) &&
+    String(message.Subject || "").includes("invited to join")
+  ) || null;
+  if (!mailpitMessage) await new Promise(resolve => setTimeout(resolve, 250));
+}
+assert.ok(mailpitMessage && mailpitMessage.ID, "Mailpit must capture the company invitation email");
+const messageResponse = await fetch(mailpitApi + "/message/" + encodeURIComponent(mailpitMessage.ID));
+assert.equal(messageResponse.status, 200);
+const emailMessage = await messageResponse.json();
+const tokenMatch = (String(emailMessage.Text || "") + " " + String(emailMessage.HTML || ""))
+  .match(/[?&]invite=([a-f0-9]{64})/);
+assert.ok(tokenMatch, "Invitation email must contain a 256-bit one-time token link");
+const invitationToken = tokenMatch[1];
+
+const wrongEmailAcceptance = await fetch(api + "/v1/functions/accept-company-invitation", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + newUserToken, "Content-Type": "application/json" },
+  body: JSON.stringify({ token: invitationToken })
+});
+assert.equal(wrongEmailAcceptance.status, 403, "A different verified email address must not accept the invitation");
+
+const inviteeToken = await getToken("invite.demo", "InviteDemoOnly!2026");
+const inviteeClaims = JSON.parse(Buffer.from(inviteeToken.split(".")[1], "base64url").toString("utf8"));
+assert.equal(inviteeClaims.email, inviteeEmail);
+assert.equal(inviteeClaims.email_verified, true, "Keycloak must issue a verified email claim for the invitee");
+const acceptInvite = await fetch(api + "/v1/functions/accept-company-invitation", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + inviteeToken, "Content-Type": "application/json" },
+  body: JSON.stringify({ token: invitationToken })
+});
+assert.equal(acceptInvite.status, 200, "Only the verified invited account must accept the invitation");
+const acceptance = await acceptInvite.json();
+assert.equal(acceptance.ok, true);
+assert.equal(acceptance.companyId, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+assert.equal(acceptance.role, "manager");
+const inviteeCompanies = await authorizedJson(api + "/v1/companies", inviteeToken);
+assert.equal(inviteeCompanies.status, 200);
+assert.ok(
+  inviteeCompanies.data.companies.some(company => company.name === "AXIVESTRA Lender Demo Company"),
+  "A newly invited Keycloak user must see the LENDER workspace after acceptance"
+);
+const replayInvite = await fetch(api + "/v1/functions/accept-company-invitation", {
+  method: "POST",
+  headers: { Authorization: "Bearer " + inviteeToken, "Content-Type": "application/json" },
+  body: JSON.stringify({ token: invitationToken })
+});
+assert.equal(replayInvite.status, 404, "An accepted invitation token must be single use");
+process.stdout.write("PASS company invitations: existing-account grant, SMTP/Mailpit delivery, verified-email match, acceptance, tenant membership and single-use token.\n");
 
 // Verify the same PostgreSQL RBAC tiers used by AXIVESTRA company workspaces.
 const staffInsert = await fetch(
