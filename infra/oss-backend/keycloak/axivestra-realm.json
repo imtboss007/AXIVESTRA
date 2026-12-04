@@ -194,5 +194,14 @@
       ]
     }
   ],
-  "verifyEmail": false
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@axivestra.local",
+    "fromDisplayName": "AXIVESTRA",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  }
 }
