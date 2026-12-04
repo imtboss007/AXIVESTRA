@@ -124,3 +124,8 @@ test("E18 displays immutable before/after history for each commitment",()=>{
   assert.match(ui,/changed_fields\.includes\("summary"\)/);
   assert.match(ui,/event\.actor_user_id/);
 });
+
+test("E18 refreshes the visible audit history after a commitment is edited",()=>{
+  assert.match(ui,/setHistories\(old=>\{const next=\{\.\.\.old\};delete next\[id\];return next;\}\)/);
+  assert.match(ui,/setHistoryOpen\(old=>\(\{\.\.\.old,\[id\]:false\}\)\)/);
+});

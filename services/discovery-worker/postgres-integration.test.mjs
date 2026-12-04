@@ -1377,7 +1377,7 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       assert.equal(verifiedParty.rows[0].verification_state,"verified");
       assert.equal(verifiedParty.rows[0].evidence_record_key,"evidence-e16");
       const futureRelationship=await partyClient.query(
-        "insert into public.company_deal_parties(company_id,deal_record_key,party_record_key,role_code,responsibility_code,effective_from) values($1,'deal-e16','party-e16','seller','participant',current_date+5) returning id",
+        "insert into public.company_deal_parties(company_id,deal_record_key,party_record_key,role_code,responsibility_code,effective_from,effective_to) values($1,'deal-e16','party-e16','seller','participant',current_date+5,current_date+10) returning id",
         [companyId]
       );
       await assert.rejects(

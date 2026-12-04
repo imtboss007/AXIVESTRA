@@ -163,6 +163,8 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
         .eq("company_id",companyId).eq("id",id).select("id").maybeSingle();
       if(updateError)throw updateError;
       if(!updatedRow)throw new Error("No commitment row was updated. It may have changed or your edit access may have been revoked.");
+      setHistories(old=>{const next={...old};delete next[id];return next;});
+      setHistoryOpen(old=>({...old,[id]:false}));
       setNotice(success);await load();
     }catch(reason){setError(reason instanceof Error?reason.message:"Commitment update was rejected.");}
     finally{setBusy("");}
