@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarClock, CheckCircle2, CircleAlert, ClipboardList, LoaderCircle, RefreshCw, ShieldCheck, UserRound, Pencil, Link2, FileCheck2 } from "lucide-react";
+import { CalendarClock, CheckCircle2, CircleAlert, ClipboardList, LoaderCircle, RefreshCw, ShieldCheck, UserRound, Pencil, Link2, FileCheck2, History } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Deal={id:string;title:string;module:string};
@@ -14,6 +14,16 @@ type Commitment={
   deal_record_key:string|null;party_record_key:string|null;relationship_id:string|null;
   source_task_record_key:string|null;due_state:string;days_overdue:number;
   deal_label:string|null;party_label:string|null;updated_at:string;
+};
+type CommitmentEvent={
+  id:string;event_type:string;changed_fields:string[];reason_code:string;actor_user_id:string|null;occurred_at:string;
+  previous_status:string|null;new_status:string;previous_priority:string|null;new_priority:string;
+  previous_responsible_user_id:string|null;new_responsible_user_id:string|null;previous_due_at:string|null;new_due_at:string|null;
+  previous_title:string|null;new_title:string;previous_summary:string|null;new_summary:string;
+  previous_next_action_code:string|null;new_next_action_code:string;
+  previous_deal_record_key:string|null;new_deal_record_key:string|null;
+  previous_party_record_key:string|null;new_party_record_key:string|null;
+  previous_relationship_id:string|null;new_relationship_id:string|null;
 };
 type DetailDraft={title:string;summary:string;nextAction:string;relationshipId:string};
 type Props={companyId?:string;companyRole?:string;properties:Deal[];contacts:Contact[];tasks?:LegacyTask[]};
@@ -68,6 +78,10 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
   const [dueDrafts,setDueDrafts]=useState<Record<string,string>>({});
   const [detailDrafts,setDetailDrafts]=useState<Record<string,DetailDraft>>({});
   const [editingDetails,setEditingDetails]=useState<Record<string,boolean>>({});
+  const [historyOpen,setHistoryOpen]=useState<Record<string,boolean>>({});
+  const [histories,setHistories]=useState<Record<string,CommitmentEvent[]>>({});
+  const [historyLoading,setHistoryLoading]=useState<Record<string,boolean>>({});
+  const [historyErrors,setHistoryErrors]=useState<Record<string,string>>({});
   const requestSequence=useRef(0);
 
   const load=useCallback(async()=>{
@@ -108,6 +122,7 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
   },[companyId]);
   useEffect(()=>{
     setRows([]);setMembers([]);setRelationships([]);setLegacyTaskRows([]);
+    setHistories({});setHistoryOpen({});setHistoryErrors({});setHistoryLoading({});
     void load();
     return ()=>{requestSequence.current+=1;};
   },[load]);
@@ -185,6 +200,25 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
     if(row.priority===next)return;
     void update(row.id,{priority:next,change_reason_code:"details_updated"},"priority-"+row.id,"Commitment priority updated.");
   };
+  const toggleHistory=async(row:Commitment)=>{
+    const isOpen=Boolean(historyOpen[row.id]);
+    setHistoryOpen(old=>({...old,[row.id]:!isOpen}));
+    if(isOpen||histories[row.id]||!companyId||!supabase)return;
+    setHistoryLoading(old=>({...old,[row.id]:true}));
+    setHistoryErrors(old=>({...old,[row.id]:""}));
+    try{
+      const {data,error:historyError}=await supabase.from("company_commitment_events").select("*")
+        .eq("company_id",companyId).eq("commitment_id",row.id)
+        .order("occurred_at",{ascending:false}).order("id",{ascending:false}).limit(100);
+      if(historyError)throw historyError;
+      setHistories(old=>({...old,[row.id]:(data||[]) as CommitmentEvent[]}));
+    }catch(reason){
+      setHistoryErrors(old=>({...old,[row.id]:reason instanceof Error?reason.message:"Could not load commitment history."}));
+    }finally{
+      setHistoryLoading(old=>({...old,[row.id]:false}));
+    }
+  };
+  const auditValue=(value:string|null|undefined)=>value&&value.trim()?value:"—";
 
   const importLegacyTask=async()=>{
     const source=unlinkedLegacyTasks.find(item=>item.record_key===legacyTaskKey);
@@ -268,6 +302,29 @@ export default function CompanyCommitmentWorkspace({companyId,companyRole,proper
           {row.relationship_id&&<small className="ax-commitment-linked-relationship">E16 link: {label(activeRelationships.find(link=>link.id===row.relationship_id)?.role_code||"recorded relationship")}</small>}
           {row.source_task_record_key&&<small className="ax-commitment-source-task">Linked legacy task: {row.source_task_record_key}</small>}
           <div className="ax-commitment-card-meta"><span>{label(row.status)}</span><span>{label(row.priority)}</span><span>Due {row.due_at?new Date(row.due_at).toLocaleString():"Not set"}</span>{row.due_state==="overdue"&&<span>{row.days_overdue} days overdue</span>}</div>
+          <div className="ax-commitment-history">
+            <button type="button" className="secondary-button ax-commitment-history-toggle" aria-expanded={Boolean(historyOpen[row.id])} onClick={()=>void toggleHistory(row)} disabled={historyLoading[row.id]}>
+              {historyLoading[row.id]?<LoaderCircle size={13}/>:<History size={13}/>}View history {histories[row.id]?" ("+histories[row.id].length+")":""}
+            </button>
+            {historyOpen[row.id]&&<div className="ax-commitment-history-list">
+              {historyLoading[row.id]?<div className="discovery-loading"><LoaderCircle size={13}/>Loading audit history…</div>:
+                historyErrors[row.id]?<p className="discovery-lead-message is-error">{historyErrors[row.id]}</p>:
+                histories[row.id]?.length?histories[row.id].map(event=><article key={event.id} className="ax-commitment-history-item">
+                  <div className="ax-commitment-history-head"><strong>{label(event.event_type)}</strong><small>{new Date(event.occurred_at).toLocaleString()} · {label(event.reason_code)} · {event.actor_user_id?"Member "+event.actor_user_id.slice(0,8):"Former member"}</small></div>
+                  {event.changed_fields.includes("created")&&<p>Initial commitment record created.</p>}
+                  {event.changed_fields.includes("title")&&<p><b>Title:</b> {auditValue(event.previous_title)} → {auditValue(event.new_title)}</p>}
+                  {event.changed_fields.includes("summary")&&<p><b>Summary:</b> {auditValue(event.previous_summary)} → {auditValue(event.new_summary)}</p>}
+                  {event.changed_fields.includes("next_action_code")&&<p><b>Next action:</b> {label(auditValue(event.previous_next_action_code))} → {label(event.new_next_action_code)}</p>}
+                  {event.changed_fields.includes("status")&&<p><b>Status:</b> {label(auditValue(event.previous_status))} → {label(event.new_status)}</p>}
+                  {event.changed_fields.includes("priority")&&<p><b>Priority:</b> {label(auditValue(event.previous_priority))} → {label(event.new_priority)}</p>}
+                  {event.changed_fields.includes("due_at")&&<p><b>Due:</b> {event.previous_due_at?new Date(event.previous_due_at).toLocaleString():"—"} → {event.new_due_at?new Date(event.new_due_at).toLocaleString():"—"}</p>}
+                  {event.changed_fields.includes("responsible_user_id")&&<p><b>Responsible member:</b> {auditValue(event.previous_responsible_user_id)} → {auditValue(event.new_responsible_user_id)}</p>}
+                  {event.changed_fields.includes("deal_record_key")&&<p><b>Deal:</b> {auditValue(event.previous_deal_record_key)} → {auditValue(event.new_deal_record_key)}</p>}
+                  {event.changed_fields.includes("party_record_key")&&<p><b>Party:</b> {auditValue(event.previous_party_record_key)} → {auditValue(event.new_party_record_key)}</p>}
+                  {event.changed_fields.includes("relationship_id")&&<p><b>E16 relationship:</b> {auditValue(event.previous_relationship_id)} → {auditValue(event.new_relationship_id)}</p>}
+                </article>):<p>No immutable history events are available for this commitment.</p>}
+            </div>}
+          </div>
           {canManageRow&&<div className="ax-commitment-card-controls">
             <div className="ax-commitment-details-tools">
               {!editingDetails[row.id]?<button type="button" className="secondary-button" onClick={()=>beginEditDetails(row)}><Pencil size={13}/>Edit title / summary / links</button>:
