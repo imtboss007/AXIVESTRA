@@ -259,19 +259,23 @@ function createElectronOidcService({ app, shell, safeStorage, ipcMain, notify = 
     };
   }
 
-  async function validateTokenPayload(payload, prior) {
+  async function validateTokenPayload(payload, prior, expectedNonce) {
     const accessToken = typeof payload.access_token === "string" ? payload.access_token : "";
     const refreshToken = typeof payload.refresh_token === "string"
       ? payload.refresh_token : prior && prior.refreshToken || "";
-    const idToken = typeof payload.id_token === "string"
-      ? payload.id_token : prior && prior.idToken || "";
+    const newIdToken = typeof payload.id_token === "string" ? payload.id_token : "";
+    const idToken = newIdToken || prior && prior.idToken || "";
     const expiresIn = typeof payload.expires_in === "number" ? payload.expires_in : 0;
     if (!accessToken || !refreshToken || !idToken || expiresIn <= 0) {
       throw new Error("Keycloak did not return a complete token set.");
     }
     const user = await getApiIdentity(accessToken);
-    const idTokenSubject = await verifyIdToken(idToken, undefined, user.id);
-    if (idTokenSubject !== user.id) throw new Error("Keycloak identity and API identity do not match.");
+    if (newIdToken) {
+      const idTokenSubject = await verifyIdToken(newIdToken, expectedNonce, user.id);
+      if (idTokenSubject !== user.id) throw new Error("Keycloak identity and API identity do not match.");
+    } else if (!prior || prior.user.id !== user.id) {
+      throw new Error("Keycloak refresh response did not preserve the verified identity.");
+    }
     return {
       accessToken, refreshToken, idToken,
       expiresAt: Math.floor(Date.now() / 1000) + expiresIn,
@@ -378,12 +382,10 @@ function createElectronOidcService({ app, shell, safeStorage, ipcMain, notify = 
         clientId: config.clientId,
         codeVerifier: pending.transaction.codeVerifier
       }));
-      const idToken = typeof tokens.id_token === "string" ? tokens.id_token : "";
-      if (!idToken) throw new Error("Keycloak did not return an ID token.");
-      await verifyIdToken(idToken, pending.transaction.nonce);
-      const session = await validateTokenPayload(tokens);
-      const idTokenSubject = await verifyIdToken(idToken, pending.transaction.nonce);
-      if (session.user.id !== idTokenSubject) throw new Error("Keycloak ID token and API session subjects do not match.");
+      if (typeof tokens.id_token !== "string" || !tokens.id_token) {
+        throw new Error("Keycloak did not return an ID token.");
+      }
+      const session = await validateTokenPayload(tokens, undefined, pending.transaction.nonce);
       await saveSession(session, "SIGNED_IN");
       return { success: true };
     } catch (error) {
