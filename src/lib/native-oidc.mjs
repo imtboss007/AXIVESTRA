@@ -85,7 +85,7 @@ export async function createPkceTransaction(cryptoApi=globalThis.crypto) {
 }
 
 export function buildAuthorizationUrl({
-  issuer, clientId, redirectUri, transaction, scopes=["openid","profile","email"], prompt
+  issuer, clientId, redirectUri, transaction, scopes=["openid","profile","email"], prompt, loginHint
 }) {
   const authority = normalizedIssuer(issuer);
   const client = requireText(clientId, "OIDC client ID", 256);
@@ -115,6 +115,7 @@ export function buildAuthorizationUrl({
     if (!["login","none","consent","select_account"].includes(prompt)) throw new Error("OIDC prompt is invalid.");
     endpoint.searchParams.set("prompt", prompt);
   }
+  if (loginHint !== undefined) endpoint.searchParams.set("login_hint", requireText(loginHint, "OIDC login hint", 254));
   return endpoint.href;
 }
 
