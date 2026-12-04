@@ -8,6 +8,13 @@ on:
       - "infra/oss-backend/**"
       - "src/lib/native-oidc.mjs"
       - "src/lib/native-oidc.test.mjs"
+      - "src/lib/native-oidc.d.mts"
+      - "src/lib/capacitor-open-source-backend.ts"
+      - "src/lib/supabase.ts"
+      - "scripts/configure-android-oidc-deeplink.mjs"
+      - "scripts/configure-android-oidc-deeplink.test.mjs"
+      - "infra/oss-backend/keycloak/axivestra-realm.json"
+      - ".github/workflows/estateflow-download-builds.yml"
       - "package.json"
       - "docs/AXIVESTRA-OPEN-SOURCE-BACKEND-REPLACEMENT.md"
       - ".github/workflows/axivestra-open-source-backend-prototype.yml"
@@ -35,6 +42,12 @@ jobs:
 
       - name: Run shared native OIDC PKCE tests
         run: node src/lib/native-oidc.test.mjs
+
+      - name: Build AXIVESTRA web application and native OIDC integration
+        run: npm run build
+
+      - name: Run Android OIDC manifest contract tests
+        run: node scripts/configure-android-oidc-deeplink.test.mjs
 
       - name: Validate local Compose configuration
         working-directory: infra/oss-backend
