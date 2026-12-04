@@ -18,6 +18,7 @@ on:
       - fix/axivestra-e03-search-fail-closed
       - feat/axi03-source-rights-review-gate
       - feat/open-source-intelligence-tooling
+      - fix/axivestra-migration-ledger-reconciliation
   pull_request:
     branches:
       - main
@@ -34,12 +35,14 @@ on:
       - fix/axivestra-e03-search-fail-closed
       - fix/axivestra-orchestration-view-access-hardening
       - feat/axi03-source-rights-review-gate
+      - feat/open-source-intelligence-tooling
     paths:
       - "supabase/functions/_shared/**"
       - "supabase/functions/discovery-control/**"
       - "supabase/functions/discovery-orchestration-worker/**"
       - "services/discovery-engine/**"
       - "services/discovery-worker/**"
+      - "supabase/migrations/*.sql"
       - "supabase/migrations/*discovery*"
       - "services/discovery-engine/tests/**"
       - "services/discovery-worker/**"

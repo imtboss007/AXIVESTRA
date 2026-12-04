@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration=await readFile(new URL("../../../supabase/migrations/20261122310000_axivestra_deal_party_relationships.sql",import.meta.url),"utf8");
+const migration=await readFile(new URL("../../../supabase/migrations/20261204080300_axivestra_deal_party_relationships.sql",import.meta.url),"utf8");
 
 test("E16 creates normalized company-scoped deal-party links using stable record IDs",()=>{
   assert.match(migration,/create table if not exists public\.company_deal_parties/);

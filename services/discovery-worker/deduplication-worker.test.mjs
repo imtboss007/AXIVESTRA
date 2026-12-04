@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { runDeduplicationWorkerOnce } from "./deduplication-worker.mjs";
 
 const worker = await readFile(new URL("./deduplication-worker.mjs", import.meta.url), "utf8");
-const migration = await readFile(new URL("../../supabase/migrations/20261122270000_discovery_deduplication_queue.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../supabase/migrations/20261204080000_discovery_deduplication_queue.sql", import.meta.url), "utf8");
 
 test("E12 worker is opt-in, server-side only and performs no network calls", () => {
   assert.match(worker, /DISCOVERY_DEDUPLICATION_WORKER_ENABLED !== "true"/);

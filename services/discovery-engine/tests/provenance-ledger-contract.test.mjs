@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../../../supabase/migrations/20261122280000_discovery_provenance_ledger.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261127213105_discovery_provenance_ledger.sql", import.meta.url), "utf8");
 
 test("E13 creates a company-scoped append-only provenance event ledger", () => {
   assert.match(migration, /create table if not exists public\.discovery_provenance_events/);

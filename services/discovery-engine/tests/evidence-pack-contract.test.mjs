@@ -6,7 +6,7 @@ const root = new URL("../../../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
 const [migration, edge, workspace, manager, packageJson, integration, roadmap, docs, browserAcceptance, workflow, seedScript] = await Promise.all([
-  read("supabase/migrations/20261123260000_axivestra_evidence_pack_management.sql"),
+  read("supabase/migrations/20261127213152_axivestra_evidence_pack_management.sql"),
   read("supabase/functions/discovery-control/index.ts"),
   read("src/DiscoveryEvidenceWorkspace.tsx"),
   read("src/DiscoverySourceManager.tsx"),
@@ -78,7 +78,7 @@ test("E21 evidence manager is connected to the existing discovery workspace", ()
   assert.match(manager, /<DiscoveryEvidenceWorkspace companyId=\{companyId\} companyRole=\{companyRole\}\/>/);
   assert.match(packageManifest.scripts.test, /evidence-pack-contract\.test\.mjs/);
   assert.match(packageManifest.scripts["test:discovery"], /evidence-pack-contract\.test\.mjs/);
-  assert.match(integration, /20261123260000_axivestra_evidence_pack_management\.sql/);
+  assert.match(integration, /20261127213152_axivestra_evidence_pack_management\.sql/);
   assert.match(integration, /E21 evidence pack lifecycle/);
   assert.match(roadmap, /technical E21 evidence operations/i);
   assert.match(docs, /E21 — Evidence Manager/);

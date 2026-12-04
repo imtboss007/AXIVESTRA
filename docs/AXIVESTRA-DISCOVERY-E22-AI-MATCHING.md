@@ -64,7 +64,7 @@ These tests use synthetic fixtures. They demonstrate contract behaviour, not mod
 
 ## Durable suggestion and review layer
 
-The feature branch adds migration `20261123270000_axivestra_e22_ai_matching_review.sql` and the `DiscoveryAiMatchingReviewWorkspace` in the existing Discovery Sources workspace. The migration stores validated structured E22 outputs, provider/model identifiers, request hash, E11 match reference and evidence identifiers. It does not store raw source bodies or free-text model rationale.
+The feature branch adds migration `20261127212652_axivestra_e22_ai_matching_review.sql` and the `DiscoveryAiMatchingReviewWorkspace` in the existing Discovery Sources workspace. The migration stores validated structured E22 outputs, provider/model identifiers, request hash, E11 match reference and evidence identifiers. It does not store raw source bodies or free-text model rationale.
 
 Suggestions are company-scoped and visible through security-invoker inbox views. The service-role-only recording RPC validates request integrity, JSON object/array shapes, required non-null schema flags, recommendation, integer advisory score, allowed reason codes and evidence-ID membership. Every cited evidence ID must be a UUID that resolves to an E04 evidence row under the same company. Missing or malformed criterion/code/evidenceIds fields fail closed. Idempotency is scoped by company, E11 result, request hash and provider/model version. Direct table writes are denied.
 

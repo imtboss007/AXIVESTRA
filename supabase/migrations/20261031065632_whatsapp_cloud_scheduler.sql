@@ -77,7 +77,6 @@ with check (
   and attempt_count = 0
   and provider_message_id = ''
   and sent_at is null
-  -- Free-form text is only allowed as an immediate send. Future sends require a template.
   and (message_type = 'template' or scheduled_at <= now() + interval '1 minute')
 );
 
@@ -94,11 +93,8 @@ begin
   if not public.is_company_member(target_company_id) then raise exception 'Company membership required.'; end if;
   update public.whatsapp_cloud_messages m
     set status = 'cancelled', updated_at = now()
-    where m.id = target_message_id
-      and m.company_id = target_company_id
-      and m.status = 'scheduled'
-      and (m.created_by = auth.uid()
-        or public.has_company_role(m.company_id, array['owner','admin','manager']));
+    where m.id = target_message_id and m.company_id = target_company_id and m.status = 'scheduled'
+      and (m.created_by = auth.uid() or public.has_company_role(m.company_id, array['owner','admin','manager']));
   get diagnostics changed = row_count;
   return changed = 1;
 end;
@@ -119,11 +115,8 @@ begin
     set status = 'scheduled', scheduled_at = now() + interval '1 minute',
         attempt_count = 0, last_error = '', provider_message_id = '',
         provider_status = '', sent_at = null, delivered_at = null, read_at = null, updated_at = now()
-    where m.id = target_message_id
-      and m.company_id = target_company_id
-      and m.status = 'failed'
-      and (m.created_by = auth.uid()
-        or public.has_company_role(m.company_id, array['owner','admin','manager']));
+    where m.id = target_message_id and m.company_id = target_company_id and m.status = 'failed'
+      and (m.created_by = auth.uid() or public.has_company_role(m.company_id, array['owner','admin','manager']));
   get diagnostics changed = row_count;
   return changed = 1;
 end;
@@ -138,24 +131,17 @@ as $axivestra$
 begin
   if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required.'; end if;
   if target_company_id is null then raise exception 'Configured company scope required.'; end if;
-
-  -- A worker interrupted during a provider request is uncertain; never auto-send it again.
   update public.whatsapp_cloud_messages
     set status = 'failed',
         last_error = 'Delivery status is uncertain because the cloud worker stopped while sending. Check the WhatsApp chat before retrying.',
         updated_at = now()
-    where status = 'sending'
-      and company_id = target_company_id
+    where status = 'sending' and company_id = target_company_id
       and updated_at < now() - interval '10 minutes';
-
   return query
     with due as (
-      select m.id
-      from public.whatsapp_cloud_messages m
-      where m.status = 'scheduled'
-        and m.scheduled_at <= now()
-        and m.company_id = target_company_id
-        and m.consent_confirmed = true
+      select m.id from public.whatsapp_cloud_messages m
+      where m.status = 'scheduled' and m.scheduled_at <= now()
+        and m.company_id = target_company_id and m.consent_confirmed = true
       order by m.scheduled_at, m.created_at
       for update skip locked
       limit greatest(1, least(coalesce(batch_size, 10), 25))
@@ -171,10 +157,7 @@ create or replace function public.finish_whatsapp_cloud_message(
   target_message_id uuid, target_company_id uuid, final_status text,
   provider_id text default '', failure_reason text default ''
 )
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
+returns boolean language plpgsql security definer set search_path = ''
 as $axivestra$
 declare changed integer;
 begin
@@ -182,55 +165,38 @@ begin
   if target_company_id is null then raise exception 'Configured company scope required.'; end if;
   if final_status not in ('sent','failed') then raise exception 'Final status must be sent or failed.'; end if;
   update public.whatsapp_cloud_messages
-    set status = final_status,
-        provider_message_id = left(coalesce(provider_id, ''), 300),
+    set status = final_status, provider_message_id = left(coalesce(provider_id, ''), 300),
         provider_status = final_status,
         sent_at = case when final_status = 'sent' then now() else null end,
         last_error = case when final_status = 'sent' then '' else left(coalesce(failure_reason, 'Delivery failed.'), 1500) end,
         updated_at = now()
-    where id = target_message_id
-      and company_id = target_company_id
-      and status = 'sending';
+    where id = target_message_id and company_id = target_company_id and status = 'sending';
   get diagnostics changed = row_count;
   return changed = 1;
 end;
 $axivestra$;
 
 create or replace function public.cancel_whatsapp_cloud_followups_for_reply(target_phone text, target_company_id uuid)
-returns integer
-language plpgsql
-security definer
-set search_path = ''
+returns integer language plpgsql security definer set search_path = ''
 as $axivestra$
 declare changed integer;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required.'; end if;
   if target_company_id is null then raise exception 'Configured company scope required.'; end if;
   update public.whatsapp_cloud_messages
-    set status = 'cancelled',
-        last_error = 'Cancelled automatically because the recipient replied.',
-        updated_at = now()
-    where to_phone = target_phone
-      and company_id = target_company_id
-      and status = 'scheduled'
-      and stop_on_reply = true
-      and scheduled_at > now();
+    set status = 'cancelled', last_error = 'Cancelled automatically because the recipient replied.', updated_at = now()
+    where to_phone = target_phone and company_id = target_company_id and status = 'scheduled'
+      and stop_on_reply = true and scheduled_at > now();
   get diagnostics changed = row_count;
   return changed;
 end;
 $axivestra$;
 
 create or replace function public.apply_whatsapp_cloud_delivery_status(
-  target_provider_id text,
-  target_company_id uuid,
-  target_status text,
-  target_occurred_at timestamptz default null,
-  failure_reason text default ''
+  target_provider_id text, target_company_id uuid, target_status text,
+  target_occurred_at timestamptz default null, failure_reason text default ''
 )
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
+returns boolean language plpgsql security definer set search_path = ''
 as $axivestra$
 declare changed integer;
 begin
@@ -238,24 +204,20 @@ begin
   if target_company_id is null then raise exception 'Configured company scope required.'; end if;
   if length(coalesce(target_provider_id, '')) < 8 then raise exception 'Provider message ID is required.'; end if;
   if target_status not in ('delivered','read','failed') then raise exception 'Unsupported delivery status.'; end if;
-
   update public.whatsapp_cloud_messages m
     set status = case
           when m.status = 'read' then 'read'
           when target_status = 'read' then 'read'
           when target_status = 'delivered' and m.status in ('sent','delivered') then 'delivered'
           when target_status = 'failed' and m.status in ('sent','delivered','failed') then 'failed'
-          else m.status
-        end,
+          else m.status end,
         provider_status = case when m.status = 'read' then 'read' else target_status end,
         delivered_at = case when target_status in ('delivered','read') then coalesce(m.delivered_at, target_occurred_at, now()) else m.delivered_at end,
         read_at = case when target_status = 'read' then coalesce(m.read_at, target_occurred_at, now()) else m.read_at end,
         last_error = case when target_status = 'failed' and m.status <> 'read'
-          then left(coalesce(failure_reason, 'Meta reported message delivery failure.'), 1500)
-          else m.last_error end,
+          then left(coalesce(failure_reason, 'Meta reported a delivery failure.'), 1500) else m.last_error end,
         updated_at = now()
-    where m.company_id = target_company_id
-      and m.provider_message_id = target_provider_id
+    where m.company_id = target_company_id and m.provider_message_id = target_provider_id
       and m.status in ('sent','delivered','read','failed');
   get diagnostics changed = row_count;
   return changed = 1;
@@ -268,7 +230,6 @@ revoke all on function public.claim_due_whatsapp_messages(integer,uuid) from pub
 revoke all on function public.finish_whatsapp_cloud_message(uuid,uuid,text,text,text) from public, anon, authenticated;
 revoke all on function public.cancel_whatsapp_cloud_followups_for_reply(text,uuid) from public, anon, authenticated;
 revoke all on function public.apply_whatsapp_cloud_delivery_status(text,uuid,text,timestamptz,text) from public, anon, authenticated;
-
 grant execute on function public.cancel_whatsapp_cloud_message(uuid,uuid) to authenticated;
 grant execute on function public.retry_whatsapp_cloud_message(uuid,uuid) to authenticated;
 grant execute on function public.claim_due_whatsapp_messages(integer,uuid) to service_role;

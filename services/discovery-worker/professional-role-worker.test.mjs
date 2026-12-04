@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { buildProfessionalRoleCandidates } from "./professional-roles.mjs";
 
 const worker = await readFile(new URL("./professional-role-worker.mjs", import.meta.url), "utf8");
-const migration = await readFile(new URL("../../supabase/migrations/20261122210000_discovery_professional_roles.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../supabase/migrations/20261127213038_discovery_professional_roles.sql", import.meta.url), "utf8");
 
 test("E07 worker is disabled by default and uses only server-side credentials", () => {
   assert.match(worker, /DISCOVERY_PROFESSIONAL_ROLE_WORKER_ENABLED !== "true"/);

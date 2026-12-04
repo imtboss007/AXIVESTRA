@@ -78,7 +78,7 @@ Other older application/website PRs (#70–#73, #67–#68, #57–#61, etc.) are 
 - Detailed relationship cards remain the audit/review surface.
 
 ### E16.1 legacy relationship backfill
-- Added migration: `supabase/migrations/20261125110000_axivestra_legacy_relationship_backfill.sql`.
+- Added migration: `supabase/migrations/20261204081000_axivestra_legacy_relationship_backfill.sql`.
 - Added operator guide: `docs/AXIVESTRA-E16-LEGACY-LINK-BACKFILL.md`.
 - Added contract test: `services/discovery-engine/tests/deal-party-backfill-contract.test.mjs`, included in `npm run test:discovery`.
 - The migration only installs an owner/admin-only RPC. It does **not** run a backfill at migration time.
@@ -353,7 +353,7 @@ All five workflow runs on the exact feature head completed successfully:
 
 Discovery Governance completed all 24 steps, including discovery contracts, worker/PostgreSQL integration, the E16.1 backfill test, E05 parser benchmark, full regression, Edge Function type-check and application build.
 
-The E16.1 PostgreSQL integration test now applies `20261125110000_axivestra_legacy_relationship_backfill.sql` in its isolated test database and checks:
+The E16.1 PostgreSQL integration test now applies `20261204081000_axivestra_legacy_relationship_backfill.sql` in its isolated test database and checks:
 - preview mode is default and performs no relationship write;
 - the preview exposes the explicit property/contact stable IDs;
 - explicit apply inserts the relationship as `unverified`;

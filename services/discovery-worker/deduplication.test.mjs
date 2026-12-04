@@ -91,7 +91,7 @@ test("E12 enforces bounded candidate output", () => {
 });
 
 test("E12 SQL contract is company-scoped, review-gated and exposes accepted graph edges only", async () => {
-  const migration = await readFile(new URL("../../supabase/migrations/20261122260000_discovery_deduplication.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../../supabase/migrations/20261127213057_discovery_deduplication.sql", import.meta.url), "utf8");
   assert.match(migration, /generate_discovery_deduplication_candidates/);
   assert.match(migration, /record_discovery_deduplication_review/);
   assert.match(migration, /Only a company owner or admin can review/);

@@ -18,6 +18,3 @@ revoke all on function public.guard_company_record_soft_delete() from public, an
 revoke all on function public.log_company_membership_change() from public, anon, authenticated;
 revoke all on function public.log_company_name_change() from public, anon, authenticated;
 revoke all on function public.stamp_company_record_metadata() from public, anon, authenticated;
-
--- Explicitly retain service-role access for server-side administrative routines
--- where the platform's role model grants it, without exposing functions to clients.

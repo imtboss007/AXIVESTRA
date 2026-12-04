@@ -8,7 +8,7 @@ The extraction API now redacts contact facts as a second boundary before returni
 
 ## Safe rollout order
 
-1. Deploy the `20261124001000_discovery_extracted_contact_encryption.sql` schema/function migration. Its CHECK constraint is deliberately `NOT VALID`: existing records do not break schema rollout, but new/updated email and phone facts must meet the encryption requirements.
+1. Deploy the `20261204080700_discovery_extracted_contact_encryption.sql` schema/function migration. Its CHECK constraint is deliberately `NOT VALID`: existing records do not break schema rollout, but new/updated email and phone facts must meet the encryption requirements.
 2. Provide the following secrets only to the isolated server-side backfill/worker environment. Never add them to Vite, Android, Electron, browser, or Git:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`

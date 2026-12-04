@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration=await readFile(new URL("../../../supabase/migrations/20261122230000_discovery_geo_resolution.sql",import.meta.url),"utf8");
+const migration=await readFile(new URL("../../../supabase/migrations/20261127213048_discovery_geo_resolution.sql",import.meta.url),"utf8");
 const worker=await readFile(new URL("../../discovery-worker/geo-resolution-worker.mjs",import.meta.url),"utf8");
 const photon=await readFile(new URL("../../discovery-worker/photon-client.mjs",import.meta.url),"utf8");
 const normalizer=await readFile(new URL("../../discovery-worker/geo-resolution.mjs",import.meta.url),"utf8");

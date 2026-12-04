@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { buildEntityResolutionCandidates } from "./entity-resolution.mjs";
 
 const worker = await readFile(new URL("./entity-resolution-worker.mjs", import.meta.url), "utf8");
-const migration = await readFile(new URL("../../supabase/migrations/20261122200000_discovery_entity_intelligence.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../supabase/migrations/20261127212642_discovery_entity_intelligence.sql", import.meta.url), "utf8");
 
 test("E06 worker is disabled by default and requires a server-only Supabase service role", () => {
   assert.match(worker, /DISCOVERY_ENTITY_RESOLUTION_WORKER_ENABLED !== "true"/);

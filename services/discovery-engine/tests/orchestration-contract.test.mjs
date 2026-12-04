@@ -7,14 +7,14 @@ const read = async path => (await readFile(new URL(path, root), "utf8")).replace
 
 test("E20 creates dependency-aware, company-scoped orchestration plans without dispatching agents", async () => {
   const [migration, preflightMigration, executionMigration, contextMigration, workerMigration, adapterMigration, retryMigration, consoleMigration, edge, workerEdge, config, workspace, manager, integration, leaseClient, leaseClientTest] = await Promise.all([
-    read("supabase/migrations/20261123130000_axivestra_agent_orchestration.sql"),
-    read("supabase/migrations/20261123150000_axivestra_orchestration_preflight.sql"),
-    read("supabase/migrations/20261123170000_axivestra_orchestration_execution_contracts.sql"),
-    read("supabase/migrations/20261123190000_axivestra_orchestration_context_binding.sql"),
-    read("supabase/migrations/20261123210000_axivestra_orchestration_worker_identity_leases.sql"),
-    read("supabase/migrations/20261123230000_axivestra_orchestration_adapter_approvals.sql"),
-    read("supabase/migrations/20261123240000_axivestra_orchestration_retry_recovery.sql"),
-    read("supabase/migrations/20261123250000_axivestra_orchestration_execution_console.sql"),
+    read("supabase/migrations/20261127213114_axivestra_agent_orchestration.sql"),
+    read("supabase/migrations/20261127213118_axivestra_orchestration_preflight.sql"),
+    read("supabase/migrations/20261127213123_axivestra_orchestration_execution_contracts.sql"),
+    read("supabase/migrations/20261127213128_axivestra_orchestration_context_binding.sql"),
+    read("supabase/migrations/20261127213133_axivestra_orchestration_worker_identity_leases.sql"),
+    read("supabase/migrations/20261127213138_axivestra_orchestration_adapter_approvals.sql"),
+    read("supabase/migrations/20261127213142_axivestra_orchestration_retry_recovery.sql"),
+    read("supabase/migrations/20261127213147_axivestra_orchestration_execution_console.sql"),
     read("supabase/functions/discovery-control/index.ts"),
     read("supabase/functions/discovery-orchestration-worker/index.ts"),
     read("supabase/config.toml"),
@@ -85,7 +85,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
       && contextMigration.indexOf("false as dispatch_permitted") < contextMigration.indexOf("(ctx.run_id is not null) as execution_context_bound"),
     "E20.3 must append new preflight columns without breaking the E20.1 view's existing column order"
   );
-  assert.match(integration, /20261123190000_axivestra_orchestration_context_binding\.sql/);
+  assert.match(integration, /20261127213128_axivestra_orchestration_context_binding\.sql/);
   assert.match(integration, /bind_discovery_orchestration_run_context/);
   assert.match(integration, /run_context_missing/);
 
@@ -186,7 +186,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(consoleMigration, /where public\.is_company_member\(e\.company_id\)/);
   assert.match(consoleMigration, /grant select on public\.discovery_orchestration_operations_inbox to authenticated,service_role/);
   assert.doesNotMatch(consoleMigration, /lease_token_hash|credential_hash|raw_source_body|http\(|enqueue_discovery_/i);
-  assert.match(integration, /20261123250000_axivestra_orchestration_execution_console\.sql/);
+  assert.match(integration, /20261127213147_axivestra_orchestration_execution_console\.sql/);
   assert.match(integration, /discovery_orchestration_operations_inbox/);
   assert.match(integration, /company_approval_stale/);
   assert.match(edge, /operationsResult/);
@@ -195,7 +195,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /Oldest queue age/);
   assert.match(workspace, /Adapter\/version drift and readiness exceptions/);
   assert.match(workspace, /active lease\(s\)/);
-  assert.match(integration, /20261123240000_axivestra_orchestration_retry_recovery\.sql/);
+  assert.match(integration, /20261127213142_axivestra_orchestration_retry_recovery\.sql/);
   assert.match(integration, /REMOTE_5XX/);
   assert.match(integration, /duplicateFailureOutcome/);
   assert.match(integration, /LEASE_EXPIRED/);
@@ -236,7 +236,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /Existing stage queue map/);
   assert.match(workspace, /LEGACY QUEUE CONTRACTS/);
   assert.match(workspace, /Bridge: \{contract\.bridge_enabled \? "Enabled" : "OFF · read-only mapping"\}/);
-  assert.match(integration, /20261123230000_axivestra_orchestration_adapter_approvals\.sql/);
+  assert.match(integration, /20261127213138_axivestra_orchestration_adapter_approvals\.sql/);
   assert.match(integration, /review_discovery_orchestration_company_adapter/);
   assert.match(integration, /dependencyPreview/);
   assert.match(integration, /company_adapter_approved/);
@@ -251,7 +251,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /Dispatch: permanently OFF/);
 
   assert.ok(workerMigration.includes("revoke all on public.discovery_orchestration_execution_leases"));
-  assert.match(integration, /20261123210000_axivestra_orchestration_worker_identity_leases\.sql/);
+  assert.match(integration, /20261127213133_axivestra_orchestration_worker_identity_leases\.sql/);
   assert.match(integration, /grant_discovery_orchestration_worker_identity/);
   assert.match(integration, /claim_discovery_orchestration_lease/);
   assert.match(integration, /heartbeat_discovery_orchestration_lease/);
@@ -332,7 +332,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
   assert.match(workspace, /No stage was dispatched/);
   assert.ok(workspace.includes("only owners/admins can approve or reject it."));
   assert.match(manager, /DiscoveryOrchestrationWorkspace/);
-  assert.match(integration, /20261123130000_axivestra_agent_orchestration\.sql/);
+  assert.match(integration, /20261127213114_axivestra_agent_orchestration\.sql/);
   assert.match(integration, /E20: plan-only orchestration/);
 });
 
@@ -340,7 +340,7 @@ test("E20 creates dependency-aware, company-scoped orchestration plans without d
 
 
 test("E20.8 limits orchestration catalogues and views to authenticated read-only access", async () => {
-  const migration = await read("supabase/migrations/20261129150000_axivestra_orchestration_view_access_hardening.sql");
+  const migration = await read("supabase/migrations/20261204072926_axivestra_orchestration_view_access_hardening.sql");
   const tables = [
     "discovery_orchestration_stage_registry",
     "discovery_orchestration_workflows"
@@ -376,7 +376,7 @@ test("E20.8 limits orchestration catalogues and views to authenticated read-only
 
 
 test("E20.8 applies grants consistently to every orchestration projection", async () => {
-  const migration = await read("supabase/migrations/20261129150000_axivestra_orchestration_view_access_hardening.sql");
+  const migration = await read("supabase/migrations/20261204072926_axivestra_orchestration_view_access_hardening.sql");
   const views = [
     "discovery_orchestration_worker_directory",
     "discovery_orchestration_execution_lease_inbox",

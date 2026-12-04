@@ -1,7 +1,7 @@
 # AXIVESTRA E17 — Relationship Graph Intelligence
 
 **Stage:** Gate 2 relationship intelligence  
-**Migration:** `20261122320000_axivestra_relationship_graph.sql`  
+**Migration:** `20261204080400_axivestra_relationship_graph.sql`  
 **Depends on:** E16 canonical deal-party relationships
 
 ## Delivered
