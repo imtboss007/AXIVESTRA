@@ -7,6 +7,8 @@ on:
     paths:
       - "infra/oss-backend/**"
       - "electron/**"
+      - "src/lib/electron-open-source-backend.ts"
+      - "src/AuthGate.tsx"
       - "src/lib/native-oidc.mjs"
       - "src/lib/native-oidc.test.mjs"
       - "src/lib/native-oidc.d.mts"
