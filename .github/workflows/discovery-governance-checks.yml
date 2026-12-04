@@ -19,7 +19,6 @@ on:
       - feat/axi03-source-rights-review-gate
       - feat/open-source-intelligence-tooling
       - fix/axivestra-migration-ledger-reconciliation
-      - fix/axivestra-migration-ledger-reconciliation
       - fix/axivestra-e14-tenant-isolation
   pull_request:
     branches:
