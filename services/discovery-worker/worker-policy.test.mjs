@@ -11,6 +11,10 @@ const source = {
   canonical_url: "https://registry.example.gov.in/api",
   domain: "registry.example.gov.in",
   allowed_paths: ["/api/v1/entities"],
+  automation_access: "allowed",
+  internal_use: "allowed",
+  commercial_use: "allowed",
+  redistribution: "allowed",
   max_pages_per_job: 4
 };
 

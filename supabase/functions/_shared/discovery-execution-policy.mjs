@@ -1,4 +1,4 @@
-import { assertAllowedSourceUrl } from "./discovery-policy.mjs";
+import { assertAllowedSourceUrl, assertSourceRightsAllowUse } from "./discovery-policy.mjs";
 
 const OPERATIONS = new Set(["search", "fetch_evidence"]);
 
@@ -18,6 +18,7 @@ function requiredText(value, label, maxLength = 128) {
 
 export function assertPurposeAllowed(source, purpose) {
   if (!source || source.status !== "approved") throw new Error("Only an approved source can be used.");
+  assertSourceRightsAllowUse(source, "discovery use");
   const value = requiredText(purpose, "An approved discovery purpose");
   const allowed = Array.isArray(source.allowed_purposes) ? source.allowed_purposes : [];
   if (!allowed.includes(value)) {
@@ -37,6 +38,10 @@ export function assertPurposeAllowed(source, purpose) {
  */
 export function createExecutionSession(source, options = {}) {
   if (!source || source.status !== "approved") throw new Error("Only an approved source can start an execution session.");
+  assertSourceRightsAllowUse(source, "automated execution");
+  if (source.source_type === "manual_research" || source.connector_key === "manual_research") {
+    throw new Error("Manual research sources cannot start automated execution sessions.");
+  }
   const sourceKey = requiredText(source.id || source.canonical_url, "Source identity");
   const jobId = requiredText(options.jobId, "Discovery job ID");
   const requestsPerMinute = positiveInteger(source.rate_limit_per_minute, "Source request limit", 1, 60);

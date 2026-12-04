@@ -4,12 +4,14 @@ import {
   normalizeSourceRegistration,
   normalizeSourceReview,
   normalizeProfile,
+  isManualResearchSource,
   assertSourceCanBeAttached,
   assertAllowedSourceUrl
 } from "../../../supabase/functions/_shared/discovery-policy.mjs";
 import { ConnectorRegistry } from "../../../supabase/functions/_shared/discovery-connector-registry.mjs";
 import {
   createExecutionSession,
+  assertPurposeAllowed,
   buildEvidenceProvenance
 } from "../../../supabase/functions/_shared/discovery-execution-policy.mjs";
 
@@ -24,7 +26,11 @@ const baseSource = {
   allowedPurposes: ["company identity verification"],
   allowedFields: ["legal_name", "registration_id", "status"],
   attribution: "Source: official company registry",
-  legalBasis: "Official public company identity data for business verification."
+  legalBasis: "Official public company identity data for business verification.",
+  automationAccess: "allowed",
+  internalUse: "allowed",
+  commercialUse: "allowed",
+  redistribution: "allowed"
 };
 
 function approvedSource() {
@@ -32,7 +38,14 @@ function approvedSource() {
   return {
     id: "source-test-1",
     ...pending,
-    ...normalizeSourceReview({ status: "approved", legalBasis: baseSource.legalBasis }, {
+    ...normalizeSourceReview({
+      status: "approved",
+      legalBasis: baseSource.legalBasis,
+      automationAccess: baseSource.automationAccess,
+      internalUse: baseSource.internalUse,
+      commercialUse: baseSource.commercialUse,
+      redistribution: baseSource.redistribution
+    }, {
       ...pending,
       terms_url: baseSource.termsUrl,
       license_ref: baseSource.licenseRef,
@@ -56,6 +69,10 @@ test("source registration normalises exact HTTPS host and always begins pending"
   const source = normalizeSourceRegistration(baseSource);
   assert.equal(source.domain, "registry.example.gov.in");
   assert.equal(source.status, "pending");
+  assert.equal(source.automation_access, "not_established");
+  assert.equal(source.internal_use, "not_established");
+  assert.equal(source.commercial_use, "not_established");
+  assert.equal(source.redistribution, "not_established");
   assert.deepEqual(source.allowed_paths, ["/api/v1/entities"]);
 });
 
@@ -114,6 +131,109 @@ test("source approval requires a reviewed licence reference and legal basis", ()
   assert.throws(() => normalizeSourceReview({ status: "approved", licenseRef: baseSource.licenseRef }, pending, "reviewer"), /Legal basis/);
 });
 
+test("source approval requires explicit rights for automated, internal, commercial and redistribution use", () => {
+  const pending = normalizeSourceRegistration(baseSource);
+  const existing = {
+    ...pending,
+    terms_url: baseSource.termsUrl,
+    license_ref: baseSource.licenseRef,
+    attribution: baseSource.attribution
+  };
+  const rights = {
+    automationAccess: "allowed",
+    internalUse: "allowed",
+    commercialUse: "allowed",
+    redistribution: "allowed",
+    legalBasis: baseSource.legalBasis
+  };
+  for (const [field, value, message] of [
+    ["automationAccess", "not_established", /Automated access must be explicitly reviewed/],
+    ["automationAccess", "manual_only", /Automated access must be explicitly allowed/],
+    ["internalUse", "restricted", /Internal use must be explicitly allowed/],
+    ["commercialUse", "not_allowed", /Commercial use must be explicitly allowed/],
+    ["redistribution", "not_established", /Redistribution must be explicitly reviewed/]
+  ]) {
+    assert.throws(() => normalizeSourceReview({
+      status: "approved", ...rights, [field]: value
+    }, existing, "reviewer"), message);
+  }
+  const approved = normalizeSourceReview({ status: "approved", ...rights }, existing, "reviewer");
+  assert.equal(approved.automation_access, "allowed");
+  assert.equal(approved.internal_use, "allowed");
+  assert.equal(approved.commercial_use, "allowed");
+  assert.equal(approved.redistribution, "allowed");
+});
+
+test("manual research is identified from either source type or connector key", () => {
+  assert.equal(isManualResearchSource({ source_type: "manual_research", connector_key: "http" }), true);
+  assert.equal(isManualResearchSource({ source_type: "permitted_public_page", connector_key: "manual_research" }), true);
+  assert.equal(isManualResearchSource({ source_type: "permitted_public_page", connector_key: "http" }), false);
+});
+
+test("manual research can be approved only for manual-only access and never automated URL fetch", () => {
+  const pending = normalizeSourceRegistration({
+    ...baseSource,
+    sourceType: "manual_research",
+    canonicalUrl: "https://registry.example.gov.in/manual"
+  });
+  const approved = {
+    ...pending,
+    ...normalizeSourceReview({
+      status: "approved",
+      licenseRef: "User-provided evidence; no automated retrieval",
+      legalBasis: baseSource.legalBasis,
+      automationAccess: "manual_only",
+      internalUse: "allowed",
+      commercialUse: "allowed",
+      redistribution: "allowed"
+    }, { ...pending, terms_url: null, license_ref: "User-provided evidence; no automated retrieval" }, "reviewer")
+  };
+  assert.equal(approved.status, "approved");
+  assert.equal(approved.automation_access, "manual_only");
+  assert.throws(() => assertAllowedSourceUrl(approved, "https://registry.example.gov.in/manual/record"), /cannot be used for automated fetching/);
+});
+
+test("legacy approved rows without rights confirmation fail closed for attachment and fetch", () => {
+  const legacy = {
+    ...approvedSource(),
+    automation_access: "not_established",
+    internal_use: "not_established",
+    commercial_use: "not_established",
+    redistribution: "not_established"
+  };
+  assert.throws(() => assertSourceCanBeAttached({
+    workspace_key: "startup", discovery_mode: "LENDER", purpose,
+    criteria: {}
+  }, legacy), /rights do not explicitly permit profile use/);
+  assert.throws(() => assertAllowedSourceUrl(legacy, endpoint + "/1"), /rights do not explicitly permit automated fetching/);
+  const mismatchedManualConnector = {
+    ...approvedSource(),
+    connector_key: "manual_research",
+    automation_access: "manual_only"
+  };
+  assert.throws(() => assertAllowedSourceUrl(mismatchedManualConnector, endpoint + "/1"), /Manual research sources cannot be used for automated fetching/);
+  assert.throws(() => session(mismatchedManualConnector), /Manual research sources cannot start automated execution sessions/);
+  assert.throws(() => assertPurposeAllowed(legacy, purpose), /rights do not explicitly permit discovery use/);
+  assert.throws(() => session(legacy), /rights do not explicitly permit automated execution/);
+});
+
+test("rejected review records the explicit rights decisions without enabling the source", () => {
+  const pending = normalizeSourceRegistration(baseSource);
+  const rejected = normalizeSourceReview({
+    status: "rejected",
+    reason: "The source terms do not allow automated commercial reuse.",
+    automationAccess: "not_allowed",
+    internalUse: "allowed",
+    commercialUse: "not_allowed",
+    redistribution: "restricted"
+  }, pending, "reviewer");
+  assert.equal(rejected.status, "rejected");
+  assert.equal(rejected.automation_access, "not_allowed");
+  assert.equal(rejected.internal_use, "allowed");
+  assert.equal(rejected.commercial_use, "not_allowed");
+  assert.equal(rejected.redistribution, "restricted");
+});
+
 test("only approved source policies can be returned by approval decision", () => {
   const source = approvedSource();
   assert.equal(source.status, "approved");
@@ -141,6 +261,17 @@ test("profiles can be enabled for E03 search without a target source; E04 remain
     workspaceKey: "personal_loan", discoveryMode: "CUSTOMER",
     purpose: "Find borrowers", enabled: true
   }, 0), /cannot scrape or harvest individuals/);
+  assert.throws(() => normalizeProfile({
+    workspaceKey: "property_loans", discoveryMode: "LENDER",
+    purpose: "Find property-loan lenders", enabled: true,
+    criteria: { targetClasses: ["bank"], disabledByPolicy: false }
+  }, 0), /cannot be enabled until at least one rights-approved source is attached/);
+  const activatedPropertyLoans = normalizeProfile({
+    workspaceKey: "property_loans", discoveryMode: "LENDER",
+    purpose: "Find property-loan lenders", enabled: true,
+    criteria: { targetClasses: ["bank"], disabledByPolicy: false }
+  }, 1);
+  assert.equal(activatedPropertyLoans.enabled, true);
 });
 
 test("server profile normalization enforces the explicit E11 match criteria contract", () => {
@@ -302,12 +433,24 @@ test("manual research connector accepts explicit user-supplied evidence only", a
   const source = {
     ...approvedSource(),
     connector_key: "manual_research",
-    source_type: "manual_research"
+    source_type: "manual_research",
+    automation_access: "manual_only"
   };
   const evidence = { sourceUrl: "https://registry.example.gov.in/public-record", note: "User reviewed source" };
   assert.deepEqual(await registry.recordManual(source, evidence, { purpose }), evidence);
   assert.equal(received, true);
   await assert.rejects(() => registry.recordManual(source, "not-an-object", { purpose }), /must be an object/);
+  const legacy = {
+    ...source,
+    automation_access: "not_established",
+    internal_use: "not_established",
+    commercial_use: "not_established",
+    redistribution: "not_established"
+  };
+  received = false;
+  await assert.rejects(() => registry.recordManual(legacy, evidence, { purpose }), /rights do not explicitly permit connector use/);
+  assert.equal(received, false, "the manual adapter must not receive evidence from a legacy approved row without a rights receipt");
+  assert.throws(() => session(source), /Manual research sources cannot start automated execution sessions/);
 });
 
 test("source attachment enforces exact approved purpose and field allow-lists", () => {
