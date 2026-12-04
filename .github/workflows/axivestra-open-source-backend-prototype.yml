@@ -6,6 +6,7 @@ on:
       - prototype/axivestra-open-source-backend
     paths:
       - "infra/oss-backend/**"
+      - "electron/**"
       - "src/lib/native-oidc.mjs"
       - "src/lib/native-oidc.test.mjs"
       - "src/lib/native-oidc.d.mts"
