@@ -128,6 +128,8 @@ jobs:
           python scripts/generate-platform-icons.py --android
       - name: Generate native icons with official Capacitor Assets
         run: npx --yes @capacitor/assets@latest generate --android
+      - name: Apply final AXIVESTRA launcher resources
+        run: python scripts/generate-platform-icons.py --wire-android
       - name: Build APK
         run: |
           cd android
@@ -146,6 +148,12 @@ jobs:
           test -s "$APK"
           unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher.xml'
           unzip -l "$APK" | grep -q 'res/mipmap-anydpi-v26/ic_launcher_round.xml'
+          unzip -l "$APK" | grep -q 'res/drawable-nodpi-v4/axivestra_launcher_foreground.png'
+          APK_ENTRIES="$(unzip -Z1 "$APK")"
+          if printf '%s\\n' "$APK_ENTRIES" | grep -Eq 'res/drawable-(anydpi-)?v24/(\\$)?ic_launcher_foreground.xml'; then
+            echo "ERROR: default Capacitor robot foreground is packaged"
+            exit 1
+          fi
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
           "$AAPT" dump badging "$APK" | tee /tmp/axivestra-apk-badging.txt
