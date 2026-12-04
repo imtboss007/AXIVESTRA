@@ -11,6 +11,10 @@ const entries = files.map(file => {
   return { version: match[1], name: match[2], file };
 }).sort((a, b) => a.version.localeCompare(b.version));
 
+test("migration history contains the reconciled 51-file inventory", () => {
+  assert.equal(files.length, 51, "Expected 38 live-ledger sources plus 13 forward migrations");
+});
+
 test("migration history files use unique 14-digit versions", () => {
   const versions = entries.map(item => item.version);
   assert.equal(new Set(versions).size, versions.length, "No duplicate migration versions are allowed");

@@ -6,14 +6,14 @@
 
 ## Delivered
 
-E18 adds a structured company-scoped register for four types of operational records: task, promise, obligation and milestone. Each record has a title, editable summary, status, priority, controlled next-action code, due date, responsible company member and optional links to a deal, party, matching E16 relationship and legacy task record. The workspace supports editing title, summary, next action and matching relationship with immutable detail-change history.
+E18 adds a structured company-scoped register for four types of operational records: task, promise, obligation and milestone. Each record has a title, editable summary, status, priority, controlled next-action code, due date, responsible company member and optional links to a deal, party, matching E16 relationship and legacy task record. The workspace supports editing title, summary, next action and matching relationship with immutable detail-change history visible from each commitment card.
 
 - Deal and party links use company-scoped stable record keys.
-- A supplied relationship ID must be the E16 edge connecting the same deal and party.
+- A supplied relationship ID must be the E16 edge connecting the same deal and party and must be effective on the current date; future and expired links are rejected.
 - A responsible person must be a member of the same company.
 - Staff may assign actions only to themselves and may update actions assigned to them or created by them; owner/admin/manager roles can manage broader assignments.
 - New actions start in open. Status transitions are constrained. Completed items can only be reopened to in_progress with the explicit reopened reason; cancelled items are terminal.
-- Every create/status/assignee/due-date/details change generates an append-only event with actor and previous/new state.
+- Every create/status/assignee/due-date/details change generates an append-only event with actor, a changed-field list and before/after snapshots for editable title, summary, next action, priority, due date, assignee and linked deal/party/relationship values.
 - Hard deletion is blocked. Active commitments also prevent soft deletion of their linked deal, party or source task. Completion and cancellation preserve history.
 - company_commitment_inbox derives overdue, due_today, upcoming, no_due_date and closed states from due timestamps and status; no background scheduler is claimed.
 

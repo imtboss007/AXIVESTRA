@@ -79,6 +79,99 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
     await pool.query(provenanceMigration);
     const privacyMigration = await readFile(new URL("../../supabase/migrations/20261204080100_discovery_privacy_compliance.sql", import.meta.url), "utf8");
     await pool.query(privacyMigration);
+
+    // E14 tenant isolation: cross-company person links must fail, while
+    // erasure nulls only professional_person_id and retains company_id.
+    const e14Client=await pool.connect();
+    try {
+      await e14Client.query("begin");
+      const ids=(await e14Client.query(`
+        select gen_random_uuid() as company_a,gen_random_uuid() as company_b,
+          gen_random_uuid() as user_a,gen_random_uuid() as user_b,
+          gen_random_uuid() as person_a,gen_random_uuid() as person_b,
+          gen_random_uuid() as entity_a
+      `)).rows[0];
+      await e14Client.query("insert into public.companies(id) values($1),($2)",[ids.company_a,ids.company_b]);
+      await e14Client.query("insert into auth.users(id) values($1),($2)",[ids.user_a,ids.user_b]);
+      await e14Client.query(`
+        insert into public.discovery_professional_people(
+          id,company_id,full_name,normalized_name,purpose,retention_until,
+          source_evidence_id,created_by
+        ) values
+          ($1,$2,'Tenant A Person','tenant a person','verified professional identity',current_date+30,$3,$4),
+          ($5,$6,'Tenant B Person','tenant b person','verified professional identity',current_date+30,$7,$8)
+      `,[ids.person_a,ids.company_a,ids.entity_a,ids.user_a,ids.person_b,ids.company_b,ids.entity_a,ids.user_b]);
+      await e14Client.query(`
+        insert into public.discovery_canonical_entities(
+          id,company_id,legal_name,normalized_name,jurisdiction,
+          source_evidence_id,created_by
+        ) values($1,$2,'Tenant A Holdings','tenant a holdings','IN',$3,$4)
+      `,[ids.entity_a,ids.company_a,ids.entity_a,ids.user_a]);
+
+      const expectCompositeFkViolation=async(sql,params)=>{
+        await e14Client.query("savepoint e14_cross_tenant_check");
+        let failure=null;
+        try { await e14Client.query(sql,params); } catch(error) { failure=error; }
+        await e14Client.query("rollback to savepoint e14_cross_tenant_check");
+        await e14Client.query("release savepoint e14_cross_tenant_check");
+        assert.equal(failure?.code,"23503","cross-company person references must be rejected by a foreign key");
+      };
+      await expectCompositeFkViolation(`
+        insert into public.discovery_professional_role_assignments(
+          company_id,professional_person_id,canonical_entity_id,role_title,source_evidence_id,review_event_id
+        ) values($1,$2,$3,'Director',$4,$5)
+      `,[ids.company_a,ids.person_b,ids.entity_a,ids.entity_a,ids.entity_a]);
+      await expectCompositeFkViolation(`
+        insert into public.discovery_professional_role_review_events(
+          company_id,actor_user_id,decision,professional_person_id,reason
+        ) values($1,$2,'created_new',$3,'cross-tenant guard')
+      `,[ids.company_a,ids.user_a,ids.person_b]);
+      await expectCompositeFkViolation(`
+        insert into public.discovery_contact_points(
+          company_id,contact_type,value_ciphertext,value_nonce,value_auth_tag,
+          value_fingerprint,encryption_version,masked_value,professional_person_id,
+          source_candidate_id,source_evidence_id,purpose,retention_until,created_by
+        ) values($1,'email','ciphertext','nonce','tag',repeat('a',64),'aes-256-gcm-v1',
+          't***@example.invalid',$2,$3,$4,'verified contact purpose',current_date+30,$5)
+      `,[ids.company_a,ids.person_b,ids.entity_a,ids.entity_a,ids.user_a]);
+
+      await e14Client.query(`
+        insert into public.discovery_professional_role_assignments(
+          company_id,professional_person_id,canonical_entity_id,role_title,source_evidence_id,review_event_id
+        ) values($1,$2,$3,'Director',$4,$5)
+      `,[ids.company_a,ids.person_a,ids.entity_a,ids.entity_a,ids.entity_a]);
+      await e14Client.query(`
+        insert into public.discovery_professional_role_review_events(
+          company_id,actor_user_id,decision,professional_person_id,reason
+        ) values($1,$2,'created_new',$3,'retained review receipt')
+      `,[ids.company_a,ids.user_a,ids.person_a]);
+      await e14Client.query(`
+        insert into public.discovery_contact_points(
+          company_id,contact_type,value_ciphertext,value_nonce,value_auth_tag,
+          value_fingerprint,encryption_version,masked_value,professional_person_id,
+          source_candidate_id,source_evidence_id,purpose,retention_until,created_by
+        ) values($1,'email','ciphertext','nonce','tag',repeat('b',64),'aes-256-gcm-v1',
+          't***@example.invalid',$2,$3,$4,'verified contact purpose',current_date+30,$5)
+      `,[ids.company_a,ids.person_a,ids.entity_a,ids.entity_a,ids.user_a]);
+
+      await e14Client.query("delete from public.discovery_professional_people where company_id=$1 and id=$2",[ids.company_a,ids.person_a]);
+      for(const table of [
+        "discovery_professional_role_assignments",
+        "discovery_professional_role_review_events",
+        "discovery_contact_points"
+      ]) {
+        const rows=(await e14Client.query(
+          `select company_id,professional_person_id from public.${table} where company_id=$1`,
+          [ids.company_a]
+        )).rows;
+        assert.equal(rows.length,1,`${table} retains the historical row`);
+        assert.equal(rows[0].company_id,ids.company_a,`${table} retains its tenant key after erasure`);
+        assert.equal(rows[0].professional_person_id,null,`${table} detaches only the erased person ID`);
+      }
+      await e14Client.query("rollback");
+    } finally {
+      e14Client.release();
+    }
     const leadWorkspaceMigration = await readFile(new URL("../../supabase/migrations/20261204080200_discovery_lead_workspace.sql", import.meta.url), "utf8");
     await pool.query(leadWorkspaceMigration);
     const dealPartyMigration = await readFile(new URL("../../supabase/migrations/20261204080300_axivestra_deal_party_relationships.sql", import.meta.url), "utf8");
@@ -1268,12 +1361,32 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
         partyClient.query("update public.company_deal_parties set verification_state='verified' where id=$1",[partyId]),
         /check constraint|violates check/i
       );
+      const staffId="13131313-1313-4131-8131-131313131313";
+      await partyClient.query("insert into auth.users(id) values($1)",[staffId]);
+      await partyClient.query("insert into public.company_memberships(company_id,user_id,role) values($1,$2,'staff')",[companyId,staffId]);
+      await partyClient.query("select set_config('request.jwt.claim.sub',$1,false)",[staffId]);
+      await assert.rejects(
+        partyClient.query("update public.company_deal_parties set verification_state='verified',evidence_record_key='evidence-e16' where id=$1",[partyId]),
+        /Only a company owner or admin can verify/
+      );
+      await partyClient.query("select set_config('request.jwt.claim.sub',$1,false)",[actorId]);
       const verifiedParty=await partyClient.query(
         "update public.company_deal_parties set verification_state='verified',evidence_record_key='evidence-e16',effective_to='2027-01-31' where id=$1 returning *",
         [partyId]
       );
       assert.equal(verifiedParty.rows[0].verification_state,"verified");
       assert.equal(verifiedParty.rows[0].evidence_record_key,"evidence-e16");
+      const futureRelationship=await partyClient.query(
+        "insert into public.company_deal_parties(company_id,deal_record_key,party_record_key,role_code,responsibility_code,effective_from,effective_to) values($1,'deal-e16','party-e16','seller','participant',current_date+5,current_date+10) returning id",
+        [companyId]
+      );
+      await assert.rejects(
+        partyClient.query(
+          "insert into public.company_action_commitments(company_id,record_key,commitment_type,title,responsible_user_id,deal_record_key,party_record_key,relationship_id) values($1,'e18-future-relationship','task','Reject future E16 relationship',$2,'deal-e16','party-e16',$3)",
+          [companyId,actorId,futureRelationship.rows[0].id]
+        ),
+        /must connect this deal and party and be effective today/
+      );
       await assert.rejects(
         partyClient.query("update public.company_records set deleted_at=now() where company_id=$1 and record_type='contact' and record_key='party-e16'",[companyId]),
         /active deal-party relationship/
@@ -1419,6 +1532,25 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       );
       const commitmentId=commitment.rows[0].id;
       assert.equal(commitment.rows[0].created_by,actorId);
+      const detailsUpdate=await partyClient.query(
+        "update public.company_action_commitments set title='Review counterparty authority',summary='Retain the before and after detail snapshots.',next_action_code='prepare_document',change_reason_code='details_updated' where company_id=$1 and id=$2 returning id",
+        [companyId,commitmentId]
+      );
+      assert.equal(detailsUpdate.rows.length,1);
+      const detailEvent=await partyClient.query(
+        "select event_type,changed_fields,previous_title,new_title,previous_summary,new_summary,previous_next_action_code,new_next_action_code from public.company_commitment_events where company_id=$1 and commitment_id=$2 order by occurred_at desc,id desc limit 1",
+        [companyId,commitmentId]
+      );
+      assert.equal(detailEvent.rows[0].event_type,"details_changed");
+      assert.ok(detailEvent.rows[0].changed_fields.includes("title"));
+      assert.ok(detailEvent.rows[0].changed_fields.includes("summary"));
+      assert.ok(detailEvent.rows[0].changed_fields.includes("next_action_code"));
+      assert.equal(detailEvent.rows[0].previous_title,"Review verified counterparty documents");
+      assert.equal(detailEvent.rows[0].new_title,"Review counterparty authority");
+      assert.equal(detailEvent.rows[0].previous_summary,"");
+      assert.equal(detailEvent.rows[0].new_summary,"Retain the before and after detail snapshots.");
+      assert.equal(detailEvent.rows[0].previous_next_action_code,"review_internal");
+      assert.equal(detailEvent.rows[0].new_next_action_code,"prepare_document");
       await assert.rejects(
         partyClient.query("update public.company_records set deleted_at=now() where company_id=$1 and record_type='contact' and record_key='party-e16'",[companyId]),
         /Active commitments prevent soft deletion/
@@ -1434,6 +1566,10 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       const sourceTaskCommitment=await partyClient.query(
         "insert into public.company_action_commitments(company_id,record_key,commitment_type,title,status,responsible_user_id,source_task_record_key) values($1,'e18-source-task-commitment','task','Preserve linked source task','open',$2,'e18-source-task') returning id",
         [companyId,actorId]
+      );
+      await assert.rejects(
+        partyClient.query("update public.company_action_commitments set source_task_record_key=null,change_reason_code='details_updated' where company_id=$1 and id=$2",[companyId,sourceTaskCommitment.rows[0].id]),
+        /identity and creator are immutable/
       );
       await assert.rejects(
         partyClient.query("update public.company_records set deleted_at=now() where company_id=$1 and record_type='task' and record_key='e18-source-task'",[companyId]),
@@ -1510,7 +1646,7 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
         "select count(*)::int as count from public.company_commitment_events where company_id=$1 and commitment_id=$2",
         [companyId,commitmentId]
       );
-      assert.equal(commitmentEvents.rows[0].count,4);
+      assert.equal(commitmentEvents.rows[0].count,5);
       await assert.rejects(
         partyClient.query("update public.company_commitment_events set reason_code='details_updated' where commitment_id=$1",[commitmentId]),
         /history is immutable/

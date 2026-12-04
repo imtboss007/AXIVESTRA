@@ -60,8 +60,8 @@ test("E17 renders an interactive ECharts relationship network from the canonical
   assert.match(ui,/layout:"force"/);
   assert.match(ui,/roam:true/);
   assert.match(ui,/draggable:true/);
-  assert.match(ui,/graph\.nodes\.map/);
-  assert.match(ui,/graph\.edges\.map/);
+  assert.ok(ui.includes("data:visibleGraphNodes.map"));
+  assert.ok(ui.includes("links:visibleEdges.map"));
   assert.match(ui,/verification_state/);
   assert.match(ui,/selectedNodeId/);
   assert.match(ui,/visibleEdges/);
@@ -71,11 +71,14 @@ test("E17 renders an interactive ECharts relationship network from the canonical
 });
 
 
-test("E17 node focus is a read-only projection filter and never writes relationship state",()=>{
+test("E17 node focus filters the rendered graph and evidence register without writing relationship state",()=>{
   const selection=ui.slice(ui.indexOf("const selectGraphNode"),ui.indexOf("const graphOption"));
   assert.match(selection,/setSelectedNodeId/);
   assert.doesNotMatch(selection,/supabase\.from|supabase\.rpc|insert\(|update\(/);
   assert.match(ui,/graph\.edges\.filter\(edge=>edge\.source===selectedNodeId\|\|edge\.target===selectedNodeId\)/);
+  assert.ok(ui.includes("const visibleGraphNodes=useMemo"));
+  assert.ok(ui.includes("data:visibleGraphNodes.map"));
+  assert.ok(ui.includes("links:visibleEdges.map"));
   assert.match(ui,/onSelect=\{selectGraphNode\}/);
 });
 
@@ -87,4 +90,22 @@ test("E17 escapes untrusted record labels before HTML tooltip rendering",()=>{
   assert.match(ui,/&amp;/);
   assert.match(ui,/&lt;/);
   assert.match(ui,/&quot;/);
+});
+
+test("E17 UI sends the selected as-of date and prevents stale requests replacing the latest graph",()=>{
+  assert.ok(ui.includes("p_as_of_date:asOfDate||null"));
+  assert.ok(ui.includes("const requestSequence=useRef(0)"));
+  assert.ok(ui.includes("requestId!==requestSequence.current"));
+  assert.ok(ui.includes("setSelectedNodeId(current=>nextGraph.nodes.some"));
+});
+
+test("E17 UI reports an update as successful only when exactly one relationship row was returned",()=>{
+  assert.ok(ui.includes('select("id").maybeSingle()'));
+  assert.ok(ui.includes("if(!updatedRow)throw new Error"));
+});
+
+test("E17 UI follows E16 owner/admin verification authority",()=>{
+  assert.ok(ui.includes('const canVerify=["owner","admin"].includes'));
+  assert.ok(ui.includes("VERIFICATION.filter(item=>canVerify"));
+  assert.ok(ui.includes("Only a company owner or admin can save"));
 });

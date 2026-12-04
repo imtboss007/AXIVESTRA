@@ -34,7 +34,12 @@ test("E14 preserves immutable privacy event receipts and explicit request resolu
 });
 
 test("E14 performs minimisation-aware erasure for contact and professional identity data",()=>{
-  assert.match(migration,/foreign key\(professional_person_id\) references public\.discovery_professional_people\(id\) on delete set null/);
+  const personErasureLinks=migration.match(/foreign key\(company_id,professional_person_id\)\s+references public\.discovery_professional_people\(company_id,id\)\s+on delete set null \(professional_person_id\)/g)||[];
+  assert.equal(personErasureLinks.length,3,"all three person links must retain the company-scoped composite FK");
+  assert.doesNotMatch(migration,/foreign key\(professional_person_id\)\s+references public\.discovery_professional_people\(id\)/i,
+    "a person-ID-only FK would permit cross-company references");
+  assert.match(migration,/array\['company_id','professional_person_id'\]::text\[\]/);
+  assert.match(migration,/array\['company_id','id'\]::text\[\]/);
   assert.match(migration,/delete from public\.discovery_contact_points/);
   assert.match(migration,/delete from public\.discovery_professional_people/);
   assert.match(migration,/delete from public\.discovery_extracted_entities/);

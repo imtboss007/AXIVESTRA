@@ -11,7 +11,7 @@ E17 exposes a company-scoped graph projection over explicit E16 deal-party links
 - `company_relationship_graph` is a security-invoker view that joins relationship records to their deal, contact and optional evidence metadata.
 - The projection emits only stable record keys, safe display labels, role/responsibility, authority scope, effective dates and verification/evidence state. It never returns full contact or company payloads.
 - `get_company_relationship_graph(company_id, as_of_date)` returns unique deal/contact nodes, explicit relationship edges and verification counts.
-- A historical as-of date can be supplied to examine the relationship state at that time.
+- The graph panel lets a user select an as-of date to examine historical, current or future-effective relationship state.
 - Deleted deal/contact source records are excluded from the graph.
 - Reads require an authenticated company member. The graph view and RPC have least-privilege grants.
 
@@ -27,7 +27,7 @@ The normalized relationship panel now renders the same RPC response as an EChart
 - Directed arrows represent the explicitly stored E16 deal-party links.
 - Link colours distinguish verified, evidence-supported, claimed, unverified, disputed and rejected states.
 - Users can drag nodes, pan/zoom the network, select a node, or use the keyboard-accessible Focus node selector.
-- Selecting a node filters the existing evidence/review cards; it does not edit or create a relationship.
+- Selecting a node filters the network to that node and its directly connected edges, and filters the evidence/review cards; it does not edit or create a relationship.
 - The underlying evidence/review cards remain available as the detailed, accessible audit surface.
 
 The visual reuses the already-installed ECharts dependency. It does not add a second graph framework or duplicate the graph data model.
