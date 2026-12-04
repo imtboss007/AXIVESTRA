@@ -1521,6 +1521,25 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       );
       const commitmentId=commitment.rows[0].id;
       assert.equal(commitment.rows[0].created_by,actorId);
+      const detailsUpdate=await partyClient.query(
+        "update public.company_action_commitments set title='Review counterparty authority',summary='Retain the before and after detail snapshots.',next_action_code='prepare_document',change_reason_code='details_updated' where company_id=$1 and id=$2 returning id",
+        [companyId,commitmentId]
+      );
+      assert.equal(detailsUpdate.rows.length,1);
+      const detailEvent=await partyClient.query(
+        "select event_type,changed_fields,previous_title,new_title,previous_summary,new_summary,previous_next_action_code,new_next_action_code from public.company_commitment_events where company_id=$1 and commitment_id=$2 order by occurred_at desc,id desc limit 1",
+        [companyId,commitmentId]
+      );
+      assert.equal(detailEvent.rows[0].event_type,"details_changed");
+      assert.ok(detailEvent.rows[0].changed_fields.includes("title"));
+      assert.ok(detailEvent.rows[0].changed_fields.includes("summary"));
+      assert.ok(detailEvent.rows[0].changed_fields.includes("next_action_code"));
+      assert.equal(detailEvent.rows[0].previous_title,"Review verified counterparty documents");
+      assert.equal(detailEvent.rows[0].new_title,"Review counterparty authority");
+      assert.equal(detailEvent.rows[0].previous_summary,"");
+      assert.equal(detailEvent.rows[0].new_summary,"Retain the before and after detail snapshots.");
+      assert.equal(detailEvent.rows[0].previous_next_action_code,"review_internal");
+      assert.equal(detailEvent.rows[0].new_next_action_code,"prepare_document");
       await assert.rejects(
         partyClient.query("update public.company_records set deleted_at=now() where company_id=$1 and record_type='contact' and record_key='party-e16'",[companyId]),
         /Active commitments prevent soft deletion/
@@ -1536,6 +1555,10 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
       const sourceTaskCommitment=await partyClient.query(
         "insert into public.company_action_commitments(company_id,record_key,commitment_type,title,status,responsible_user_id,source_task_record_key) values($1,'e18-source-task-commitment','task','Preserve linked source task','open',$2,'e18-source-task') returning id",
         [companyId,actorId]
+      );
+      await assert.rejects(
+        partyClient.query("update public.company_action_commitments set source_task_record_key=null,change_reason_code='details_updated' where company_id=$1 and id=$2",[companyId,sourceTaskCommitment.rows[0].id]),
+        /identity and creator are immutable/
       );
       await assert.rejects(
         partyClient.query("update public.company_records set deleted_at=now() where company_id=$1 and record_type='task' and record_key='e18-source-task'",[companyId]),
@@ -1612,7 +1635,7 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
         "select count(*)::int as count from public.company_commitment_events where company_id=$1 and commitment_id=$2",
         [companyId,commitmentId]
       );
-      assert.equal(commitmentEvents.rows[0].count,4);
+      assert.equal(commitmentEvents.rows[0].count,5);
       await assert.rejects(
         partyClient.query("update public.company_commitment_events set reason_code='details_updated' where commitment_id=$1",[commitmentId]),
         /history is immutable/
