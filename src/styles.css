@@ -6319,6 +6319,16 @@ h2,h3{color:#e5f2fc}
 .ax-commitment-summary span,.ax-commitment-card-meta{font-size:9px;color:#7b897d}
 .ax-commitment-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .ax-commitment-card-meta{display:flex;flex-wrap:wrap;gap:8px}
+.ax-commitment-history{display:grid;gap:7px}
+.ax-commitment-history-toggle{justify-self:start;padding:7px 9px;font-size:9px}
+.ax-commitment-history-list{display:grid;gap:8px;padding:10px;border:1px solid #e7ece5;border-radius:9px;background:#f9fbf8}
+.ax-commitment-history-item{display:grid;gap:5px;padding:9px;border:1px solid #e8ede6;border-radius:8px;background:#fff;min-width:0}
+.ax-commitment-history-head{display:grid;gap:3px}
+.ax-commitment-history-head strong{font-size:10px;color:#314836}
+.ax-commitment-history-head small{color:#859087;font-size:8px}
+.ax-commitment-history-item p{margin:0;color:#78847a;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.ax-commitment-history-item p b{color:#415b47}
+
 .ax-commitment-card-meta span{padding:4px 6px;border-radius:6px;background:#f3f6f2}
 .ax-commitment-card>p{margin:0;color:#78847a;font-size:10px;line-height:1.5}
 @media(max-width:760px){.ax-normalized-relationship-form,.ax-commitment-create{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-normalized-relationship-controls,.ax-commitment-card-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-commitment-create .ax-commitment-title{grid-column:1/-1}}
