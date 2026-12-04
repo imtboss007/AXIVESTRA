@@ -60,8 +60,8 @@ test("E17 renders an interactive ECharts relationship network from the canonical
   assert.match(ui,/layout:"force"/);
   assert.match(ui,/roam:true/);
   assert.match(ui,/draggable:true/);
-  assert.match(ui,/graph\.nodes\.map/);
-  assert.match(ui,/graph\.edges\.map/);
+  assert.ok(ui.includes("data:visibleGraphNodes.map"));
+  assert.ok(ui.includes("links:visibleEdges.map"));
   assert.match(ui,/verification_state/);
   assert.match(ui,/selectedNodeId/);
   assert.match(ui,/visibleEdges/);

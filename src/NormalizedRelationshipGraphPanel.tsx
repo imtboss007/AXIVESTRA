@@ -223,7 +223,7 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
     {error&&<div className="discovery-lead-message is-error"><CircleAlert size={15}/>{error}</div>}
     {notice&&<div className="discovery-lead-message"><CheckCircle2 size={15}/>{notice}</div>}
     <div className="ax-normalized-relationship-as-of">
-      <label>Graph as of date<input type="date" value={asOfDate} max={localDateInputValue()} onChange={event=>setAsOfDate(event.target.value)}/></label>
+      <label>Graph as of date<input type="date" value={asOfDate} onChange={event=>setAsOfDate(event.target.value)}/></label>
       <span>{graph ? "Showing relationships effective on " + graph.as_of_date : "Choose a date to load the relationship snapshot."}</span>
     </div>
     {graph&&<div className="ax-relationship-metrics">
