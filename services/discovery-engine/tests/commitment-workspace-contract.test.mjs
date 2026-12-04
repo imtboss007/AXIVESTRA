@@ -107,3 +107,10 @@ test("E18 refreshes ignore older responses after a newer request or company swit
   assert.match(ui,/requestId!==requestSequence\.current/);
   assert.match(ui,/requestSequence\.current\+=1/);
 });
+test("E18 staff edit controls are shown only for commitments created by or assigned to that staff member",()=>{
+  assert.match(ui,/created_by:string/);
+  assert.match(ui,/const canManageRow=\["owner","admin","manager"\]\.includes/);
+  assert.match(ui,/row\.created_by===currentUserId/);
+  assert.match(ui,/row\.responsible_user_id===currentUserId/);
+  assert.match(ui,/{canManageRow&&<div className="ax-commitment-card-controls">/);
+});
