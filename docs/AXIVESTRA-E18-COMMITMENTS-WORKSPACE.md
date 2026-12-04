@@ -6,7 +6,7 @@
 
 ## Delivered
 
-E18 adds a structured company-scoped register for four types of operational records: task, promise, obligation and milestone. Each record has a title, editable summary, status, priority, controlled next-action code, due date, responsible company member and optional links to a deal, party, matching E16 relationship and legacy task record. The workspace supports editing title, summary, next action and matching relationship with immutable detail-change history.
+E18 adds a structured company-scoped register for four types of operational records: task, promise, obligation and milestone. Each record has a title, editable summary, status, priority, controlled next-action code, due date, responsible company member and optional links to a deal, party, matching E16 relationship and legacy task record. The workspace supports editing title, summary, next action and matching relationship with immutable detail-change history visible from each commitment card.
 
 - Deal and party links use company-scoped stable record keys.
 - A supplied relationship ID must be the E16 edge connecting the same deal and party and must be effective on the current date; future and expired links are rejected.

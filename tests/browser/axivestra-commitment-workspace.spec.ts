@@ -108,6 +108,12 @@ test.describe("AXIVESTRA E18 authenticated company acceptance", () => {
     await card.getByLabel("Status").selectOption("cancelled");
     await card.getByRole("button", { name: "Save status" }).click();
     await expect(card.locator(".ax-commitment-card-meta")).toContainText("Cancelled");
+
+    await card.getByRole("button", { name: "View history" }).click();
+    const history = card.locator(".ax-commitment-history-list");
+    await expect(history).toContainText(firstSummary);
+    await expect(history).toContainText(editedSummary);
+    await expect(history).toContainText("Cancelled");
   });
 
   test("links one explicitly selected legacy task without deleting its source record", async ({ page }) => {

@@ -114,3 +114,13 @@ test("E18 staff edit controls are shown only for commitments created by or assig
   assert.match(ui,/row\.responsible_user_id===currentUserId/);
   assert.match(ui,/{canManageRow&&<div className="ax-commitment-card-controls">/);
 });
+test("E18 displays immutable before/after history for each commitment",()=>{
+  assert.match(ui,/company_commitment_events/);
+  assert.match(ui,/View history/);
+  assert.match(ui,/previous_title/);
+  assert.match(ui,/new_title/);
+  assert.match(ui,/previous_summary/);
+  assert.match(ui,/new_summary/);
+  assert.match(ui,/changed_fields\.includes\("summary"\)/);
+  assert.match(ui,/event\.actor_user_id/);
+});
