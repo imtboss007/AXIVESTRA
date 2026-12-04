@@ -38,6 +38,28 @@
       ]
     },
     {
+      "clientId": "axivestra-native",
+      "name": "AXIVESTRA native application (Capacitor)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "axivestra://auth/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "axivestra-api",
+        "profile",
+        "email"
+      ]
+    },
+    {
       "clientId": "axivestra-test",
       "name": "AXIVESTRA local smoke-test client only",
       "enabled": true,
