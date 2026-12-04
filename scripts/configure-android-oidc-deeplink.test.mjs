@@ -17,7 +17,7 @@ test("Android OIDC callback is restricted to the exact application route",()=>{
   const updated=configureAndroidManifest(manifest);
   assert.match(updated,/android:scheme="axivestra"/);
   assert.match(updated,/android:host="auth"/);
-  assert.match(updated,/android:path="\\/callback"/);
+  assert.ok(updated.includes('android:path="/callback"'));
   assert.match(updated,/android.intent.category.BROWSABLE/);
 });
 
