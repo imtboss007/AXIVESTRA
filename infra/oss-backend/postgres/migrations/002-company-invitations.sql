@@ -50,7 +50,8 @@ CREATE OR REPLACE FUNCTION public.create_company_invitation_or_grant(
   target_email text,
   target_role text,
   target_token_hash text,
-  target_expires_at timestamptz
+  target_expires_at timestamptz,
+  target_delivery_enabled boolean
 )
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $invite$
@@ -84,6 +85,10 @@ BEGIN
   IF company_label IS NULL THEN RAISE EXCEPTION 'Company not found.' USING ERRCODE='P0002'; END IF;
 
   SELECT u.id INTO invited_user_id FROM auth.users u WHERE lower(u.email)=clean_email LIMIT 1;
+  IF invited_user_id IS NULL AND target_delivery_enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Inviting a new email address requires an explicitly configured SMTP delivery service.' USING ERRCODE='P0001';
+  END IF;
+
   IF invited_user_id IS NOT NULL THEN
     SELECT m.role INTO existing_role FROM public.company_memberships m
       WHERE m.company_id=target_company AND m.user_id=invited_user_id;
@@ -120,8 +125,8 @@ BEGIN
     'companyName',company_label,'email',clean_email,'role',target_role,'expiresAt',target_expires_at);
 END;
 $invite$;
-REVOKE ALL ON FUNCTION public.create_company_invitation_or_grant(uuid,text,text,text,timestamptz) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.create_company_invitation_or_grant(uuid,text,text,text,timestamptz) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_company_invitation_or_grant(uuid,text,text,text,timestamptz,boolean) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.create_company_invitation_or_grant(uuid,text,text,text,timestamptz,boolean) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.accept_company_invitation(target_token_hash text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
