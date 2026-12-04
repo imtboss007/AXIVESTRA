@@ -145,7 +145,7 @@ export function createCapacitorOpenSourceBackendClient(config: CapacitorOpenSour
     };
   };
 
-  const verifyIdToken = async (idToken: string, expectedNonce: string) => {
+  const verifyIdToken = async (idToken: string, expectedNonce: string): Promise<string> => {
     const verified = await jwtVerify(idToken, jwks, {
       issuer,
       audience: clientId,
@@ -157,6 +157,7 @@ export function createCapacitorOpenSourceBackendClient(config: CapacitorOpenSour
     if (typeof verified.payload.sub !== "string" || !UUID_PATTERN.test(verified.payload.sub)) {
       throw new Error("Keycloak returned an invalid AXIVESTRA user identifier.");
     }
+    return verified.payload.sub;
   };
 
   const tokenRequest = async (form: URLSearchParams): Promise<Record<string, unknown>> => {
@@ -248,8 +249,9 @@ export function createCapacitorOpenSourceBackendClient(config: CapacitorOpenSour
     const tokens = await tokenRequest(form);
     const idToken = typeof tokens.id_token === "string" ? tokens.id_token : "";
     if (!idToken) throw new Error("Keycloak did not return an ID token.");
-    await verifyIdToken(idToken, pending.transaction.nonce);
+    const idTokenSubject = await verifyIdToken(idToken, pending.transaction.nonce);
     const session = await validateAccessToken(tokens);
+    if (session.user.id !== idTokenSubject) throw new Error("Keycloak ID token and API access token subjects do not match.");
     await saveSession(session);
     lastError = null;
     emit("SIGNED_IN");
