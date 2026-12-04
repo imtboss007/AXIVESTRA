@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { createOpenSourceBackendClient } from "./open-source-backend";
 import { createCapacitorOpenSourceBackendClient } from "./capacitor-open-source-backend";
+import { createElectronOpenSourceBackendClient } from "./electron-open-source-backend";
 import { loadCompanySyncBaseline, saveCompanySyncBaseline } from "./local-db";
 
 const backendProvider = String(import.meta.env.VITE_AXIVESTRA_BACKEND_PROVIDER || "supabase").trim().toLowerCase();
@@ -26,9 +27,11 @@ const nativeOpenSourceConfig = {
   nativeRedirectUri: String(import.meta.env.VITE_AXIVESTRA_OSB_NATIVE_REDIRECT_URI || "axivestra://auth/callback").trim()
 };
 const nativePlatformSupported = typeof window !== "undefined" && Capacitor.isNativePlatform();
+const electronBridgeSupported = typeof window !== "undefined" &&
+  (window as Window & { axivestraAuth?: { isElectron?: boolean } }).axivestraAuth?.isElectron === true;
 const browserProtocolSupported = typeof window !== "undefined" &&
   ["http:", "https:"].includes(window.location.protocol) &&
-  !nativePlatformSupported;
+  !nativePlatformSupported && !electronBridgeSupported;
 const openSourceServicesConfigured = Boolean(
   openSourceConfig.keycloakUrl && openSourceConfig.realm &&
   openSourceConfig.postgrestUrl && openSourceConfig.apiUrl
@@ -37,10 +40,13 @@ const browserOpenSourceConfigured = openSourceServicesConfigured && Boolean(open
 const nativeOpenSourceConfigured = openSourceServicesConfigured &&
   Boolean(nativeOpenSourceConfig.nativeClientId && nativeOpenSourceConfig.nativeRedirectUri) &&
   nativePlatformSupported;
+const electronOpenSourceConfigured = openSourceServicesConfigured &&
+  Boolean(nativeOpenSourceConfig.nativeClientId && nativeOpenSourceConfig.nativeRedirectUri) &&
+  electronBridgeSupported;
 
 export const isOpenSourceBackendRequested = isOpenSourceBackend;
 export const isOpenSourceBackendEnabled = isOpenSourceBackend &&
-  (browserOpenSourceConfigured || nativeOpenSourceConfigured);
+  (browserOpenSourceConfigured || nativeOpenSourceConfigured || electronOpenSourceConfigured);
 // The open-source provider remains opt-in. Native Capacitor login uses a separate
 // public OIDC client and secure native token storage; unsupported desktop protocols
 // continue to fall back to the existing Supabase configuration.
@@ -52,7 +58,9 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? isOpenSourceBackendEnabled
     ? nativePlatformSupported
       ? createCapacitorOpenSourceBackendClient(nativeOpenSourceConfig) as unknown as SupabaseClient
-      : createOpenSourceBackendClient(openSourceConfig) as unknown as SupabaseClient
+      : electronBridgeSupported
+        ? createElectronOpenSourceBackendClient(nativeOpenSourceConfig) as unknown as SupabaseClient
+        : createOpenSourceBackendClient(openSourceConfig) as unknown as SupabaseClient
     : createClient(url, publishableKey, {
         auth: {
           autoRefreshToken: true,
