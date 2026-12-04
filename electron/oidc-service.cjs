@@ -124,7 +124,7 @@ function createRefreshForm({ refreshToken, clientId }) {
   });
 }
 
-function createElectronOidcService({ app, shell, safeStorage, ipcMain, notify = () => {} }) {
+function createElectronOidcService({ app, shell, safeStorage, ipcMain, notify = () => {}, isTrustedSender = () => true }) {
   if (!app || !shell || !safeStorage || !ipcMain) {
     throw new Error("Electron OIDC requires app, shell, safeStorage and ipcMain.");
   }
@@ -401,20 +401,37 @@ function createElectronOidcService({ app, shell, safeStorage, ipcMain, notify = 
     return callbackQueue;
   }
 
-  ipcMain.handle("axivestra:auth:configure", (_event, input) => configure(input));
-  ipcMain.handle("axivestra:auth:start-login", (_event, input) => startLogin(input || {}));
-  ipcMain.handle("axivestra:auth:get-session", async () => publicSession(await currentSession()));
-  ipcMain.handle("axivestra:auth:get-access-token", async () => {
+  const assertTrustedSender = event => {
+    if (!isTrustedSender(event)) throw new Error("AXIVESTRA authentication IPC is restricted to the trusted application window.");
+  };
+  ipcMain.handle("axivestra:auth:configure", (event, input) => {
+    assertTrustedSender(event);
+    return configure(input);
+  });
+  ipcMain.handle("axivestra:auth:start-login", (event, input) => {
+    assertTrustedSender(event);
+    return startLogin(input || {});
+  });
+  ipcMain.handle("axivestra:auth:get-session", async event => {
+    assertTrustedSender(event);
+    return publicSession(await currentSession());
+  });
+  ipcMain.handle("axivestra:auth:get-access-token", async event => {
+    assertTrustedSender(event);
     const session = await currentSession();
     if (!session) throw new Error("Sign in to your AXIVESTRA account before accessing cloud data.");
     return session.accessToken;
   });
-  ipcMain.handle("axivestra:auth:sign-out", async () => {
+  ipcMain.handle("axivestra:auth:sign-out", async event => {
+    assertTrustedSender(event);
     await removeEncrypted(pendingPath);
     await clearSession();
     return { success: true };
   });
-  ipcMain.handle("axivestra:auth:get-last-error", () => lastError);
+  ipcMain.handle("axivestra:auth:get-last-error", event => {
+    assertTrustedSender(event);
+    return lastError;
+  });
 
   return {
     configure,
