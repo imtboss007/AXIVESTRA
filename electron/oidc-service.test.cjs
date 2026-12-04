@@ -165,3 +165,47 @@ test("Electron auth IPC rejects messages from an untrusted renderer", async () =
   );
   await fs.rm(dir, { recursive: true, force: true });
 });
+
+test("Electron login persists its pending PKCE transaction only through safeStorage", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "axivestra-oidc-"));
+  const handlers = new Map();
+  const opened = [];
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    getSelectedStorageBackend: () => "gnome_libsecret",
+    encryptString: value => Buffer.from("encrypted:" + Buffer.from(value, "utf8").toString("base64"), "utf8"),
+    decryptString: value => Buffer.from(value.toString("utf8").slice("encrypted:".length), "base64").toString("utf8")
+  };
+  const service = createElectronOidcService({
+    app: { getPath: () => dir },
+    shell: { openExternal: async url => opened.push(url) },
+    safeStorage,
+    ipcMain: { handle: (name, handler) => handlers.set(name, handler) }
+  });
+  const event = { sender: { trusted: true } };
+  await handlers.get("axivestra:auth:configure")(event, {
+    keycloakUrl: "https://identity.example.test",
+    realm: "axivestra",
+    nativeClientId: "axivestra-desktop",
+    nativeRedirectUri: redirectUri,
+    postgrestUrl: "https://db.example.test",
+    apiUrl: "https://api.example.test"
+  });
+  await handlers.get("axivestra:auth:start-login")(event, { email: "member@example.test" });
+  assert.equal(opened.length, 1);
+  const authUrl = new URL(opened[0]);
+  assert.equal(authUrl.origin, "https://identity.example.test");
+  assert.equal(authUrl.searchParams.get("redirect_uri"), redirectUri);
+  assert.equal(authUrl.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(authUrl.searchParams.get("login_hint"), "member@example.test");
+  const pendingPath = path.join(dir, "axivestra-oidc-pending.bin");
+  const encrypted = await fs.readFile(pendingPath);
+  const raw = encrypted.toString("utf8");
+  assert.ok(raw.startsWith("encrypted:"));
+  assert.equal(raw.includes(authUrl.searchParams.get("state")), false);
+  const pending = JSON.parse(safeStorage.decryptString(encrypted));
+  assert.equal(pending.transaction.state, authUrl.searchParams.get("state"));
+  assert.equal(pending.transaction.codeChallenge, authUrl.searchParams.get("code_challenge"));
+  assert.ok(pending.transaction.codeVerifier);
+  await fs.rm(dir, { recursive: true, force: true });
+});
