@@ -160,6 +160,64 @@ def write_adaptive_resources(res):
 
 
 
+
+def wire_android_launcher_resources():
+    """Final post-Capacitor pass: make the manifest's adaptive icon use AXIVESTRA artwork."""
+    res = ROOT / "android" / "app" / "src" / "main" / "res"
+
+    # Remove template robot vectors at every known qualifier. This runs AFTER
+    # cap sync and @capacitor/assets, so neither step can restore the robot.
+    for stale in (
+        res / "drawable-anydpi-v24" / "ic_launcher_foreground.xml",
+        res / "drawable-anydpi-v24" / "$ic_launcher_foreground__0.xml",
+        res / "drawable-v24" / "ic_launcher_foreground.xml",
+        res / "drawable-v24" / "$ic_launcher_foreground__0.xml",
+        res / "drawable" / "ic_launcher_foreground.xml",
+        res / "drawable" / "ic_launcher_background.xml",
+    ):
+        if stale.exists():
+            stale.unlink()
+
+    foreground = res / "drawable-nodpi"
+    foreground.mkdir(parents=True, exist_ok=True)
+    create_adaptive_foreground(1024).save(
+        foreground / "axivestra_launcher_foreground.png",
+        optimize=True,
+    )
+
+    values = res / "values"
+    values.mkdir(parents=True, exist_ok=True)
+    (values / "ic_launcher_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\\n'
+        '<resources><color name="ic_launcher_background">#071D35</color></resources>\\n',
+        encoding="utf-8",
+    )
+
+    adaptive = res / "mipmap-anydpi-v26"
+    adaptive.mkdir(parents=True, exist_ok=True)
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+        '  <background android:drawable="@color/ic_launcher_background" />\\n'
+        '  <foreground android:drawable="@drawable/axivestra_launcher_foreground" />\\n'
+        '</adaptive-icon>\\n'
+    )
+    for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        (adaptive / name).write_text(xml, encoding="utf-8")
+
+    # Ensure legacy launchers also receive the same complete master symbol.
+    for folder, edge in DENSITIES.items():
+        target = res / folder
+        target.mkdir(parents=True, exist_ok=True)
+        rendered = create_icon(1024).resize((edge, edge), Image.Resampling.LANCZOS)
+        rendered.save(target / "ic_launcher.png", optimize=True)
+        rendered.save(target / "ic_launcher_round.png", optimize=True)
+
+    ensure_manifest_launcher_icons()
+    print("Wired AXIVESTRA master mark after Capacitor asset generation")
+
+
+
 def ensure_manifest_launcher_icons():
     manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     if not manifest.is_file():
@@ -187,8 +245,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--desktop", action="store_true", help="write Windows ICO")
     parser.add_argument("--android", action="store_true", help="write official Capacitor source icon assets")
+    parser.add_argument("--wire-android", action="store_true", help="wire final Android launcher resources after Capacitor generation")
     args = parser.parse_args()
-    if not args.desktop and not args.android:
+    if not args.desktop and not args.android and not args.wire_android:
         args.desktop = args.android = True
 
     icon = create_icon(1024)
@@ -213,6 +272,9 @@ def main():
         background = Image.new("RGBA", (1024, 1024), (7, 29, 53, 255))
         background.save(assets / "icon-background.png", optimize=True)
         print("Generated AXIVESTRA source assets for official @capacitor/assets generator")
+
+    if args.wire_android:
+        wire_android_launcher_resources()
 
 
 if __name__ == "__main__":
