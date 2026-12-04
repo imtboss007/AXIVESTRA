@@ -6,7 +6,7 @@ const root = new URL("../../../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
 const [migration, edge, workspace, manager, packageJson, integration, roadmap, docs, browserAcceptance, workflow, seedScript] = await Promise.all([
-  read("supabase/migrations/20261123260000_axivestra_evidence_pack_management.sql"),
+  read("supabase/migrations/20261127213152_axivestra_evidence_pack_management.sql"),
   read("supabase/functions/discovery-control/index.ts"),
   read("src/DiscoveryEvidenceWorkspace.tsx"),
   read("src/DiscoverySourceManager.tsx"),

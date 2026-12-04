@@ -40,6 +40,7 @@ on:
       - "supabase/functions/discovery-orchestration-worker/**"
       - "services/discovery-engine/**"
       - "services/discovery-worker/**"
+      - "supabase/migrations/*.sql"
       - "supabase/migrations/*discovery*"
       - "services/discovery-engine/tests/**"
       - "services/discovery-worker/**"

@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises";
 const handler = await readFile(new URL("../../../supabase/functions/discovery-control/index.ts", import.meta.url), "utf8");
 const queueUi = await readFile(new URL("../../../src/DiscoveryJobQueue.tsx", import.meta.url), "utf8");
 const connector = await readFile(new URL("../../../supabase/functions/_shared/discovery-search-connectors.mjs", import.meta.url), "utf8");
-const auditMigration = await readFile(new URL("../../../supabase/migrations/20261124002000_discovery_search_preview_audit.sql", import.meta.url), "utf8");
-const candidateMigration = await readFile(new URL("../../../supabase/migrations/20261128001000_discovery_search_candidate_persistence.sql", import.meta.url), "utf8");
+const auditMigration = await readFile(new URL("../../../supabase/migrations/20261127210907_discovery_search_preview_audit.sql", import.meta.url), "utf8");
+const candidateMigration = await readFile(new URL("../../../supabase/migrations/20261127210911_discovery_search_candidate_persistence.sql", import.meta.url), "utf8");
 
 test("E03 search preview is disabled unless the server-side SearXNG feature flag and endpoint are configured", () => {
   const actionStart = handler.indexOf('if (action === "search.preview")');

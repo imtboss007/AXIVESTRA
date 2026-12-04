@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "feature/estateflow-unified-whatsapp-automation"
+      - "fix/axivestra-migration-ledger-reconciliation"
     paths:
       - "services/estateflow-whatsapp-hub/**"
       - "src/**"

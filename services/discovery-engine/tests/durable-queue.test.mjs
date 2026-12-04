@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../../../supabase/migrations/20261122170000_discovery_durable_queue.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261127212625_discovery_durable_queue.sql", import.meta.url), "utf8");
 
 test("durable discovery queue is company-scoped and idempotent", () => {
   assert.match(migration, /create table if not exists public\.discovery_jobs/);

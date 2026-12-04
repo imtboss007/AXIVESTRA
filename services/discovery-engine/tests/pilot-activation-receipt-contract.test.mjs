@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../../../supabase/migrations/20261130002000_discovery_pilot_activation_receipts.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261204101200_discovery_pilot_activation_receipts.sql", import.meta.url), "utf8");
 const handler = await readFile(new URL("../../../supabase/functions/discovery-control/index.ts", import.meta.url), "utf8");
 const manager = await readFile(new URL("../../../src/DiscoverySourceManager.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../../discovery-worker/worker.mjs", import.meta.url), "utf8");

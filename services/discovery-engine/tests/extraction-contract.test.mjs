@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const extractor = await readFile(new URL("../../discovery-worker/extractor.mjs", import.meta.url), "utf8");
 const worker = await readFile(new URL("../../discovery-worker/extraction-worker.mjs", import.meta.url), "utf8");
-const migration = await readFile(new URL("../../../supabase/migrations/20261122190000_discovery_extraction.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261127212635_discovery_extraction.sql", import.meta.url), "utf8");
 const postgresTest = await readFile(new URL("../../discovery-worker/postgres-integration.test.mjs", import.meta.url), "utf8");
 
 test("E05 starts with deterministic parsers for JSON, HTML, XML, text and PDF text layers", () => {

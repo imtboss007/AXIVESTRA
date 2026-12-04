@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../../../supabase/migrations/20261122200000_discovery_entity_intelligence.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261127212642_discovery_entity_intelligence.sql", import.meta.url), "utf8");
 const worker = await readFile(new URL("../../discovery-worker/entity-resolution-worker.mjs", import.meta.url), "utf8");
 const matcher = await readFile(new URL("../../discovery-worker/entity-resolution.mjs", import.meta.url), "utf8");
 

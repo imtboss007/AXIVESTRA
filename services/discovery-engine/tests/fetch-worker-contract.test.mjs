@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("../../discovery-worker/worker.mjs", import.meta.url), "utf8");
-const migration = await readFile(new URL("../../../supabase/migrations/20261122180000_discovery_fetch_evidence.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261127212630_discovery_fetch_evidence.sql", import.meta.url), "utf8");
 const control = await readFile(new URL("../../../supabase/functions/discovery-control/index.ts", import.meta.url), "utf8");
 
 test("E04 uses one Crawlee TypeScript service with bounded concurrency and retries", () => {

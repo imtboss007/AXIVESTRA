@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../../../supabase/migrations/20261124001000_discovery_extracted_contact_encryption.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261204100700_discovery_extracted_contact_encryption.sql", import.meta.url), "utf8");
 const backfill = await readFile(new URL("../../../scripts/backfill-discovery-contact-facts.mjs", import.meta.url), "utf8");
 const handler = await readFile(new URL("../../../supabase/functions/discovery-control/index.ts", import.meta.url), "utf8");
 const redaction = await readFile(new URL("../../../supabase/functions/_shared/discovery-contact-redaction.mjs", import.meta.url), "utf8");
