@@ -11,6 +11,7 @@ test("E18 creates typed company commitments with optional canonical deal and par
   assert.match(migration,/foreign key\(company_id,deal_record_type,deal_record_key\)/);
   assert.match(migration,/foreign key\(company_id,party_record_type,party_record_key\)/);
   assert.match(migration,/foreign key\(company_id,relationship_id\)/);
+  assert.match(migration,/p\.effective_from<=current_date/);
   assert.match(migration,/foreign key\(company_id,source_task_record_type,source_task_record_key\)/);
 });
 
@@ -37,6 +38,9 @@ test("E18 captures immutable creation, status, assignment and due-date history",
     assert.match(migration,new RegExp("'" + event + "'"));
   assert.match(migration,/Commitment event history is immutable/);
   assert.match(migration,/after insert or update on public\.company_action_commitments/);
+  for(const field of ["changed_fields","previous_title","new_title","previous_summary","new_summary","previous_next_action_code","new_next_action_code","previous_relationship_id","new_relationship_id"])
+    assert.match(migration,new RegExp("add column if not exists "+field));
+  assert.match(migration,/v_changed_fields:=array_remove/);
 });
 
 test("E18 inbox derives due states from stored due dates without an automatic worker",()=>{
@@ -51,6 +55,7 @@ test("E18 does not overwrite the legacy local task register or delete prior reco
   assert.match(migration,/Existing local task collections are not rewritten or deleted/);
   assert.doesNotMatch(migration,/update public\.company_records|delete from public\.company_records/i);
   assert.match(migration,/source_task_record_key/);
+  assert.match(migration,/old\.source_task_record_key is distinct from new\.source_task_record_key/);
 });
 
 test("E18 overview workspace creates and manages typed commitments with saved membership and due-state context",()=>{
@@ -82,4 +87,23 @@ test("E18 protects linked deals, parties and source tasks from deletion while co
   assert.match(migration,/Active commitments prevent soft deletion of a linked deal, party or source task/);
   assert.match(migration,/Deleted source task records cannot receive active commitments/);
   assert.match(migration,/c\.status not in \('completed','cancelled'\)/);
+});
+
+test("E18 UI excludes future and expired E16 relationships from commitment linking",()=>{
+  assert.match(ui,/effective_from:string/);
+  assert.match(ui,/effective_from,effective_to/);
+  assert.match(ui,/link\.effective_from<=today/);
+  assert.match(ui,/!link\.effective_to\|\|link\.effective_to>=today/);
+});
+
+test("E18 UI reports updates only when the target commitment row was actually changed",()=>{
+  assert.match(ui,/select\("id"\)\.maybeSingle\(\)/);
+  assert.match(ui,/if\(!updatedRow\)throw new Error/);
+  assert.match(ui,/if\(!closedRow\)throw new Error/);
+});
+
+test("E18 refreshes ignore older responses after a newer request or company switch",()=>{
+  assert.match(ui,/const requestSequence=useRef\(0\)/);
+  assert.match(ui,/requestId!==requestSequence\.current/);
+  assert.match(ui,/requestSequence\.current\+=1/);
 });
