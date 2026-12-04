@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { createOpenSourceBackendClient } from "./open-source-backend";
+import { createCapacitorOpenSourceBackendClient } from "./capacitor-open-source-backend";
 import { loadCompanySyncBaseline, saveCompanySyncBaseline } from "./local-db";
 
 const backendProvider = String(import.meta.env.VITE_AXIVESTRA_BACKEND_PROVIDER || "supabase").trim().toLowerCase();
@@ -19,25 +20,39 @@ const openSourceConfig = {
   postgrestUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_POSTGREST_URL || "").trim(),
   apiUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_API_URL || "").trim()
 };
+const nativeOpenSourceConfig = {
+  ...openSourceConfig,
+  nativeClientId: String(import.meta.env.VITE_AXIVESTRA_OSB_NATIVE_CLIENT_ID || "axivestra-native").trim(),
+  nativeRedirectUri: String(import.meta.env.VITE_AXIVESTRA_OSB_NATIVE_REDIRECT_URI || "axivestra://auth/callback").trim()
+};
+const nativePlatformSupported = typeof window !== "undefined" && Capacitor.isNativePlatform();
 const browserProtocolSupported = typeof window !== "undefined" &&
   ["http:", "https:"].includes(window.location.protocol) &&
-  !Capacitor.isNativePlatform();
-const openSourceConfigured = Boolean(
-  openSourceConfig.keycloakUrl && openSourceConfig.realm && openSourceConfig.clientId &&
-  openSourceConfig.postgrestUrl && openSourceConfig.apiUrl && browserProtocolSupported
+  !nativePlatformSupported;
+const openSourceServicesConfigured = Boolean(
+  openSourceConfig.keycloakUrl && openSourceConfig.realm &&
+  openSourceConfig.postgrestUrl && openSourceConfig.apiUrl
 );
+const browserOpenSourceConfigured = openSourceServicesConfigured && Boolean(openSourceConfig.clientId) && browserProtocolSupported;
+const nativeOpenSourceConfigured = openSourceServicesConfigured &&
+  Boolean(nativeOpenSourceConfig.nativeClientId && nativeOpenSourceConfig.nativeRedirectUri) &&
+  nativePlatformSupported;
+
 export const isOpenSourceBackendRequested = isOpenSourceBackend;
-export const isOpenSourceBackendEnabled = isOpenSourceBackend && openSourceConfigured;
-// On unsupported native/desktop protocols, fail back to the configured Supabase
-// client rather than leaving the app without cloud auth. The requested OSB mode is
-// shown as unavailable in AuthGate, but it is never partially initialized.
+export const isOpenSourceBackendEnabled = isOpenSourceBackend &&
+  (browserOpenSourceConfigured || nativeOpenSourceConfigured);
+// The open-source provider remains opt-in. Native Capacitor login uses a separate
+// public OIDC client and secure native token storage; unsupported desktop protocols
+// continue to fall back to the existing Supabase configuration.
 export const isSupabaseConfigured = isOpenSourceBackendEnabled
   ? true
   : Boolean(url && publishableKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? isOpenSourceBackendEnabled
-    ? createOpenSourceBackendClient(openSourceConfig) as unknown as SupabaseClient
+    ? nativePlatformSupported
+      ? createCapacitorOpenSourceBackendClient(nativeOpenSourceConfig) as unknown as SupabaseClient
+      : createOpenSourceBackendClient(openSourceConfig) as unknown as SupabaseClient
     : createClient(url, publishableKey, {
         auth: {
           autoRefreshToken: true,
