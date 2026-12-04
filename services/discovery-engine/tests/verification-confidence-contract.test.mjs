@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration=await readFile(new URL("../../../supabase/migrations/20261204100600_axivestra_verification_confidence.sql",import.meta.url),"utf8");
+const migration=await readFile(new URL("../../../supabase/migrations/20261204080600_axivestra_verification_confidence.sql",import.meta.url),"utf8");
 const ui=await readFile(new URL("../../../src/DiscoveryVerificationWorkspace.tsx",import.meta.url),"utf8");
 const manager=await readFile(new URL("../../../src/DiscoverySourceManager.tsx",import.meta.url),"utf8");
 

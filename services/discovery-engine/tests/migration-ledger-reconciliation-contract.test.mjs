@@ -65,19 +65,19 @@ test("every version in the live Supabase ledger has a matching source file", () 
 
 test("new migrations are forward-only, after the latest live version, and have unique names", () => {
   const pending = [
-    "20261204100000_discovery_deduplication_queue.sql",
-    "20261204100100_discovery_privacy_compliance.sql",
-    "20261204100200_discovery_lead_workspace.sql",
-    "20261204100300_axivestra_deal_party_relationships.sql",
-    "20261204100400_axivestra_relationship_graph.sql",
-    "20261204100500_axivestra_commitment_workspace.sql",
-    "20261204100600_axivestra_verification_confidence.sql",
-    "20261204100700_discovery_extracted_contact_encryption.sql",
-    "20261204100800_discovery_e11_matching_dimensions.sql",
-    "20261204100900_discovery_match_scoring_runner.sql",
-    "20261204101000_axivestra_legacy_relationship_backfill.sql",
-    "20261204101100_discovery_source_rights_review.sql",
-    "20261204101200_discovery_pilot_activation_receipts.sql"
+    "20261204080000_discovery_deduplication_queue.sql",
+    "20261204080100_discovery_privacy_compliance.sql",
+    "20261204080200_discovery_lead_workspace.sql",
+    "20261204080300_axivestra_deal_party_relationships.sql",
+    "20261204080400_axivestra_relationship_graph.sql",
+    "20261204080500_axivestra_commitment_workspace.sql",
+    "20261204080600_axivestra_verification_confidence.sql",
+    "20261204080700_discovery_extracted_contact_encryption.sql",
+    "20261204080800_discovery_e11_matching_dimensions.sql",
+    "20261204080900_discovery_match_scoring_runner.sql",
+    "20261204081000_axivestra_legacy_relationship_backfill.sql",
+    "20261204081100_discovery_source_rights_review.sql",
+    "20261204081200_discovery_pilot_activation_receipts.sql"
   ];
   for (const file of pending) {
     assert.ok(fileSet.has(file), "Missing forward migration: " + file);

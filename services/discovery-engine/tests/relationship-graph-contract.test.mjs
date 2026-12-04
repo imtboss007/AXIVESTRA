@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration=await readFile(new URL("../../../supabase/migrations/20261204100400_axivestra_relationship_graph.sql",import.meta.url),"utf8");
+const migration=await readFile(new URL("../../../supabase/migrations/20261204080400_axivestra_relationship_graph.sql",import.meta.url),"utf8");
 const ui=await readFile(new URL("../../../src/NormalizedRelationshipGraphPanel.tsx",import.meta.url),"utf8");
 const chart=await readFile(new URL("../../../src/components/PortfolioEChart.tsx",import.meta.url),"utf8");
 const css=await readFile(new URL("../../../src/styles.css",import.meta.url),"utf8");

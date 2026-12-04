@@ -26,7 +26,7 @@ test("all lender regulator starters support the exact Property Loans default pur
 });
 
 test("official source starter attributes reach the E10 enrichment registry", async () => {
-  const migration = await readFile(new URL("../../../supabase/migrations/20261204100800_discovery_e11_matching_dimensions.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../../../supabase/migrations/20261204080800_discovery_e11_matching_dimensions.sql", import.meta.url), "utf8");
   for (const source of OFFICIAL_SOURCE_STARTERS) {
     assert.ok(source.allowedPurposes.includes("enrichment"), source.id + " must request a separately reviewed enrichment purpose");
     const mappable = source.allowedFields.filter(field => getEnrichmentAttribute(field));

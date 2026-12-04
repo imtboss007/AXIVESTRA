@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration=await readFile(new URL("../../../supabase/migrations/20261204101000_axivestra_legacy_relationship_backfill.sql",import.meta.url),"utf8");
+const migration=await readFile(new URL("../../../supabase/migrations/20261204081000_axivestra_legacy_relationship_backfill.sql",import.meta.url),"utf8");
 
 test("E16.1 backfill is dry-run by default and requires explicit apply",()=>{
   assert.match(migration,/p_apply boolean default false/);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration=await readFile(new URL("../../../supabase/migrations/20261204100200_discovery_lead_workspace.sql",import.meta.url),"utf8");
+const migration=await readFile(new URL("../../../supabase/migrations/20261204080200_discovery_lead_workspace.sql",import.meta.url),"utf8");
 const edge=await readFile(new URL("../../../supabase/functions/discovery-control/index.ts",import.meta.url),"utf8");
 const ui=await readFile(new URL("../../../src/DiscoveryLeadWorkspace.tsx",import.meta.url),"utf8");
 const styles=await readFile(new URL("../../../src/styles.css",import.meta.url),"utf8");

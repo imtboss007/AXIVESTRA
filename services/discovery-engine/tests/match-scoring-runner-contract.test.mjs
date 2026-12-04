@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const handler = await readFile(new URL("../../../supabase/functions/discovery-control/index.ts", import.meta.url), "utf8");
-const migration = await readFile(new URL("../../../supabase/migrations/20261204100900_discovery_match_scoring_runner.sql", import.meta.url), "utf8");
-const dimensionMigration = await readFile(new URL("../../../supabase/migrations/20261204100800_discovery_e11_matching_dimensions.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../supabase/migrations/20261204080900_discovery_match_scoring_runner.sql", import.meta.url), "utf8");
+const dimensionMigration = await readFile(new URL("../../../supabase/migrations/20261204080800_discovery_e11_matching_dimensions.sql", import.meta.url), "utf8");
 const matcher = await readFile(new URL("../../discovery-worker/matching.mjs", import.meta.url), "utf8");
 const sharedMatcher = await readFile(new URL("../../../supabase/functions/_shared/discovery-matching.mjs", import.meta.url), "utf8");
 const component = await readFile(new URL("../../../src/DiscoveryMatchScoringWorkspace.tsx", import.meta.url), "utf8");

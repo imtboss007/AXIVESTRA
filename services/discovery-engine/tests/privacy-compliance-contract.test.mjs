@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration=await readFile(new URL("../../../supabase/migrations/20261204100100_discovery_privacy_compliance.sql",import.meta.url),"utf8");
+const migration=await readFile(new URL("../../../supabase/migrations/20261204080100_discovery_privacy_compliance.sql",import.meta.url),"utf8");
 
 test("E14 adds owner/admin privacy policies, verified request intake and company-scoped subject references",()=>{
   for(const table of [
