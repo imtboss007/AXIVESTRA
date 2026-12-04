@@ -19,7 +19,7 @@ export function configureAndroidManifest(manifest) {
       manifest.includes('android:path="/callback"')) {
     return manifest;
   }
-  const activityStart = manifest.search(/<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*>/);
+  const activityStart = manifest.search(/<activity\b[^>]*android:name="[^"]*MainActivity"[^>]*>/);
   if (activityStart < 0) {
     throw new Error("Could not find the generated Capacitor MainActivity in AndroidManifest.xml.");
   }
@@ -28,7 +28,7 @@ export function configureAndroidManifest(manifest) {
   if (activityClose < 0) {
     throw new Error("The generated MainActivity element is not closed.");
   }
-  return manifest.slice(0, activityClose) + INTENT_FILTER + "\\n        " + manifest.slice(activityClose);
+  return manifest.slice(0, activityClose) + INTENT_FILTER + "\n        " + manifest.slice(activityClose);
 }
 
 async function main() {
@@ -36,7 +36,7 @@ async function main() {
   const original = await readFile(manifestPath, "utf8");
   const updated = configureAndroidManifest(original);
   if (updated !== original) await writeFile(manifestPath, updated, "utf8");
-  process.stdout.write("AXIVESTRA native OIDC callback intent filter is configured.\\n");
+  process.stdout.write("AXIVESTRA native OIDC callback intent filter is configured.\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
