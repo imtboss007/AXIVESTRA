@@ -6295,6 +6295,11 @@ h2,h3{color:#e5f2fc}
 
 /* E16–E18 canonical relationships and commitments */
 .ax-normalized-relationship-panel,.ax-commitment-workspace{display:grid;gap:14px;min-width:0}
+.ax-normalized-relationship-as-of{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e4ebe2;border-radius:10px;background:#f9fbf8}
+.ax-normalized-relationship-as-of label{display:grid;gap:5px;min-width:160px;color:#6c7a6e;font-size:9px;font-weight:700}
+.ax-normalized-relationship-as-of input{width:100%;padding:8px 9px;border:1px solid #dfe6dd;border-radius:8px;background:#fff;color:#263b2d;font:500 10px "DM Sans",sans-serif}
+.ax-normalized-relationship-as-of span,.ax-relationship-permission-note{color:#859087;font-size:9px;line-height:1.5}
+.ax-relationship-permission-note{grid-column:1/-1}
 .ax-normalized-relationship-form,.ax-commitment-create{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:12px;border:1px solid #e4ebe2;border-radius:11px;background:#f9fbf8}
 .ax-normalized-relationship-form label,.ax-normalized-relationship-controls label,.ax-commitment-create label,.ax-commitment-card-controls label{display:grid;gap:5px;min-width:0;color:#6c7a6e;font-size:9px;font-weight:700}
 .ax-normalized-relationship-form select,.ax-normalized-relationship-controls select,.ax-normalized-relationship-controls input,.ax-commitment-create select,.ax-commitment-create input,.ax-commitment-card-controls select,.ax-commitment-card-controls input{width:100%;min-width:0;padding:8px 9px;border:1px solid #dfe6dd;border-radius:8px;background:#fff;color:#263b2d;font:500 10px "DM Sans",sans-serif}
@@ -6317,7 +6322,7 @@ h2,h3{color:#e5f2fc}
 .ax-commitment-card-meta span{padding:4px 6px;border-radius:6px;background:#f3f6f2}
 .ax-commitment-card>p{margin:0;color:#78847a;font-size:10px;line-height:1.5}
 @media(max-width:760px){.ax-normalized-relationship-form,.ax-commitment-create{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-normalized-relationship-controls,.ax-commitment-card-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-commitment-create .ax-commitment-title{grid-column:1/-1}}
-@media(max-width:520px){.ax-normalized-relationship-form,.ax-commitment-create,.ax-normalized-relationship-controls,.ax-commitment-card-controls{grid-template-columns:1fr}.ax-commitment-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-commitment-card-head{display:grid}}
+@media(max-width:520px){.ax-normalized-relationship-form,.ax-commitment-create,.ax-normalized-relationship-controls,.ax-commitment-card-controls{grid-template-columns:1fr}.ax-normalized-relationship-as-of{align-items:stretch;flex-direction:column}.ax-normalized-relationship-as-of label{min-width:0}.ax-commitment-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-commitment-card-head{display:grid}}
 
 
 /* E18 detail editing and deliberate legacy-task reconciliation */

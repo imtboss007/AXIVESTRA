@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, CircleAlert, LoaderCircle, Network, RefreshCw, ShieldCheck, Link2 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import type { EChartsOption } from "echarts";
@@ -24,6 +24,7 @@ const ROLES=["owner","co_owner","buyer","seller","borrower","lender","guarantor"
 const RESPONSIBILITIES=["participant","decision_maker","authorized_signatory","beneficial_owner","representative","originator","reviewer","other"];
 const VERIFICATION=["unverified","claimed","evidence_supported","verified","disputed","rejected"];
 const label=(value:string)=>String(value||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
+const localDateInputValue=()=>{const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;};
 const escapeTooltipText=(value:string)=>value.replace(/[&<>"']/g,character=>{
   switch(character){
     case "&":return "&amp;";
@@ -38,6 +39,7 @@ const EDGE_COLORS:Record<string,string>={verified:"#2f8b69",evidence_supported:"
 
 export default function NormalizedRelationshipGraphPanel({companyId,companyRole,contacts,properties}:Props) {
   const canEdit=["owner","admin","manager","staff"].includes(companyRole||"");
+  const canVerify=["owner","admin"].includes(companyRole||"");
   const [graph,setGraph]=useState<GraphResult|null>(null);
   const [evidenceDocs,setEvidenceDocs]=useState<Evidence[]>([]);
   const [loading,setLoading]=useState(false);
@@ -50,40 +52,60 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
   const [responsibility,setResponsibility]=useState("participant");
   const [edits,setEdits]=useState<Record<string,{state:string;evidence:string;endDate:string}>>({});
   const [selectedNodeId,setSelectedNodeId]=useState("");
+  const [asOfDate,setAsOfDate]=useState(localDateInputValue);
+  const requestSequence=useRef(0);
 
   const load=useCallback(async()=>{
-    if(!companyId||!supabase){setGraph(null);return;}
+    const requestId=++requestSequence.current;
+    if(!companyId||!supabase){setGraph(null);setEvidenceDocs([]);setLoading(false);return;}
     setLoading(true);setError("");
     try{
       const [graphResult,evidenceResult]=await Promise.all([
-        supabase.rpc("get_company_relationship_graph",{p_company_id:companyId}),
+        supabase.rpc("get_company_relationship_graph",{p_company_id:companyId,p_as_of_date:asOfDate||null}),
         supabase.from("company_records").select("record_key,payload")
           .eq("company_id",companyId).eq("record_type","document_metadata").is("deleted_at",null)
           .order("record_key").limit(500)
       ]);
       if(graphResult.error)throw graphResult.error;
       if(evidenceResult.error)throw evidenceResult.error;
-      setGraph(graphResult.data as GraphResult);
+      if(requestId!==requestSequence.current)return;
+      const nextGraph=graphResult.data as GraphResult;
+      setGraph(nextGraph);
+      setSelectedNodeId(current=>nextGraph.nodes.some(node=>node.id===current)?current:"");
       setEvidenceDocs((evidenceResult.data||[]).map((row:{record_key:string;payload:Record<string,unknown>})=>({
         id:row.record_key,name:String(row.payload?.name||row.payload?.title||row.record_key)
       })));
-    }catch(reason){setError(reason instanceof Error?reason.message:"Could not load the normalized relationship graph.");}
-    finally{setLoading(false);}
-  },[companyId]);
-  useEffect(()=>{void load();},[load]);
+    }catch(reason){
+      if(requestId===requestSequence.current)setError(reason instanceof Error?reason.message:"Could not load the normalized relationship graph.");
+    }finally{
+      if(requestId===requestSequence.current)setLoading(false);
+    }
+  },[companyId,asOfDate]);
+  useEffect(()=>{
+    setGraph(null);setEvidenceDocs([]);setSelectedNodeId("");
+    void load();
+    return ()=>{requestSequence.current+=1;};
+  },[load]);
 
   const nodeLabels=useMemo(()=>new Map((graph?.nodes||[]).map(node=>[node.id,node.label])),[graph]);
   const selectedNode=graph?.nodes.find(node=>node.id===selectedNodeId);
   const visibleEdges=useMemo(()=>!graph?[]:selectedNodeId
     ? graph.edges.filter(edge=>edge.source===selectedNodeId||edge.target===selectedNodeId)
     : graph.edges,[graph,selectedNodeId]);
+  const visibleGraphNodes=useMemo(()=>{
+    if(!graph)return [];
+    if(!selectedNodeId)return graph.nodes;
+    const connected=new Set<string>([selectedNodeId]);
+    visibleEdges.forEach(edge=>{connected.add(edge.source);connected.add(edge.target);});
+    return graph.nodes.filter(node=>connected.has(node.id));
+  },[graph,selectedNodeId,visibleEdges]);
   const selectGraphNode=useCallback((nodeId:string)=>{
     if(graph?.nodes.some(node=>node.id===nodeId))setSelectedNodeId(nodeId);
   },[graph]);
   const graphOption=useMemo<EChartsOption>(()=>{
     if(!graph)return {};
     const degree=new Map<string,number>();
-    graph.edges.forEach(edge=>{
+    visibleEdges.forEach(edge=>{
       degree.set(edge.source,(degree.get(edge.source)||0)+1);
       degree.set(edge.target,(degree.get(edge.target)||0)+1);
     });
@@ -117,7 +139,7 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
         layout:"force",
         roam:true,
         draggable:true,
-        data:graph.nodes.map(node=>({
+        data:visibleGraphNodes.map(node=>({
           id:node.id,
           name:node.id,
           kind:node.kind,
@@ -127,7 +149,7 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
           symbolSize:Math.min(48,26+(degree.get(node.id)||0)*5),
           itemStyle:{color:node.kind==="deal"?"#438f83":"#b58a50",borderColor:"#ffffff",borderWidth:2}
         })),
-        links:graph.edges.map(edge=>({
+        links:visibleEdges.map(edge=>({
           id:edge.id,
           name:edge.id,
           source:edge.source,
@@ -153,7 +175,7 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
         emphasis:{focus:"adjacency",scale:1.08,lineStyle:{width:2.8,opacity:1},label:{show:true}}
       }]
     };
-  },[graph,nodeLabels]);
+  },[graph,nodeLabels,visibleEdges,visibleGraphNodes]);
   const createLink=async(event:FormEvent)=>{
     event.preventDefault();if(!companyId||!supabase||!dealKey||!partyKey)return;
     setBusy("create");setError("");setNotice("");
@@ -181,9 +203,10 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
         evidence_record_key:draft.evidence||null
       };
       if(draft.endDate)patch.effective_to=draft.endDate;
-      const {error:updateError}=await supabase.from("company_deal_parties").update(patch)
-        .eq("company_id",companyId).eq("id",edge.id);
+      const {data:updatedRow,error:updateError}=await supabase.from("company_deal_parties").update(patch)
+        .eq("company_id",companyId).eq("id",edge.id).select("id").maybeSingle();
       if(updateError)throw updateError;
+      if(!updatedRow)throw new Error("No relationship row was updated. It may have changed or your edit access may have been revoked.");
       setNotice("Relationship verification/effective period updated with an immutable history event.");
       await load();
     }catch(reason){setError(reason instanceof Error?reason.message:"Could not update the relationship.");}
@@ -199,6 +222,10 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
     </div>
     {error&&<div className="discovery-lead-message is-error"><CircleAlert size={15}/>{error}</div>}
     {notice&&<div className="discovery-lead-message"><CheckCircle2 size={15}/>{notice}</div>}
+    <div className="ax-normalized-relationship-as-of">
+      <label>Graph as of date<input type="date" value={asOfDate} max={localDateInputValue()} onChange={event=>setAsOfDate(event.target.value)}/></label>
+      <span>{graph ? "Showing relationships effective on " + graph.as_of_date : "Choose a date to load the relationship snapshot."}</span>
+    </div>
     {graph&&<div className="ax-relationship-metrics">
       <article><Network size={16}/><strong>{graph.counts.relationship_count}</strong><span>Active links</span></article>
       <article><ShieldCheck size={16}/><strong>{graph.counts.verified_count}</strong><span>Verified</span></article>
@@ -244,13 +271,14 @@ export default function NormalizedRelationshipGraphPanel({companyId,companyRole,
           <span className={"discovery-lead-stage stage-"+edge.verification_state}>{label(edge.verification_state)}</span>
           {canEdit&&<div className="ax-normalized-relationship-controls">
             <label>Verification<select value={draft.state} onChange={e=>setEdits(old=>({...old,[edge.id]:{...draft,state:e.target.value}}))}>
-              {VERIFICATION.map(item=><option key={item} value={item}>{label(item)}</option>)}
+              {VERIFICATION.filter(item=>canVerify||(!["evidence_supported","verified"].includes(item))||item===draft.state).map(item=><option key={item} value={item}>{label(item)}</option>)}
             </select></label>
             <label>Evidence document<select value={draft.evidence} onChange={e=>setEdits(old=>({...old,[edge.id]:{...draft,evidence:e.target.value}}))}>
               <option value="">No evidence</option>{evidenceDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}
             </select></label>
             <label>End date<input type="date" value={draft.endDate} onChange={e=>setEdits(old=>({...old,[edge.id]:{...draft,endDate:e.target.value}}))}/></label>
-            <button type="button" className="secondary-button" onClick={()=>void saveLink(edge)} disabled={busy===edge.id}>{busy===edge.id?<LoaderCircle size={13}/>:<CheckCircle2 size={13}/>}Save</button>
+            <button type="button" className="secondary-button" onClick={()=>void saveLink(edge)} disabled={busy===edge.id||(!canVerify&&["evidence_supported","verified"].includes(draft.state))}>{busy===edge.id?<LoaderCircle size={13}/>:<CheckCircle2 size={13}/>}Save</button>
+            {!canVerify&&["evidence_supported","verified"].includes(draft.state)&&<small className="ax-relationship-permission-note">Only a company owner or admin can save an evidence-supported or verified relationship.</small>}
           </div>}
         </article>;
       })}</div>:<p className="ax-relationship-unlinked">No normalized deal-party relationships have been recorded yet.</p>}
