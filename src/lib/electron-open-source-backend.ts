@@ -143,7 +143,16 @@ export function createElectronOpenSourceBackendClient(config: ElectronOpenSource
           emit(payload.event, payload.session);
         });
       }
-      void getCurrentSession().then(session => callback("INITIAL_SESSION", session)).catch(error => {
+      void getCurrentSession().then(async session => {
+        callback("INITIAL_SESSION", session);
+        if (!session) {
+          const message = await bridge.getLastError().catch(() => "");
+          if (message) {
+            lastAuthError = message;
+            callback("SIGNED_OUT", null);
+          }
+        }
+      }).catch(error => {
         console.error("AXIVESTRA Electron session restore failed:", error);
         callback("INITIAL_SESSION", null);
       });
