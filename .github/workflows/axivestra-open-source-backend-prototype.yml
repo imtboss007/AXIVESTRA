@@ -6,6 +6,9 @@ on:
       - prototype/axivestra-open-source-backend
     paths:
       - "infra/oss-backend/**"
+      - "src/lib/native-oidc.mjs"
+      - "src/lib/native-oidc.test.mjs"
+      - "package.json"
       - "docs/AXIVESTRA-OPEN-SOURCE-BACKEND-REPLACEMENT.md"
       - ".github/workflows/axivestra-open-source-backend-prototype.yml"
 
@@ -29,6 +32,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Run shared native OIDC PKCE tests
+        run: node src/lib/native-oidc.test.mjs
 
       - name: Validate local Compose configuration
         working-directory: infra/oss-backend
