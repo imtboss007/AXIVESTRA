@@ -79,6 +79,99 @@ test("PostgreSQL migrations, atomic claims, shared quotas and kill-switch gating
     await pool.query(provenanceMigration);
     const privacyMigration = await readFile(new URL("../../supabase/migrations/20261204080100_discovery_privacy_compliance.sql", import.meta.url), "utf8");
     await pool.query(privacyMigration);
+
+    // E14 tenant isolation: cross-company person links must fail, while
+    // erasure nulls only professional_person_id and retains company_id.
+    const e14Client=await pool.connect();
+    try {
+      await e14Client.query("begin");
+      const ids=(await e14Client.query(`
+        select gen_random_uuid() as company_a,gen_random_uuid() as company_b,
+          gen_random_uuid() as user_a,gen_random_uuid() as user_b,
+          gen_random_uuid() as person_a,gen_random_uuid() as person_b,
+          gen_random_uuid() as entity_a
+      `)).rows[0];
+      await e14Client.query("insert into public.companies(id) values($1),($2)",[ids.company_a,ids.company_b]);
+      await e14Client.query("insert into auth.users(id) values($1),($2)",[ids.user_a,ids.user_b]);
+      await e14Client.query(`
+        insert into public.discovery_professional_people(
+          id,company_id,full_name,normalized_name,purpose,retention_until,
+          source_evidence_id,created_by
+        ) values
+          ($1,$2,'Tenant A Person','tenant a person','verified professional identity',current_date+30,$3,$4),
+          ($5,$6,'Tenant B Person','tenant b person','verified professional identity',current_date+30,$7,$8)
+      `,[ids.person_a,ids.company_a,ids.entity_a,ids.user_a,ids.person_b,ids.company_b,ids.entity_a,ids.user_b]);
+      await e14Client.query(`
+        insert into public.discovery_canonical_entities(
+          id,company_id,legal_name,normalized_name,jurisdiction,
+          source_evidence_id,created_by
+        ) values($1,$2,'Tenant A Holdings','tenant a holdings','IN',$3,$4)
+      `,[ids.entity_a,ids.company_a,ids.entity_a,ids.user_a]);
+
+      const expectCompositeFkViolation=async(sql,params)=>{
+        await e14Client.query("savepoint e14_cross_tenant_check");
+        let failure=null;
+        try { await e14Client.query(sql,params); } catch(error) { failure=error; }
+        await e14Client.query("rollback to savepoint e14_cross_tenant_check");
+        await e14Client.query("release savepoint e14_cross_tenant_check");
+        assert.equal(failure?.code,"23503","cross-company person references must be rejected by a foreign key");
+      };
+      await expectCompositeFkViolation(`
+        insert into public.discovery_professional_role_assignments(
+          company_id,professional_person_id,canonical_entity_id,role_title,source_evidence_id,review_event_id
+        ) values($1,$2,$3,'Director',$4,$5)
+      `,[ids.company_a,ids.person_b,ids.entity_a,ids.entity_a,ids.entity_a]);
+      await expectCompositeFkViolation(`
+        insert into public.discovery_professional_role_review_events(
+          company_id,actor_user_id,decision,professional_person_id,reason
+        ) values($1,$2,'created_new',$3,'cross-tenant guard')
+      `,[ids.company_a,ids.user_a,ids.person_b]);
+      await expectCompositeFkViolation(`
+        insert into public.discovery_contact_points(
+          company_id,contact_type,value_ciphertext,value_nonce,value_auth_tag,
+          value_fingerprint,encryption_version,masked_value,professional_person_id,
+          source_candidate_id,source_evidence_id,purpose,retention_until,created_by
+        ) values($1,'email','ciphertext','nonce','tag',repeat('a',64),'aes-256-gcm-v1',
+          't***@example.invalid',$2,$3,$4,'verified contact purpose',current_date+30,$5)
+      `,[ids.company_a,ids.person_b,ids.entity_a,ids.entity_a,ids.user_a]);
+
+      await e14Client.query(`
+        insert into public.discovery_professional_role_assignments(
+          company_id,professional_person_id,canonical_entity_id,role_title,source_evidence_id,review_event_id
+        ) values($1,$2,$3,'Director',$4,$5)
+      `,[ids.company_a,ids.person_a,ids.entity_a,ids.entity_a,ids.entity_a]);
+      await e14Client.query(`
+        insert into public.discovery_professional_role_review_events(
+          company_id,actor_user_id,decision,professional_person_id,reason
+        ) values($1,$2,'created_new',$3,'retained review receipt')
+      `,[ids.company_a,ids.user_a,ids.person_a]);
+      await e14Client.query(`
+        insert into public.discovery_contact_points(
+          company_id,contact_type,value_ciphertext,value_nonce,value_auth_tag,
+          value_fingerprint,encryption_version,masked_value,professional_person_id,
+          source_candidate_id,source_evidence_id,purpose,retention_until,created_by
+        ) values($1,'email','ciphertext','nonce','tag',repeat('b',64),'aes-256-gcm-v1',
+          't***@example.invalid',$2,$3,$4,'verified contact purpose',current_date+30,$5)
+      `,[ids.company_a,ids.person_a,ids.entity_a,ids.entity_a,ids.user_a]);
+
+      await e14Client.query("delete from public.discovery_professional_people where company_id=$1 and id=$2",[ids.company_a,ids.person_a]);
+      for(const table of [
+        "discovery_professional_role_assignments",
+        "discovery_professional_role_review_events",
+        "discovery_contact_points"
+      ]) {
+        const rows=(await e14Client.query(
+          `select company_id,professional_person_id from public.${table} where company_id=$1`,
+          [ids.company_a]
+        )).rows;
+        assert.equal(rows.length,1,`${table} retains the historical row`);
+        assert.equal(rows[0].company_id,ids.company_a,`${table} retains its tenant key after erasure`);
+        assert.equal(rows[0].professional_person_id,null,`${table} detaches only the erased person ID`);
+      }
+      await e14Client.query("rollback");
+    } finally {
+      e14Client.release();
+    }
     const leadWorkspaceMigration = await readFile(new URL("../../supabase/migrations/20261204080200_discovery_lead_workspace.sql", import.meta.url), "utf8");
     await pool.query(leadWorkspaceMigration);
     const dealPartyMigration = await readFile(new URL("../../supabase/migrations/20261204080300_axivestra_deal_party_relationships.sql", import.meta.url), "utf8");
