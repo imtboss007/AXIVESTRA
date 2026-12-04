@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, Building2, Cloud, HardDrive, KeyRound, LoaderCircle, LockKeyhole, LogOut, Mail, Plus, ShieldCheck, UserPlus } from "lucide-react";
 import App from "./App";
@@ -12,6 +12,7 @@ type Membership = { company_id: string; role: CompanyRole };
 const AUTH_REDIRECT_URL = "https://axivestra.pages.dev";
 
 export default function AuthGate() {
+  const invitationProcessingToken = useRef("");
   const [checked, setChecked] = useState(false);
   const [recoverySession, setRecoverySession] = useState(false);
   const [userId, setUserId] = useState("");
@@ -158,15 +159,13 @@ export default function AuthGate() {
 
   useEffect(() => {
     if (!supabase || !userId) return;
-    let active = true;
-    let processing = false;
     const inviteToken = (() => {
       try { return window.sessionStorage.getItem("axivestra.pendingCompanyInvitation") || ""; }
       catch { return ""; }
     })();
     if (!/^[a-f0-9]{64}$/.test(inviteToken)) return;
-    if (processing) return;
-    processing = true;
+    if (invitationProcessingToken.current === inviteToken) return;
+    invitationProcessingToken.current = inviteToken;
     void (async () => {
       try {
         const { data, error: inviteError } = await supabase.functions.invoke("accept-company-invitation", {
@@ -174,25 +173,20 @@ export default function AuthGate() {
         });
         if (inviteError) throw inviteError;
         window.sessionStorage.removeItem("axivestra.pendingCompanyInvitation");
-        if (active) {
-          const companyName = data && typeof data === "object" && "companyName" in data
-            ? String((data as { companyName: unknown }).companyName) : "your company";
-          setError("");
-          setInfo("Invitation accepted. You now have access to " + companyName + ".");
-        }
+        const companyName = data && typeof data === "object" && "companyName" in data
+          ? String((data as { companyName: unknown }).companyName) : "your company";
+        setError("");
+        setInfo("Invitation accepted. You now have access to " + companyName + ".");
         await loadMemberships();
       } catch (cause) {
         try { window.sessionStorage.removeItem("axivestra.pendingCompanyInvitation"); } catch {}
-        if (active) {
-          setError(cause instanceof Error
-            ? cause.message
-            : "The invitation could not be accepted. Sign in using the exact verified email address that received the invitation.");
-        }
+        setError(cause instanceof Error
+          ? cause.message
+          : "The invitation could not be accepted. Sign in using the exact verified email address that received the invitation.");
       } finally {
-        processing = false;
+        if (invitationProcessingToken.current === inviteToken) invitationProcessingToken.current = "";
       }
     })();
-    return () => { active = false; };
   }, [userId, loadMemberships]);
 
   const submitAuth = async (event: FormEvent) => {
