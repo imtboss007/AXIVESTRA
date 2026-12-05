@@ -253,7 +253,32 @@ for (const tenant of tenants) {
 const unauthenticated = await fetch(api + "/v1/session");
 assert.equal(unauthenticated.status, 401, "Hono API must reject missing bearer tokens");
 
+// Synthetic-only legacy-account migration rehearsal: the Keycloak realm import
+// must retain the exact legacy UUID as the token subject, not generate a new ID.
+const migrationToken = await getToken("migration.demo", "MigrationDemoOnly!2026");
+const migrationClaims = JSON.parse(Buffer.from(migrationToken.split(".")[1], "base64url").toString("utf8"));
+assert.equal(migrationClaims.sub, "55555555-5555-4555-8555-555555555555",
+  "Keycloak must preserve the imported Supabase UUID as the signed subject");
+assert.equal(migrationClaims.email, "migration.demo@axivestra.local");
+assert.equal(migrationClaims.email_verified, true,
+  "The UUID-preserved migration test identity must have a verified email claim");
+const migrationSession = await authorizedJson(api + "/v1/session", migrationToken);
+assert.equal(migrationSession.status, 200);
+assert.equal(migrationSession.data.userId, "55555555-5555-4555-8555-555555555555",
+  "The API must expose the same legacy UUID from the signed Keycloak subject");
+for (let attempt=0; attempt<2; attempt++) {
+  const provision = await fetch(postgrest + "/rpc/ensure_axivestra_auth_user", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + migrationToken, "Content-Type": "application/json" },
+    body: "{}"
+  });
+  assert.ok(provision.ok, "Legacy UUID provisioning must be idempotent");
+}
+process.stdout.write("PASS synthetic UUID-preserving Supabase-to-Keycloak account migration and idempotent identity provisioning.\\n");
+
 const newUserToken = await getToken("new.demo", "NewUserDemoOnly!2026");
+const newUserClaims = JSON.parse(Buffer.from(newUserToken.split(".")[1], "base64url").toString("utf8"));
+assert.equal(newUserClaims.sub, "33333333-3333-4333-8333-333333333333");
 const provisioned = await fetch(postgrest + "/rpc/ensure_axivestra_auth_user", {
   method: "POST",
   headers: { Authorization: "Bearer " + newUserToken, "Content-Type": "application/json" },
