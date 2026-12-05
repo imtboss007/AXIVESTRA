@@ -70,7 +70,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
   const remove = (id: string) => {
     const record = records.find(item => item.id === id);
     if (record?.kind === "entity" && records.some(item => item.id !== id && (
-      item.fromEntityId === id || item.toEntityId === id || item.entityId === id || item.counterpartyEntityId === id
+      item.fromEntityId === id || item.toEntityId === id || item.entityId === id || item.counterpartyEntityId === id || item.startupEntityId === id
     ))) { setNotice("This entity is linked to a relationship or capital event. Remove or relink those records first."); return; }
     if (record?.kind === "source" && candidates.some(item => item.sourceId === id)) { setNotice("This source is referenced by discovery candidates. Keep its provenance record or remove those candidates first."); return; }
     onChange(records.filter(item => item.id !== id));
