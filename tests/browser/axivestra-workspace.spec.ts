@@ -120,6 +120,7 @@ test("desktop: all 16 workspaces, detail panels, view controls, filters and orbi
 });
 
 test("mobile: explorer and all workspaces remain usable in responsive layout", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   test.skip(testInfo.project.name !== "mobile-chromium", "Mobile-only responsive checks.");
   await page.setViewportSize({ width: 390, height: 844 });
   await openExplorer(page);

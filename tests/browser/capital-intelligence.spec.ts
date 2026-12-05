@@ -48,7 +48,7 @@ test("Capital Intelligence: investor profiles, matching, relationships, ledger a
   await page.getByLabel("To entity").selectOption({ label: "Factory AI Systems" });
   await page.getByLabel("Evidence URL / document reference").fill("https://example.org/evidence/atlas-factory-ai");
   await page.getByRole("button", { name: "Add relationship" }).click();
-  await expect(page.getByText(/Atlas Manufacturing Capital.*Factory AI Systems/)).toBeVisible();
+  await expect(page.getByText("Atlas Manufacturing Capital → Factory AI Systems", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Capital Ledger" }).click();
   await page.getByLabel("Fund / investor / company").selectOption({ label: "Atlas Manufacturing Capital" });
