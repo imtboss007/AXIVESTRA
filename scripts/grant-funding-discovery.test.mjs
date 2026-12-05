@@ -14,7 +14,10 @@ const startup = { id: "startup-1", kind: "entity", entityType: "startup", name: 
 const profile = { id: "profile-1", kind: "startup_profile", startupEntityId: "startup-1", industry: "manufacturing", commercialStage: "pilot", operatingGeography: "India" };
 assert.deepEqual(validateFundingOpportunity({ ...opportunity, sourceId: "src-1", name: "Prototype Grant", minimumAward: 100, maximumAward: 1000 }, sources), []);
 assert.ok(validateFundingOpportunity({ ...opportunity, sourceId: "", name: "", minimumAward: 1000, maximumAward: 100 }, sources).length >= 3);
+assert.ok(validateFundingOpportunity({ ...opportunity, openingDate: "2027-02-31" }, sources).some(issue => issue.includes("valid calendar date")));
 assert.equal(evaluateFundingFit(opportunity, startup, profile).status, "potential_fit");
+assert.equal(evaluateFundingFit({ ...opportunity, status: "closed" }, startup, profile).status, "needs_review");
+assert.equal(evaluateFundingFit({ ...opportunity, closingDate: "2020-01-01" }, startup, profile).status, "needs_review");
 assert.equal(evaluateFundingFit({ ...opportunity, sectors: ["biotech"] }, startup, profile).status, "mismatch");
 assert.equal(evaluateFundingFit({ ...opportunity, stages: ["pre-seed"] }, startup, null).status, "needs_review");
 assert.equal(evaluateFundingFit({ ...opportunity, eligibleEntityTypes: ["nonprofit"] }, startup, profile).status, "mismatch");
@@ -22,6 +25,7 @@ assert.equal(evaluateFundingFit({ ...opportunity, jurisdictions: [], sectors: []
 const applications = [{ id: "app-1", kind: "funding_application" }];
 assert.deepEqual(validateFundingApplication({ opportunityId: "grant-1", startupEntityId: "startup-1", status: "drafting", requestedAmount: 500 }, [opportunity], [startup]), []);
 assert.ok(validateFundingApplication({ opportunityId: "bad", startupEntityId: "bad", status: "unknown" }, [opportunity], [startup]).length >= 3);
+assert.ok(validateFundingApplication({ opportunityId: "grant-1", startupEntityId: "startup-1", status: "drafting", currency: "rupees" }, [opportunity], [startup]).some(issue => issue.includes("three-letter currency")));
 assert.ok(FUNDING_APPLICATION_STATUSES.includes("submitted"));
 const summary = summarizeGrantFunding([
   opportunity,
