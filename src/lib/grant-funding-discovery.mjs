@@ -4,7 +4,15 @@ export const FUNDING_APPLICATION_STATUSES = ["research", "drafting", "submitted"
 const clean = value => String(value ?? "").trim();
 const list = value => Array.isArray(value) ? value.map(clean).filter(Boolean) : clean(value).split(/[,;\n]+/).map(item => item.trim()).filter(Boolean);
 const includesAny = (left, right) => left.some(a => right.some(b => a.toLocaleLowerCase() === b.toLocaleLowerCase()));
-const validDate = value => { if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(clean(value))) return false; const parsed = new Date(clean(value) + "T00:00:00.000Z"); return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === clean(value); };
+const validDate = value => {
+  const text = clean(value);
+  const parts = text.split("-");
+  if (parts.length !== 3 || parts[0].length !== 4 || parts[1].length !== 2 || parts[2].length !== 2) return false;
+  const [year, month, day] = parts.map(Number);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day) || year < 1 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return Number.isFinite(parsed.getTime()) && parsed.getUTCFullYear() === year && parsed.getUTCMonth() + 1 === month && parsed.getUTCDate() === day;
+};
 
 export function validateFundingOpportunity(input, sources = []) {
   const issues = [];
@@ -19,9 +27,9 @@ export function validateFundingOpportunity(input, sources = []) {
     if (clean(input[key]) && (!Number.isFinite(Number(input[key])) || Number(input[key]) < 0)) issues.push(key + " must be a non-negative number.");
   }
   if (clean(input.minimumAward) && clean(input.maximumAward) && Number(input.minimumAward) > Number(input.maximumAward)) issues.push("Minimum award cannot exceed maximum award.");
-  if (clean(input.openingDate) && !/^\d{4}-\d{2}-\d{2}$/.test(clean(input.openingDate))) issues.push("Opening date must use YYYY-MM-DD.");
-  if (clean(input.closingDate) && !/^\d{4}-\d{2}-\d{2}$/.test(clean(input.closingDate))) issues.push("Closing date must use YYYY-MM-DD.");
-  if (clean(input.openingDate) && clean(input.closingDate) && clean(input.openingDate) > clean(input.closingDate)) issues.push("Closing date cannot precede the opening date.");
+  if (clean(input.openingDate) && !validDate(input.openingDate)) issues.push("Opening date must be a valid calendar date in YYYY-MM-DD format.");
+  if (clean(input.closingDate) && !validDate(input.closingDate)) issues.push("Closing date must be a valid calendar date in YYYY-MM-DD format.");
+  if (clean(input.openingDate) && !validDate(input.openingDate)) issues.push("Opening date must be a valid calendar date in YYYY-MM-DD format.");
   return issues;
 }
 
@@ -76,7 +84,8 @@ export function validateFundingApplication(input, opportunities = [], startups =
   if (!startups.some(item => item?.id === clean(input.startupEntityId) && ["startup", "company"].includes(clean(item?.entityType)))) issues.push("Choose an existing canonical startup/company.");
   if (!FUNDING_APPLICATION_STATUSES.includes(clean(input.status))) issues.push("Choose a supported application status.");
   if (clean(input.requestedAmount) && (!Number.isFinite(Number(input.requestedAmount)) || Number(input.requestedAmount) < 0)) issues.push("Requested amount must be a non-negative number.");
-  if (clean(input.followUpDate) && !/^\d{4}-\d{2}-\d{2}$/.test(clean(input.followUpDate))) issues.push("Follow-up date must use YYYY-MM-DD.");
+  if (!/^[A-Z]{3}$/.test(clean(input.currency).toUpperCase())) issues.push("Application currency must be a three-letter code.");
+  if (clean(input.followUpDate) && !validDate(input.followUpDate)) issues.push("Follow-up date must be a valid calendar date in YYYY-MM-DD format.");
   return issues;
 }
 

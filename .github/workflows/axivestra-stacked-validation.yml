@@ -1,0 +1,187 @@
+name: AXIVESTRA stacked branch validation
+
+on:
+  push:
+    branches:
+      - "feat/axivestra-*"
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/browser/**"
+      - "package.json"
+      - "playwright.config.ts"
+      - "index.html"
+      - ".github/workflows/axivestra-stacked-validation.yml"
+  pull_request:
+    branches:
+      - "feat/axivestra-*"
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/browser/**"
+      - "package.json"
+      - "playwright.config.ts"
+      - "index.html"
+      - ".github/workflows/axivestra-stacked-validation.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: axivestra-stacked-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app-and-browser:
+    name: Root tests, production build and browser acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Run full AXIVESTRA regression suite
+        run: npm test
+      - name: Build AXIVESTRA web application
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser acceptance
+        run: npm run test:e2e
+      - name: Upload Playwright evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axivestra-stacked-playwright-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  windows-package:
+    name: Windows installer package
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        shell: pwsh
+        run: |
+          $attempt = 0
+          do {
+            $attempt += 1
+            npm install --no-audit --no-fund
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            if ($attempt -lt 3) {
+              Write-Host "Dependency install failed (attempt $attempt). Retrying..."
+              Start-Sleep -Seconds (10 * $attempt)
+            }
+          } while ($attempt -lt 3)
+          exit 1
+      - name: Generate AXIVESTRA Windows app icon
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-platform-icons.py --desktop
+      - name: Build Windows installer
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "0"
+        run: npm run build && npx electron-builder --win nsis --x64 --publish never
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: AXIVESTRA-Windows
+          path: release-dist/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  android-package:
+    name: Android APK package
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Build web app
+        run: npm run build
+      - name: Create Android project
+        run: npx cap add android
+      - name: Reduce Gradle wrapper download and increase timeout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          content = wrapper.read_text(encoding="utf-8").replace("-all.zip", "-bin.zip")
+          if re.search(r"^networkTimeout=", content, flags=re.MULTILINE):
+              content = re.sub(r"^networkTimeout=.*$", "networkTimeout=120000", content, flags=re.MULTILINE)
+          else:
+              content = content.rstrip() + "\\nnetworkTimeout=120000\\n"
+          wrapper.write_text(content, encoding="utf-8")
+          PY
+      - name: Generate AXIVESTRA Android launcher icons
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-platform-icons.py --android
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Allow trusted local PC companion HTTP
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+          if "android:usesCleartextTraffic=" not in content:
+              content = content.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+          manifest.write_text(content, encoding="utf-8")
+          PY
+      - name: Build Android debug APK
+        shell: bash
+        run: |
+          cd android
+          chmod +x gradlew
+          attempt=0
+          until [ "$attempt" -ge 3 ]; do
+            attempt=$((attempt + 1))
+            if ./gradlew assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle build/download failed (attempt $attempt); retrying."
+              sleep $((attempt * 15))
+            fi
+          done
+          exit 1
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AXIVESTRA-Android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
