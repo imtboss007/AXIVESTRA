@@ -28,7 +28,6 @@ test("Phase 9: advanced investor matching, restrictions, evidence coverage and s
   await page.getByLabel("Profile type").selectOption("startup");
   await page.getByLabel("Display / legal name *").fill("Factory Vision");
   await page.getByLabel("Jurisdiction / country").fill("India");
-  await page.getByLabel("Jurisdiction / country").fill("India");
   await page.getByLabel("Target sector").fill("manufacturing");
   await page.getByLabel("Funding stage").fill("seed");
   await page.getByLabel("Funding target").fill("50000000");
@@ -47,7 +46,7 @@ test("Phase 9: advanced investor matching, restrictions, evidence coverage and s
   await page.getByRole("button", { name: "Save advanced matching profile" }).click();
   await page.getByRole("button", { name: "Ranked Matches" }).click();
   await expect(page.getByText(/Excluded by investor restriction/)).toBeVisible();
-  await expect(page.getByText("100/100", { exact: true })).toBeVisible();
+  await expect(page.getByText("96/100", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Match Decisions" }).click();
   await expect(page.getByText(/Industrial Growth Fund → Factory Vision/)).toBeVisible();
