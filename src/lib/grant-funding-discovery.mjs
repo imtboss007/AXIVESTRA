@@ -4,6 +4,7 @@ export const FUNDING_APPLICATION_STATUSES = ["research", "drafting", "submitted"
 const clean = value => String(value ?? "").trim();
 const list = value => Array.isArray(value) ? value.map(clean).filter(Boolean) : clean(value).split(/[,;\n]+/).map(item => item.trim()).filter(Boolean);
 const includesAny = (left, right) => left.some(a => right.some(b => a.toLocaleLowerCase() === b.toLocaleLowerCase()));
+const validDate = value => { if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(clean(value))) return false; const parsed = new Date(clean(value) + "T00:00:00.000Z"); return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === clean(value); };
 
 export function validateFundingOpportunity(input, sources = []) {
   const issues = [];
@@ -62,6 +63,9 @@ export function evaluateFundingFit(opportunity, startupEntity, startupProfile = 
   }
 
   if (!jurisdictions.length && !sectors.length && !stages.length && !entityTypes.length) missing.push("published eligibility criteria");
+  const today = new Date().toISOString().slice(0, 10);
+  if (opportunity.status !== "open") missing.push(opportunity.status === "closed" ? "programme reopening / current availability (recorded as closed)" : "confirmed programme availability");
+  if (opportunity.closingDate && opportunity.closingDate < today) missing.push("current application window (recorded deadline has passed)");
   const status = conflicts.length ? "mismatch" : missing.length ? "needs_review" : "potential_fit";
   return { status, conflicts, missing, reasons };
 }
