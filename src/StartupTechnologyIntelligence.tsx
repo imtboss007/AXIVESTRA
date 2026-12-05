@@ -12,7 +12,7 @@ type StartupEntity = IntelligenceRecord & { entityType: string; name: string };
 type Props = {
   records: IntelligenceRecord[];
   onChange: (records: IntelligenceRecord[]) => void;
-  entities: StartupEntity[];
+  entities: IntelligenceRecord[];
   companyRole?: string;
 };
 const makeId = () => globalThis.crypto?.randomUUID?.() || "sti-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
@@ -45,7 +45,7 @@ export default function StartupTechnologyIntelligence({ records, onChange, entit
   const [notice, setNotice] = useState("");
   const readOnly = companyRole === "read_only";
   const canReview = !companyRole || companyRole === "owner" || companyRole === "admin";
-  const startupEntities = useMemo(() => entities.filter(row => ["startup", "company"].includes(row.entityType)), [entities]);
+  const startupEntities = useMemo(() => entities.filter(row => ["startup", "company"].includes(String(row.entityType || ""))).map(row => ({ id: row.id, entityType: String(row.entityType), name: String(row.name || "Unnamed startup") })), [entities]);
   const startupProfiles = records.filter(row => row.kind === "startup_profile");
   const technologies = records.filter(row => row.kind === "technology_profile");
   const assessments = records.filter(row => row.kind === "technology_assessment");
@@ -56,9 +56,11 @@ export default function StartupTechnologyIntelligence({ records, onChange, entit
     event.preventDefault();
     const issues = validateStartupProfile(startupForm, startupEntities);
     if (issues.length) { setNotice(issues.join(" ")); return; }
+    const duplicate = startupProfiles.find(row => row.startupEntityId === startupForm.startupEntityId && row.id !== editingStartupId);
+    if (duplicate) { setNotice("This canonical startup already has a dossier. Edit the existing dossier instead of creating a duplicate."); return; }
     const now = new Date().toISOString();
     if (editingStartupId) {
-      onChange(records.map(row => row.id === editingStartupId ? { ...row, ...startupForm, foundedYear: startupForm.foundedYear ? Number(startupForm.foundedYear) : null, updatedAt: now } : row));
+      onChange(records.map(row => row.id === editingStartupId ? { ...row, ...startupForm, foundedYear: startupForm.foundedYear ? Number(startupForm.foundedYear) : null, verificationStatus: "unverified", verifiedAt: null, updatedAt: now } : row));
       setNotice("Startup dossier updated. Its existing evidence and creation date are retained.");
     } else {
       onChange([...records, { id: makeId(), kind: "startup_profile", ...startupForm, foundedYear: startupForm.foundedYear ? Number(startupForm.foundedYear) : null, verificationStatus: "unverified", createdAt: now, updatedAt: now }]);
@@ -73,7 +75,7 @@ export default function StartupTechnologyIntelligence({ records, onChange, entit
     const now = new Date().toISOString();
     const payload = { ...technologyForm, technologyReadinessLevel: Number(technologyForm.technologyReadinessLevel) };
     if (editingTechnologyId) {
-      onChange(records.map(row => row.id === editingTechnologyId ? { ...row, ...payload, updatedAt: now } : row));
+      onChange(records.map(row => row.id === editingTechnologyId ? { ...row, ...payload, verificationStatus: "unverified", verifiedAt: null, updatedAt: now } : row));
       setNotice("Technology dossier updated and remains in its recorded review state.");
     } else {
       onChange([...records, { id: makeId(), kind: "technology_profile", ...payload, verificationStatus: "unverified", createdAt: now, updatedAt: now }]);
