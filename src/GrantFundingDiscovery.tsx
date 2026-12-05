@@ -30,6 +30,7 @@ export default function GrantFundingDiscovery({ records, onChange, companyRole }
   const [opportunityForm, setOpportunityForm] = useState(emptyOpportunity);
   const [applicationForm, setApplicationForm] = useState(emptyApplication);
   const [editingApplicationId, setEditingApplicationId] = useState("");
+  const [editingOpportunityId, setEditingOpportunityId] = useState("");
   const [notice, setNotice] = useState("");
   const readOnly = companyRole === "read_only";
   const canReview = !companyRole || companyRole === "owner" || companyRole === "admin";
@@ -56,9 +57,29 @@ export default function GrantFundingDiscovery({ records, onChange, companyRole }
     const issues = validateFundingOpportunity({ ...input, applicationUrl: opportunityForm.applicationUrl }, sources);
     if (issues.length) { setNotice(issues.join(" ")); return; }
     const now = new Date().toISOString();
-    onChange([...records, { id: makeId(), kind: "funding_opportunity", ...input, sourceName: source.name, sourceUrl: source.url, verificationStatus: "unverified", createdAt: now, updatedAt: now }]);
-    setOpportunityForm(emptyOpportunity);
-    setNotice("Funding programme saved with source provenance. Its status and eligibility remain unverified until reviewed.");
+    if (editingOpportunityId) {
+      onChange(records.map(row => row.id === editingOpportunityId ? { ...row, ...input, sourceName: source.name, sourceUrl: source.url, verificationStatus: "unverified", verifiedAt: null, updatedAt: now } : row));
+      setNotice("Funding programme updated. Its evidence review has been reset and must be repeated.");
+    } else {
+      onChange([...records, { id: makeId(), kind: "funding_opportunity", ...input, sourceName: source.name, sourceUrl: source.url, verificationStatus: "unverified", createdAt: now, updatedAt: now }]);
+      setNotice("Funding programme saved with source provenance. Its status and eligibility remain unverified until reviewed.");
+    }
+    setOpportunityForm(emptyOpportunity); setEditingOpportunityId("");
+  };
+  const editOpportunity = (record: RecordItem) => {
+    setOpportunityForm({
+      sourceId: String(record.sourceId || ""), name: String(record.name || ""), providerName: String(record.providerName || ""),
+      fundingType: String(record.fundingType || "grant"), status: String(record.status || "unknown"),
+      jurisdictions: Array.isArray(record.jurisdictions) ? record.jurisdictions.join(", ") : String(record.jurisdictions || ""),
+      sectors: Array.isArray(record.sectors) ? record.sectors.join(", ") : String(record.sectors || ""),
+      stages: Array.isArray(record.stages) ? record.stages.join(", ") : String(record.stages || ""),
+      eligibleEntityTypes: Array.isArray(record.eligibleEntityTypes) ? record.eligibleEntityTypes.join(", ") : String(record.eligibleEntityTypes || ""),
+      minimumAward: record.minimumAward == null ? "" : String(record.minimumAward), maximumAward: record.maximumAward == null ? "" : String(record.maximumAward),
+      currency: String(record.currency || "INR"), coFundingRequired: Boolean(record.coFundingRequired), coFundingNotes: String(record.coFundingNotes || ""),
+      openingDate: String(record.openingDate || ""), closingDate: String(record.closingDate || ""),
+      applicationUrl: String(record.applicationUrl || ""), evidenceRef: String(record.evidenceRef || ""), programmeNotes: String(record.programmeNotes || "")
+    });
+    setEditingOpportunityId(record.id); setSection("opportunities");
   };
   const reviewOpportunity = (opportunity: RecordItem) => {
     const source = sources.find(row => row.id === opportunity.sourceId);
@@ -76,7 +97,7 @@ export default function GrantFundingDiscovery({ records, onChange, companyRole }
     if (issues.length) { setNotice(issues.join(" ")); return; }
     const now = new Date().toISOString();
     if (editingApplicationId) {
-      onChange(records.map(row => row.id === editingApplicationId ? { ...row, ...input, verificationStatus: undefined, updatedAt: now } : row));
+      onChange(records.map(row => row.id === editingApplicationId ? { ...row, ...input, updatedAt: now } : row));
       setNotice("Funding application tracker updated.");
     } else {
       onChange([...records, { id: makeId(), kind: "funding_application", ...input, createdAt: now, updatedAt: now }]);
@@ -143,12 +164,12 @@ export default function GrantFundingDiscovery({ records, onChange, companyRole }
           <label>Official application page *<input type="url" required value={opportunityForm.applicationUrl} onChange={event=>setOpportunityForm({...opportunityForm,applicationUrl:event.target.value})} placeholder="https://"/></label>
           <label>Evidence locator *<input required value={opportunityForm.evidenceRef} onChange={event=>setOpportunityForm({...opportunityForm,evidenceRef:event.target.value})} placeholder="Official guideline, notification or programme page"/></label>
           <label>Programme notes<textarea rows={2} value={opportunityForm.programmeNotes} onChange={event=>setOpportunityForm({...opportunityForm,programmeNotes:event.target.value})}/></label>
-          <button className="primary-button" type="submit" disabled={readOnly}><Plus size={15}/> Save funding programme</button>
+          <div className="ax-capital-row-actions"><button className="primary-button" type="submit" disabled={readOnly}><Plus size={15}/>{editingOpportunityId?"Update funding programme":"Save funding programme"}</button>{editingOpportunityId && <button className="secondary-button" type="button" onClick={()=>{setEditingOpportunityId("");setOpportunityForm(emptyOpportunity);}}>Cancel edit</button>}</div>
         </form> : <p className="ax-capital-empty">No funding source has been approved for manual use. Add and review a source in Discovery & Matching first.</p>}
       </section>
       <section className="data-panel ax-capital-panel">
         <div className="section-heading"><div><h2>Programme directory</h2><p>Every entry carries its source, evidence, published status and deadline.</p></div><CalendarClock size={20}/></div>
-        <div className="ax-capital-record-list">{opportunities.map(row=><article key={row.id}><div><strong>{String(row.name)}</strong><small>{String(row.providerName||"Provider not stated")} · {label(row.fundingType)} · {label(row.status)}</small><small>{String(row.currency)} {row.minimumAward==null?"":String(row.minimumAward)} – {row.maximumAward==null?"":String(row.maximumAward)} · {dueLabel(row.closingDate)}</small><small>Eligibility: {words(Array.isArray(row.jurisdictions)?row.jurisdictions.join(","):String(row.jurisdictions||"")).join(", ") || "Jurisdiction not stated"} · {words(Array.isArray(row.sectors)?row.sectors.join(","):String(row.sectors||"")).join(", ") || "Sector not stated"}</small><small>Source: {sourceName(String(row.sourceId))} · {label(row.verificationStatus)}</small>{Boolean(row.coFundingRequired) && <small>Co-funding required: {String(row.coFundingNotes||"Details not recorded")}</small>}<small><a href={String(row.applicationUrl)} target="_blank" rel="noreferrer">Open official application page</a></small></div><div className="ax-capital-row-actions">{row.verificationStatus!=="verified" && canReview && !readOnly && <button className="secondary-button" type="button" onClick={()=>reviewOpportunity(row)}>Review evidence</button>}{!readOnly && <button className="delete-button" type="button" onClick={()=>remove(row)} aria-label={"Delete funding programme "+String(row.name)}><Trash2 size={15}/></button>}</div></article>)}{opportunities.length===0 && <p className="ax-capital-empty">No funding programmes recorded yet. No live grants are assumed or fabricated.</p>}</div>
+        <div className="ax-capital-record-list">{opportunities.map(row=><article key={row.id}><div><strong>{String(row.name)}</strong><small>{String(row.providerName||"Provider not stated")} · {label(row.fundingType)} · {label(row.status)}</small><small>{String(row.currency)} {row.minimumAward==null?"":String(row.minimumAward)} – {row.maximumAward==null?"":String(row.maximumAward)} · {dueLabel(row.closingDate)}</small><small>Eligibility: {words(Array.isArray(row.jurisdictions)?row.jurisdictions.join(","):String(row.jurisdictions||"")).join(", ") || "Jurisdiction not stated"} · {words(Array.isArray(row.sectors)?row.sectors.join(","):String(row.sectors||"")).join(", ") || "Sector not stated"}</small><small>Source: {sourceName(String(row.sourceId))} · {label(row.verificationStatus)}</small>{Boolean(row.coFundingRequired) && <small>Co-funding required: {String(row.coFundingNotes||"Details not recorded")}</small>}<small><a href={String(row.applicationUrl)} target="_blank" rel="noreferrer">Open official application page</a></small></div><div className="ax-capital-row-actions">{row.verificationStatus!=="verified" && canReview && !readOnly && <button className="secondary-button" type="button" onClick={()=>reviewOpportunity(row)}>Review evidence</button>}{!readOnly && <><button className="secondary-button" type="button" onClick={()=>editOpportunity(row)}>Edit</button><button className="delete-button" type="button" onClick={()=>remove(row)} aria-label={"Delete funding programme "+String(row.name)}><Trash2 size={15}/></button>}</div></article>)}{opportunities.length===0 && <p className="ax-capital-empty">No funding programmes recorded yet. No live grants are assumed or fabricated.</p>}</div>
       </section>
     </div>}
 
