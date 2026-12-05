@@ -60,7 +60,7 @@ test("Capital Intelligence: investor profiles, matching, relationships, ledger a
 
   await page.getByRole("button", { name: "Discovery & Matching" }).click();
   await page.getByLabel("Source name *").fill("Public investor directory — QA");
-  await page.getByLabel("Jurisdiction").fill("Global");
+  await page.getByPlaceholder("Country / global").fill("Global");
   await page.getByLabel("Source URL *").fill("https://example.org/investors");
   await page.getByLabel("Terms / licence URL").fill("https://example.org/terms");
   await page.getByLabel("Internal use").check();
