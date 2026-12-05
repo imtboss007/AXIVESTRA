@@ -630,7 +630,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [financials, setFinancials] = useState<FinancialRecord[]>(() => load("estateflow.financials", []));
   const [riskRecords, setRiskRecords] = useState<RiskRecord[]>(() => load("estateflow.risks", []));
   const [approvalRequests, setApprovalRequests] = useState<ApprovalRequest[]>(() => load("estateflow.approvals", []));
-  const [capitalIntelligenceRecords, setCapitalIntelligenceRecords] = useState<Array<Record<string, unknown> & { id: string }>>(() => load("estateflow.capitalIntelligence", []));
+  const [capitalIntelligenceRecords, setCapitalIntelligenceRecords] = useState<Array<Record<string, unknown> & { id: string; kind: string; rights?: { automatedAccess?: boolean; internalUse?: boolean; commercialUse?: boolean; redistribution?: boolean } }>>(() => load("estateflow.capitalIntelligence", []));
   const [showRiskForm, setShowRiskForm] = useState(false);
   const [showApprovalForm, setShowApprovalForm] = useState(false);
   const [showFinancialForm, setShowFinancialForm] = useState(false);
