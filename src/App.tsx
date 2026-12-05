@@ -1794,7 +1794,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       const current = parseFollowUps(record.moduleData);
       const exists = current.some(item => item.id === entry.id);
       const next = exists ? current.map(item => item.id === entry.id ? entry : item) : [entry, ...current];
-      return { ...record, moduleData: { ...record.moduleData, __followUps: serializeFollowUps(next) } };
+      const legacyDateTracksEditedEntry = Boolean(
+        editingFollowUp && editingFollowUp.record.id === record.id
+        && editingFollowUp.entry.id === entry.id
+        && record.nextFollowUpDate === editingFollowUp.entry.date
+      );
+      return {
+        ...record,
+        ...(legacyDateTracksEditedEntry ? { nextFollowUpDate: entry.date } : {}),
+        moduleData: { ...record.moduleData, __followUps: serializeFollowUps(next) }
+      };
     }));
     setAuditEvents(previous => [{
       id: uid(), at: new Date().toISOString(), action: editingFollowUp ? "updated" as const : "created" as const,
