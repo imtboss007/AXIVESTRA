@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { BadgeCheck, ClipboardCheck, Filter, Network, Plus, ShieldAlert, ShieldCheck, SlidersHorizontal, Target } from "lucide-react";
-import {
-  MATCH_DECISION_STATUSES, rankInvestorMatches, validateInvestorMatchProfile,
-  validateMatchDecision
-} from "./lib/investor-matching.mjs";
+import { rankInvestorMatches, validateInvestorMatchProfile, validateMatchDecision } from "./lib/investor-matching.mjs";
+import type { InvestorMatchFactor, InvestorMatchResult } from "./lib/investor-matching.mjs";
 
 type RecordItem = Record<string, unknown> & { id: string; kind: string };
 type Props = { records: RecordItem[]; onChange: (records: RecordItem[]) => void; companyRole?: string };
@@ -55,7 +53,7 @@ export default function InvestorMatching({ records, onChange, companyRole }: Pro
       setNotice("Advanced matching profile saved separately from the canonical investor record.");
     }
   };
-  const saveDecision = (match: RecordItem, status: string) => {
+  const saveDecision = (match: InvestorMatchResult, status: string) => {
     const input = {
       investorId: match.investorId, startupId: match.startupId, status,
       score: match.score, coveragePercent: match.coveragePercent, confidence: match.confidence,
@@ -111,7 +109,7 @@ export default function InvestorMatching({ records, onChange, companyRole }: Pro
                 <small>{fitStatus(match.status)} · {match.confidence.toUpperCase()} confidence · {match.coveragePercent}% data coverage</small>
                 <div className="ax-capital-row-actions"><span className="ax-capital-tag">{match.score===null?"No score":match.score+"/100"}</span>{prior && <span className="ax-capital-tag">Decision: {label(prior.status)}</span>}</div>
                 <div className="ax-capital-kpis">
-                  {match.factors.map((factor: any)=><article key={factor.reason}><span>{label(factor.status)} · {factor.weight} weight</span><strong>{factor.points}/{factor.weight}</strong><small>{factor.reason}</small></article>)}
+                  {match.factors.map((factor: InvestorMatchFactor)=><article key={factor.reason}><span>{label(factor.status)} · {factor.weight} weight</span><strong>{factor.points}/{factor.weight}</strong><small>{factor.reason}</small></article>)}
                 </div>
                 {match.exclusions.map((reason: string)=><small className="ax-capital-muted" key={reason}>{reason}</small>)}
                 {match.missing.length>0 && <small className="ax-capital-muted">Missing: {match.missing.join(", ")}</small>}
