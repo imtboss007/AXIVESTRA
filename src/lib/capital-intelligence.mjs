@@ -185,7 +185,7 @@ export function parseCapitalImport(value) {
     throw new Error("Unsupported AXIVESTRA Capital Intelligence backup format.");
   }
   if (parsed.records.length > 10000) throw new Error("Import is limited to 10,000 records per file.");
-  const allowedKinds = new Set(["entity", "relationship", "event", "source", "candidate"]);
+  const allowedKinds = new Set(["entity", "relationship", "event", "source", "candidate", "startup_profile", "technology_profile", "technology_assessment"]);
   const rows = parsed.records.filter(row => row && typeof row === "object" && typeof row.id === "string" && row.id.length > 0 && allowedKinds.has(row.kind));
   if (rows.length !== parsed.records.length) throw new Error("The file contains records with missing IDs or unsupported record types.");
   return rows;
