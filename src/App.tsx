@@ -51,6 +51,7 @@ type FinancialRecord = { id: string; propertyId: string; property: string; conta
 type RiskRecord = { id: string; title: string; category: string; severity: string; status: string; owner: string; dueDate: string; entity: string; propertyId?: string; contactId?: string; mitigation: string; createdAt: string };
 type ApprovalRequest = { id: string; title: string; area: string; entity: string; propertyId?: string; contactId?: string; requestedBy: string; approver: string; priority: string; status: string; rationale: string; decisionNotes: string; requestedAt: string; decidedAt: string };
 type AuditEvent = { id: string; at: string; action: "created" | "updated" | "deleted"; entity: string; recordId: string; label: string };
+type CapitalIntelligenceCollectionRecord = Record<string, unknown> & { id: string; kind: string; rights?: { automatedAccess?: boolean; internalUse?: boolean; commercialUse?: boolean; redistribution?: boolean } };
 type Section = "Overview" | "All Properties" | "Contacts" | "Documents" | "Schedule & Tasks" | "WhatsApp Automation" | "Risk & Compliance" | "Approvals" | "Settings" | string;
 
 type SearchableContactPickerProps = {
@@ -630,7 +631,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [financials, setFinancials] = useState<FinancialRecord[]>(() => load("estateflow.financials", []));
   const [riskRecords, setRiskRecords] = useState<RiskRecord[]>(() => load("estateflow.risks", []));
   const [approvalRequests, setApprovalRequests] = useState<ApprovalRequest[]>(() => load("estateflow.approvals", []));
-  const [capitalIntelligenceRecords, setCapitalIntelligenceRecords] = useState<Array<Record<string, unknown> & { id: string; kind: string; rights?: { automatedAccess?: boolean; internalUse?: boolean; commercialUse?: boolean; redistribution?: boolean } }>>(() => load("estateflow.capitalIntelligence", []));
+  const [capitalIntelligenceRecords, setCapitalIntelligenceRecords] = useState<CapitalIntelligenceCollectionRecord[]>(() => load("estateflow.capitalIntelligence", []));
   const [showRiskForm, setShowRiskForm] = useState(false);
   const [showApprovalForm, setShowApprovalForm] = useState(false);
   const [showFinancialForm, setShowFinancialForm] = useState(false);
@@ -815,7 +816,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         if (JSON.stringify(collections.riskRecords) !== JSON.stringify(synced.riskRecords)) setRiskRecords(synced.riskRecords as RiskRecord[]);
         if (JSON.stringify(collections.approvalRequests) !== JSON.stringify(synced.approvalRequests)) setApprovalRequests(synced.approvalRequests as ApprovalRequest[]);
         if (JSON.stringify(collections.auditEvents) !== JSON.stringify(synced.auditEvents)) setAuditEvents(synced.auditEvents as AuditEvent[]);
-        if (JSON.stringify(collections.capitalIntelligence) !== JSON.stringify(synced.capitalIntelligence)) setCapitalIntelligenceRecords(synced.capitalIntelligence);
+        if (JSON.stringify(collections.capitalIntelligence) !== JSON.stringify(synced.capitalIntelligence)) setCapitalIntelligenceRecords(synced.capitalIntelligence as CapitalIntelligenceCollectionRecord[]);
         cloudPreviousRef.current = {
           property: new Set(synced.properties.map(record => record.id)),
           contact: new Set(synced.contacts.map(record => record.id)),
@@ -911,7 +912,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setRiskRecords(current => JSON.stringify(current) === JSON.stringify(snapshot.riskRecords || []) ? current : (snapshot.riskRecords || []) as RiskRecord[]);
       setApprovalRequests(current => JSON.stringify(current) === JSON.stringify(snapshot.approvalRequests || []) ? current : (snapshot.approvalRequests || []) as ApprovalRequest[]);
       setAuditEvents(current => JSON.stringify(current) === JSON.stringify(snapshot.auditEvents || []) ? current : (snapshot.auditEvents || []) as AuditEvent[]);
-      setCapitalIntelligenceRecords(current => JSON.stringify(current) === JSON.stringify(snapshot.capitalIntelligence || []) ? current : (snapshot.capitalIntelligence || []) as Array<Record<string, unknown> & {id:string}>);
+      setCapitalIntelligenceRecords(current => JSON.stringify(current) === JSON.stringify(snapshot.capitalIntelligence || []) ? current : (snapshot.capitalIntelligence || []) as CapitalIntelligenceCollectionRecord[]);
     };
     const readRemote = async (): Promise<DeviceSyncReply> => {
       if (desktopTransport && desktopApi?.getDataSync) return await desktopApi.getDataSync();
