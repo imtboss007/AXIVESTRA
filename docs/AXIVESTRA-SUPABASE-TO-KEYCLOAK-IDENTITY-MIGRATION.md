@@ -142,8 +142,8 @@ The rehearsal does not authorise changing the production provider variable, DNS,
 
 - **Verified:** the local API can accept Keycloak UUID subjects, validate signed issuer/audience/RS256 tokens, require the `authenticated` database role, provision an `auth.users` compatibility row from signed claims, and read company membership through RLS.
 - **Verified:** disposable invitation lifecycle now requires an email-verified Keycloak claim and preserves the invited UUID.
-- **Not yet verified:** importing real existing Supabase UUIDs into Keycloak with a supported UUID-preserving process.
+- **Implemented — synthetic rehearsal pending CI:** a disposable `migration.demo` realm user with fixed legacy UUID `55555555-5555-4555-8555-555555555555` is added to the fresh-import realm fixture. The backend smoke now asserts that the token `sub` and API session preserve that exact UUID and that `ensure_axivestra_auth_user()` is idempotent. This proves only the local realm-import path; it does not migrate real accounts.
 - **Not yet implemented:** complete production schema/RPC parity, all Supabase Auth edge behaviours and real account/membership import tooling.
 - **Not authorised:** export or migration of real users, password hashes, MFA secrets, live memberships or hosted records; production identity cutover.
 
-**Next executable step:** build a synthetic-only UUID-preserving Keycloak import rehearsal against the pinned local Keycloak container, with tests proving the resulting access-token `sub` exactly matches the manifest and that conflicting email/subject mappings fail closed.
+**Next executable step:** complete the fresh disposable Keycloak import smoke on the current PR head. If it passes, add explicit negative conflict tests for a mismatched email/subject and then prepare the owner-reviewed real-account snapshot contract. Do not export or migrate live users.
