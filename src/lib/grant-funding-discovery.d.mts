@@ -1,0 +1,10 @@
+export type FundingType = "grant" | "subsidy" | "research_award" | "prize" | "fellowship" | "loan" | "tax_credit" | "challenge";
+export type FundingApplicationStatus = "research" | "drafting" | "submitted" | "shortlisted" | "approved" | "rejected" | "withdrawn" | "on_hold" | "closed";
+export type FundingRecord = Record<string, unknown> & { id: string; kind: string };
+export type FundingFit = { status: "potential_fit" | "mismatch" | "needs_review"; conflicts: string[]; missing: string[]; reasons: string[] };
+export const FUNDING_TYPES: readonly FundingType[];
+export const FUNDING_APPLICATION_STATUSES: readonly FundingApplicationStatus[];
+export function validateFundingOpportunity(input: Record<string, unknown>, sources?: FundingRecord[]): string[];
+export function evaluateFundingFit(opportunity: FundingRecord, startupEntity: FundingRecord, startupProfile?: FundingRecord | null): FundingFit;
+export function validateFundingApplication(input: Record<string, unknown>, opportunities?: FundingRecord[], startups?: FundingRecord[]): string[];
+export function summarizeGrantFunding(records?: FundingRecord[]): { opportunities: number; openOpportunities: number; pastDeadlines: number; activeApplications: number; approvedApplications: number; unreviewed: number };
