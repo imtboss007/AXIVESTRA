@@ -29,7 +29,7 @@ SeaweedFS exposes an S3-compatible endpoint for a future evidence/document adapt
     docker compose up --build -d
     docker compose exec -T api node smoke.mjs
 
-The smoke suite checks both demo users, the Hono API, PostgREST queries, tenant isolation and an S3 put/get/delete round trip.
+The smoke suite checks both demo tenants, the Hono API, PostgREST queries, tenant isolation, the first-login path, the existing-account membership grant, the complete verified-email invitation lifecycle through Mailpit, and an S3 put/get/delete round trip.
 
 Stop and delete all prototype database, identity and object-store volumes:
 
@@ -59,10 +59,27 @@ The demo accounts are lender.demo and customer.demo. Their passwords are synthet
 - The bootstrap SQL creates only a small compatibility fixture (auth.users, companies, company_memberships and oss_backend_probe_records). It does not apply all AXIVESTRA Supabase migrations.
 - It does not migrate any production user, password, company, profile, evidence or financial record.
 - It does not yet port the full discovery-control action catalogue or the discovery worker's Supabase RPC contracts.
-- It does not replace src/AuthGate.tsx, the existing Supabase client wrapper, or current desktop/mobile builds.
-- It does not implement user invitation, sign-up email delivery, password reset, token revocation, production key rotation or multi-node operations.
+- It does not replace every remaining Supabase-backed service or current production identity configuration; the open-source provider stays opt-in.
+- Local user invitations are now supported for synthetic test tenants: owner/admin creates a seven-day one-time invitation, the recipient self-registers or signs in to Keycloak, verifies the same email address, and accepts the invitation in the browser. Company admins do not create Keycloak passwords or receive raw invitation tokens from the API.
+- Local Compose uses Mailpit on loopback (web/API 8025, SMTP 1025), so mail is captured locally. To use a real SMTP relay in a separate reviewed deployment, set SMTP_HOST/PORT/SECURE/USER/PASSWORD/FROM and PUBLIC_APP_URL outside Git. No email is sent by this repository workflow to a real recipient.
+- Pending invitations store only a SHA-256 token digest, expire after seven days, are single-use, can be revoked by company owners/admins, and require the verified Keycloak email claim to match. If SMTP is not configured, new-address invitations fail before a pending record is inserted; direct access grants to an existing registered account remain available.
+- The Keycloak local realm has email verification enabled. It sends verification messages to Mailpit. Existing persistent local Keycloak/PostgreSQL volumes do not automatically re-import updated realm/migration files; follow the safe local update instructions below.
 - SeaweedFS is wired as an isolated storage option; existing AXIVESTRA local-first and evidence storage flows are not yet changed.
 - Production must use HTTPS, secure secrets, a protected Keycloak admin account, backups, rotation/revocation procedures, least-privilege S3 policies, monitoring and a reviewed migration plan.
+
+## Local invitation/email setup
+
+The local Compose file starts Mailpit and routes both the API invitation mailer and Keycloak verification mail to that service. Open http://localhost:8025 to inspect messages; SMTP is available as `mailpit:1025` inside the Compose network and localhost:1025 on the host. These ports are bound to loopback only.
+
+For a fresh disposable PostgreSQL volume, Compose runs `postgres/migrations/002-company-invitations.sql` after the base bootstrap. If the local PostgreSQL volume was initialized before this migration was added, apply the migration to that disposable local database:
+
+```sh
+docker compose exec -T db psql -U postgres -d axivestra < postgres/migrations/002-company-invitations.sql
+```
+
+Updated Keycloak realm files are imported when the realm is first created. A previously initialized local Keycloak volume does not silently overwrite an existing realm; enable `verifyEmail` and configure the Mailpit SMTP server in that realm through the Keycloak Admin Console, or recreate only the disposable prototype volumes after confirming they contain no data you need. Do not run `docker compose down --volumes` against a shared or persistent environment.
+
+The invite acceptance page removes the raw one-time token from the URL and keeps it only in the current browser tab until a signed-in account with the same verified email accepts it. The API stores only the token digest. A missing SMTP configuration blocks new-address invitations before any pending invitation record is created.
 
 ## Key rotation
 
