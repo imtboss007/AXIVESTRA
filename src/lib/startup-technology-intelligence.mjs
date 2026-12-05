@@ -10,7 +10,7 @@ export function validateStartupProfile(input, startupEntities = []) {
   if (!hasId(startupEntities, clean(input.startupEntityId))) issues.push("Choose an existing canonical startup or company profile.");
   if (![input.problem, input.solution, input.productOrService].some(value => clean(value))) issues.push("Add at least one of the problem, solution or product/service fields.");
   if (!clean(input.evidenceRef)) issues.push("Add a source URL or document/interview evidence reference.");
-  if (clean(input.foundedYear) && (!/^\\d{4}$/.test(clean(input.foundedYear)) || Number(input.foundedYear) < 1800 || Number(input.foundedYear) > new Date().getFullYear())) issues.push("Founded year must be a valid four-digit year.");
+  if (clean(input.foundedYear) && (!Number.isInteger(Number(input.foundedYear)) || clean(input.foundedYear).length !== 4 || Number(input.foundedYear) < 1800 || Number(input.foundedYear) > new Date().getFullYear())) issues.push("Founded year must be a valid four-digit year.");
   return issues;
 }
 
