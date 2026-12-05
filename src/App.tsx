@@ -14,6 +14,7 @@ import PortfolioAnalytics from "./PortfolioAnalytics";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
 import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
+import CapitalIntelligence from "./CapitalIntelligence";
 import ModuleWorkbench from "./ModuleWorkbench";
 import UniversalInterface, { type UniversalEntity, type QuickAddAction } from "./UniversalInterface";
 import FollowUpRegistry from "./FollowUpRegistry";
@@ -31,7 +32,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit
+  BrainCircuit, Workflow, ListTodo, Orbit, Network
 } from "lucide-react";
 
 type PropertyRecord = {
@@ -50,6 +51,7 @@ type FinancialRecord = { id: string; propertyId: string; property: string; conta
 type RiskRecord = { id: string; title: string; category: string; severity: string; status: string; owner: string; dueDate: string; entity: string; propertyId?: string; contactId?: string; mitigation: string; createdAt: string };
 type ApprovalRequest = { id: string; title: string; area: string; entity: string; propertyId?: string; contactId?: string; requestedBy: string; approver: string; priority: string; status: string; rationale: string; decisionNotes: string; requestedAt: string; decidedAt: string };
 type AuditEvent = { id: string; at: string; action: "created" | "updated" | "deleted"; entity: string; recordId: string; label: string };
+type CapitalIntelligenceCollectionRecord = Record<string, unknown> & { id: string; kind: string; rights?: { automatedAccess?: boolean; internalUse?: boolean; commercialUse?: boolean; redistribution?: boolean } };
 type Section = "Overview" | "All Properties" | "Contacts" | "Documents" | "Schedule & Tasks" | "WhatsApp Automation" | "Risk & Compliance" | "Approvals" | "Settings" | string;
 
 type SearchableContactPickerProps = {
@@ -125,6 +127,7 @@ const navigation = [
   { name: "Overview", label: "Asset Intelligence", icon: LayoutDashboard },
   { name: "Workspace Explorer", icon: Orbit },
   { name: "Intelligence Hub", icon: BrainCircuit },
+  { name: "Capital Intelligence", icon: Network },
   { name: "AXIVESTRA Shift", icon: Workflow },
   { name: "All Properties", icon: LandPlot },
   { name: "Contacts", icon: Users },
@@ -628,6 +631,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [financials, setFinancials] = useState<FinancialRecord[]>(() => load("estateflow.financials", []));
   const [riskRecords, setRiskRecords] = useState<RiskRecord[]>(() => load("estateflow.risks", []));
   const [approvalRequests, setApprovalRequests] = useState<ApprovalRequest[]>(() => load("estateflow.approvals", []));
+  const [capitalIntelligenceRecords, setCapitalIntelligenceRecords] = useState<CapitalIntelligenceCollectionRecord[]>(() => load("estateflow.capitalIntelligence", []));
   const [showRiskForm, setShowRiskForm] = useState(false);
   const [showApprovalForm, setShowApprovalForm] = useState(false);
   const [showFinancialForm, setShowFinancialForm] = useState(false);
@@ -737,6 +741,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     saveLocal("estateflow.approvals", approvalRequests);
   }, [approvalRequests]);
 
+  useEffect(() => {
+    saveLocal("estateflow.capitalIntelligence", capitalIntelligenceRecords);
+  }, [capitalIntelligenceRecords]);
+
   // Local audit trail: record entity-level changes without copying private field values into the log.
   useEffect(() => {
     saveLocal("estateflow.auditEvents", auditEvents);
@@ -772,7 +780,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         financials: financials as WorkspaceCollections["financials"],
         riskRecords: riskRecords as WorkspaceCollections["riskRecords"],
         approvalRequests: approvalRequests as WorkspaceCollections["approvalRequests"],
-        auditEvents: auditEvents as WorkspaceCollections["auditEvents"]
+        auditEvents: auditEvents as WorkspaceCollections["auditEvents"],
+        capitalIntelligence: capitalIntelligenceRecords as WorkspaceCollections["capitalIntelligence"]
       };
       const currentKeys: Record<string, Set<string>> = {
         property: new Set(properties.map(record => record.id)),
@@ -782,7 +791,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         financial: new Set(financials.map(record => record.id)),
         risk: new Set(riskRecords.map(record => record.id)),
         approval: new Set(approvalRequests.map(record => record.id)),
-        audit_event: new Set(auditEvents.map(record => record.id))
+        audit_event: new Set(auditEvents.map(record => record.id)),
+        capital_intelligence: new Set(capitalIntelligenceRecords.map(record => record.id))
       };
       try {
         const previousKeys = cloudPreviousRef.current;
@@ -806,6 +816,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         if (JSON.stringify(collections.riskRecords) !== JSON.stringify(synced.riskRecords)) setRiskRecords(synced.riskRecords as RiskRecord[]);
         if (JSON.stringify(collections.approvalRequests) !== JSON.stringify(synced.approvalRequests)) setApprovalRequests(synced.approvalRequests as ApprovalRequest[]);
         if (JSON.stringify(collections.auditEvents) !== JSON.stringify(synced.auditEvents)) setAuditEvents(synced.auditEvents as AuditEvent[]);
+        if (JSON.stringify(collections.capitalIntelligence) !== JSON.stringify(synced.capitalIntelligence)) setCapitalIntelligenceRecords(synced.capitalIntelligence as CapitalIntelligenceCollectionRecord[]);
         cloudPreviousRef.current = {
           property: new Set(synced.properties.map(record => record.id)),
           contact: new Set(synced.contacts.map(record => record.id)),
@@ -814,7 +825,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           financial: new Set(synced.financials.map(record => record.id)),
           risk: new Set(synced.riskRecords.map(record => record.id)),
           approval: new Set(synced.approvalRequests.map(record => record.id)),
-          audit_event: new Set(synced.auditEvents.map(record => record.id))
+          audit_event: new Set(synced.auditEvents.map(record => record.id)),
+          capital_intelligence: new Set(synced.capitalIntelligence.map(record => record.id))
         };
         const syncedAt = new Date().toISOString();
         localStorage.setItem(workspaceLastSyncKey, syncedAt);
@@ -845,7 +857,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       window.clearTimeout(debounce);
       window.clearInterval(interval);
     };
-  }, [company?.id, company?.role, personalUserId, userId, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents]);
+  }, [company?.id, company?.role, personalUserId, userId, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents, capitalIntelligenceRecords]);
 
   // Windows publishes a local pairing QR. The Android app scans it once, then both
   // clients keep this shared snapshot synchronized automatically while they are connected.
@@ -889,7 +901,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     let disposed = false;
     const localSnapshot: SyncSnapshot = {
       properties, contacts, whatsappGroups: savedWhatsAppGroups, tasks, financials,
-      riskRecords, approvalRequests, auditEvents
+      riskRecords, approvalRequests, auditEvents, capitalIntelligence: capitalIntelligenceRecords
     };
     const applySnapshot = (snapshot: Partial<SyncSnapshot>) => {
       setProperties(current => JSON.stringify(current) === JSON.stringify(snapshot.properties || []) ? current : (snapshot.properties || []) as PropertyRecord[]);
@@ -900,6 +912,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setRiskRecords(current => JSON.stringify(current) === JSON.stringify(snapshot.riskRecords || []) ? current : (snapshot.riskRecords || []) as RiskRecord[]);
       setApprovalRequests(current => JSON.stringify(current) === JSON.stringify(snapshot.approvalRequests || []) ? current : (snapshot.approvalRequests || []) as ApprovalRequest[]);
       setAuditEvents(current => JSON.stringify(current) === JSON.stringify(snapshot.auditEvents || []) ? current : (snapshot.auditEvents || []) as AuditEvent[]);
+      setCapitalIntelligenceRecords(current => JSON.stringify(current) === JSON.stringify(snapshot.capitalIntelligence || []) ? current : (snapshot.capitalIntelligence || []) as CapitalIntelligenceCollectionRecord[]);
     };
     const readRemote = async (): Promise<DeviceSyncReply> => {
       if (desktopTransport && desktopApi?.getDataSync) return await desktopApi.getDataSync();
@@ -980,7 +993,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       window.clearInterval(syncInterval);
       if (deviceSyncRunRef.current === runSync) deviceSyncRunRef.current = null;
     };
-  }, [company?.id, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents, syncHost, syncToken]);
+  }, [company?.id, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents, capitalIntelligenceRecords, syncHost, syncToken]);
 
   useEffect(() => {
     let disposed = false;
@@ -1781,7 +1794,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       const current = parseFollowUps(record.moduleData);
       const exists = current.some(item => item.id === entry.id);
       const next = exists ? current.map(item => item.id === entry.id ? entry : item) : [entry, ...current];
-      return { ...record, moduleData: { ...record.moduleData, __followUps: serializeFollowUps(next) } };
+      const legacyDateTracksEditedEntry = Boolean(
+        editingFollowUp && editingFollowUp.record.id === record.id
+        && editingFollowUp.entry.id === entry.id
+        && record.nextFollowUpDate === editingFollowUp.entry.date
+      );
+      return {
+        ...record,
+        ...(legacyDateTracksEditedEntry ? { nextFollowUpDate: entry.date } : {}),
+        moduleData: { ...record.moduleData, __followUps: serializeFollowUps(next) }
+      };
     }));
     setAuditEvents(previous => [{
       id: uid(), at: new Date().toISOString(), action: editingFollowUp ? "updated" as const : "created" as const,
@@ -2332,7 +2354,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         </header>
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore the 16 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
-            <button className="primary-button" onClick={() => active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button></div>
+            <button className="primary-button" onClick={() => active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button></div>
           {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
           {rangeSearches.length > 0 && <section className="ax-property-range-results" aria-live="polite">
             <div className="ax-property-range-results__head">
@@ -2605,6 +2627,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               </section>
             </div>
           </section>}
+
+          {active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyRole={company?.role} />}
 
           {active === "All Properties" || modules.some(m=>m.name===active) ? <ModuleWorkbench
             moduleName={active === "All Properties" ? "All Properties" : active}
