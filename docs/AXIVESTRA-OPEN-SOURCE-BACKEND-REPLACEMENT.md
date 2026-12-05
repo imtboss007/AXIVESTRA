@@ -28,7 +28,7 @@ The current frontend is materially coupled to the Supabase SDK:
 
 | Existing integration | Observed use | Prototype replacement |
 |---|---|---|
-| Supabase Auth in src/AuthGate.tsx | getSession, onAuthStateChange, password sign-in, sign-up, password reset, user update and sign-out | Keycloak OIDC authorization-code flow with PKCE; account registration, reset and invitations need separate workflow design |
+| Supabase Auth in src/AuthGate.tsx | getSession, onAuthStateChange, password sign-in, sign-up, password reset, user update and sign-out | Keycloak OIDC authorization-code flow with PKCE; self-registration, verified-email invitations and password recovery use the local SMTP/Mailpit relay in the prototype |
 | Supabase query client in src/lib/supabase.ts | extensive .from() reads, inserts, upserts and RPC calls across cloud sync and workspaces | PostgREST for compatible table filters/CRUD; explicit repository adapters for SDK-specific behaviour and RPC differences |
 | Supabase function calls in application modules | functions.invoke(...), including company invitation and WhatsApp proxy actions | Hono first-party API routes; port each action with the same authorization, validation and audit semantics |
 | Discovery Edge Functions | discovery-control and orchestration endpoints use user JWT verification, admin/service-role operations, database RPCs and audit writes | Hono handlers with explicit database roles, RLS context, scoped service operations and preserved fail-closed checks |
@@ -161,7 +161,7 @@ This is **not yet a complete replacement** of every Supabase service or every AX
 
 1. Existing Supabase accounts and UUIDs have not been imported or linked to Keycloak. The local demo realm uses synthetic identities only.
 3. The SQL bootstrap is compatibility coverage for the current company/personal workspace slice, not a replay of every AXIVESTRA Supabase migration or every discovery/orchestration table and RPC.
-4. The invitation port grants access to an existing Keycloak account after its first sign-in; it does not send invitation email or create accounts on behalf of a company admin. Keycloak SMTP, email verification and password recovery delivery need configuration and testing before shared use.
+4. Local email invitations are implemented through the self-hosted API and Mailpit/SMTP adapter. Existing registered accounts can still receive a direct owner/admin membership grant. A new recipient gets a seven-day, single-use pending invitation; Keycloak self-registration and email verification remain recipient-controlled, and acceptance requires an exact verified-email match. The API stores only a SHA-256 token digest, exposes no raw token in its response, and supports owner/admin revocation. SMTP is disabled unless explicitly configured; local Compose routes it to Mailpit. Shared/production SMTP, email deliverability, account recovery, refresh-token revocation, MFA and production rollout still require separate setup and acceptance.
 5. Discovery-control/orchestration Edge Function workflows, discovery worker leases/quotas/evidence writes and Supabase service-role operations remain unported.
 6. WhatsApp Cloudflare worker/proxy still uses Supabase credentials and is intentionally unavailable when the Keycloak web provider is selected.
 7. SeaweedFS is tested via an isolated S3 round trip but is not yet connected to AXIVESTRA document/evidence screens. Retention, signed URLs, malware scanning, encryption policies, backup and restore need separate acceptance tests.
