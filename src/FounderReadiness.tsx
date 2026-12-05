@@ -67,6 +67,8 @@ export default function FounderReadiness({ records, onChange, entities, companyR
       <div><strong>Founder Fundraising Readiness</strong><p>Prepare the company profile, customer proof, financial plan, fundraising ask and diligence index before investor conversations. This is a founder-preparation checklist, not an investor rating, valuation, legal certification or funding guarantee.</p></div>
     </div>
 
+    {notice && <div className="notice"><BadgeCheck size={16}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss notice">×</button></div>}
+
     <div className="ax-capital-kpis">
       <article><span><BookOpenCheck size={14}/> READINESS SECTIONS</span><strong>{assessment.completedSections}/{assessment.totalSections}</strong><small>Complete including required evidence references</small></article>
       <article><span><FileText size={14}/> CONTENT COVERAGE</span><strong>{assessment.completenessPercent}%</strong><small>{assessment.completedFields} of {assessment.totalFields} fields populated</small></article>
