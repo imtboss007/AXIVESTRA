@@ -224,6 +224,22 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "username": "migration.demo",
+      "enabled": true,
+      "email": "migration.demo@axivestra.local",
+      "emailVerified": true,
+      "firstName": "Synthetic",
+      "lastName": "Legacy Migration Rehearsal",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "MigrationDemoOnly!2026",
+          "temporary": false
+        }
+      ]
     }
   ],
   "verifyEmail": true,
