@@ -67,7 +67,7 @@ test("Capital Intelligence: investor profiles, matching, relationships, ledger a
   await page.getByLabel("Commercial use").check();
   await page.getByRole("button", { name: "Add source for review" }).click();
   await page.getByRole("button", { name: "Review rights" }).click();
-  await page.getByLabel("Approved source").selectOption({ label: /Public investor directory — QA/ });
+  await page.getByLabel("Approved source").selectOption({ label: "Public investor directory — QA · Global" });
   await page.getByLabel("Candidate / investor name *").fill("Northstar Impact Fund");
   await page.getByLabel("Evidence locator *").fill("https://example.org/investors/northstar-impact-fund");
   await page.getByRole("button", { name: "Add candidate" }).click();
