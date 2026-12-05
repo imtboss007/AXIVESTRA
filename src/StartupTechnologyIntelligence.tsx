@@ -8,7 +8,6 @@ import {
 } from "./lib/startup-technology-intelligence.mjs";
 
 type IntelligenceRecord = Record<string, unknown> & { id: string; kind: string };
-type StartupEntity = IntelligenceRecord & { entityType: string; name: string };
 type Props = {
   records: IntelligenceRecord[];
   onChange: (records: IntelligenceRecord[]) => void;
@@ -16,8 +15,8 @@ type Props = {
   companyRole?: string;
 };
 const makeId = () => globalThis.crypto?.randomUUID?.() || "sti-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
-const label = (value: unknown) => String(value ?? "").replace(/_/g, " ").replace(/\\b\\w/g, char => char.toUpperCase());
-const safeHref = (value: unknown) => /^https:\\/\\//i.test(String(value || "").trim()) ? String(value).trim() : "";
+const label = (value: unknown) => String(value ?? "").split("_").map(part => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
+const safeHref = (value: unknown) => String(value || "").trim().toLowerCase().startsWith("https://") ? String(value).trim() : "";
 
 const emptyStartup = {
   startupEntityId: "", problem: "", solution: "", productOrService: "", industry: "",
@@ -136,7 +135,7 @@ export default function StartupTechnologyIntelligence({ records, onChange, entit
       <section className="data-panel ax-capital-panel">
         <div className="section-heading"><div><h2>{editingStartupId ? "Edit startup dossier" : "Enrich a canonical startup"}</h2><p>Start with a startup/company identity already held in Capital Intelligence.</p></div><Building2 size={20}/></div>
         {startupEntities.length ? <form className="ax-capital-form" onSubmit={saveStartup}>
-          <label>Startup / company *<select required value={startupForm.startupEntityId} onChange={event=>setStartupForm({...startupForm,startupEntityId:event.target.value})}><option value="">Choose an existing startup</option>{startupEntities.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+          <label>Startup / company *<select required value={startupForm.startupEntityId} disabled={Boolean(editingStartupId)} onChange={event=>setStartupForm({...startupForm,startupEntityId:event.target.value})}><option value="">Choose an existing startup</option>{startupEntities.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
           <label>Problem being addressed<textarea rows={2} value={startupForm.problem} onChange={event=>setStartupForm({...startupForm,problem:event.target.value})}/></label>
           <label>Solution approach<textarea rows={2} value={startupForm.solution} onChange={event=>setStartupForm({...startupForm,solution:event.target.value})}/></label>
           <label>Product / service<textarea rows={2} value={startupForm.productOrService} onChange={event=>setStartupForm({...startupForm,productOrService:event.target.value})}/></label>
