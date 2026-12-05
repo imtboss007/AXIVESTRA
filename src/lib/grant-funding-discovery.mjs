@@ -49,7 +49,7 @@ export function evaluateFundingFit(opportunity, startupEntity, startupProfile = 
   }
 
   const sectors = list(opportunity.sectors);
-  const startupSectors = [startupEntity.sectors, startupProfile?.industry].flatMap(list);
+  const startupSectors = [startupEntity.sectors, startupEntity.targetSector, startupProfile?.industry].flatMap(list);
   if (sectors.length) {
     if (!startupSectors.length) missing.push("startup sector / industry");
     else if (includesAny(sectors, startupSectors)) reasons.push("Sector overlaps the programme criteria.");
