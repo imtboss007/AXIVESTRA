@@ -23,9 +23,9 @@ assert.equal(evaluateFundingFit({ ...opportunity, stages: ["pre-seed"] }, startu
 assert.equal(evaluateFundingFit({ ...opportunity, eligibleEntityTypes: ["nonprofit"] }, startup, profile).status, "mismatch");
 assert.equal(evaluateFundingFit({ ...opportunity, jurisdictions: [], sectors: [], stages: [], eligibleEntityTypes: [] }, startup, profile).status, "needs_review");
 const applications = [{ id: "app-1", kind: "funding_application" }];
-assert.deepEqual(validateFundingApplication({ opportunityId: "grant-1", startupEntityId: "startup-1", status: "drafting", requestedAmount: 500 }, [opportunity], [startup]), []);
+assert.deepEqual(validateFundingApplication({ opportunityId: "grant-1", startupEntityId: "startup-1", status: "drafting", requestedAmount: 500, currency: "INR" }, [opportunity], [startup]), []);
 assert.ok(validateFundingApplication({ opportunityId: "bad", startupEntityId: "bad", status: "unknown" }, [opportunity], [startup]).length >= 3);
-assert.ok(validateFundingApplication({ opportunityId: "grant-1", startupEntityId: "startup-1", status: "drafting", currency: "rupees" }, [opportunity], [startup]).some(issue => issue.includes("three-letter currency")));
+assert.ok(validateFundingApplication({ opportunityId: "grant-1", startupEntityId: "startup-1", status: "drafting", currency: "rupees" }, [opportunity], [startup]).some(issue => issue.includes("three-letter code")));
 assert.ok(FUNDING_APPLICATION_STATUSES.includes("submitted"));
 const summary = summarizeGrantFunding([
   opportunity,
