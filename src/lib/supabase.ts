@@ -1,6 +1,12 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
+import { createOpenSourceBackendClient } from "./open-source-backend";
+import { createCapacitorOpenSourceBackendClient } from "./capacitor-open-source-backend";
+import { createElectronOpenSourceBackendClient } from "./electron-open-source-backend";
 import { loadCompanySyncBaseline, saveCompanySyncBaseline } from "./local-db";
 
+const backendProvider = String(import.meta.env.VITE_AXIVESTRA_BACKEND_PROVIDER || "supabase").trim().toLowerCase();
+const isOpenSourceBackend = backendProvider === "opensource";
 const url = import.meta.env.VITE_SUPABASE_URL?.trim() || "";
 const publishableKey = (
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
@@ -8,15 +14,60 @@ const publishableKey = (
   ""
 ).trim();
 
-export const isSupabaseConfigured = Boolean(url && publishableKey);
-export const supabase = isSupabaseConfigured
-  ? createClient(url, publishableKey, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: true
-      }
-    })
+const openSourceConfig = {
+  keycloakUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_KEYCLOAK_URL || "").trim(),
+  realm: String(import.meta.env.VITE_AXIVESTRA_OSB_KEYCLOAK_REALM || "axivestra").trim(),
+  clientId: String(import.meta.env.VITE_AXIVESTRA_OSB_KEYCLOAK_CLIENT_ID || "axivestra-web").trim(),
+  postgrestUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_POSTGREST_URL || "").trim(),
+  apiUrl: String(import.meta.env.VITE_AXIVESTRA_OSB_API_URL || "").trim()
+};
+const nativeOpenSourceConfig = {
+  ...openSourceConfig,
+  nativeClientId: String(import.meta.env.VITE_AXIVESTRA_OSB_NATIVE_CLIENT_ID || "axivestra-native").trim(),
+  nativeRedirectUri: String(import.meta.env.VITE_AXIVESTRA_OSB_NATIVE_REDIRECT_URI || "axivestra://auth/callback").trim()
+};
+const nativePlatformSupported = typeof window !== "undefined" && Capacitor.isNativePlatform();
+const electronBridgeSupported = typeof window !== "undefined" &&
+  (window as Window & { axivestraAuth?: { isElectron?: boolean } }).axivestraAuth?.isElectron === true;
+const browserProtocolSupported = typeof window !== "undefined" &&
+  ["http:", "https:"].includes(window.location.protocol) &&
+  !nativePlatformSupported && !electronBridgeSupported;
+const openSourceServicesConfigured = Boolean(
+  openSourceConfig.keycloakUrl && openSourceConfig.realm &&
+  openSourceConfig.postgrestUrl && openSourceConfig.apiUrl
+);
+const browserOpenSourceConfigured = openSourceServicesConfigured && Boolean(openSourceConfig.clientId) && browserProtocolSupported;
+const nativeOpenSourceConfigured = openSourceServicesConfigured &&
+  Boolean(nativeOpenSourceConfig.nativeClientId && nativeOpenSourceConfig.nativeRedirectUri) &&
+  nativePlatformSupported;
+const electronOpenSourceConfigured = openSourceServicesConfigured &&
+  Boolean(nativeOpenSourceConfig.nativeClientId && nativeOpenSourceConfig.nativeRedirectUri) &&
+  electronBridgeSupported;
+
+export const isOpenSourceBackendRequested = isOpenSourceBackend;
+export const isOpenSourceBackendEnabled = isOpenSourceBackend &&
+  (browserOpenSourceConfigured || nativeOpenSourceConfigured || electronOpenSourceConfigured);
+// The open-source provider remains opt-in. Native Capacitor login uses a separate
+// public OIDC client and secure native token storage; unsupported desktop protocols
+// continue to fall back to the existing Supabase configuration.
+export const isSupabaseConfigured = isOpenSourceBackendEnabled
+  ? true
+  : Boolean(url && publishableKey);
+
+export const supabase: SupabaseClient | null = isSupabaseConfigured
+  ? isOpenSourceBackendEnabled
+    ? nativePlatformSupported
+      ? createCapacitorOpenSourceBackendClient(nativeOpenSourceConfig) as unknown as SupabaseClient
+      : electronBridgeSupported
+        ? createElectronOpenSourceBackendClient(nativeOpenSourceConfig) as unknown as SupabaseClient
+        : createOpenSourceBackendClient(openSourceConfig) as unknown as SupabaseClient
+    : createClient(url, publishableKey, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: true
+        }
+      })
   : null;
 
 export type CompanyRole = "owner" | "admin" | "manager" | "staff" | "read_only";

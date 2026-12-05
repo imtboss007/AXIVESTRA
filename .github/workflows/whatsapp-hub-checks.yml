@@ -71,8 +71,14 @@ jobs:
       - run: npm run check
       - name: Build the hosted sender Docker image
         run: docker build --tag axivestra-whatsapp-hub:ci .
-      - name: Check Electron WhatsApp service syntax
-        run: node --check services/estateflow-whatsapp-hub/src/baileys-provider.js && node --check electron/main.cjs && node --check electron/whatsapp-service.cjs && node --check electron/preload.cjs
+      - name: Check Electron desktop and authentication services
+        run: |
+          node --check services/estateflow-whatsapp-hub/src/baileys-provider.js
+          node --check electron/main.cjs
+          node --check electron/whatsapp-service.cjs
+          node --check electron/preload.cjs
+          node --check electron/oidc-service.cjs
+          node electron/oidc-service.test.cjs
         working-directory: .
   supabase-edge-function-check:
     name: Check Supabase invitation function

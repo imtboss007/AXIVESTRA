@@ -8,7 +8,7 @@ import {
   type DeviceSyncSnapshot
 } from "./lib/device-sync";
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
-import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type CompanyRole, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
+import { supabase, isOpenSourceBackendEnabled, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type CompanyRole, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import IntentCanvas from "./IntentCanvas";
@@ -1385,7 +1385,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setMemberStatus(String(data.message || "Invitation sent."));
       await loadCompanyMembers();
     } catch (cause) {
-      setMemberStatus("Invite failed: " + (cause instanceof Error ? cause.message : String(cause)) + " If the Edge Function is not deployed yet, use the existing user UUID option or deploy the function from the setup guide.");
+      setMemberStatus("Invite failed: " + (cause instanceof Error ? cause.message : String(cause)) + (isOpenSourceBackendEnabled ? " In the open-source prototype, the target must first register and sign in once; invitation email delivery is not yet implemented." : " If the Edge Function is not deployed yet, use the existing user UUID option or deploy the function from the setup guide."));
     } finally { setMemberBusy(false); }
   };
 
