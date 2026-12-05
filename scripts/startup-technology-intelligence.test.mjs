@@ -8,6 +8,7 @@ const startups = [{ id: "startup-1", entityType: "startup", name: "Factory AI" }
 const techs = [{ id: "tech-1", kind: "technology_profile", name: "Machine vision platform" }];
 assert.deepEqual(validateStartupProfile({ startupEntityId: "startup-1", problem: "Inspection variation", evidenceRef: "founder interview 2026-12-05" }, startups), []);
 assert.ok(validateStartupProfile({ startupEntityId: "missing", solution: "Automated inspection", evidenceRef: "" }, startups).length >= 2);
+assert.ok(validateStartupProfile({ startupEntityId: "startup-1", productOrService: "Inspection platform", foundedYear: "19x2", evidenceRef: "STARTUP-DOC-1" }, startups).some(issue => issue.includes("Founded year")));
 assert.deepEqual(validateTechnologyProfile({ name: "Machine vision", domain: "Industrial AI", technologyReadinessLevel: 6, deploymentState: "pilot", ipStatus: "filed", evidenceRef: "TECH-REPORT-001" }), []);
 assert.ok(validateTechnologyProfile({ name: "", domain: "", technologyReadinessLevel: 10, deploymentState: "unknown", ipStatus: "unknown", evidenceRef: "" }).length >= 5);
 assert.deepEqual(validateTechnologyAssessment({ startupEntityId: "startup-1", technologyId: "tech-1", relationshipType: "develops", deploymentState: "pilot", evidenceRef: "PILOT-REPORT-7" }, startups, techs), []);
