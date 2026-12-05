@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Building2, Check, Globe2,
 import StartupTechnologyIntelligence from "./StartupTechnologyIntelligence";
 import GrantFundingDiscovery from "./GrantFundingDiscovery";
 import InvestorMatching from "./InvestorMatching";
+import FounderReadiness from "./FounderReadiness";
 import {
   CAPITAL_EVENT_TYPES, CAPITAL_ENTITY_TYPES, CAPITAL_RELATIONSHIP_TYPES,
   findEntityDuplicateCandidates, isSourceEligible, parseCapitalImport,
@@ -42,7 +43,7 @@ const money = (value: unknown, currency: unknown) => {
 const label = (value: unknown) => String(value ?? "").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
 
 export default function CapitalIntelligence({ records, onChange, companyRole }: Props) {
-  const [tab, setTab] = useState<"overview"|"directory"|"relationships"|"ledger"|"discovery"|"startupTechnology"|"grantFunding"|"investorMatching">("overview");
+  const [tab, setTab] = useState<"overview"|"directory"|"relationships"|"ledger"|"discovery"|"startupTechnology"|"grantFunding"|"investorMatching"|"founderReadiness">("overview");
   const [entityForm, setEntityForm] = useState<EntityForm>(emptyEntity);
   const [entityDuplicate, setEntityDuplicate] = useState<Array<{id:string;name:string;score:number;exact:boolean;reason?:string}>>([]);
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
@@ -251,7 +252,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
       <article><span><Radar size={16}/> DISCOVERY QUEUE</span><strong>{candidates.length}</strong><small>Source-linked, unverified candidates</small></article>
     </div>
     <nav className="ax-capital-tabs" aria-label="Capital intelligence sections">
-      {([["overview","Overview"],["directory","Investor & Fund Directory"],["startupTechnology","Startup & Technology Intelligence"],["grantFunding","Grant & Funding Discovery"],["investorMatching","Advanced Investor Matching"],["relationships","Relationship Graph"],["ledger","Capital Ledger"],["discovery","Discovery & Matching"]] as const).map(([key,title])=>
+      {([["overview","Overview"],["directory","Investor & Fund Directory"],["startupTechnology","Startup & Technology Intelligence"],["grantFunding","Grant & Funding Discovery"],["investorMatching","Advanced Investor Matching"],["founderReadiness","Founder Fundraising Readiness"],["relationships","Relationship Graph"],["ledger","Capital Ledger"],["discovery","Discovery & Matching"]] as const).map(([key,title])=>
         <button key={key} type="button" className={tab===key?"active":""} onClick={()=>setTab(key)}>{title}</button>)}
     </nav>
     {notice && <div className="notice"><Check size={16}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss notice">×</button></div>}
@@ -404,6 +405,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
     {tab==="startupTechnology" && <StartupTechnologyIntelligence records={records} onChange={onChange} entities={entities} companyRole={companyRole} />}
     {tab==="grantFunding" && <GrantFundingDiscovery records={records} onChange={onChange} companyRole={companyRole} />}
     {tab==="investorMatching" && <InvestorMatching records={records} onChange={onChange} companyRole={companyRole} />}
+    {tab==="founderReadiness" && <FounderReadiness records={records} onChange={onChange} entities={entities} companyRole={companyRole} />}
     <p className="ax-capital-footnote">AXIVESTRA Capital Intelligence records user-entered or explicitly source-attributed information. "Verified" is a reviewer state, not a guarantee of legal status, KYC completion, investment availability or financial performance. Always preserve the original source evidence.</p>
   </section>;
 }

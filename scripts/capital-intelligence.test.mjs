@@ -74,5 +74,6 @@ assert.equal(parseCapitalImport({ version: 1, records: [{ id: "x", kind: "entity
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "s1", kind: "startup_profile" }, { id: "t1", kind: "technology_profile" }, { id: "a1", kind: "technology_assessment" }] }).length, 3, "Phase 7 records remain portable through Capital Intelligence backups");
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "g1", kind: "funding_opportunity" }, { id: "a1", kind: "funding_application" }] }).length, 2, "Phase 8 records remain portable through Capital Intelligence backups");
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "mp1", kind: "investor_match_profile" }, { id: "md1", kind: "match_decision" }] }).length, 2, "Phase 9 records remain portable through Capital Intelligence backups");
+assert.equal(parseCapitalImport({ version: 1, records: [{ id: "fr1", kind: "founder_readiness_profile" }] }).length, 1, "Phase 10 founder readiness profiles remain portable through Capital Intelligence backups");
 
 process.stdout.write("Capital Intelligence policy and calculation tests passed.\n");
