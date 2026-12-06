@@ -75,7 +75,7 @@ export default function FinancialDueDiligence({ records, onChange, entities, com
 
   const saveFinancial = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const input: Record<string, unknown> = { ...financialForm };
+    const input: Record<string, unknown> = { ...financialForm, startupEntityId: selectedStartupId };
     for (const field of FINANCIAL_AMOUNT_FIELDS) input[field] = clean(financialForm[field as keyof FinancialForm]) === "" ? null : Number(financialForm[field as keyof FinancialForm]);
     input.currency = financialForm.currency.toUpperCase();
     const issues = validateFinancialSnapshot(input, entities);
