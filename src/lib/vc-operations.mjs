@@ -26,9 +26,9 @@ const fundCurrency = (records, fundId) => clean(fundProfiles(records).find(row=>
 export function validateVCFundProfile(input, records=[]) {
  const issues=[];
  const fund=entities(records).find(row=>row.id===clean(input?.fundEntityId)&&row.entityType==="fund");
- const gp=entities(records).find(row=>row.id===clean(input?.gpEntityId));
+ const gp=entities(records).find(row=>row.id===clean(input?.gpEntityId)&&["company","fund","person","investor"].includes(clean(row.entityType)));
  if(!fund) issues.push("Select an existing canonical fund entity.");
- if(!gp) issues.push("Select an existing canonical general partner or manager entity.");
+ if(!gp) issues.push("Select an existing canonical general partner or manager entity (company, fund, person or investor).");
  if(fund&&gp&&fund.id===gp.id) issues.push("The fund vehicle and its general partner/manager must be separate entities.");
  if(fundProfiles(records).some(row=>row.id!==input?.id&&row.fundEntityId===clean(input?.fundEntityId))) issues.push("This fund already has an operations profile.");
  if(!positive(input?.targetSize)) issues.push("Target fund size must be a positive amount.");
