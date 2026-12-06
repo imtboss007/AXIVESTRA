@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {
   CAP_TABLE_SECURITY_TYPES, TERM_SHEET_INSTRUMENT_TYPES, validateCapTableSnapshot,
   validateCapTableHolding, summarizeCapTable, validateCapTableRound,
-  calculateCapTableRound, validateTermSheet, summarizeTermSheets
+  calculateCapTableRound, validateTermSheet, summarizeTermSheets, nextTermSheetRevision
 } from "../src/lib/cap-table-term-sheets.mjs";
 import { parseCapitalImport } from "../src/lib/capital-intelligence.mjs";
 
@@ -23,7 +23,9 @@ const holdings = [
 ];
 const capRecords = [...baseRecords, ...holdings];
 assert.deepEqual(validateCapTableHolding({ ...holdings[0], id: undefined }, capRecords), []);
-assert.ok(validateCapTableHolding({ ...holdings[0], shareCount: -1 }, capRecords).some(x => x.includes("positive number")));
+assert.ok(validateCapTableHolding({ ...holdings[0], shareCount: -1 }, capRecords).some(x => x.includes("positive whole number")));
+assert.ok(validateCapTableHolding({ ...holdings[0], shareCount: 1.5 }, capRecords).some(x => x.includes("positive whole number")));
+assert.ok(validateCapTableHolding({ ...holdings[0], holderEntityId: "missing" }, capRecords).some(x => x.includes("existing canonical entity")));
 assert.ok(validateCapTableHolding({ ...holdings[0], snapshotId: "missing" }, capRecords).some(x => x.includes("existing cap table")));
 const summary = summarizeCapTable(capRecords, "cap-1");
 assert.equal(summary.totalFullyDilutedShares, 900000);
@@ -51,10 +53,16 @@ const termSheet = {
 };
 assert.deepEqual(validateTermSheet(termSheet, baseRecords), []);
 assert.ok(validateTermSheet({ ...termSheet, discountPercent: 120 }, baseRecords).some(x => x.includes("between 0 and 100")));
+assert.ok(validateTermSheet({ ...termSheet, investmentAmount: "" }, baseRecords).some(x => x.includes("Investment amount is required")));
+assert.ok(validateTermSheet({ ...termSheet, instrumentType: "safe", valuationCap: "", discountPercent: "" }, baseRecords).some(x => x.includes("valuation cap or discount")));
+assert.ok(validateTermSheet({ ...termSheet, cliffMonths: 60 }, baseRecords).some(x => x.includes("cannot exceed")));
 assert.ok(validateTermSheet({ ...termSheet, investorEntityId: "missing" }, baseRecords).some(x => x.includes("canonical investor")));
 assert.ok(validateTermSheet({ ...termSheet, expiryDate: "2027-02-31" }, baseRecords).some(x => x.includes("valid calendar date")));
 assert.equal(TERM_SHEET_INSTRUMENT_TYPES.includes("safe"), true);
-assert.equal(summarizeTermSheets([{ id: "t1", kind: "term_sheet", companyEntityId: startup.id, title: "Offer A" }], startup.id).length, 1);
+const priorTermSheet = { id: "t1", kind: "term_sheet", companyEntityId: startup.id, investorEntityId: investor.id, title: "Offer A", revision: 1 };
+assert.equal(summarizeTermSheets([priorTermSheet], startup.id).length, 1);
+assert.equal(nextTermSheetRevision([priorTermSheet], { companyEntityId: startup.id, investorEntityId: investor.id, title: "Offer A" }), 2);
+assert.equal(nextTermSheetRevision([priorTermSheet], { companyEntityId: startup.id, investorEntityId: investor.id, title: "Offer B" }), 1);
 const imported = parseCapitalImport({ version: 1, records: [
   { id: "s", kind: "cap_table_snapshot" }, { id: "h", kind: "cap_table_holding" },
   { id: "r", kind: "cap_table_round_scenario" }, { id: "t", kind: "term_sheet" }
