@@ -13,6 +13,9 @@ assert.equal(findDataRoomDocument([company,saved],{...document,documentGroupId:"
 assert.ok(validateDataRoomDocument(document,[company,saved]).some(x=>x.includes("already exists")));
 const v2=nextDataRoomVersion([company,saved],"doc-1");
 assert.equal(v2.result.versionNumber,2); assert.equal(v2.result.previousVersionId,"doc-1"); assert.equal(v2.result.status,"draft");
+const savedV2={id:"doc-2",kind:"data_room_document",...v2.result,createdAt:"2026-12-02"};
+const v3FromOld=nextDataRoomVersion([company,saved,savedV2],"doc-1");
+assert.equal(v3FromOld.result.versionNumber,3); assert.equal(v3FromOld.result.previousVersionId,"doc-2");
 const request={companyEntityId:"co-1",title:"Latest audited accounts",category:"financial",priority:"high",status:"requested",requestedAt:"2026-12-01",dueDate:"2026-12-10",owner:"Finance",documentId:"",notes:"",reviewNotes:""};
 assert.deepEqual(validateDataRoomRequest(request,[company,saved]),[]);
 assert.ok(validateDataRoomRequest({...request,requestedAt:"2026-02-31"},[company]).some(x=>x.includes("valid calendar date")));
