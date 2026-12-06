@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { BadgeCheck, Building2, CircleDollarSign, FileText, HandCoins, Landmark, Plus, ShieldCheck, Users } from "lucide-react";
+import { CircleDollarSign, HandCoins, Landmark, ShieldCheck } from "lucide-react";
 import {
   VC_CALL_STATUSES, VC_COMMITMENT_STATUSES, VC_DISTRIBUTION_STATUSES, VC_DISTRIBUTION_TYPES,
   VC_FUND_STATUSES, VC_NAV_BASES, getVCCommitmentAvailability, summarizeVCFund,
@@ -70,7 +70,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
   if(issues.length){setNotice(issues.join(" "));return;}
   const now=new Date().toISOString(),id=makeId();
   append({id,kind:"vc_fund_profile",...input,createdAt:now,updatedAt:now});
-  setFundId(input.fundEntityId); setFundForm(emptyFund()); setNotice("Fund operations profile saved in Capital Intelligence.");
+  setFundId(input.fundEntityId); setFundForm(emptyFund()); setCommitmentForm(emptyCommitment(input.fundEntityId,input.currency)); setCallForm(emptyCall("",input.currency)); setPaymentForm(emptyPayment("",input.currency)); setDistributionForm(emptyDistribution("",input.currency)); setNavForm(emptyNav(input.fundEntityId,input.currency)); setNotice("Fund operations profile saved in Capital Intelligence.");
  };
  const saveCommitment=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault(); if(readOnly)return;
@@ -212,7 +212,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
   {section==="calls"&&<>
    {selectedProfile&&<form className="ax-capital-form" onSubmit={saveCall}>
     <h3>Issue or draft a capital call</h3>
-    <label>Committed LP allocation *<select required value={callForm.commitmentId} onChange={event=>setCallForm(v=>({...v,commitmentId:event.target.value}))}><option value="">Select committed LP allocation</option>{activeCommitments.map(row=><option key={row.id} value={row.id}>{clean(entities.find(item=>item.id===row.lpEntityId)?.name||row.lpEntityId)} · uncalled {money(getVCCommitmentAvailability(records,row.id).uncalledAmount,row.currency)}</option>)}</select></label>
+    <label>Committed LP allocation *<select required value={callForm.commitmentId} onChange={event=>{const selected=commitments.find(row=>row.id===event.target.value);setCallForm(v=>({...v,commitmentId:event.target.value,currency:clean(selected?.currency||currency)}));}}><option value="">Select committed LP allocation</option>{activeCommitments.map(row=><option key={row.id} value={row.id}>{clean(entities.find(item=>item.id===row.lpEntityId)?.name||row.lpEntityId)} · uncalled {money(getVCCommitmentAvailability(records,row.id).uncalledAmount,row.currency)}</option>)}</select></label>
     <div className="form-two">
      <label>Call reference *<input required maxLength={120} value={callForm.callReference} onChange={event=>setCallForm(v=>({...v,callReference:event.target.value}))} placeholder="CALL-2026-01"/></label>
      <label>Call amount *<input required type="number" min="0.01" step="any" value={callForm.callAmount} onChange={event=>setCallForm(v=>({...v,callAmount:event.target.value}))}/></label>
@@ -240,7 +240,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
     <label>Notes<textarea rows={2} value={paymentForm.notes} onChange={event=>setPaymentForm(v=>({...v,notes:event.target.value}))}/></label>
     <div className="ax-capital-row-actions"><button className="primary-button" type="submit" disabled={readOnly}>Record paid-in receipt</button><button type="button" className="secondary-button" onClick={()=>setPaymentForm(emptyPayment("",currency))}>Cancel</button></div>
    </form>}
-   <div className="ax-capital-record-list">{issuedCalls.map(row=>{const allocation=commitments.find(item=>item.id===row.commitmentId),lp=entities.find(item=>item.id===row.lpEntityId),availability=getVCCommitmentAvailability(records,row.commitmentId);const paid=payments.filter(item=>item.capitalCallId===row.id).reduce((sum,item)=>sum+(Number(item.paymentAmount)||0),0);return <article key={row.id}><div><strong>{clean(row.callReference)} · {clean(lp?.name||row.lpEntityId)}</strong><small>Issued {clean(row.issuedAt)} · Due {clean(row.dueDate)} · Call {money(row.callAmount,row.currency)}</small><small>Received {money(paid,row.currency)} · Outstanding {money(Math.max(0,Number(row.callAmount)-paid),row.currency)}</small><small>Evidence: {clean(row.evidenceRef)||"Not recorded"}</small></div><div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>startPayment(row)}>Record receipt</button></div></article>;})}
+   <div className="ax-capital-record-list">{issuedCalls.map(row=>{const lp=entities.find(item=>item.id===row.lpEntityId),availability=getVCCommitmentAvailability(records,row.commitmentId);const paid=payments.filter(item=>item.capitalCallId===row.id).reduce((sum,item)=>sum+(Number(item.paymentAmount)||0),0);return <article key={row.id}><div><strong>{clean(row.callReference)} · {clean(lp?.name||row.lpEntityId)}</strong><small>Issued {clean(row.issuedAt)} · Due {clean(row.dueDate)} · Call {money(row.callAmount,row.currency)}</small><small>Received {money(paid,row.currency)} · Outstanding {money(Math.max(0,Number(row.callAmount)-paid),row.currency)}</small><small>Evidence: {clean(row.evidenceRef)||"Not recorded"}</small></div><div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>startPayment(row)}>Record receipt</button></div></article>;})}
     {calls.filter(row=>row.status!=="issued").map(row=><article key={row.id}><div><strong>{clean(row.callReference)} · {label(row.status)}</strong><small>Draft / cancelled call · {money(row.callAmount,row.currency)}</small></div></article>)}
     {calls.length===0&&<p className="ax-capital-empty">No capital calls recorded for this fund.</p>}</div>
   </>}
@@ -248,7 +248,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
   {section==="distributions"&&<>
    {selectedProfile&&<form className="ax-capital-form" onSubmit={saveDistribution}>
     <h3>Record an LP distribution</h3>
-    <label>LP commitment *<select required value={distributionForm.commitmentId} onChange={event=>setDistributionForm(v=>({...v,commitmentId:event.target.value}))}><option value="">Select LP allocation</option>{activeCommitments.map(row=><option key={row.id} value={row.id}>{clean(entities.find(item=>item.id===row.lpEntityId)?.name||row.lpEntityId)}</option>)}</select></label>
+    <label>LP commitment *<select required value={distributionForm.commitmentId} onChange={event=>{const selected=commitments.find(row=>row.id===event.target.value);setDistributionForm(v=>({...v,commitmentId:event.target.value,currency:clean(selected?.currency||currency)}));}}><option value="">Select LP allocation</option>{activeCommitments.map(row=><option key={row.id} value={row.id}>{clean(entities.find(item=>item.id===row.lpEntityId)?.name||row.lpEntityId)}</option>)}</select></label>
     <div className="form-two">
      <label>Distribution amount *<input required type="number" min="0.01" step="any" value={distributionForm.distributionAmount} onChange={event=>setDistributionForm(v=>({...v,distributionAmount:event.target.value}))}/></label>
      <label>Currency *<input required maxLength={3} value={distributionForm.currency} onChange={event=>setDistributionForm(v=>({...v,currency:event.target.value.toUpperCase()}))}/></label>
