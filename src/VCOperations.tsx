@@ -50,7 +50,6 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
  const eligibleLPs=useMemo(()=>entities.filter(row=>["investor","person","company","fund"].includes(clean(row.entityType))),[entities]);
  const selectedFundId=funds.some(row=>row.fundEntityId===fundId)?fundId:clean(funds[0]?.fundEntityId);
  const selectedProfile=funds.find(row=>row.fundEntityId===selectedFundId);
- const selectedFund=entities.find(row=>row.id===selectedFundId);
  const gp=entities.find(row=>row.id===selectedProfile?.gpEntityId);
  const summary=summarizeVCFund(records,selectedFundId);
  const commitments=useMemo(()=>records.filter(row=>row.kind==="vc_lp_commitment"&&row.fundEntityId===selectedFundId),[records,selectedFundId]);
