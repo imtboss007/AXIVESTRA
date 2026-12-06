@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { BadgeCheck, Calculator, FileText, PieChart, Plus, ShieldCheck } from "lucide-react";
+import { Calculator, PieChart, Plus, ShieldCheck } from "lucide-react";
 import {
   CAP_TABLE_HOLDER_TYPES, CAP_TABLE_SECURITY_TYPES, CAP_TABLE_HOLDING_STATUSES,
   TERM_SHEET_ANTI_DILUTION_TYPES, TERM_SHEET_INSTRUMENT_TYPES, TERM_SHEET_PARTICIPATION_TYPES, TERM_SHEET_STATUSES,
@@ -281,7 +281,7 @@ export default function CapTableTermSheets({ records, onChange, entities, compan
         <button type="submit" className="primary-button" disabled={readOnly}><Plus size={15}/> Save term-sheet revision</button>
       </form>
       <div className="ax-capital-record-list">
-        {terms.map(row => <article key={row.id}>
+        {terms.map(row => <article key={String(row.id)}>
           <div><strong>{clean(row.title)} · Rev {Number(row.revision || 1)}</strong>
             <small>{label(row.instrumentType)} · {label(row.status)} · {clean(row.currency)}</small>
             <small>{clean(row.investmentAmount) ? "Investment " + amount(row.investmentAmount, row.currency) : "Investment not recorded"}{clean(row.preMoneyValuation) ? " · Pre-money " + amount(row.preMoneyValuation, row.currency) : ""}</small>
