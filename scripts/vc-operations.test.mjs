@@ -44,7 +44,7 @@ const call = {
 assert.deepEqual(validateVCCapitalCall(call, withCommitment), []);
 assert.ok(validateVCCapitalCall({ ...call, callAmount: 60000000 }, withCommitment).some(issue => issue.includes("remaining uncalled")));
 assert.ok(validateVCCapitalCall({ ...call, dueDate: "2026-02-01" }, withCommitment).some(issue => issue.includes("cannot precede")));
-assert.ok(validateVCCapitalCall({ ...call, callReference: "call-2026-01" }, [...withCommitment, call]).some(issue => issue.includes("already exists")));
+assert.ok(validateVCCapitalCall({ ...call, id: "call-2", callReference: "call-2026-01" }, [...withCommitment, call]).some(issue => issue.includes("already exists")));
 const withCall = [...withCommitment, call];
 
 const payment = {
