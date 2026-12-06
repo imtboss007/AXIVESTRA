@@ -56,7 +56,7 @@ export default function FundraisingCrm({ records, onChange, entities, companyRol
     const duplicate = findFundraisingPipeline(records, pipelineForm.startupEntityId, pipelineForm.investorEntityId);
     if (duplicate) {
       setNotice("A pipeline already exists for this startup/investor pair. Open the existing record rather than creating a duplicate.");
-      setSelectedPipelineId(duplicate.id);
+      setSelectedPipelineId(String(duplicate.id));
       return;
     }
     const input = {
@@ -80,7 +80,7 @@ export default function FundraisingCrm({ records, onChange, entities, companyRol
     if (readOnly) return;
     const nextStage = event.target.value;
     if (nextStage === pipeline.stage) return;
-    if (!FUNDRAISING_PIPELINE_STAGES.includes(nextStage)) return;
+    if (!FUNDRAISING_PIPELINE_STAGES.some(stage => stage === nextStage)) return;
     const now = new Date().toISOString();
     const log = {
       id: makeId(), kind: "fundraising_activity", pipelineId: pipeline.id,
@@ -210,8 +210,8 @@ export default function FundraisingCrm({ records, onChange, entities, companyRol
           {selectedPipeline && activitiesFor(selectedPipeline.id).map(item=><article key={item.id}>
             <div><strong>{String(item.subject)}</strong><small>{String(item.occurredOn)} · {label(item.activityType)} · {label(item.direction)}</small>
               <small>{String(item.summary)}</small>
-              {item.outcome && <small>Outcome: {String(item.outcome)}</small>}
-              {item.nextAction && <small>Next: {String(item.nextAction)}{item.followUpDate ? " · Follow up " + String(item.followUpDate) : ""}</small>}
+              {String(item.outcome || "").length > 0 && <small>Outcome: {String(item.outcome)}</small>}
+              {String(item.nextAction || "").length > 0 && <small>Next: {String(item.nextAction)}{item.followUpDate ? " · Follow up " + String(item.followUpDate) : ""}</small>}
             </div>
           </article>)}
           {(!selectedPipeline || activitiesFor(selectedPipeline.id).length===0) && <p className="ax-capital-empty">No timeline entries yet. Log a call, meeting, referral or manually sent/received communication.</p>}
