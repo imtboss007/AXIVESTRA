@@ -97,7 +97,7 @@ test("Phase 15: fund, LP commitments, capital calls, payments, distributions and
   await page.getByRole("button", { name: "Fund Overview", exact: true }).click();
   const vcOperations = page.getByRole("region", { name: "LP GP and venture capital operations" });
   await expect(vcOperations.locator(".ax-capital-kpis article").nth(2)).toContainText("1,20,00,000");
-  await expect(vcOperations.getByText("0.25x", { exact: true })).toBeVisible();
-  await expect(vcOperations.getByText("1.50x", { exact: true })).toBeVisible();
-  await expect(vcOperations.getByText("1.75x", { exact: true })).toBeVisible();
+  await expect(vcOperations.locator(".ax-capital-kpis article").nth(3)).toContainText("DPI 0.25x");
+  await expect(vcOperations.locator(".ax-capital-kpis article").nth(5)).toContainText("RVPI 1.50x");
+  await expect(vcOperations.locator(".ax-capital-kpis article").nth(6)).toContainText("1.75x");
 });
