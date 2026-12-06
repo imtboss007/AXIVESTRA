@@ -31,5 +31,5 @@ test("Phase 14: document register, version lineage and diligence request checkli
  await page.getByRole("button",{name:"Add document request"}).click();
  await expect(page.getByText(/Document request added to the manual checklist/)).toBeVisible();
  await expect(page.getByText("Latest audited financial statements",{exact:true})).toBeVisible();
- await expect(page.getByText(/No file was uploaded or shared/)).toBeVisible();
+ await expect(page.getByText(/No request was sent to an investor or external party/)).toBeVisible();
 });
