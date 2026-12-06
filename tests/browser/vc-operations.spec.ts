@@ -95,7 +95,7 @@ test("Phase 15: fund, LP commitments, capital calls, payments, distributions and
   await expect(page.getByText(/Fund NAV snapshot saved/)).toBeVisible();
 
   await page.getByRole("button", { name: "Fund Overview", exact: true }).click();
-  await expect(page.locator(".ax-capital-kpis article").filter({ hasText: "PAID-IN CAPITAL" })).toContainText("1,20,00,000");
+  await expect(page.locator(".ax-capital-kpis article").nth(2)).toContainText("1,20,00,000");
   await expect(page.getByText("0.25x", { exact: true })).toBeVisible();
   await expect(page.getByText("1.50x", { exact: true })).toBeVisible();
   await expect(page.getByText("1.75x", { exact: true })).toBeVisible();
