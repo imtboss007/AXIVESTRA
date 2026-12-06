@@ -39,7 +39,8 @@ export function validateCapTableHolding(input, records = []) {
   if (!CAP_TABLE_HOLDER_TYPES.includes(clean(input?.holderType))) issues.push("Choose a supported holder type.");
   if (!CAP_TABLE_SECURITY_TYPES.includes(clean(input?.securityType))) issues.push("Choose a supported security type.");
   const shares = Number(input?.shareCount);
-  if (!Number.isFinite(shares) || shares <= 0) issues.push("Share count must be a positive number.");
+  if (!Number.isSafeInteger(shares) || shares <= 0) issues.push("Share count must be a positive whole number.");
+  if (hasValue(input?.holderEntityId) && !records.some(row => row?.kind === "entity" && row.id === clean(input.holderEntityId))) issues.push("Holder identity must link to an existing canonical entity.");
   if (!CAP_TABLE_HOLDING_STATUSES.includes(clean(input?.status))) issues.push("Choose active or cancelled holding status.");
   if (hasValue(input?.issueDate) && !validDate(input.issueDate)) issues.push("Issue date must be a valid calendar date.");
   if (hasValue(input?.pricePerShare) && (!Number.isFinite(Number(input.pricePerShare)) || Number(input.pricePerShare) < 0)) {
@@ -60,7 +61,7 @@ export function summarizeCapTable(records = [], snapshotId = "") {
   const totalFullyDilutedShares = holdings.reduce((sum, row) => sum + Number(row.shareCount), 0);
   const grouped = new Map();
   for (const row of holdings) {
-    const key = clean(row.holderName).toLocaleLowerCase();
+    const key = clean(row.holderEntityId) ? "entity:" + clean(row.holderEntityId) : "name:" + clean(row.holderName).toLocaleLowerCase();
     const current = grouped.get(key) || { holderName: clean(row.holderName), holderType: clean(row.holderType), shares: 0, securities: [] };
     current.shares += Number(row.shareCount);
     current.securities.push(clean(row.securityType));
@@ -127,6 +128,9 @@ export function validateTermSheet(input, records = []) {
   if (!TERM_SHEET_INSTRUMENT_TYPES.includes(clean(input?.instrumentType))) issues.push("Choose a supported instrument type.");
   if (!TERM_SHEET_STATUSES.includes(clean(input?.status))) issues.push("Choose a supported term sheet status.");
   if (!/^[A-Z]{3}$/.test(clean(input?.currency).toUpperCase())) issues.push("Currency must be a three-letter ISO code.");
+  if (!hasValue(input?.investmentAmount)) issues.push("Investment amount is required.");
+  if (clean(input?.instrumentType) === "priced_equity" && !hasValue(input?.preMoneyValuation)) issues.push("Pre-money valuation is required for priced equity.");
+  if (["safe", "convertible_note"].includes(clean(input?.instrumentType)) && !hasValue(input?.valuationCap) && !hasValue(input?.discountPercent)) issues.push("A valuation cap or discount is required for a SAFE or convertible note draft.");
   for (const field of ["investmentAmount", "preMoneyValuation", "valuationCap"]) {
     if (hasValue(input?.[field]) && (!Number.isFinite(Number(input[field])) || Number(input[field]) <= 0)) {
       issues.push(field + " must be a positive number when provided.");
@@ -146,6 +150,10 @@ export function validateTermSheet(input, records = []) {
   if (!TERM_SHEET_PARTICIPATION_TYPES.includes(clean(input?.participation))) issues.push("Choose a supported liquidation participation term.");
   if (!TERM_SHEET_ANTI_DILUTION_TYPES.includes(clean(input?.antiDilution))) issues.push("Choose a supported anti-dilution term.");
   if (hasValue(input?.expiryDate) && !validDate(input.expiryDate)) issues.push("Expiry date must be a valid calendar date.");
+  if (hasValue(input?.founderVestingMonths) && hasValue(input?.cliffMonths)
+    && Number(input.cliffMonths) > Number(input.founderVestingMonths)) {
+    issues.push("Founder vesting cliff cannot exceed the total vesting period.");
+  }
   for (const field of ["roundStage", "protectiveProvisions", "evidenceRef", "notes"]) {
     if (clean(input?.[field]).length > 4000) issues.push(field + " is limited to 4,000 characters.");
   }
@@ -155,4 +163,14 @@ export function validateTermSheet(input, records = []) {
 export function summarizeTermSheets(records = [], companyEntityId = "") {
   return records.filter(row => row?.kind === "term_sheet" && row.companyEntityId === companyEntityId)
     .sort((a, b) => clean(b.updatedAt || b.createdAt).localeCompare(clean(a.updatedAt || a.createdAt)));
+}
+
+/** Version a new term-sheet record without mutating earlier draft history. */
+export function nextTermSheetRevision(records = [], input = {}) {
+  const key = clean(input.title).toLocaleLowerCase();
+  const versions = records.filter(row => row?.kind === "term_sheet"
+    && row.companyEntityId === clean(input.companyEntityId)
+    && clean(row.investorEntityId) === clean(input.investorEntityId)
+    && clean(row.title).toLocaleLowerCase() === key);
+  return versions.reduce((max, row) => Math.max(max, Number.isSafeInteger(Number(row.revision)) && Number(row.revision) > 0 ? Number(row.revision) : 0), 0) + 1;
 }
