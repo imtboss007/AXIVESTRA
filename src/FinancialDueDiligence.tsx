@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { FormEvent } from "react";
 import { BadgeCheck, ClipboardCheck, FileText, ShieldCheck } from "lucide-react";
 import {
   DILIGENCE_CATEGORIES, DILIGENCE_PRIORITIES, DILIGENCE_STATUSES,
