@@ -150,13 +150,17 @@ export function summarizeVCFund(records=[], fundEntityId="") {
  const currency=clean(profile.currency).toUpperCase();
  const allCommitments=commitments(records).filter(row=>row.fundEntityId===fundEntityId&&row.status==="committed");
  const goodCommitments=allCommitments.filter(row=>clean(row.currency).toUpperCase()===currency);
- const fundCalls=calls(records).filter(row=>row.fundEntityId===fundEntityId&&row.status==="issued");
+ const allFundCalls=calls(records).filter(row=>row.fundEntityId===fundEntityId);
+ const fundCalls=allFundCalls.filter(row=>row.status==="issued");
  const goodCalls=fundCalls.filter(row=>clean(row.currency).toUpperCase()===currency);
+ const allFundCallIds=new Set(allFundCalls.map(row=>row.id));
  const callIds=new Set(goodCalls.map(row=>row.id));
- const goodPayments=payments(records).filter(row=>callIds.has(row.capitalCallId)&&clean(row.currency).toUpperCase()===currency);
+ const fundPayments=payments(records).filter(row=>allFundCallIds.has(row.capitalCallId));
+ const goodPayments=fundPayments.filter(row=>callIds.has(row.capitalCallId)&&clean(row.currency).toUpperCase()===currency);
  const paidDistributions=distributions(records).filter(row=>row.fundEntityId===fundEntityId&&row.status==="paid");
  const goodDistributions=paidDistributions.filter(row=>clean(row.currency).toUpperCase()===currency);
- const snapshots=navSnapshots(records).filter(row=>row.fundEntityId===fundEntityId&&clean(row.currency).toUpperCase()===currency)
+ const allFundNAV=navSnapshots(records).filter(row=>row.fundEntityId===fundEntityId);
+ const snapshots=allFundNAV.filter(row=>clean(row.currency).toUpperCase()===currency)
   .sort((a,b)=>clean(b.valuationDate).localeCompare(clean(a.valuationDate)));
  const committedCapital=goodCommitments.reduce((sum,row)=>sum+(Number(row.commitmentAmount)||0),0);
  const calledCapital=goodCalls.reduce((sum,row)=>sum+(Number(row.callAmount)||0),0);
@@ -167,8 +171,10 @@ export function summarizeVCFund(records=[], fundEntityId="") {
  const rvpi=paidInCapital>0&&latestNAV!==null?latestNAV/paidInCapital:null;
  const tvpi=paidInCapital>0&&latestNAV!==null?(paid+latestNAV)/paidInCapital:null;
  const mismatch=allCommitments.filter(row=>clean(row.currency).toUpperCase()!==currency).length
-  +fundCalls.filter(row=>clean(row.currency).toUpperCase()!==currency).length
-  +paidDistributions.filter(row=>clean(row.currency).toUpperCase()!==currency).length;
+  +allFundCalls.filter(row=>clean(row.currency).toUpperCase()!==currency).length
+  +fundPayments.filter(row=>clean(row.currency).toUpperCase()!==currency).length
+  +paidDistributions.filter(row=>clean(row.currency).toUpperCase()!==currency).length
+  +allFundNAV.filter(row=>clean(row.currency).toUpperCase()!==currency).length;
  return {
   currency,targetSize:Number(profile.targetSize)||0,commitmentCount:goodCommitments.length,
   lpCount:new Set(goodCommitments.map(row=>row.lpEntityId)).size,committedCapital,calledCapital,paidInCapital,
