@@ -1,0 +1,35 @@
+import { test, expect } from "@playwright/test";
+test("Phase 14: document register, version lineage and diligence request checklist", async ({ page }) => {
+ test.setTimeout(120_000);
+ await page.addInitScript(() => {
+  localStorage.setItem("axivestra.workspaceMode","local"); localStorage.setItem("estateflow.properties",JSON.stringify([]));
+  localStorage.setItem("estateflow.contacts",JSON.stringify([])); localStorage.setItem("estateflow.whatsappGroups",JSON.stringify([]));
+  localStorage.setItem("estateflow.tasks",JSON.stringify([])); localStorage.setItem("estateflow.capitalIntelligence",JSON.stringify([]));
+ });
+ await page.goto("/");
+ if((page.viewportSize()?.width||1440)<=720) await page.getByRole("button",{name:"Open menu"}).click();
+ await page.locator(".nav-list").getByRole("button",{name:/Capital Intelligence/}).click();
+ await page.getByRole("button",{name:"Investor & Fund Directory"}).click();
+ await page.getByLabel("Profile type").selectOption("startup");
+ await page.getByLabel("Display / legal name *").fill("Phase 14 QA Data Room Factory");
+ await page.getByLabel("Jurisdiction / country").fill("India"); await page.getByLabel("Target sector").fill("manufacturing");
+ await page.getByLabel("Funding stage").fill("seed"); await page.getByRole("button",{name:"Save capital entity"}).click();
+ await page.getByRole("button",{name:"Secure Data Room & Document Intelligence",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Document Intelligence & Data Room Register"})).toBeVisible();
+ await expect(page.getByText(/metadata register only/i)).toBeVisible();
+ await page.getByLabel("Document title *").fill("Certificate of Incorporation");
+ await page.getByLabel("Evidence locator").fill("https://example.test/phase14/incorporation.pdf");
+ await page.getByRole("button",{name:"Register document"}).click();
+ await expect(page.getByText(/Document record registered/)).toBeVisible();
+ await expect(page.getByText("Certificate of Incorporation · v1.0",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Add next version"}).click();
+ await expect(page.getByText(/Version 2.0 created as a draft/)).toBeVisible();
+ await expect(page.getByText("Certificate of Incorporation · v2.0",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Request Checklist"}).click();
+ await page.getByLabel("Request title *").fill("Latest audited financial statements");
+ await page.getByLabel("Due date").fill("2026-12-20");
+ await page.getByRole("button",{name:"Add document request"}).click();
+ await expect(page.getByText(/Document request added to the manual checklist/)).toBeVisible();
+ await expect(page.getByText("Latest audited financial statements",{exact:true})).toBeVisible();
+ await expect(page.getByText(/No file was uploaded or shared/)).toBeVisible();
+});
