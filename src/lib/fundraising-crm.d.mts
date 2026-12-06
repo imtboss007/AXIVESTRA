@@ -1,0 +1,12 @@
+export type FundraisingPipelineStage = "identified" | "qualified" | "intro_requested" | "contacted" | "meeting_scheduled" | "due_diligence" | "term_sheet" | "committed" | "passed" | "on_hold";
+export type FundraisingActivityType = "email" | "call" | "meeting" | "referral" | "event" | "data_room" | "stage_change" | "other";
+export type FundraisingActivityDirection = "inbound" | "outbound" | "internal";
+export const FUNDRAISING_PIPELINE_STAGES: FundraisingPipelineStage[];
+export const FUNDRAISING_ACTIVITY_TYPES: FundraisingActivityType[];
+export const FUNDRAISING_ACTIVITY_DIRECTIONS: FundraisingActivityDirection[];
+export const FUNDRAISING_PRIORITIES: ("low" | "normal" | "high")[];
+export function fundraisingStageLabel(value: unknown): string;
+export function validateFundraisingPipeline(input: Record<string, unknown>, records?: Record<string, unknown>[]): string[];
+export function findFundraisingPipeline(records: Record<string, unknown>[], startupEntityId: string, investorEntityId: string): Record<string, unknown> | null;
+export function validateFundraisingActivity(input: Record<string, unknown>, pipelines?: Record<string, unknown>[]): string[];
+export function summarizeFundraisingCrm(records?: Record<string, unknown>[], today?: string): Record<string, number>;
