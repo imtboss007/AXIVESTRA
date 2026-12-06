@@ -2,8 +2,7 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { BadgeCheck, FileText, LockKeyhole, Plus, ShieldAlert } from "lucide-react";
 import {
-  DATA_ROOM_DOCUMENT_CATEGORIES, DATA_ROOM_DOCUMENT_STATUSES, DATA_ROOM_PRIORITIES,
-  DATA_ROOM_REQUEST_STATUSES, DATA_ROOM_SENSITIVITY, assessDataRoomReadiness,
+  DATA_ROOM_DOCUMENT_CATEGORIES, DATA_ROOM_PRIORITIES, DATA_ROOM_SENSITIVITY, assessDataRoomReadiness,
   nextDataRoomVersion, summarizeDataRoom, validateDataRoomDocument, validateDataRoomRequest
 } from "./lib/data-room.mjs";
 
