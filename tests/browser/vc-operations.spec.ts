@@ -68,7 +68,6 @@ test("Phase 15: fund, LP commitments, capital calls, payments, distributions and
   await expect(page.getByText(/marked issued/i)).toBeVisible();
   await page.getByRole("button", { name: "Record receipt" }).click();
   await page.getByLabel("Receipt amount *").fill("12000000");
-  await page.getByLabel("Currency *").fill("INR");
   await page.getByLabel("Payment date *").fill("2026-03-20");
   await page.getByLabel("Bank / remittance evidence *").fill("qa:bank-receipt");
   await page.getByRole("button", { name: "Record paid-in receipt" }).click();
