@@ -4,6 +4,7 @@ import {
   validateFinancialSnapshot, assessFinancialSnapshot, findFinancialSnapshot,
   validateDiligenceItem, summarizeDueDiligence
 } from "../src/lib/financial-due-diligence.mjs";
+import { parseCapitalImport } from "../src/lib/capital-intelligence.mjs";
 
 const startup = { id: "startup-1", kind: "entity", entityType: "startup", name: "QA Factory" };
 const company = { id: "company-1", kind: "entity", entityType: "company", name: "QA Company" };
@@ -41,6 +42,11 @@ assert.equal(assessFinancialSnapshot({ cashBalance: 100, monthlyNetBurn: -1 }).r
 
 assert.equal(DILIGENCE_CATEGORIES.includes("financial"), true);
 assert.equal(DILIGENCE_STATUSES.includes("verified"), true);
+const importedPhase12 = parseCapitalImport({ version: 1, records: [
+  { id: "backup-fs", kind: "financial_snapshot" },
+  { id: "backup-dd", kind: "due_diligence_item" }
+] });
+assert.equal(importedPhase12.length, 2, "Phase 12 records survive the Capital Intelligence import allowlist");
 const diligence = {
   startupEntityId: startup.id, category: "financial", title: "Latest audited financial statements",
   status: "requested", priority: "high", requestedAt: "2026-12-06", dueDate: "2026-12-10",
