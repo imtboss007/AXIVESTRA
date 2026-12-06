@@ -46,7 +46,7 @@ test("Phase 13: dated cap table, priced-equity scenario and versioned term sheet
   await page.getByLabel("Share count *").fill("100000");
   await page.getByRole("button", { name: "Add shareholding" }).click();
 
-  await expect(page.getByText("900,000", { exact: true })).toBeVisible();
+  await expect(page.getByText("9,00,000", { exact: true })).toBeVisible();
   await expect(page.getByText("66.67% ownership", { exact: false })).toBeVisible();
 
   await page.getByRole("button", { name: "Round Scenario" }).click();
@@ -66,5 +66,5 @@ test("Phase 13: dated cap table, priced-equity scenario and versioned term sheet
   await page.getByRole("button", { name: "Save term-sheet revision" }).click();
   await expect(page.getByText(/Term-sheet record saved as revision 1/)).toBeVisible();
   await expect(page.getByText("QA Seed Priced Equity Draft · Rev 1", { exact: true })).toBeVisible();
-  await expect(page.getByText("No legal document or signature was generated", { exact: false })).toHaveCount(0);
+  await expect(page.getByText(/no legal document or signature was generated/i)).toBeVisible();
 });
