@@ -124,7 +124,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
   if(issues.length){setNotice(issues.join(" "));return;}
   const now=new Date().toISOString();
   append({id:makeId(),kind:"vc_capital_call",...input,lpEntityId:commitment?.lpEntityId||"",createdAt:now,updatedAt:now});
-  setCallForm(emptyCall(commitmentForm.commitmentId,currency)); setNotice("Capital-call record saved. An issued call is not automatically delivered to the LP.");
+  setCallForm(emptyCall("",currency)); setNotice("Capital-call record saved. An issued call is not automatically delivered to the LP.");
  };
  const savePayment=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault(); if(readOnly)return;
@@ -171,7 +171,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
   <div className="section-heading"><div><h2>LP/GP & VC Operations</h2><p>Manual fund vehicle, LP commitment, capital call, paid-in receipt, distribution and NAV register</p></div><Landmark size={20}/></div>
   <div className="notice" role="note"><ShieldCheck size={16}/><span><strong>Evidence-led operations register.</strong> Amounts and statuses are user-entered records; there is no bank integration, automatic call notice, payment instruction or fund accounting.</span></div>
   {funds.length>0&&<div className="ax-capital-form">
-   <label>Fund vehicle *<select value={selectedFundId} onChange={event=>switchFund(event.target.value)}>{funds.map(row=>{const entity=entities.find(item=>item.id===row.fundEntityId);return <option key={row.id} value={row.fundEntityId}>{clean(entity?.name||row.fundEntityId)} · Vintage {clean(row.vintageYear)}</option>;})}</select></label>
+   <label>Fund vehicle *<select value={selectedFundId} onChange={event=>switchFund(event.target.value)}>{funds.map(row=>{const entity=entities.find(item=>item.id===row.fundEntityId);return <option key={row.id} value={clean(row.fundEntityId)}>{clean(entity?.name||row.fundEntityId)} · Vintage {clean(row.vintageYear)}</option>;})}</select></label>
   </div>}
   {funds.length===0&&<div className="ax-capital-empty">No fund operations profiles yet. First create a canonical Fund entity and a separate GP/manager entity in Investor & Fund Directory, then register the vehicle below.</div>}
   {notice&&<div className="notice"><span>{notice}</span><button type="button" onClick={()=>setNotice("")} aria-label="Dismiss notice">×</button></div>}
@@ -275,7 +275,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
     <label>Notes<textarea rows={2} value={paymentForm.notes} onChange={event=>setPaymentForm(v=>({...v,notes:event.target.value}))}/></label>
     <div className="ax-capital-row-actions"><button className="primary-button" type="submit" disabled={readOnly}>Record paid-in receipt</button><button type="button" className="secondary-button" onClick={()=>setPaymentForm(emptyPayment("",currency))}>Cancel</button></div>
    </form>}
-   <div className="ax-capital-record-list">{issuedCalls.map(row=>{const lp=entities.find(item=>item.id===row.lpEntityId),availability=getVCCommitmentAvailability(records,row.commitmentId);const paid=payments.filter(item=>item.capitalCallId===row.id).reduce((sum,item)=>sum+(Number(item.paymentAmount)||0),0);return <article key={row.id}><div><strong>{clean(row.callReference)} · {clean(lp?.name||row.lpEntityId)}</strong><small>Issued {clean(row.issuedAt)} · Due {clean(row.dueDate)} · Call {money(row.callAmount,row.currency)}</small><small>Received {money(paid,row.currency)} · Outstanding {money(Math.max(0,Number(row.callAmount)-paid),row.currency)}</small><small>Evidence: {clean(row.evidenceRef)||"Not recorded"}</small></div><div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>startPayment(row)}>Record receipt</button></div></article>;})}
+   <div className="ax-capital-record-list">{issuedCalls.map(row=>{const lp=entities.find(item=>item.id===row.lpEntityId);const paid=payments.filter(item=>item.capitalCallId===row.id).reduce((sum,item)=>sum+(Number(item.paymentAmount)||0),0);return <article key={row.id}><div><strong>{clean(row.callReference)} · {clean(lp?.name||row.lpEntityId)}</strong><small>Issued {clean(row.issuedAt)} · Due {clean(row.dueDate)} · Call {money(row.callAmount,row.currency)}</small><small>Received {money(paid,row.currency)} · Outstanding {money(Math.max(0,Number(row.callAmount)-paid),row.currency)}</small><small>Evidence: {clean(row.evidenceRef)||"Not recorded"}</small></div><div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>startPayment(row)}>Record receipt</button></div></article>;})}
     {calls.filter(row=>row.status!=="issued").map(row=><article key={row.id}><div><strong>{clean(row.callReference)} · {label(row.status)}</strong><small>Draft / cancelled call · {money(row.callAmount,row.currency)}</small></div>{row.status==="draft"&&<div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>issueDraftCall(row)}>Issue call</button></div>}</article>)}
     {calls.length===0&&<p className="ax-capital-empty">No capital calls recorded for this fund.</p>}</div>
   </>}
