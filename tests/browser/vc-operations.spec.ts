@@ -47,10 +47,12 @@ test("Phase 15: fund, LP commitments, capital calls, payments, distributions and
   await page.getByLabel("Commitment amount *").fill("50000000");
   await page.getByLabel("Currency *").fill("INR");
   await page.getByLabel("Commitment date *").fill("2026-02-01");
-  await page.getByLabel("Status *").selectOption("committed");
+  await page.getByLabel("Status *").selectOption("draft");
   await page.getByLabel("Subscription / commitment evidence").fill("qa:subscription");
   await page.getByRole("button", { name: "Save LP commitment" }).click();
   await expect(page.getByText(/LP commitment saved/)).toBeVisible();
+  await page.getByRole("button", { name: "Mark committed" }).click();
+  await expect(page.getByText(/marked committed and linked/i)).toBeVisible();
 
   await page.getByRole("button", { name: "Capital Calls", exact: true }).click();
   await page.getByLabel("Committed LP allocation *").selectOption({ index: 1 });
@@ -58,10 +60,12 @@ test("Phase 15: fund, LP commitments, capital calls, payments, distributions and
   await page.getByLabel("Call amount *").fill("20000000");
   await page.getByLabel("Issue date *").fill("2026-03-01");
   await page.getByLabel("Due date *").fill("2026-03-30");
-  await page.getByLabel("Status *").selectOption("issued");
+  await page.getByLabel("Status *").selectOption("draft");
   await page.getByLabel("Call notice / evidence locator").fill("qa:call-notice");
   await page.getByRole("button", { name: "Save capital call" }).click();
   await expect(page.getByText(/Capital-call record saved/)).toBeVisible();
+  await page.getByRole("button", { name: "Issue call" }).click();
+  await expect(page.getByText(/marked issued/i)).toBeVisible();
   await page.getByRole("button", { name: "Record receipt" }).click();
   await page.getByLabel("Receipt amount *").fill("12000000");
   await page.getByLabel("Currency *").fill("INR");
@@ -75,10 +79,12 @@ test("Phase 15: fund, LP commitments, capital calls, payments, distributions and
   await page.getByLabel("Distribution amount *").fill("3000000");
   await page.getByLabel("Currency *").fill("INR");
   await page.getByLabel("Distribution date *").fill("2026-04-01");
-  await page.getByLabel("Status *").selectOption("paid");
+  await page.getByLabel("Status *").selectOption("approved");
   await page.getByLabel("Payment / bank evidence locator").fill("qa:distribution-payment");
   await page.getByRole("button", { name: "Save distribution" }).click();
   await expect(page.getByText(/Distribution record saved/)).toBeVisible();
+  await page.getByRole("button", { name: "Mark paid" }).click();
+  await expect(page.getByText(/Distribution marked paid/i)).toBeVisible();
 
   await page.getByRole("button", { name: "Fund NAV", exact: true }).click();
   await page.getByLabel("Fund NAV amount *").fill("18000000");
