@@ -21,10 +21,13 @@ test("Phase 14: document register, version lineage and diligence request checkli
  await page.getByLabel("Evidence locator").fill("https://example.test/phase14/incorporation.pdf");
  await page.getByRole("button",{name:"Register document"}).click();
  await expect(page.getByText(/Document record registered/)).toBeVisible();
- await expect(page.getByText("Certificate of Incorporation · v1.0",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Add next version"}).click();
+ const dataRoom = page.getByRole("region",{name:"Document intelligence and data room register"});
+ const firstDocument = dataRoom.locator(".ax-capital-record-list article").filter({hasText:"Certificate of Incorporation"});
+ await expect(firstDocument).toContainText("Certificate of Incorporation · v1.0");
+ await expect(firstDocument.getByRole("button",{name:"Add next version"})).toBeVisible();
+ await firstDocument.getByRole("button",{name:"Add next version"}).click();
  await expect(page.getByText(/Version 2.0 created as a draft/)).toBeVisible();
- await expect(page.getByText("Certificate of Incorporation · v2.0",{exact:true})).toBeVisible();
+ await expect(dataRoom.locator(".ax-capital-record-list article").filter({hasText:"Certificate of Incorporation · v2.0"})).toContainText("Certificate of Incorporation · v2.0");
  await page.getByRole("button",{name:"Request Checklist"}).click();
  await page.getByLabel("Request title *").fill("Latest audited financial statements");
  await page.getByLabel("Due date").fill("2026-12-20");
