@@ -22,3 +22,5 @@ export function validateCapTableRound(input: Record<string, unknown>, records?: 
 export function calculateCapTableRound(input: Record<string, unknown>, records?: Array<Record<string, unknown>>): { issues: string[]; result: CapTableRoundResult | null };
 export function validateTermSheet(input: Record<string, unknown>, records?: Array<Record<string, unknown>>): string[];
 export function summarizeTermSheets(records?: Array<Record<string, unknown>>, companyEntityId?: string): Array<Record<string, unknown>>;
+
+export function nextTermSheetRevision(records: Array<Record<string, unknown>>, input: Record<string, unknown>): number;
