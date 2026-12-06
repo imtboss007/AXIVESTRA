@@ -54,7 +54,7 @@ test("Phase 11: manual fundraising pipeline, activity history and follow-up trac
   await page.getByRole("button", { name: "Follow-ups" }).click();
   await expect(page.getByText("Prepare and review product brief", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Pipeline" }).click();
+  await page.getByRole("button", { name: "Pipeline", exact: true }).click();
   await page.getByLabel(/Change stage for CRM QA Factory Systems and CRM QA Manufacturing Fund/).selectOption("meeting_scheduled");
   await expect(page.getByText(/Pipeline stage updated and recorded/)).toBeVisible();
   await page.getByRole("button", { name: "Activity Log" }).click();
