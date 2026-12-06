@@ -68,17 +68,53 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
   const issues=validateVCFundProfile(input,records);
   if(issues.length){setNotice(issues.join(" "));return;}
   const now=new Date().toISOString(),id=makeId();
-  append({id,kind:"vc_fund_profile",...input,createdAt:now,updatedAt:now});
-  setFundId(input.fundEntityId); setFundForm(emptyFund()); setCommitmentForm(emptyCommitment(input.fundEntityId,input.currency)); setCallForm(emptyCall("",input.currency)); setPaymentForm(emptyPayment("",input.currency)); setDistributionForm(emptyDistribution("",input.currency)); setNavForm(emptyNav(input.fundEntityId,input.currency)); setNotice("Fund operations profile saved in Capital Intelligence.");
+  const profileRecord={id,kind:"vc_fund_profile",...input,createdAt:now,updatedAt:now};
+  const gpLinkExists=records.some(row=>row.kind==="relationship"&&row.fromEntityId===input.gpEntityId&&row.toEntityId===input.fundEntityId&&row.relationshipType==="general_partner_of");
+  const gpLink=gpLinkExists?[]:[{id:makeId(),kind:"relationship",fromEntityId:input.gpEntityId,toEntityId:input.fundEntityId,relationshipType:"general_partner_of",verificationStatus:"unverified",evidenceRef:input.evidenceRef||"",notes:"Linked from the Phase 15 fund operations profile; not independently verified.",createdAt:now,updatedAt:now}];
+  onChange([...records,profileRecord,...gpLink]);
+  setFundId(input.fundEntityId); setFundForm(emptyFund()); setCommitmentForm(emptyCommitment(input.fundEntityId,input.currency)); setCallForm(emptyCall("",input.currency)); setPaymentForm(emptyPayment("",input.currency)); setDistributionForm(emptyDistribution("",input.currency)); setNavForm(emptyNav(input.fundEntityId,input.currency)); setNotice("Fund operations profile saved and GP/fund relationship added to the existing relationship graph as unverified.");
  };
  const saveCommitment=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault(); if(readOnly)return;
   const input={...commitmentForm,commitmentAmount:Number(commitmentForm.commitmentAmount)};
   const issues=validateVCCommitment(input,records);
   if(issues.length){setNotice(issues.join(" "));return;}
+  const now=new Date().toISOString(),id=makeId();
+  const commitmentRecord={id,kind:"vc_lp_commitment",...input,createdAt:now,updatedAt:now};
+  const lpLinkExists=records.some(row=>row.kind==="relationship"&&row.fromEntityId===input.lpEntityId&&row.toEntityId===input.fundEntityId&&row.relationshipType==="limited_partner_of");
+  const lpLink=input.status==="committed"&&!lpLinkExists?[{id:makeId(),kind:"relationship",fromEntityId:input.lpEntityId,toEntityId:input.fundEntityId,relationshipType:"limited_partner_of",verificationStatus:"unverified",evidenceRef:input.evidenceRef||"",notes:"Linked from the Phase 15 committed LP allocation; not independently verified.",createdAt:now,updatedAt:now}]:[];
+  onChange([...records,commitmentRecord,...lpLink]);
+  setCommitmentForm(emptyCommitment(selectedFundId,currency)); setNotice("LP commitment saved in the operations register.");
+ };
+ const commitLPAllocation=(row:RecordItem)=>{
+  if(readOnly)return;
+  const next={...row,status:"committed"};
+  const rest=records.filter(item=>item.id!==row.id);
+  const issues=validateVCCommitment(next,rest);
+  if(issues.length){setNotice(issues.join(" "));return;}
   const now=new Date().toISOString();
-  append({id:makeId(),kind:"vc_lp_commitment",...input,createdAt:now,updatedAt:now});
-  setCommitmentForm(emptyCommitment(selectedFundId,currency)); setNotice("LP commitment saved. It remains a manually entered commitment record.");
+  const hasLink=records.some(item=>item.kind==="relationship"&&item.fromEntityId===row.lpEntityId&&item.toEntityId===row.fundEntityId&&item.relationshipType==="limited_partner_of");
+  const link=hasLink?[]:[{id:makeId(),kind:"relationship",fromEntityId:row.lpEntityId,toEntityId:row.fundEntityId,relationshipType:"limited_partner_of",verificationStatus:"unverified",evidenceRef:clean(row.evidenceRef),notes:"Linked from the Phase 15 committed LP allocation; not independently verified.",createdAt:now,updatedAt:now}];
+  onChange(records.map(item=>item.id===row.id?{...item,status:"committed",updatedAt:now}:item).concat(link));
+  setNotice("LP allocation marked committed and linked in the existing relationship graph as unverified.");
+ };
+ const issueDraftCall=(row:RecordItem)=>{
+  if(readOnly)return;
+  const next={...row,status:"issued"};
+  const issues=validateVCCapitalCall(next,records.filter(item=>item.id!==row.id));
+  if(issues.length){setNotice(issues.join(" "));return;}
+  const now=new Date().toISOString();
+  onChange(records.map(item=>item.id===row.id?{...item,status:"issued",updatedAt:now}:item));
+  setNotice("Capital call marked issued. This does not send a notice to the LP.");
+ };
+ const markDistributionPaid=(row:RecordItem)=>{
+  if(readOnly)return;
+  const next={...row,status:"paid"};
+  const issues=validateVCDistribution(next,records.filter(item=>item.id!==row.id));
+  if(issues.length){setNotice(issues.join(" "));return;}
+  const now=new Date().toISOString();
+  onChange(records.map(item=>item.id===row.id?{...item,status:"paid",updatedAt:now}:item));
+  setNotice("Distribution marked paid against its recorded evidence locator. No bank feed was checked.");
  };
  const saveCall=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault(); if(readOnly)return;
@@ -205,7 +241,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
     <label>Notes<textarea rows={2} value={commitmentForm.notes} onChange={event=>setCommitmentForm(v=>({...v,notes:event.target.value}))}/></label>
     <button className="primary-button" type="submit" disabled={readOnly}>Save LP commitment</button>
    </form>}
-   <div className="ax-capital-record-list">{commitments.map(row=>{const lp=entities.find(item=>item.id===row.lpEntityId),availability=getVCCommitmentAvailability(records,row.id);return <article key={row.id}><div><strong>{clean(lp?.name||row.lpEntityId)} · {money(row.commitmentAmount,row.currency)}</strong><small>{label(row.status)} · Commitment date: {clean(row.commitmentDate)}</small><small>Called {money(availability.calledAmount,row.currency)} · Paid in {money(availability.paidInAmount,row.currency)} · Uncalled {money(availability.uncalledAmount,row.currency)}</small><small>{clean(row.evidenceRef)||"No commitment evidence locator"}</small></div></article>;})}{commitments.length===0&&<p className="ax-capital-empty">No LP commitments recorded for this fund.</p>}</div>
+   <div className="ax-capital-record-list">{commitments.map(row=>{const lp=entities.find(item=>item.id===row.lpEntityId),availability=getVCCommitmentAvailability(records,row.id);return <article key={row.id}><div><strong>{clean(lp?.name||row.lpEntityId)} · {money(row.commitmentAmount,row.currency)}</strong><small>{label(row.status)} · Commitment date: {clean(row.commitmentDate)}</small><small>Called {money(availability.calledAmount,row.currency)} · Paid in {money(availability.paidInAmount,row.currency)} · Uncalled {money(availability.uncalledAmount,row.currency)}</small><small>{clean(row.evidenceRef)||"No commitment evidence locator"}</small></div>{row.status==="draft"&&<div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>commitLPAllocation(row)}>Mark committed</button></div>}</article>;})}{commitments.length===0&&<p className="ax-capital-empty">No LP commitments recorded for this fund.</p>}</div>
   </>}
 
   {section==="calls"&&<>
@@ -240,7 +276,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
     <div className="ax-capital-row-actions"><button className="primary-button" type="submit" disabled={readOnly}>Record paid-in receipt</button><button type="button" className="secondary-button" onClick={()=>setPaymentForm(emptyPayment("",currency))}>Cancel</button></div>
    </form>}
    <div className="ax-capital-record-list">{issuedCalls.map(row=>{const lp=entities.find(item=>item.id===row.lpEntityId),availability=getVCCommitmentAvailability(records,row.commitmentId);const paid=payments.filter(item=>item.capitalCallId===row.id).reduce((sum,item)=>sum+(Number(item.paymentAmount)||0),0);return <article key={row.id}><div><strong>{clean(row.callReference)} · {clean(lp?.name||row.lpEntityId)}</strong><small>Issued {clean(row.issuedAt)} · Due {clean(row.dueDate)} · Call {money(row.callAmount,row.currency)}</small><small>Received {money(paid,row.currency)} · Outstanding {money(Math.max(0,Number(row.callAmount)-paid),row.currency)}</small><small>Evidence: {clean(row.evidenceRef)||"Not recorded"}</small></div><div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>startPayment(row)}>Record receipt</button></div></article>;})}
-    {calls.filter(row=>row.status!=="issued").map(row=><article key={row.id}><div><strong>{clean(row.callReference)} · {label(row.status)}</strong><small>Draft / cancelled call · {money(row.callAmount,row.currency)}</small></div></article>)}
+    {calls.filter(row=>row.status!=="issued").map(row=><article key={row.id}><div><strong>{clean(row.callReference)} · {label(row.status)}</strong><small>Draft / cancelled call · {money(row.callAmount,row.currency)}</small></div>{row.status==="draft"&&<div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>issueDraftCall(row)}>Issue call</button></div>}</article>)}
     {calls.length===0&&<p className="ax-capital-empty">No capital calls recorded for this fund.</p>}</div>
   </>}
 
@@ -261,7 +297,7 @@ export default function VCOperations({records,onChange,entities,companyRole}:Pro
     <label>Notes<textarea rows={2} value={distributionForm.notes} onChange={event=>setDistributionForm(v=>({...v,notes:event.target.value}))}/></label>
     <button className="primary-button" type="submit" disabled={readOnly||activeCommitments.length===0}>Save distribution</button>
    </form>}
-   <div className="ax-capital-record-list">{distributions.map(row=><article key={row.id}><div><strong>{clean(entities.find(item=>item.id===row.lpEntityId)?.name||row.lpEntityId)} · {money(row.distributionAmount,row.currency)}</strong><small>{label(row.distributionType)} · {clean(row.distributedAt)} · {label(row.status)}</small><small>{clean(row.evidenceRef)||"No payment evidence locator"}</small></div></article>)}{distributions.length===0&&<p className="ax-capital-empty">No LP distributions recorded for this fund.</p>}</div>
+   <div className="ax-capital-record-list">{distributions.map(row=><article key={row.id}><div><strong>{clean(entities.find(item=>item.id===row.lpEntityId)?.name||row.lpEntityId)} · {money(row.distributionAmount,row.currency)}</strong><small>{label(row.distributionType)} · {clean(row.distributedAt)} · {label(row.status)}</small><small>{clean(row.evidenceRef)||"No payment evidence locator"}</small></div>{["draft","approved"].includes(clean(row.status))&&<div className="ax-capital-row-actions"><button type="button" className="secondary-button" disabled={readOnly} onClick={()=>markDistributionPaid(row)}>Mark paid</button></div>}</article>)}{distributions.length===0&&<p className="ax-capital-empty">No LP distributions recorded for this fund.</p>}</div>
   </>}
 
   {section==="nav"&&<>
