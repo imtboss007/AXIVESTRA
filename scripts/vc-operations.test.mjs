@@ -53,7 +53,7 @@ const payment = {
   currency: "INR", paidAt: "2026-03-20", evidenceRef: "bank:1"
 };
 assert.deepEqual(validateVCCallPayment(payment, withCall), []);
-assert.ok(validateVCCallPayment({ ...payment, paymentAmount: 9000000 }, [...withCall, payment]).some(issue => issue.includes("cannot exceed")));
+assert.ok(validateVCCallPayment({ ...payment, id: "payment-2", paymentAmount: 9000000 }, [...withCall, payment]).some(issue => issue.includes("cannot exceed")));
 assert.ok(validateVCCallPayment({ ...payment, paidAt: "2026-02-20" }, withCall).some(issue => issue.includes("cannot precede")));
 const withPayment = [...withCall, payment];
 assert.equal(getVCCommitmentAvailability(withPayment, "commit-1").uncalledAmount, 30000000);
