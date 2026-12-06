@@ -23,7 +23,7 @@ assert.ok(validateDataRoomRequest({...satisfied,status:"waived",reviewNotes:""},
 const summary=summarizeDataRoom([company,saved,satisfied,{id:"req-2",kind:"data_room_request",...request,status:"requested",dueDate:"2026-11-01"}],"co-1","2026-12-06");
 assert.equal(summary.documentCount,1); assert.equal(summary.documentGroups,1); assert.equal(summary.satisfiedRequestCount,1); assert.equal(summary.overdueRequestCount,1);
 assert.equal(assessDataRoomReadiness([company,saved,satisfied],"co-1").complete,true);
-assert.equal(assessDataRoomReadiness([company,saved,request],"co-1").complete,false);
+assert.equal(assessDataRoomReadiness([company,saved,{id:"req-open",kind:"data_room_request",...request}],"co-1").complete,false);
 const imported=parseCapitalImport({version:1,records:[{id:"d",kind:"data_room_document"},{id:"r",kind:"data_room_request"},{id:"v",kind:"data_room_review"}]});
 assert.equal(imported.length,3);
 process.stdout.write("Data room Phase 14 tests passed.\n");
