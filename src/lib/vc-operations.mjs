@@ -91,6 +91,7 @@ export function validateVCCapitalCall(input, records=[]) {
  }
  if(!clean(input?.callReference)) issues.push("Capital call reference is required.");
  if(clean(input?.callReference).length>120) issues.push("Capital call reference is limited to 120 characters.");
+ if(calls(records).some(row=>row.id!==input?.id&&row.commitmentId===clean(input?.commitmentId)&&clean(row.callReference).toLowerCase()===clean(input?.callReference).toLowerCase())) issues.push("This call reference already exists for the selected LP commitment.");
  if(clean(input?.evidenceRef).length>4000||clean(input?.notes).length>4000) issues.push("Evidence locator and notes are limited to 4,000 characters.");
  return [...new Set(issues)];
 }
@@ -101,6 +102,7 @@ export function validateVCCallPayment(input, records=[]) {
  if(!call) issues.push("Choose an issued capital call.");
  if(!positive(input?.paymentAmount)) issues.push("Payment amount must be positive.");
  if(!validDate(input?.paidAt)) issues.push("Payment date must be a valid calendar date.");
+ if(call&&validDate(input?.paidAt)&&validDate(call.issuedAt)&&input.paidAt<call.issuedAt) issues.push("Payment date cannot precede the capital-call issue date.");
  if(!clean(input?.evidenceRef)) issues.push("A paid-in entry requires a bank, remittance or evidence locator.");
  if(call) {
   const alreadyPaid=payments(records).filter(row=>row.capitalCallId===call.id&&row.id!==input?.id).reduce((sum,row)=>sum+(Number(row.paymentAmount)||0),0);
