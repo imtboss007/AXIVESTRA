@@ -17,8 +17,9 @@ export function nextDataRoomVersion(records=[], documentId="") {
  if(!source) return {issues:["Choose an existing document record."],result:null};
  const group=source.documentGroupId||source.id;
  const versions=documentRows(records).filter(row=>row.documentGroupId===group);
+ const latest=versions.slice().sort((a,b)=>Number(b.versionNumber||1)-Number(a.versionNumber||1)||clean(b.createdAt).localeCompare(clean(a.createdAt)))[0]||source;
  const versionNumber=versions.reduce((max,row)=>Math.max(max,Number.isSafeInteger(Number(row.versionNumber))?Number(row.versionNumber):1),0)+1;
- return {issues:[],result:{companyEntityId:source.companyEntityId,documentGroupId:group,previousVersionId:source.id,versionNumber,versionLabel:String(versionNumber)+".0",title:source.title,category:source.category,sensitivity:source.sensitivity,status:"draft",documentDate:"",expiryDate:"",owner:source.owner||"",evidenceRef:"",notes:"New version based on "+clean(source.versionLabel||"version "+source.versionNumber)+"; add the new evidence locator."}};
+ return {issues:[],result:{companyEntityId:latest.companyEntityId,documentGroupId:group,previousVersionId:latest.id,versionNumber,versionLabel:String(versionNumber)+".0",title:latest.title,category:latest.category,sensitivity:latest.sensitivity,status:"draft",documentDate:"",expiryDate:"",owner:latest.owner||"",evidenceRef:"",notes:"New version based on "+clean(latest.versionLabel||"version "+latest.versionNumber)+"; add the new evidence locator."}};
 }
 export function validateDataRoomDocument(input, records=[]) {
  const issues=[], companyId=clean(input?.companyEntityId);
