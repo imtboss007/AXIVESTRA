@@ -12,7 +12,7 @@ const nonNegative = value => Number.isFinite(Number(value)) && Number(value) >= 
 const validCurrency = value => /^[A-Z]{3}$/.test(clean(value).toUpperCase());
 const validDate = value => {
   const text = clean(value);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const date = new Date(text + "T00:00:00.000Z");
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text;
 };
