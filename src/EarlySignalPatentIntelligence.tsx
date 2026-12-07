@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Activity, BookOpen, FileSearch, Globe2, Plus, Radar, ShieldCheck } from "lucide-react";
+import { BookOpen, FileSearch, Globe2, Plus, Radar, ShieldCheck } from "lucide-react";
 import {
   DISCOVERY_SOURCE_CATALOG, EARLY_SIGNAL_TYPES, PATENT_EVENT_TYPES, PATENT_LEGAL_STATUSES,
   buildPatentSearchLinks, findEarlySignalDuplicates, searchPublicResearch,
