@@ -17,8 +17,8 @@ test("Phase 8: funding programme capture, criteria screening and application tra
   await page.getByLabel("Profile type").selectOption("startup");
   await page.getByLabel("Display / legal name *").fill("Factory AI Systems");
   await page.getByLabel("Jurisdiction / country").fill("India");
-  await page.getByLabel("Sector mandates").fill("manufacturing");
-  await page.getByLabel("Funding stage").fill("pilot");
+  await page.getByLabel("Target sector").fill("manufacturing");
+  await page.getByLabel("Target stage").fill("pilot");
   await page.getByRole("button", { name: "Save capital entity" }).click();
   await page.getByRole("button", { name: "Discovery & Matching" }).click();
   await page.getByLabel("Source name *").fill("Official funding portal");
