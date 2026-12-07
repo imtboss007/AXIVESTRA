@@ -260,3 +260,18 @@ PR #70's validation branch now includes the same focused follow-up-date synchron
 - Desktop/mobile browser acceptance and Windows/Android builds: still running at the time of this update.
 
 This does not change the architecture boundary: the D1 Worker is still not connected to the existing app AuthGate or private data APIs. The PR remains draft pending complete CI, current-main reconciliation and a reviewed identity/data migration plan.
+
+
+### Public-entry implementation choices — current branch comparison
+
+The three related PRs represent different layers and should be integrated as one sequence, not three competing websites:
+
+| PR | Current role | Current branch status | Integration decision |
+|---|---|---|---|
+| #70 | Separate `website/` package plus D1/Better Auth Worker and Owner device-approval foundation | 65 ahead / 18 behind `main`; mergeable; draft; refreshed website checks passed, browser and Windows/Android jobs still running | Keep as a backend/content foundation only. Do not turn its separate website into a second application or switch AuthGate until the data/API migration is complete. |
+| #71 | This architecture decision | 2 ahead / 16 behind `main`; mergeable; draft; documentation only | Use as the integration specification. |
+| #72 | Public front door inside the existing web application, returning to the current AuthGate and App | 21 ahead / 16 behind `main`; mergeable; draft; its current head has green browser, Windows/Android and WhatsApp workflows | Preferred first public-entry implementation because it preserves the single `main.tsx → AuthGate → App` path and current local/account mode. |
+
+PR #72's verification is scoped: it proves the public entry and current sign-in/workspace flow work on the recorded branch head. It does not prove the D1 identity migration or Owner device approval is enforced for private Supabase APIs. PR #70's Worker work may be reused later only after stable identity mapping, membership/RBAC migration, API mediation, storage/document migration and account recovery have passed the end-to-end gates below.
+
+The recommended product direction is therefore **#72 for the first public front door; #71 as the architectural guardrail; selected #70 Worker/device-approval capabilities only after the underlying private-data migration is designed and tested**. Do not run two public website applications or two unrelated login flows in production.
