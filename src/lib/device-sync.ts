@@ -1,6 +1,6 @@
 export const DEVICE_SYNC_COLLECTIONS = [
   "properties", "contacts", "whatsappGroups", "tasks",
-  "financials", "riskRecords", "approvalRequests", "auditEvents"
+  "financials", "riskRecords", "approvalRequests", "auditEvents", "capitalIntelligence"
 ] as const;
 
 export type DeviceSyncCollection = typeof DEVICE_SYNC_COLLECTIONS[number];
@@ -22,7 +22,7 @@ export type DeviceSyncResult = { snapshot: DeviceSyncSnapshot; baseline: DeviceS
 
 const entityByType: Record<string, string> = {
   properties: "Property", contacts: "Contact", tasks: "Task",
-  financials: "Financial", riskRecords: "Risk", approvalRequests: "Approval"
+  financials: "Financial", riskRecords: "Risk", approvalRequests: "Approval", capitalIntelligence: "Capital Intelligence"
 };
 
 const emptyObject = <T,>(): Record<string, T> => Object.create(null) as Record<string, T>;
@@ -72,6 +72,11 @@ function localEditTime(
   }
   if (collection === "whatsappGroups") {
     const rowTime = String((row as Record<string, unknown> | undefined)?.lastSyncedAt || "");
+    if (timestamp(rowTime)) return rowTime;
+  }
+  if (collection === "capitalIntelligence") {
+    const record = row as Record<string, unknown> | undefined;
+    const rowTime = String(record?.updatedAt || record?.createdAt || "");
     if (timestamp(rowTime)) return rowTime;
   }
   const entity = entityByType[collection];
