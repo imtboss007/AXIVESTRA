@@ -56,7 +56,7 @@ export function isEntityNetworkRelationshipActive(edge, asOf) {
 }
 
 function hasRelationshipEvidence(edge) {
-  return Boolean(clean(edge?.sourceName) && clean(edge?.evidenceRef) && (!clean(edge?.sourceUrl) || /^https:\\/\\//i.test(clean(edge.sourceUrl))));
+  return Boolean(clean(edge?.sourceName) && clean(edge?.evidenceRef) && (!clean(edge?.sourceUrl) || clean(edge.sourceUrl).toLowerCase().startsWith("https://")));
 }
 
 function relationshipStatus(edge) {
