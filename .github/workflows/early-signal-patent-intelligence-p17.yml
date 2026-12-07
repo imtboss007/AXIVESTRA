@@ -1,0 +1,27 @@
+name: Early Signals and Patent Intelligence Phase 17
+on:
+  pull_request:
+    paths:
+      - "src/lib/early-signal-patent-intelligence.mjs"
+      - "src/lib/early-signal-patent-intelligence.d.ts"
+      - "src/EarlySignalPatentIntelligence.tsx"
+      - "scripts/early-signal-patent-intelligence.test.mjs"
+      - ".github/workflows/early-signal-patent-intelligence-p17.yml"
+  push:
+    branches:
+      - "feat/axivestra-early-signals-patent-intelligence-p17"
+    paths:
+      - "src/lib/early-signal-patent-intelligence.mjs"
+      - "src/lib/early-signal-patent-intelligence.d.ts"
+      - "src/EarlySignalPatentIntelligence.tsx"
+      - "scripts/early-signal-patent-intelligence.test.mjs"
+      - ".github/workflows/early-signal-patent-intelligence-p17.yml"
+jobs:
+  early-signal-patent-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/early-signal-patent-intelligence.test.mjs
