@@ -4,7 +4,7 @@ export const FUNDING_APPLICATION_STATUSES = ["research", "drafting", "submitted"
 const clean = value => String(value ?? "").trim();
 const list = value => Array.isArray(value) ? value.map(clean).filter(Boolean) : clean(value).split(/[,;\n]+/).map(item => item.trim()).filter(Boolean);
 const includesAny = (left, right) => left.some(a => right.some(b => a.toLocaleLowerCase() === b.toLocaleLowerCase()));
-const validDate = value => { if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(clean(value))) return false; const parsed = new Date(clean(value) + "T00:00:00.000Z"); return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === clean(value); };
+const validDate = value => { const date = clean(value); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false; const parsed = new Date(date + "T00:00:00.000Z"); return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date; };
 
 export function validateFundingOpportunity(input, sources = []) {
   const issues = [];
@@ -19,9 +19,9 @@ export function validateFundingOpportunity(input, sources = []) {
     if (clean(input[key]) && (!Number.isFinite(Number(input[key])) || Number(input[key]) < 0)) issues.push(key + " must be a non-negative number.");
   }
   if (clean(input.minimumAward) && clean(input.maximumAward) && Number(input.minimumAward) > Number(input.maximumAward)) issues.push("Minimum award cannot exceed maximum award.");
-  if (clean(input.openingDate) && !/^\d{4}-\d{2}-\d{2}$/.test(clean(input.openingDate))) issues.push("Opening date must use YYYY-MM-DD.");
-  if (clean(input.closingDate) && !/^\d{4}-\d{2}-\d{2}$/.test(clean(input.closingDate))) issues.push("Closing date must use YYYY-MM-DD.");
-  if (clean(input.openingDate) && clean(input.closingDate) && clean(input.openingDate) > clean(input.closingDate)) issues.push("Closing date cannot precede the opening date.");
+  if (clean(input.openingDate) && !validDate(input.openingDate)) issues.push("Opening date must be a valid calendar date in YYYY-MM-DD format.");
+  if (clean(input.closingDate) && !validDate(input.closingDate)) issues.push("Closing date must be a valid calendar date in YYYY-MM-DD format.");
+  if (validDate(input.openingDate) && validDate(input.closingDate) && clean(input.openingDate) > clean(input.closingDate)) issues.push("Closing date cannot precede the opening date.");
   return issues;
 }
 
