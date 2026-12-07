@@ -48,7 +48,7 @@ export default function CrossWorkspaceNetworkPanel(props:Props){
     <div className="ax-cross-network-list">
      {filtered.map(node=><article key={node.id}>
       <div className="ax-cross-network-node-icon">{kindTitle(node.kind).slice(0,1)}</div>
-      <div className="ax-cross-network-node-main"><strong>{node.label}</strong><small>{kindTitle(node.kind)}{node.workspace?" · "+node.workspace:""}{node.status?" · "+title(node.status):""}</small><small>ID: {node.recordId} · {edgesByNode.get(node.id)||0} links</small>{node.roles?.length>0&&<small>Roles: {node.roles.join(", ")}</small>}</div>
+      <div className="ax-cross-network-node-main"><strong>{node.label}</strong><small>{kindTitle(node.kind)}{node.workspace?" · "+node.workspace:""}{node.status?" · "+title(node.status):""}</small><small>ID: {node.recordId} · {edgesByNode.get(node.id)||0} links</small>{(node.roles?.length ?? 0)>0&&<small>Roles: {node.roles?.join(", ")}</small>}</div>
       {node.workspace&&<button type="button" className="text-button" onClick={()=>open(node)}>Open workspace <ArrowUpRight size={14}/></button>}
      </article>)}
      {filtered.length===0&&<p className="ax-relationship-unlinked">No records match this filter.</p>}
@@ -65,7 +65,7 @@ export default function CrossWorkspaceNetworkPanel(props:Props){
      <label>Traversal direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="either">Traverse either direction</option><option value="outbound">Follow saved relationship direction</option></select></label>
      <button className="primary-button" type="submit" disabled={!from||!to}>Find record connection</button>
     </form>
-    {path&&<div className="ax-cross-network-path"><strong>Connection found · {path.hops} hop(s)</strong><div className="ax-cross-network-path-nodes">{path.nodes.map((node,index)=><span key={node.id}>{node.label}{index<path.nodes.length-1&&<b> → </b>}</span>)}</div>{path.edges.map((edge,index)=><article key={edge.id}><strong>{title(edge.relationType)}</strong><small>{labelFor(edge.from)} → {labelFor(edge.to)} · {edge.sourceKind} · {edge.sourceField}</small><small>Source record ID: {edge.sourceRecordId}</small></article>)}</div>}
+    {path&&<div className="ax-cross-network-path"><strong>Connection found · {path.hops} hop(s)</strong><div className="ax-cross-network-path-nodes">{path.nodes.map((node,index)=><span key={node.id}>{node.label}{index<path.nodes.length-1&&<b> → </b>}</span>)}</div>{path.edges.map(edge=><article key={edge.id}><strong>{title(edge.relationType)}</strong><small>{labelFor(edge.from)} → {labelFor(edge.to)} · {edge.sourceKind} · {edge.sourceField}</small><small>Source record ID: {edge.sourceRecordId}</small></article>)}</div>}
     {searched&&!path&&<p className="ax-relationship-unlinked">No explicit connection was found under the selected direction. Missing references or same-name labels are not treated as links.</p>}
     {graph.unresolved.length>0&&<div className="ax-cross-network-warning"><strong><TriangleAlert size={15}/> Unresolved ID references ({graph.unresolved.length})</strong>{graph.unresolved.slice(0,12).map((item,index)=><small key={item.collection+item.recordId+item.referenceId+index}>{item.collection} #{item.recordId}: {item.referenceType} → {item.referenceId}</small>)}{graph.unresolved.length>12&&<small>And {graph.unresolved.length-12} more unresolved references.</small>}</div>}
    </section>
