@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Activity, ArrowUpRight, Building2, CalendarClock, CircleDollarSign, Plus, ShieldAlert, TrendingUp } from "lucide-react";
 import {
   PORTFOLIO_EXIT_TYPES, PORTFOLIO_INSTRUMENT_TYPES, PORTFOLIO_METRIC_CATEGORIES,
@@ -57,7 +57,7 @@ export default function PortfolioExitIntelligence({records,onChange,entities,com
   const readiness=selected?getFollowOnReadiness(records,selected):null;
   const report=selectedCompany?buildPortfolioCompanyReport(records,selectedCompany):null;
   const currencyRows=portfolio.currencies;
-  const field=(label:string,control:React.ReactNode)=><label>{label}{control}</label>;
+  const field=(label:string,control:ReactNode)=><label>{label}{control}</label>;
   return <div className="ax-capital-grid">
     <section className="data-panel ax-capital-panel">
       <div className="section-heading"><div><h2>Portfolio position registry</h2><p>Fund-to-company investment positions, linked by canonical entity IDs.</p></div><Building2 size={20}/></div>
@@ -65,7 +65,7 @@ export default function PortfolioExitIntelligence({records,onChange,entities,com
         {field("Fund *",<select required value={position.fundEntityId} onChange={e=>setPosition({...position,fundEntityId:e.target.value})}><option value="">Select fund</option>{funds.map(row=><option key={row.id} value={row.id}>{clean(row.name)}</option>)}</select>)}
         {field("Portfolio company *",<select required value={position.companyEntityId} onChange={e=>setPosition({...position,companyEntityId:e.target.value})}><option value="">Select company</option>{companies.map(row=><option key={row.id} value={row.id}>{clean(row.name)}</option>)}</select>)}
         {field("Instrument",<select value={position.instrumentType} onChange={e=>setPosition({...position,instrumentType:e.target.value})}>{PORTFOLIO_INSTRUMENT_TYPES.map(v=><option key={v} value={v}>{title(v)}</option>)}</select>)}
-        <div className="form-two">{field("Invested amount *",<input required type="number" min="0.01" step="any" value={position.investedAmount} onChange={e=>setPosition({...position,investedAmount:e.target.value})}/>)}{field("Currency *",<input required maxLength={3} value={position.currency} onChange={e=>setPosition({...position,currency:e.target.value.toUpperCase()}/>)}/>)}</div>
+        <div className="form-two">{field("Invested amount *",<input required type="number" min="0.01" step="any" value={position.investedAmount} onChange={e=>setPosition({...position,investedAmount:e.target.value})}/>)}{field("Currency *",<input required maxLength={3} value={position.currency} onChange={e=>setPosition({...position,currency:e.target.value.toUpperCase()})}/>)}</div>
         <div className="form-two">{field("Investment date *",<input required type="date" value={position.investmentDate} onChange={e=>setPosition({...position,investmentDate:e.target.value})}/>)}{field("Ownership %",<input type="number" min="0" max="100" step="any" value={position.ownershipPercentage} onChange={e=>setPosition({...position,ownershipPercentage:e.target.value})}/>)}</div>
         <div className="form-two">{field("Lifecycle",<select value={position.status} onChange={e=>setPosition({...position,status:e.target.value})}>{["active","partially_realised","realised","written_off","cancelled"].map(v=><option key={v}>{v}</option>)}</select>)}{field("Tranche reference",<input value={position.trancheReference} onChange={e=>setPosition({...position,trancheReference:e.target.value})}/>)}</div>
         {field("Evidence locator *",<input required value={position.evidenceRef} onChange={e=>setPosition({...position,evidenceRef:e.target.value})} placeholder="Investment agreement / bank reference / data room file"/> )}
