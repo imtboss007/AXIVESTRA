@@ -34,9 +34,17 @@ const snapshot = {
   properties: [{
     id: "property",
     primaryContactId: "duplicate",
-    moduleData: { __contact_lender: "duplicate", __linkedContactIds: "keep,duplicate,other" }
+    moduleData: {
+      __contact_lender: "duplicate",
+      __primaryContactIds: "keep,duplicate",
+      __linkedContactIds: "keep,duplicate,other",
+      __followUpContactIds: "duplicate,other",
+      __followUps: JSON.stringify([
+        { id: "followup", contactIds: ["duplicate", "keep", "duplicate"], whatsAppGroupIds: ["group-1"] }
+      ])
+    }
   }],
-  tasks: [{ id: "task", contactId: "duplicate" }],
+  tasks: [{ id: "task", contactId: "duplicate", followUpContactIds: ["duplicate", "other", "duplicate"] }],
   financials: [{ id: "financial", contactId: "duplicate" }],
   riskRecords: [{ id: "risk", contactId: "duplicate" }],
   approvalRequests: [{ id: "approval", contactId: "duplicate" }]
@@ -44,9 +52,15 @@ const snapshot = {
 const rewired = remapWorkspaceContactReferences(snapshot, result.remap);
 assert.equal(rewired.properties[0].primaryContactId, "keep");
 assert.equal(rewired.properties[0].moduleData.__contact_lender, "keep");
+assert.equal(rewired.properties[0].moduleData.__primaryContactIds, "keep");
 assert.equal(rewired.properties[0].moduleData.__linkedContactIds, "keep,other");
+assert.equal(rewired.properties[0].moduleData.__followUpContactIds, "keep,other");
+const followUps = JSON.parse(rewired.properties[0].moduleData.__followUps);
+assert.deepEqual(followUps[0].contactIds, ["keep"]);
+assert.deepEqual(followUps[0].whatsAppGroupIds, ["group-1"], "WhatsApp group references remain unchanged by contact deduplication");
 for (const collection of ["tasks", "financials", "riskRecords", "approvalRequests"]) {
   assert.equal(rewired[collection][0].contactId, "keep", collection + " contact reference");
 }
+assert.deepEqual(rewired.tasks[0].followUpContactIds, ["keep", "other"]);
 
 process.stdout.write("AXIVESTRA contact deduplication and reference-preservation tests passed.\n");
