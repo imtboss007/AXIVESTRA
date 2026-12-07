@@ -1,6 +1,7 @@
 # Phase 17 — Early Signals and Patent Intelligence
 
 ## Scope
+- Integrated Capital Intelligence workspace for live research discovery, signal triage, patent registration and source governance.
 - Evidence-led public early-signal capture across patents, research, grants/programmes, jobs, product launches, technical documentation, public filings, startup announcements, acquisitions, public funding announcements, open-source activity and regulatory updates.
 - Live research metadata discovery through Crossref and Europe PMC public REST APIs.
 - Patent register for jurisdiction, publication/application numbers, applicant, inventors, priority/filing/publication/grant dates, CPC codes, family identifiers, legal status and evidence.
@@ -17,6 +18,13 @@
 - Patent status is a dated source observation, not a legal opinion. Legal status changes must be entered with source evidence.
 - Signals are leads, not proof of private fundraising, product-market fit, patent validity, novelty, infringement, or commercial readiness.
 - Every saved signal/patent retains source URL, source name, date and evidence locator. Human review is required.
+
+## Files
+- `src/lib/early-signal-patent-intelligence.mjs`
+- `src/lib/early-signal-patent-intelligence.d.ts`
+- `src/EarlySignalPatentIntelligence.tsx`
+- `scripts/early-signal-patent-intelligence.test.mjs`
+- `.github/workflows/early-signal-patent-intelligence-p17.yml`
 
 ## Verification
 Run: `node scripts/early-signal-patent-intelligence.test.mjs`
