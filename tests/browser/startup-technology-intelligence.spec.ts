@@ -42,5 +42,5 @@ test("Phase 7: startup dossiers, technology catalogue and evidence-linked assess
   await page.getByLabel("Evidence locator *").fill("PILOT-REPORT-001");
   await page.getByRole("button", { name: "Save assessment" }).click();
   await expect(page.getByText("Factory AI Systems → Industrial Machine Vision", { exact: true })).toBeVisible();
-  await expect(page.getByText(/internal reviewer checked the supplied locator/)).toBeVisible();
+  await expect(page.getByText(/assessment saved with its evidence locator/)).toBeVisible();
 });
