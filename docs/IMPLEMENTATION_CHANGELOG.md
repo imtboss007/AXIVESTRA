@@ -14,3 +14,4 @@
 - No npm package/dependency changes.
 - No Supabase migration, cloud record, company data, contact data or existing business record was changed.
 - Visual preferences are stored only in browser/WebView localStorage.
+\n- Added `tests/browser/ui-experience-studio.spec.ts` for desktop and mobile end-to-end acceptance of the new Studio controls.
