@@ -197,3 +197,4 @@ export default function StartupTechnologyIntelligence({ records, onChange, entit
     <p className="ax-capital-footnote">Evidence references are retained with each record. "Verified" means an authorised internal reviewer checked the supplied locator; it is not a patent opinion, technical certification, independent TRL audit, customer validation or investment recommendation.</p>
   </section>;
 }
+// Phase 7 mainline integration: this module remains additive to Capital Intelligence.
