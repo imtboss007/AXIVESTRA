@@ -2092,7 +2092,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const remap = result.remap;
     contactIdRemapRef.current = { ...contactIdRemapRef.current, ...remap };
     const mapped = remapWorkspaceContactReferences({
-      properties, tasks, financials, riskRecords, approvalRequests
+      properties, tasks, financials, riskRecords, approvalRequests, customModules
     }, remap);
 
     contactsRef.current = result.contacts as ContactRecord[];
@@ -2109,7 +2109,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setEditingProperty(current => current ? ({
       ...current,
       primaryContactId: current.primaryContactId ? (remap[current.primaryContactId] || current.primaryContactId) : current.primaryContactId,
-      moduleData: remapWorkspaceContactReferences({ properties: [current] }, remap).properties[0].moduleData as Record<string, string>
+      moduleData: remapWorkspaceContactReferences({ properties: [current], customModules }, remap).properties[0].moduleData as Record<string, string>
     }) : current);
     setEditingContact(current => current && remap[current.id]
       ? (result.contacts.find(contact => contact.id === remap[current.id]) as ContactRecord || current)
