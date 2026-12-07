@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import type {FormEvent} from "react";
-import {ALERT_CATEGORIES,ALERT_FREQUENCIES,ALERT_SEVERITIES,evaluateAlertRules,summarizeAlertHistory,validateAlertRule} from "./lib/events-alerts-intelligence.mjs";
+import {ALERT_CATEGORIES,ALERT_SEVERITIES,evaluateAlertRules,summarizeAlertHistory,validateAlertRule} from "./lib/events-alerts-intelligence.mjs";
 type Row=Record<string,any>&{id:string;kind:string};
 type Props={records:Row[];onChange:(rows:Row[])=>void;entities:Row[];companyRole?:string};
 const clean=(v:unknown)=>String(v??"").trim();
@@ -19,7 +19,7 @@ function toEvent(row:Row){
  if(!category)return null;
  const observedAt=clean(row.observedAt||row.eventDate||row.targetDate||row.reportedAt||row.occurredAt||row.publicationDate||row.priorityDate);
  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(observedAt))return null;
- return {id:clean(row.id),category,title:clean(row.title||row.name||row.metricName||row.eventType||"AXIVESTRA record"),summary:clean(row.summary||row.notes||row.claimsSummary),observedAt,sourceUrl:clean(row.sourceUrl||row.evidenceUrl||"https://example.invalid/"),sourceName:clean(row.sourceName||row.source||"AXIVESTRA record"),evidenceRef:clean(row.evidenceRef||row.reference||row.sourceUrl||row.id),entityId:clean(row.relatedEntityId||row.companyEntityId||row.entityId||row.startupEntityId),externalId:clean(row.externalId||row.publicationNumber||row.applicationNumber||row.id)};
+ return {id:clean(row.id),category,title:clean(row.title||row.name||row.metricName||row.eventType||"AXIVESTRA record"),summary:clean(row.summary||row.notes||row.claimsSummary),observedAt,sourceUrl:clean(row.sourceUrl||row.evidenceUrl||""),sourceName:clean(row.sourceName||row.source||""),evidenceRef:clean(row.evidenceRef||row.reference||""),entityId:clean(row.relatedEntityId||row.companyEntityId||row.entityId||row.startupEntityId),externalId:clean(row.externalId||row.publicationNumber||row.applicationNumber||row.id)};
 }
 export default function EventsAlertsIntelligence({records,onChange,entities,companyRole}:Props){
  const [form,setForm]=useState({name:"",category:"patent_activity",frequency:"manual",severity:"watch",entityId:"",keyword:"",sourceAllowlist:""});
@@ -41,7 +41,7 @@ export default function EventsAlertsIntelligence({records,onChange,entities,comp
     <h3>Create a monitoring rule</h3>
     <label>Rule name<input required maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
     <label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{ALERT_CATEGORIES.map(x=><option key={x} value={x}>{title(x)}</option>)}</select></label>
-    <div className="form-two"><label>Frequency<select value={form.frequency} onChange={e=>setForm({...form,frequency:e.target.value})}>{ALERT_FREQUENCIES.map(x=><option key={x} value={x}>{title(x)}</option>)}</select></label><label>Severity<select value={form.severity} onChange={e=>setForm({...form,severity:e.target.value})}>{ALERT_SEVERITIES.map(x=><option key={x} value={x}>{title(x)}</option>)}</select></label></div>
+    <div className="form-two"><label>Evaluation mode<select value="manual" disabled><option value="manual">Manual preview only</option></select></label><label>Severity<select value={form.severity} onChange={e=>setForm({...form,severity:e.target.value})}>{ALERT_SEVERITIES.map(x=><option key={x} value={x}>{title(x)}</option>)}</select></label></div>
     <label>Entity filter<select value={form.entityId} onChange={e=>setForm({...form,entityId:e.target.value})}><option value="">All entities</option>{entities.map(x=><option key={x.id} value={x.id}>{clean(x.name)}</option>)}</select></label>
     <label>Keyword<input maxLength={120} value={form.keyword} onChange={e=>setForm({...form,keyword:e.target.value})} placeholder="Optional title or summary keyword"/></label>
     <label>Source origin allowlist (optional, HTTPS URLs separated by commas)<textarea rows={2} value={form.sourceAllowlist} onChange={e=>setForm({...form,sourceAllowlist:e.target.value})} placeholder="https://patents.google.com, https://example.gov"/></label>
