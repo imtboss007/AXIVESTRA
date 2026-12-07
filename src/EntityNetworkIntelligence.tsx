@@ -19,6 +19,7 @@ export default function EntityNetworkIntelligence({records,onChange,entities,com
  const [includeUnverified,setIncludeUnverified]=useState(false);
  const [direction,setDirection]=useState("outbound");
  const [pathResult,setPathResult]=useState<ReturnType<typeof findEntityNetworkPath>|null>(null);
+ const [pathSearched,setPathSearched]=useState(false);
  const [notice,setNotice]=useState("");
  const [filter,setFilter]=useState("");
  const readOnly=companyRole==="read_only";
@@ -29,7 +30,7 @@ export default function EntityNetworkIntelligence({records,onChange,entities,com
  const entityName=(id:unknown)=>clean(entities.find(x=>x.id===String(id))?.name||entities.find(x=>x.id===String(id))?.legalName||id||"Unknown entity");
  const save=(event:FormEvent)=>{event.preventDefault();if(readOnly){setNotice("This workspace is read-only.");return;}if(form.verificationStatus==="verified"&&!canVerify){setNotice("Only an owner or admin can verify a relationship.");return;}const next={id:makeId(),kind:"relationship",...form,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),reviewedAt:form.verificationStatus==="verified"?new Date().toISOString():null};const issues=validateEntityNetworkRelationship(next as any,records as any);if(issues.length){setNotice(issues.join(" "));return;}const existing=records.find(x=>x.kind==="relationship"&&x.fromEntityId===next.fromEntityId&&x.toEntityId===next.toEntityId&&x.relationshipType===next.relationshipType&&x.effectiveFrom===next.effectiveFrom);if(existing){setNotice("This same directed relationship and effective start date already exists. Review the existing source record rather than creating a duplicate.");return;}onChange([...records,next]);setForm(emptyForm);setNotice("Relationship saved with its source, evidence locator and effective dates. It remains unverified until an authorised review.");};
  const review=(edge:Item,status:string)=>{if(status==="verified"&&!canVerify){setNotice("Only an owner or admin can verify a relationship.");return;}onChange(records.map(x=>x.id===edge.id?{...x,verificationStatus:status,reviewedAt:new Date().toISOString(),reviewedBy:"Authorised workspace reviewer",updatedAt:new Date().toISOString()}:x));setNotice("Relationship review state updated. This is a workspace reviewer state, not an external legal determination.");};
- const runPath=()=>{try{setPathResult(findEntityNetworkPath(records as any,from,to,{asOf:today(),includeUnverified,direction:direction as "outbound"|"either"}));setNotice("");}catch(e){setNotice(String((e as Error).message));}};
+ const runPath=()=>{try{setPathResult(findEntityNetworkPath(records as any,from,to,{asOf:today(),includeUnverified,direction:direction as "outbound"|"either"}));setPathSearched(true);setNotice("");}catch(e){setNotice(String((e as Error).message));}};
  return <div className="ax-capital-grid">
   <section className="data-panel ax-capital-panel">
    <div className="section-heading"><div><h2>Entity network intelligence</h2><p>Typed, directed links across saved Capital Intelligence entities, with dated evidence and human verification states.</p></div><Network size={20}/></div>
@@ -55,14 +56,14 @@ export default function EntityNetworkIntelligence({records,onChange,entities,com
   <section className="data-panel ax-capital-panel">
    <div className="section-heading"><div><h2>Find a supported connection</h2><p>Shortest path uses verified, active edges by default. Optional unverified links are clearly distinguished.</p></div><Route size={20}/></div>
    <form className="ax-capital-form" onSubmit={e=>{e.preventDefault();runPath();}}>
-    <label>Start entity<select required value={from} onChange={e=>{setFrom(e.target.value);setPathResult(null);}}><option value="">Choose entity</option>{entities.map(x=><option key={x.id} value={x.id}>{clean(x.name||x.legalName)} · {x.id.slice(0,8)}</option>)}</select></label>
-    <label>Destination entity<select required value={to} onChange={e=>{setTo(e.target.value);setPathResult(null);}}><option value="">Choose entity</option>{entities.map(x=><option key={x.id} value={x.id}>{clean(x.name||x.legalName)} · {x.id.slice(0,8)}</option>)}</select></label>
+    <label>Start entity<select required value={from} onChange={e=>{setFrom(e.target.value);setPathResult(null);setPathSearched(false);}}><option value="">Choose entity</option>{entities.map(x=><option key={x.id} value={x.id}>{clean(x.name||x.legalName)} · {x.id.slice(0,8)}</option>)}</select></label>
+    <label>Destination entity<select required value={to} onChange={e=>{setTo(e.target.value);setPathResult(null);setPathSearched(false);}}><option value="">Choose entity</option>{entities.map(x=><option key={x.id} value={x.id}>{clean(x.name||x.legalName)} · {x.id.slice(0,8)}</option>)}</select></label>
     <label>Path direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="outbound">Follow relationship direction</option><option value="either">Traverse either direction</option></select></label>
     <label className="ax-capital-check"><input type="checkbox" checked={includeUnverified} onChange={e=>setIncludeUnverified(e.target.checked)}/> Include unverified links (clearly labelled)</label>
     <button className="primary-button" type="submit" disabled={!from||!to||from===to}><Route size={15}/> Find shortest path</button>
    </form>
    {pathResult&&<div className="ax-capital-warning"><strong>Path found · {pathResult.hops} hop(s)</strong><p>{pathResult.nodes.map(x=>x.name).join(" → ")}</p>{pathResult.edges.map((edge,i)=><article key={edge.id}><strong>{title(edge.relationshipType)} · {title(edge.verificationStatus)}</strong><small>{pathResult.nodes[i].name} → {pathResult.nodes[i+1].name}</small><small>{edge.sourceName} · {edge.evidenceRef}</small>{edge.sourceUrl&&<small><a href={edge.sourceUrl} target="_blank" rel="noreferrer">Open source</a></small>}</article>)}</div>}
-   {pathResult===null&&from&&to&&from!==to&&<p className="ax-capital-empty">No supported path found under the selected direction, review-state and date filters. Missing links are not inferred.</p>}
+   {pathSearched&&pathResult===null&&<p className="ax-capital-empty">No supported path found under the selected direction, review-state and date filters. Missing links are not inferred.</p>}
   </section>
   <section className="data-panel ax-capital-panel">
    <div className="section-heading"><div><h2>Add a sourced relationship</h2><p>Each edge is directional and separately dated. Do not use a name match as an identity link.</p></div><Plus size={20}/></div>
