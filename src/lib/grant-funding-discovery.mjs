@@ -84,6 +84,7 @@ export function validateFundingApplication(input, opportunities = [], startups =
   if (!startups.some(item => item?.id === clean(input.startupEntityId) && ["startup", "company"].includes(clean(item?.entityType)))) issues.push("Choose an existing canonical startup/company.");
   if (!FUNDING_APPLICATION_STATUSES.includes(clean(input.status))) issues.push("Choose a supported application status.");
   if (clean(input.requestedAmount) && (!Number.isFinite(Number(input.requestedAmount)) || Number(input.requestedAmount) < 0)) issues.push("Requested amount must be a non-negative number.");
+  if (clean(input.currency) && !/^[A-Z]{3}$/.test(clean(input.currency).toUpperCase())) issues.push("Currency must use a three-letter code.");
   if (!/^[A-Z]{3}$/.test(clean(input.currency).toUpperCase())) issues.push("Application currency must be a three-letter code.");
   if (clean(input.followUpDate) && !validDate(input.followUpDate)) issues.push("Follow-up date must be a valid calendar date in YYYY-MM-DD format.");
   return issues;
