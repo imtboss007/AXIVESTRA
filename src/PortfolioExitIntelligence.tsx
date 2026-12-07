@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Activity, ArrowUpRight, Building2, CalendarClock, CircleDollarSign, Plus, ShieldAlert, TrendingUp } from "lucide-react";
+import { Activity, Building2, CalendarClock, CircleDollarSign, Plus, TrendingUp } from "lucide-react";
 import {
   PORTFOLIO_EXIT_TYPES, PORTFOLIO_INSTRUMENT_TYPES, PORTFOLIO_METRIC_CATEGORIES,
   PORTFOLIO_MILESTONE_STATUSES, PORTFOLIO_VALUATION_BASES, buildPortfolioCompanyReport,
