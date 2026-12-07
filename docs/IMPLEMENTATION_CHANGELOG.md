@@ -15,3 +15,5 @@
 - No Supabase migration, cloud record, company data, contact data or existing business record was changed.
 - Visual preferences are stored only in browser/WebView localStorage.
 \n- Added `tests/browser/ui-experience-studio.spec.ts` for desktop and mobile end-to-end acceptance of the new Studio controls.
+- Fixed the token cascade so selected themes override the legacy hard-coded global backgrounds and surfaces.
+- Latest CI run #47790981937 passed root tests, web build, Playwright desktop/mobile (30 passed, 6 skipped, 0 failed), Windows installer and Android APK.
