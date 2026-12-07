@@ -43,3 +43,8 @@ Status: additive implementation proposal on an isolated feature branch. It is no
 - Device-sync regression: new collection must round-trip and respect the existing tombstone/reconciliation rules.
 - Full npm test and npm run build are required in CI before merge.
 - Hosted migration, live source review, provider integration and user acceptance remain separate release gates.
+
+
+## Integration reconciliation
+
+This feature branch was ported onto the current `main` tree without replacing newer mainline files. The existing Personal Mode pagination path and the follow-up-date compatibility fix are preserved. Capital Intelligence was added additively to the existing app, cloud collection contract, Personal Mode sync, device sync, migration allowlists and regression coverage. No hosted migration or live data change was performed by this branch update.
