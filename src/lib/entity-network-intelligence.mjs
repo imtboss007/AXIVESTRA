@@ -90,7 +90,8 @@ export function findOwnershipControlCycles(records = [], options = {}) {
           const body = path.slice();
           const rotations = body.map((_,i)=>body.slice(i).concat(body.slice(0,i)).join("|"));
           const key = rotations.sort()[0];
-          cycles.set(key,body.concat(start));
+          const normalized = key.split("|");
+          cycles.set(key,normalized.concat(normalized[0]));
         } else if (!seen.has(next) && path.length < ids.size) {
           const nextSeen = new Set(seen); nextSeen.add(next);
           visit(next,path.concat(next),nextSeen);
