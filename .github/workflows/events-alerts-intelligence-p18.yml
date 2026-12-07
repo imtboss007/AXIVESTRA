@@ -1,0 +1,19 @@
+name: Events and Alerts Intelligence Phase 18
+on:
+  push:
+    branches:
+      - feat/axivestra-events-alerts-research-automation-p18
+  pull_request:
+    paths:
+      - 'src/lib/events-alerts-intelligence.mjs'
+      - 'scripts/events-alerts-intelligence.test.mjs'
+      - '.github/workflows/events-alerts-intelligence-p18.yml'
+jobs:
+  alert-engine-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/events-alerts-intelligence.test.mjs
