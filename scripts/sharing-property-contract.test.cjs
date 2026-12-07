@@ -48,12 +48,12 @@ assert.match(source, /parseShareAllocations\(initial\?\.moduleData\?\.__shareAll
 assert.match(source, /normalizedModuleData\.__shareAllocations=JSON\.stringify\(shareAllocations\.filter/);
 assert.match(source, /Sharing percentages must total exactly 100%/);
 assert.match(source, /Select an owner for every percentage allocation/);
-assert.match(source, /initialModuleData\.sharingArrangement \\|\\|=/);
-assert.match(source, /initialModuleData\.considerationAmount \\|\\|=/);
-assert.match(source, /initialModuleData\.loanAmount \\|\\|=/);
-assert.match(source, /initialModuleData\.lender \\|\\|=/);
-assert.match(source, /initialModuleData\.deedNumber \\|\\|=/);
-assert.match(source, /initialModuleData\.srRatePerUnit \\|\\|=/);
+assert.ok(source.includes("initialModuleData.sharingArrangement ||="));
+assert.ok(source.includes("initialModuleData.considerationAmount ||="));
+assert.ok(source.includes("initialModuleData.loanAmount ||="));
+assert.ok(source.includes("initialModuleData.lender ||="));
+assert.ok(source.includes("initialModuleData.deedNumber ||="));
+assert.ok(source.includes("initialModuleData.srRatePerUnit ||="));
 assert.match(source, /initialModuleData\.ownerOneShare/);
 assert.match(source, /initialModuleData\.ownerTwoShare/);
 
