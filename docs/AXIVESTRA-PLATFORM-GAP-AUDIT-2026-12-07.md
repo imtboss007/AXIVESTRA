@@ -362,3 +362,12 @@ PR #59 now contains the following branch-only enhancements:
 - Contact deduplication now handles single and multiple custom-contact fields and their relationship-index fields, alongside primary/follow-up arrays, structured follow-up entries and task follow-up assignees. It receives the custom field schema at both the workspace and currently edited record call sites.
 
 **Validation boundary:** these are changes on the existing PR #59 branch only. GitHub continues to report that branch as `mergeable_state=dirty` against `main`; there are no fresh CI results for the latest commits. It must be reconciled against current `main` before any field is claimed as accepted or integrated. The contract test has been added to the root `npm test` chain, but has not yet been shown passing in GitHub Actions.
+
+
+### Current branch ancestry snapshot — Sharing Property PRs
+
+A fresh comparison against current `main` shows:
+- PR #58: 36 commits ahead, 22 behind; GitHub `mergeable_state=dirty`.
+- PR #59: 80 commits ahead, 22 behind; GitHub `mergeable_state=dirty`.
+
+The earlier 70-ahead / 36-behind comparison was #59 head against #58 head, not against `main`. Use the current-main counts above for release planning. Neither PR is ready for a direct merge. PR #59 now contains the expanded field schema and the contact-reference remapping improvements, but the changes remain unverified until current-main reconciliation and CI.
