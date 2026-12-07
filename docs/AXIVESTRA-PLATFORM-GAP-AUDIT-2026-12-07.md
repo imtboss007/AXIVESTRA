@@ -323,3 +323,13 @@ PRs #55 and #56 both address this same gap but their branches diverge (the branc
 3. Obtain owner approval for the PR #66 dependency, then rerun PR #70 browser acceptance.
 4. Continue patch-level reconciliation of #58/#59 and the distinct public-entry work in #70–#72.
 5. Only then move to ordered integration of the stacked feature trains and the hosted QA/security gates.
+
+
+### CI result update — 7 December 2026
+
+- **PR #107:** the corrected discovery-governance workflow completed successfully. Both jobs passed: the discovery policy/worker/PostgreSQL integration/full-regression/type-check/build job, and authenticated E18/E19/E21/E22 plus mobile E20/E22 / 16×2 discovery-module acceptance against a disposable local Supabase stack. The complete repository migration reset on that disposable database succeeded. Cloud Worker and WhatsApp checks also passed. PR #107 remains a draft in the #106 migration chain; this is not hosted migration approval.
+- **PR #125:** the Windows installer and Android APK builds passed. The full project regression command passed, including the new Personal Mode pagination contract; the WhatsApp checks passed. Browser acceptance still reports the pre-existing Follow-up Registry count failure (17 instead of 16) after a linked follow-up date edit. The same assertion fails on PR #70. PR #125's own build and pagination regression are passing; the browser gate remains blocked by the independent follow-up fix in #66.
+- **PR #66:** current snapshot remains open, non-draft and GitHub reports it mergeable. Its browser acceptance, Windows/Android and WhatsApp workflows are all green. It contains the targeted legacy top-level follow-up-date synchronization change. It has not been merged.
+- **PR #125:** current snapshot remains open, draft and GitHub reports it mergeable. Its pull-request body has been updated with the observed CI results. PRs #55/#56 remain open and untouched pending final consolidation approval.
+
+These results reduce technical uncertainty but do not change the integration guardrails: no merges or closures were performed, no hosted database or live records were modified, and all local database evidence is disposable-environment evidence only.
