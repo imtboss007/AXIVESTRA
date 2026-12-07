@@ -23,6 +23,7 @@
 
 ## Files
 - `src/lib/portfolio-intelligence.mjs`
+- `src/lib/portfolio-intelligence.d.ts`
 - `src/PortfolioExitIntelligence.tsx` (integrated into Capital Intelligence navigation)
 - `scripts/portfolio-intelligence.test.mjs`
 - `.github/workflows/portfolio-intelligence-p16.yml`
