@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Activity, BookOpen, FileSearch, Globe2, Plus, Radar, ShieldCheck } from "lucide-react";
 import {
   DISCOVERY_SOURCE_CATALOG, EARLY_SIGNAL_TYPES, PATENT_EVENT_TYPES, PATENT_LEGAL_STATUSES,
@@ -54,7 +54,7 @@ export default function EarlySignalPatentIntelligence({records,onChange,entities
  const savePatent=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();save("patent_record",patent,validatePatentRecord,()=>setPatent({...patent,title:"",publicationNumber:"",applicationNumber:"",applicant:"",inventors:"",priorityDate:"",filingDate:"",publicationDate:"",grantDate:"",cpcCodes:"",familyId:"",sourceUrl:"",evidenceRef:"",claimsSummary:"",notes:""}));};
  const saveEvent=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();save("patent_event",event,validatePatentEvent,()=>setEvent({...event,eventDate:today(),evidenceRef:"",notes:""}));};
  const patentLinks=buildPatentSearchLinks(patentQuery);
- const field=(name:string,control:React.ReactNode)=><label>{name}{control}</label>;
+ const field=(name:string,control:ReactNode)=><label>{name}{control}</label>;
  return <div className="ax-capital-grid">
   <section className="data-panel ax-capital-panel">
    <div className="section-heading"><div><h2>Early-signal intelligence</h2><p>Public, source-linked leads across research, technology, markets and innovation.</p></div><Radar size={20}/></div>
