@@ -16,4 +16,14 @@ Test is wired into root `npm test`.\n\n## Browser acceptance added\n`tests/brows
 The existing `AXIVESTRA stacked branch validation` workflow runs root tests, TypeScript/Vite build, desktop/mobile Playwright acceptance, Windows installer and Android APK packaging.
 
 ## Status
-The first run exposed and led to a fix for a syntax error in the new test file. The next run on the corrected commit must be recorded before release claims. See GitHub Actions history for exact run ID and conclusion.
+The first run exposed and led to a fix for a syntax error in the new test file. **Latest validation:** GitHub Actions run #47790981937 completed successfully on code head `1f97334c69b59caca0103e6bd811359943e10397`.
+- Root `npm test`: passed, including the UI experience settings/preset contract.
+- TypeScript/Vite production build: passed.
+- Playwright desktop/mobile: 30 passed, 6 skipped, 0 failed. The skipped items are project-specific desktop-only/mobile-only test variants.
+- New Studio desktop test: passed preset switching, body token application, reload persistence, motion sliders, reduced motion, VFX selection and particle canvas visibility.
+- New Studio mobile test: passed responsive layout, preset selection, reduced motion, holographic preview and horizontal overflow assertion.
+- Windows installer build: passed; artifact `AXIVESTRA-Windows` (95,068,648 bytes).
+- Android debug APK build: passed; artifact `AXIVESTRA-Android` (14,559,776 bytes).
+- Playwright evidence artifact uploaded (281,193 bytes).
+
+Workflow: https://github.com/imtboss007/AXIVESTRA/actions/runs/47790981937
