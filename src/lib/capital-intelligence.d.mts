@@ -1,0 +1,18 @@
+export type CapitalEntityType = "investor" | "fund" | "startup" | "company" | "person";
+export type CapitalEventType = "commitment" | "capital_call" | "paid_in" | "deployment" | "distribution" | "valuation" | "exit_proceeds" | "write_off";
+export type CapitalRelationshipType = "invests_in" | "manages" | "limited_partner_of" | "general_partner_of" | "advisor_to" | "founder_of" | "owns" | "parent_of" | "subsidiary_of" | "introduced_by" | "represents" | "lends_to" | "borrows_from" | "guarantees" | "co_invests_with" | "related_to";
+export type CapitalRecord = Record<string, unknown> & { id: string; kind: string };
+export type EntityDuplicateCandidate = { id: string; name: string; score: number; exact: boolean };
+export type CapitalLedgerTotals = { currency: string; commitments: number; capitalCalled: number; paidIn: number; deployed: number; distributions: number; exitProceeds: number; valuations: number; writeOffs: number; disputed: number; planned: number };
+export type InvestorMatch = { investorId: string; investorName: string; startupId: string; startupName: string; score: number; reasons: string[]; missing: string[]; confidence: "heuristic" };
+export const CAPITAL_ENTITY_TYPES: readonly CapitalEntityType[];
+export const CAPITAL_EVENT_TYPES: readonly CapitalEventType[];
+export const CAPITAL_RELATIONSHIP_TYPES: readonly CapitalRelationshipType[];
+export function normalizeEntityName(value: unknown): string;
+export function findEntityDuplicateCandidates(proposed: Record<string, unknown>, existing?: CapitalRecord[]): EntityDuplicateCandidate[];
+export function sourceRightsIssues(source: CapitalRecord, mode?: "manual" | "automated"): string[];
+export function isSourceEligible(source: CapitalRecord, mode?: "manual" | "automated"): boolean;
+export function summarizeCapitalLedger(records?: CapitalRecord[]): CapitalLedgerTotals[];
+export function scoreInvestorMatches(records?: CapitalRecord[]): InvestorMatch[];
+export function validateCapitalEvent(event: Record<string, unknown>): string[];
+export function parseCapitalImport(value: unknown): CapitalRecord[];

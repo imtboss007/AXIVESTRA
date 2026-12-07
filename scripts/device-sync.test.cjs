@@ -10,7 +10,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 const compiled = { exports: {} };
 vm.runInNewContext(code, { module: compiled, exports: compiled.exports, require }, { filename });
 const { reconcileDeviceSync, emptyDeviceSyncBaseline } = compiled.exports;
-const empty = () => ({ properties: [], contacts: [], whatsappGroups: [], tasks: [], financials: [], riskRecords: [], approvalRequests: [], auditEvents: [] });
+const empty = () => ({ properties: [], contacts: [], whatsappGroups: [], tasks: [], financials: [], riskRecords: [], approvalRequests: [], auditEvents: [], capitalIntelligence: [] });
 const pc = empty();
 pc.properties = [{ id: "p1", title: "PC property" }];
 pc.contacts = [{ id: "c1", name: "Vendor" }];
@@ -37,4 +37,22 @@ assert.ok(deleted.snapshot.__axivestraSync.records.properties.p1.deletedAt);
 const noResurrection = reconcileDeviceSync(pcNext.snapshot, deleted.snapshot, pcNext.baseline, "2026-10-29T10:05:00.000Z");
 assert.equal(noResurrection.snapshot.properties.length, 0, "stale PC data cannot resurrect deleted records");
 
-process.stdout.write("Device sync regression suite passed.\n");
+const capitalPc = { ...empty(), capitalIntelligence: [{ id: "cap-1", kind: "entity", name: "Northstar Fund" }] };
+const capitalFirst = reconcileDeviceSync(capitalPc, empty(), emptyDeviceSyncBaseline(), "2026-12-05T10:00:00.000Z");
+assert.equal(capitalFirst.snapshot.capitalIntelligence[0].name, "Northstar Fund");
+const capitalPhone = reconcileDeviceSync(empty(), capitalFirst.snapshot, emptyDeviceSyncBaseline(), "2026-12-05T10:01:00.000Z");
+assert.equal(capitalPhone.snapshot.capitalIntelligence[0].id, "cap-1");
+
+const capitalPhoneEdit = {
+  ...capitalPhone.snapshot,
+  capitalIntelligence: [{ id: "cap-1", kind: "entity", name: "Edited from phone", updatedAt: "2026-12-05T10:02:00.000Z" }]
+};
+const capitalReconciled = reconcileDeviceSync(capitalPhoneEdit, capitalFirst.snapshot, capitalPhone.baseline, "2026-12-05T10:03:00.000Z");
+assert.equal(capitalReconciled.snapshot.capitalIntelligence[0].name, "Edited from phone", "capital entity edits reconcile across devices");
+const capitalDeletedInput = { ...capitalReconciled.snapshot, capitalIntelligence: [] };
+const capitalDeleted = reconcileDeviceSync(capitalDeletedInput, capitalReconciled.snapshot, capitalReconciled.baseline, "2026-12-05T10:04:00.000Z");
+assert.ok(capitalDeleted.snapshot.__axivestraSync.records.capitalIntelligence["cap-1"].deletedAt, "capital entity deletions create tombstones");
+const capitalNoResurrection = reconcileDeviceSync(capitalReconciled.snapshot, capitalDeleted.snapshot, capitalReconciled.baseline, "2026-12-05T10:05:00.000Z");
+assert.equal(capitalNoResurrection.snapshot.capitalIntelligence.length, 0, "deleted capital records cannot be resurrected by stale device data");
+
+process.stdout.write("Device sync regression suite passed, including Capital Intelligence sync.\\n");

@@ -30,6 +30,7 @@ export type WorkspaceCollections = {
   riskRecords: Array<Record<string, unknown> & { id: string }>;
   approvalRequests: Array<Record<string, unknown> & { id: string }>;
   auditEvents: Array<Record<string, unknown> & { id: string }>;
+  capitalIntelligence: Array<Record<string, unknown> & { id: string }>;
 };
 
 export const collectionKeys: Array<{
@@ -44,7 +45,8 @@ export const collectionKeys: Array<{
   { stateKey: "financials", storageKey: "estateflow.financials", recordType: "financial" },
   { stateKey: "riskRecords", storageKey: "estateflow.risks", recordType: "risk" },
   { stateKey: "approvalRequests", storageKey: "estateflow.approvals", recordType: "approval" },
-  { stateKey: "auditEvents", storageKey: "estateflow.auditEvents", recordType: "audit_event" }
+  { stateKey: "auditEvents", storageKey: "estateflow.auditEvents", recordType: "audit_event" },
+  { stateKey: "capitalIntelligence", storageKey: "estateflow.capitalIntelligence", recordType: "capital_intelligence" }
 ];
 
 type CompanyRecordRow = {
@@ -307,6 +309,10 @@ export async function syncPersonalWorkspace(
     }
     if (recordType === "whatsapp_group") {
       const stamp = Date.parse(String(payload.lastSyncedAt || ""));
+      if (Number.isFinite(stamp)) return stamp;
+    }
+    if (recordType === "capital_intelligence") {
+      const stamp = Date.parse(String(payload.updatedAt || payload.createdAt || ""));
       if (Number.isFinite(stamp)) return stamp;
     }
     const entity = auditEntityByType[recordType];
