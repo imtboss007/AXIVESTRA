@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import type {FormEvent} from "react";
-import {AlertTriangle,ArrowRight,GitBranch,Network,Plus,Route,ShieldCheck,Users} from "lucide-react";
+import {AlertTriangle,GitBranch,Network,Plus,Route,ShieldCheck,Users} from "lucide-react";
 import {
  ENTITY_NETWORK_RELATIONSHIP_TYPES,
  findEntityNetworkPath,summarizeEntityNetwork,validateEntityNetworkRelationship
