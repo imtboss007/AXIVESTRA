@@ -41,9 +41,10 @@ export function validateEarlySignal(input, records = []) {
   if(input?.relatedEntityId && !entity(records,input.relatedEntityId)) issues.push("Linked entity must reference an existing canonical entity.");
   if(!cap(input?.summary,1200)||!cap(input?.notes,4000)) issues.push("Summary is limited to 1,200 characters and notes to 4,000 characters.");
   if(clean(input?.externalId).length>240) issues.push("External identifier is limited to 240 characters.");
-  const duplicateKey=clean(input?.externalId).toLowerCase() || clean(input?.sourceUrl).toLowerCase();
+  const externalId=clean(input?.externalId).toLowerCase();
+  const sourceUrl=clean(input?.sourceUrl).toLowerCase();
   if(rows(records,"early_signal").some(row=>row.id!==input?.id && row.signalType===input?.signalType &&
-      (clean(row.externalId).toLowerCase() || clean(row.sourceUrl).toLowerCase())===duplicateKey && duplicateKey)) {
+      ((externalId && clean(row.externalId).toLowerCase()===externalId) || (sourceUrl && clean(row.sourceUrl).toLowerCase()===sourceUrl)))) {
     issues.push("This source item is already recorded in the same signal category.");
   }
   return unique(issues);
@@ -64,9 +65,12 @@ export function validatePatentRecord(input, records = []) {
   if(!clean(input?.evidenceRef)) issues.push("Patent evidence locator is required.");
   if(input?.relatedEntityId && !entity(records,input.relatedEntityId)) issues.push("Linked entity must reference an existing canonical entity.");
   if(!cap(input?.inventors,1000)||!cap(input?.cpcCodes,1000)||!cap(input?.familyId,120)||!cap(input?.claimsSummary,1600)||!cap(input?.notes,4000)) issues.push("Inventors/CPC codes/family ID/claims summary/notes exceed their field limits.");
-  const key=(clean(input?.jurisdiction)+"|"+clean(input?.publicationNumber||input?.applicationNumber)).toLowerCase();
-  if(rows(records,"patent_record").some(row=>row.id!==input?.id &&
-      (clean(row.jurisdiction)+"|"+clean(row.publicationNumber||row.applicationNumber)).toLowerCase()===key)) issues.push("This patent identifier is already registered for the jurisdiction.");
+  const jurisdiction=clean(input?.jurisdiction).toLowerCase();
+  const publicationNumber=clean(input?.publicationNumber).toLowerCase();
+  const applicationNumber=clean(input?.applicationNumber).toLowerCase();
+  if(rows(records,"patent_record").some(row=>row.id!==input?.id && clean(row.jurisdiction).toLowerCase()===jurisdiction &&
+      ((publicationNumber && clean(row.publicationNumber).toLowerCase()===publicationNumber) ||
+       (applicationNumber && clean(row.applicationNumber).toLowerCase()===applicationNumber)))) issues.push("This patent identifier is already registered for the jurisdiction.");
   return unique(issues);
 }
 
@@ -91,7 +95,8 @@ export function normalizeCrossrefWorks(payload = {}) {
     const dateParts=item.published?.["date-parts"]?.[0] || item["published-print"]?.["date-parts"]?.[0] || item["published-online"]?.["date-parts"]?.[0] || [];
     const year=Number(dateParts[0])||null;
     const authors=(item.author||[]).slice(0,8).map(author=>[author.given,author.family].filter(Boolean).join(" ")).filter(Boolean);
-    return {provider:"crossref",signalType:"research_publication",title,externalId:doi?("doi:"+doi):clean(item.URL),sourceName:"Crossref",sourceUrl:validHttps(item.URL)?item.URL:(doi?"https://doi.org/"+doi:"https://api.crossref.org/works"),observedAt:year?String(year).padStart(4,"0")+"-01-01":"",publicationYear:year,authors,containerTitle:Array.isArray(item["container-title"])?clean(item["container-title"][0]):"",summary:"",status:"unreviewed"};
+    const publicationDate=dateParts.length>=3?String(dateParts[0]).padStart(4,"0")+"-"+String(dateParts[1]).padStart(2,"0")+"-"+String(dateParts[2]).padStart(2,"0"):"";
+    return {provider:"crossref",signalType:"research_publication",title,externalId:doi?("doi:"+doi):clean(item.URL),sourceName:"Crossref",sourceUrl:validHttps(item.URL)?item.URL:(doi?"https://doi.org/"+doi:"https://api.crossref.org/works"),observedAt:new Date().toISOString().slice(0,10),publicationYear:year,publicationDate,authors,containerTitle:Array.isArray(item["container-title"])?clean(item["container-title"][0]):"",summary:"",status:"unreviewed"};
   }).filter(item=>item.title && item.sourceUrl);
 }
 
@@ -102,7 +107,7 @@ export function normalizeEuropePmcResults(payload = {}) {
     const externalId=doi?("doi:"+doi):pmid?("pmid:"+pmid):pmcid?("pmcid:"+pmcid):"";
     const sourceUrl=doi?"https://doi.org/"+doi:pmid?"https://pubmed.ncbi.nlm.nih.gov/"+pmid+"/":pmcid?"https://europepmc.org/articles/"+pmcid:"";
     const year=Number(item.firstPublicationDate?.slice(0,4)||item.pubYear)||null;
-    return {provider:"europe_pmc",signalType:"research_publication",title:clean(item.title),externalId,sourceName:"Europe PMC",sourceUrl,observedAt:year?String(year).padStart(4,"0")+"-01-01":"",publicationYear:year,authors:clean(item.authorString).split(",").map(v=>v.trim()).filter(Boolean).slice(0,8),journal:clean(item.journalTitle),summary:"",status:"unreviewed"};
+    return {provider:"europe_pmc",signalType:"research_publication",title:clean(item.title),externalId,sourceName:"Europe PMC",sourceUrl,observedAt:new Date().toISOString().slice(0,10),publicationYear:year,publicationDate:validDate(item.firstPublicationDate)?clean(item.firstPublicationDate):"",authors:clean(item.authorString).split(",").map(v=>v.trim()).filter(Boolean).slice(0,8),journal:clean(item.journalTitle),summary:"",status:"unreviewed"};
   }).filter(item=>item.title && validHttps(item.sourceUrl));
 }
 
