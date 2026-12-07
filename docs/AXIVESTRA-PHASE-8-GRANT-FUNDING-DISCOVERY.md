@@ -34,3 +34,8 @@ Status: additive implementation proposal stacked on the Phase 7 branch. No live 
 
 ## Release boundary
 Draft PR only, stacked on Phase 7. No merge, migration, production data change or deployment is performed.
+
+
+## Mainline reconciliation
+
+Phase 8 was ported onto current `main` after Phase 7. The Phase 7 startup/technology dossiers, newer sync and pagination code, and current Capital Intelligence collection contracts are preserved. The grant-discovery browser test now uses the actual startup-sector and startup-stage field labels. No hosted source fetching, provider activation, database writes or production deployment is enabled.
