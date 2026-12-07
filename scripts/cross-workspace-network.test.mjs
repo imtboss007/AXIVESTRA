@@ -36,7 +36,7 @@ assert.equal(graph.edges.some(x=>x.to==="workspace:deal-2"&&x.from==="contact:pe
 const contactToDoc=findCrossWorkspaceNetworkPath(graph,"contact:person-2","document:doc-1",{direction:"either"});
 assert.equal(contactToDoc.hops,2);
 assert.deepEqual(contactToDoc.nodes.map(x=>x.id),["contact:person-2","workspace:deal-1","document:doc-1"]);
-assert.equal(findCrossWorkspaceNetworkPath(graph,"contact:person-2","document:doc-1",{direction:"outbound"}),null,"outbound mode respects relationship direction");
+assert.equal(findCrossWorkspaceNetworkPath(graph,"document:doc-1","contact:person-2",{direction:"outbound"}),null,"outbound mode respects relationship direction");
 const forward=findCrossWorkspaceNetworkPath(graph,"workspace:deal-1","document:doc-1",{direction:"outbound"});
 assert.equal(forward.hops,1);
 assert.equal(forward.edges[0].traversal,"forward");
