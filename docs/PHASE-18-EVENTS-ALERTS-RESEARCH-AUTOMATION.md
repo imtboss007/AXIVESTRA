@@ -1,13 +1,25 @@
 # Phase 18 — Events, Alerts & Research Automation
 
-## Task 1: Alert engine foundation
-Additive-only, no modifications to existing AXIVESTRA screens or application state. The pure alert engine supports monitoring categories, rule validation, entity filters, keywords, source-origin allowlists, evidence URL and locator requirements, future-date suppression, deterministic deduplication and review-state alert candidates.
+## Implemented in this phase branch
+- Deterministic rule validation for alert category, frequency metadata, severity, entity, keyword and HTTPS source-origin allowlists.
+- Evidence validation for event date, HTTPS source URL, source name and evidence locator.
+- Matching of stored patent, research, funding and portfolio records into alert candidates.
+- Future-dated event suppression and stable fingerprint-based duplicate suppression.
+- Human-review states: pending review, acknowledged and dismissed.
+- Review history retained as ordinary AXIVESTRA workspace records; no schema migration.
 
-## Safety and provenance
-All alert candidates are pending human review. No scheduled scans, push/email delivery, external data ingestion or autonomous portfolio actions are implemented by this foundation. HTTPS evidence and source name/locator are required. Persisted history is an input provided by the caller; no database migrations or cross-user state are introduced.
+## Open-source design references
+- [json-logic-js](https://github.com/jwadhams/json-logic-js) — deterministic, serializable rule evaluation concepts; AXIVESTRA retains its own small domain-specific evaluator and does not execute user-supplied code.
+- [Temporal](https://github.com/temporalio/temporal) — durable workflow concepts informed the separation of event candidates, persisted history and human review. Temporal is not added as a runtime dependency.
+- [Vitest](https://github.com/vitest-dev/vitest) and [Playwright](https://github.com/microsoft/playwright) — test automation references; this phase uses the repository's existing Node test conventions and CI workflow.
 
-## Remaining Phase 18 work
-Implement user-facing rule management, persistence with tenant-scoped access control, scheduler with explicit consent, rate-limited permitted-source change detection, retry/backoff, notification preferences and delivery, acknowledgement and audit history, opt-out and retention controls. Integration with Phase 17 and Phase 16 requires regression and security verification.
+## Boundaries
+- Evaluation is currently manual/on-demand. Daily/weekly scheduler execution is not active.
+- No outbound email, SMS, WhatsApp, push notification or external webhook delivery.
+- No scraping, paid API, or automated external patent-provider integration.
+- No autonomous investment, legal or portfolio decisions.
+- A candidate is only as complete as the stored evidence. Records without source name, HTTPS URL, evidence locator or valid observed date are excluded.
+- All candidates are pending human review; the reviewer may acknowledge or dismiss them.
 
-## Test
-`node scripts/events-alerts-intelligence.test.mjs`
+## Verification
+Run node scripts/events-alerts-intelligence.test.mjs, full npm test, and npm run build in the Phase 18 GitHub Actions workflow.
