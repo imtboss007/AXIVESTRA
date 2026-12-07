@@ -16,6 +16,8 @@ assert.deepEqual(validateFundingOpportunity({ ...opportunity, sourceId: "src-1",
 assert.ok(validateFundingOpportunity({ ...opportunity, sourceId: "", name: "", minimumAward: 1000, maximumAward: 100 }, sources).length >= 3);
 assert.ok(validateFundingOpportunity({ ...opportunity, openingDate: "2027-02-31" }, sources).some(issue => issue.includes("valid calendar date")));
 assert.equal(evaluateFundingFit(opportunity, startup, profile).status, "potential_fit");
+const targetSectorStartup = { ...startup, sectors: [], targetSector: "manufacturing" };
+assert.equal(evaluateFundingFit(opportunity, targetSectorStartup, { ...profile, industry: "" }).status, "potential_fit", "startup targetSector is included in funding eligibility screening");
 assert.equal(evaluateFundingFit({ ...opportunity, status: "closed" }, startup, profile).status, "needs_review");
 assert.equal(evaluateFundingFit({ ...opportunity, closingDate: "2020-01-01" }, startup, profile).status, "needs_review");
 assert.equal(evaluateFundingFit({ ...opportunity, sectors: ["biotech"] }, startup, profile).status, "mismatch");
