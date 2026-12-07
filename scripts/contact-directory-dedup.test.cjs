@@ -31,14 +31,27 @@ assert.equal(master.customRoles, "Broker");
 assert.equal(result.contacts.find(contact => contact.id === "shared-phone-other-person").name, "Different person");
 
 const snapshot = {
+  customModules: [{
+    id: "custom-relationships",
+    name: "Custom Relationships",
+    fields: [
+      { key: "custom_single_owner", type: "contact" },
+      { key: "custom_multiple_parties", type: "contacts" }
+    ]
+  }],
   properties: [{
     id: "property",
+    module: "Custom Relationships",
     primaryContactId: "duplicate",
     moduleData: {
       __contact_lender: "duplicate",
       __primaryContactIds: "keep,duplicate",
       __linkedContactIds: "keep,duplicate,other",
       __followUpContactIds: "duplicate,other",
+      custom_single_owner: "duplicate",
+      custom_multiple_parties: "keep,duplicate,other",
+      __contact_custom_custom_single_owner: "duplicate",
+      __contact_custom_custom_multiple_parties: "duplicate,other",
       __followUps: JSON.stringify([
         { id: "followup", contactIds: ["duplicate", "keep", "duplicate"], whatsAppGroupIds: ["group-1"] }
       ])
@@ -55,6 +68,10 @@ assert.equal(rewired.properties[0].moduleData.__contact_lender, "keep");
 assert.equal(rewired.properties[0].moduleData.__primaryContactIds, "keep");
 assert.equal(rewired.properties[0].moduleData.__linkedContactIds, "keep,other");
 assert.equal(rewired.properties[0].moduleData.__followUpContactIds, "keep,other");
+assert.equal(rewired.properties[0].moduleData.custom_single_owner, "keep");
+assert.equal(rewired.properties[0].moduleData.custom_multiple_parties, "keep,other");
+assert.equal(rewired.properties[0].moduleData.__contact_custom_custom_single_owner, "keep");
+assert.equal(rewired.properties[0].moduleData.__contact_custom_custom_multiple_parties, "keep,other");
 const followUps = JSON.parse(rewired.properties[0].moduleData.__followUps);
 assert.deepEqual(followUps[0].contactIds, ["keep"]);
 assert.deepEqual(followUps[0].whatsAppGroupIds, ["group-1"], "WhatsApp group references remain unchanged by contact deduplication");
