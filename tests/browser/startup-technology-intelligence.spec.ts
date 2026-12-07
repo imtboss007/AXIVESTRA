@@ -25,7 +25,7 @@ test("Phase 7: startup dossiers, technology catalogue and evidence-linked assess
   await page.getByLabel("Product / service").fill("Factory inspection platform");
   await page.getByLabel("Evidence locator *").fill("FOUNDER-INTERVIEW-2026-12-05");
   await page.getByRole("button", { name: "Save startup dossier" }).click();
-  await expect(page.getByText("Factory AI Systems", { exact: true })).toBeVisible();
+  await expect(page.getByText("Factory AI Systems", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Technology Catalogue" }).click();
   await page.getByLabel("Technology / system name *").fill("Industrial Machine Vision");
