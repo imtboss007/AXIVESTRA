@@ -371,3 +371,29 @@ A fresh comparison against current `main` shows:
 - PR #59: 80 commits ahead, 22 behind; GitHub `mergeable_state=dirty`.
 
 The earlier 70-ahead / 36-behind comparison was #59 head against #58 head, not against `main`. Use the current-main counts above for release planning. Neither PR is ready for a direct merge. PR #59 now contains the expanded field schema and the contact-reference remapping improvements, but the changes remain unverified until current-main reconciliation and CI.
+
+
+### Final PR #70 validation update — 7 December 2026
+
+The refreshed PR #70 head `beb50cfd8f201e50417f827442432c85db818577` has now completed all current recorded Actions successfully:
+- Desktop/mobile browser acceptance: passed (11/11 steps).
+- Website security contracts and production build: passed (11/11).
+- Authentication Worker type-check: passed (9/9).
+- Windows installer: passed (13/13).
+- Android APK: passed (20/20).
+- WhatsApp Hub checks: all four jobs passed, including app build, cloud-security contracts, invitation-function check and test job.
+
+GitHub currently reports PR #70 `mergeable_state=clean`, but it remains draft. Green CI does not close its architecture boundary: the D1/Better Auth Worker and Owner device approval are not yet integrated into the existing application AuthGate and the private data APIs still depend on Supabase. The separate public website admin package also still uses Supabase. Reuse the D1 foundation only as part of the reviewed identity/data/API migration; do not represent AXIVESTRA as Supabase-free or production-ready on the strength of this PR's checks alone.
+
+### Current PR state snapshot — 7 December 2026
+
+| PR | Current status | GitHub mergeability | Immediate note |
+|---|---|---|---|
+| #70 | Draft, open | Clean | All refreshed CI passed; authentication/data migration remains incomplete |
+| #71 | Draft, open | Unstable | Architecture-only; document and branch need normal review/reconciliation |
+| #72 | Draft, open | Clean | Preferred first public entry inside existing AuthGate/App; recorded browser/Windows/Android/WhatsApp checks passed |
+| #107 | Draft, open | Unstable | Disposable local PostgreSQL/Supabase and authenticated desktop/mobile CI passed; still stacked on #106 |
+| #123 | Ready, open | Clean | Audit/documentation only |
+| #125 | Draft, open | Clean | Combined Personal pagination + #66 follow-up fix validation branch; full browser/Windows/Android/WhatsApp/project regression checks passed |
+
+This snapshot does not authorise a merge. No PR has been merged or closed, no hosted database or production records were changed, and no live service or provider was activated.
