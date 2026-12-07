@@ -21,7 +21,7 @@ const crossref=normalizeCrossrefWorks({message:{items:[{DOI:"10.1/abc",title:["A
 assert.equal(crossref.length,1);
 assert.equal(crossref[0].externalId,"doi:10.1/abc");
 assert.equal(crossref[0].publicationYear,2025);
-assert.equal(crossref[0].publicationDate,"");
+assert.equal(crossref[0].publicationDate,"2025-04-03");
 assert.match(crossref[0].observedAt,/^\d{4}-\d{2}-\d{2}$/);
 assert.equal(crossref[0].summary,"");
 const epmc=normalizeEuropePmcResults({resultList:{result:[{title:"Cell engineering advances",doi:"10.2/test",firstPublicationDate:"2024-02-03",authorString:"A One, B Two",journalTitle:"Example Journal"}]}});
