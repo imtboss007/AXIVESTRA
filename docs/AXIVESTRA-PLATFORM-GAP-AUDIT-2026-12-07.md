@@ -351,3 +351,14 @@ The practical sequence is therefore: validate #125 and resolve the #66 browser d
 - **Sharing Property canonical schema decision remains open:** the eventual single workspace should retain the co-owner percentage allocation and market/SR/registered-deed values from #58, plus the deed/instrument, linked loan arrangement, lender, outstanding balance, rate, EMI and tenure fields from #59. Normalize near-duplicate storage names (for example `shareConsideration` / `considerationAmount`, `lenderName` / `lender`, `mortgageAmount` / `loanAmount`) with backward-compatible read aliases; do not create two Sharing Property modules.
 
 No merge, PR closure or hosted-service operation was performed by this continuation.
+
+
+### Sharing Property and custom-contact reconciliation update
+
+PR #59 now contains the following branch-only enhancements:
+- A single Sharing Property workspace retains the #59 loan/deed model and adds the #58 missing property type, registered deed value, current market value, encumbrance state, settlement type/status/date/reference, while keeping the existing generic SR/market rate inputs and calculated preview.
+- Ownership remains an expandable contact-to-share allocation list rather than two fixed owner slots. Save validation requires every non-empty share allocation to have an owner and all percentages to total exactly 100%.
+- Legacy #58 data keys are read into the newer field names on edit: `ownershipArrangement` / `transferType` → `sharingArrangement`; `shareConsideration` → `considerationAmount`; `mortgageAmount` → `loanAmount`; `lenderName` → `lender`; `registrationNumber` → `deedNumber`; legacy `srRatePerUnit` → the common record-level SR rate.
+- Contact deduplication now handles single and multiple custom-contact fields and their relationship-index fields, alongside primary/follow-up arrays, structured follow-up entries and task follow-up assignees. It receives the custom field schema at both the workspace and currently edited record call sites.
+
+**Validation boundary:** these are changes on the existing PR #59 branch only. GitHub continues to report that branch as `mergeable_state=dirty` against `main`; there are no fresh CI results for the latest commits. It must be reconciled against current `main` before any field is claimed as accepted or integrated. The contract test has been added to the root `npm test` chain, but has not yet been shown passing in GitHub Actions.
