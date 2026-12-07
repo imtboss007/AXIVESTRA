@@ -187,9 +187,9 @@ export function findEntityNetworkPath(records = [], fromEntityId, toEntityId, op
         steps.reverse();
         const ids=[from,...steps.map(item=>item.to)];
         return {nodes:ids.map(id=>({id,name:nodeName(byId.get(id))})),edges:steps.map(item=>({
-          id:item.step.edge.id,relationshipType:item.step.edge.relationshipType,
-          verificationStatus:relationshipStatus(item.step.edge),sourceName:item.step.edge.sourceName||"",
-          sourceUrl:item.step.edge.sourceUrl||"",evidenceRef:item.step.edge.evidenceRef||""
+          id:item.edge.id,relationshipType:item.edge.relationshipType,
+          verificationStatus:relationshipStatus(item.edge),sourceName:item.edge.sourceName||"",
+          sourceUrl:item.edge.sourceUrl||"",evidenceRef:item.edge.evidenceRef||""
         })),hops:steps.length,asOf};
       }
       queue.push(step.to);
