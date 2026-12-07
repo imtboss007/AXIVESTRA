@@ -19,6 +19,7 @@ on:
       - feat/axi03-source-rights-review-gate
       - feat/open-source-intelligence-tooling
       - fix/axivestra-migration-ledger-reconciliation
+      - fix/axivestra-e14-tenant-isolation
   pull_request:
     branches:
       - main
@@ -36,6 +37,7 @@ on:
       - fix/axivestra-orchestration-view-access-hardening
       - feat/axi03-source-rights-review-gate
       - feat/open-source-intelligence-tooling
+      - fix/axivestra-migration-ledger-reconciliation
     paths:
       - "supabase/functions/_shared/**"
       - "supabase/functions/discovery-control/**"

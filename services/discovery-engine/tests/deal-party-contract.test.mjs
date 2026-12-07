@@ -57,3 +57,9 @@ test("E16 is additive and preserves existing record payloads",()=>{
   assert.match(migration,/Additive foundation over existing company_records/);
   assert.doesNotMatch(migration,/update public\.company_records|delete from public\.company_records/i);
 });
+
+test("E16 reserves evidence-supported and verified states for company owners/admins",()=>{
+  assert.match(migration,/new\.verification_state in \('evidence_supported','verified'\)/);
+  assert.match(migration,/v_role not in \('owner','admin'\)/);
+  assert.match(migration,/Only a company owner or admin can verify a deal-party relationship/);
+});
