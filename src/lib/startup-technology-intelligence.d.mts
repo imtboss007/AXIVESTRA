@@ -1,0 +1,12 @@
+export type StartupTechnologyRecord = Record<string, unknown> & { id: string; kind: string };
+export type StartupEntity = { id: string; entityType: string; name?: string };
+export type TechnologyLinkType = "develops" | "uses" | "licenses" | "commercializes" | "researches" | "integrates";
+export type TechnologyDeploymentState = "planned" | "in_development" | "prototype" | "pilot" | "deployed" | "discontinued";
+export type TechnologyIpState = "not_assessed" | "none_known" | "provisional" | "filed" | "granted" | "licensed" | "trade_secret" | "public_domain";
+export const TECHNOLOGY_LINK_TYPES: readonly TechnologyLinkType[];
+export const TECHNOLOGY_DEPLOYMENT_STATES: readonly TechnologyDeploymentState[];
+export const TECHNOLOGY_IP_STATES: readonly TechnologyIpState[];
+export function validateStartupProfile(input: Record<string, unknown>, startupEntities?: StartupEntity[]): string[];
+export function validateTechnologyProfile(input: Record<string, unknown>): string[];
+export function validateTechnologyAssessment(input: Record<string, unknown>, startupEntities?: StartupEntity[], technologyRecords?: StartupTechnologyRecord[]): string[];
+export function summarizeStartupTechnology(records?: StartupTechnologyRecord[]): { startupProfiles: number; technologies: number; assessments: number; unreviewed: number; trlDistribution: Array<{level:number;count:number}> };
