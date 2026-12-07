@@ -40,6 +40,18 @@ assert.ok(getFollowOnReadiness(full,"p1",{minimumRunwayMonths:6}).status==="requ
 assert.equal(buildPortfolioCompanyReport(full,"c1").found,true);
 assert.equal(buildPortfolioCompanyReport(full,"missing").found,false);
 assert.equal(summarizePortfolioPosition(full,"missing").found,false);
+const unapproved=[...records,{...valuation,id:"v-draft",reviewStatus:"draft"}];
+assert.equal(summarizePortfolioPosition(unapproved,"p1").unrealisedValue,null);
+const duplicatePosition={...position,id:"p2"};
+assert.ok(validatePortfolioPosition(duplicatePosition,[...records,position]).some(x=>x.includes("tranche reference already exists")));
+const overdue={...milestone,id:"m-overdue",status:"in_progress",completedAt:"",targetDate:"2025-05-01",title:"File annual return"};
+assert.ok(evaluatePortfolioSignals([...full,overdue],{asOf:"2025-08-01"}).some(x=>x.type==="milestone_overdue"));
+const fxEvent={...followOn,id:"e-fx",currency:"USD",reference:"fx"};
+assert.ok(validatePortfolioInvestmentEvent(fxEvent,records).some(x=>x.includes("currency must match")));
+const nonCashExit={...exit,id:"x-shares",proceedsType:"shares",proceedsAmount:90000,reference:"shares-1"};
+assert.equal(summarizePortfolioPosition([...full,nonCashExit],"p1").realisedProceeds,25000);
+const mixed=[...full,{...position,id:"p-usd",currency:"USD",trancheReference:"usd-1",investedAmount:1000}];
+assert.equal(summarizePortfolio(mixed).currencies.length,2);
 console.log("Portfolio intelligence tests passed.");
 
 // CI trigger after the ISO date validator correction.
