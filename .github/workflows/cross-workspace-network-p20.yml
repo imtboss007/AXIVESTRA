@@ -1,0 +1,38 @@
+name: Cross-Workspace Network Phase 20
+on:
+  push:
+    branches:
+      - feat/axivestra-cross-workspace-network-p20
+    paths:
+      - 'src/lib/cross-workspace-network.mjs'
+      - 'src/lib/cross-workspace-network.d.mts'
+      - 'src/lib/cross-workspace-network.d.ts'
+      - 'src/CrossWorkspaceNetworkPanel.tsx'
+      - 'src/App.tsx'
+      - 'src/styles.css'
+      - 'scripts/cross-workspace-network.test.mjs'
+      - 'package.json'
+      - '.github/workflows/cross-workspace-network-p20.yml'
+  pull_request:
+    paths:
+      - 'src/lib/cross-workspace-network.mjs'
+      - 'src/lib/cross-workspace-network.d.mts'
+      - 'src/lib/cross-workspace-network.d.ts'
+      - 'src/CrossWorkspaceNetworkPanel.tsx'
+      - 'src/App.tsx'
+      - 'src/styles.css'
+      - 'scripts/cross-workspace-network.test.mjs'
+      - 'package.json'
+      - '.github/workflows/cross-workspace-network-p20.yml'
+jobs:
+  cross-workspace-network-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/cross-workspace-network.test.mjs
+      - run: npm install --no-package-lock
+      - run: npm test
+      - run: npm run build
