@@ -48,6 +48,14 @@ assert.match(source, /parseShareAllocations\(initial\?\.moduleData\?\.__shareAll
 assert.match(source, /normalizedModuleData\.__shareAllocations=JSON\.stringify\(shareAllocations\.filter/);
 assert.match(source, /Sharing percentages must total exactly 100%/);
 assert.match(source, /Select an owner for every percentage allocation/);
+assert.match(source, /initialModuleData\.sharingArrangement \\|\\|=/);
+assert.match(source, /initialModuleData\.considerationAmount \\|\\|=/);
+assert.match(source, /initialModuleData\.loanAmount \\|\\|=/);
+assert.match(source, /initialModuleData\.lender \\|\\|=/);
+assert.match(source, /initialModuleData\.deedNumber \\|\\|=/);
+assert.match(source, /initialModuleData\.srRatePerUnit \\|\\|=/);
+assert.match(source, /initialModuleData\.ownerOneShare/);
+assert.match(source, /initialModuleData\.ownerTwoShare/);
 
 // Keep the SR/guidance rate in the common record field and a module-compatible key.
 assert.match(source, /if\(form\.module==="Sharing Property"\)[\s\S]{0,260}normalizedModuleData\.srRatePerUnit=normalizedRate/);
