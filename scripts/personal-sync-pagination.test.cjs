@@ -9,10 +9,11 @@ const initialization = source.slice(
   source.indexOf("export async function preparePersonalWorkspace"),
   source.indexOf("/** Two-way personal cloud sync")
 );
+const recurringSyncStart = source.indexOf("export async function syncPersonalWorkspace");
+const recurringSyncEnd = source.indexOf("\\nexport ", recurringSyncStart + 1);
 const recurringSync = source.slice(
-  source.indexOf("export async function syncPersonalWorkspace"),
-  source.indexOf("export async function")
-    .concat(source.indexOf("export async function syncPersonalWorkspace") + "export async function".length)
+  recurringSyncStart,
+  recurringSyncEnd < 0 ? source.length : recurringSyncEnd
 );
 assert.match(source, /async function fetchAllPersonalRecordRows\([\s\S]{0,180}userId: string,[\s\S]{0,100}columns: string,[\s\S]{0,100}operation: string/);
 assert.match(source, /const pageSize = 500/);
