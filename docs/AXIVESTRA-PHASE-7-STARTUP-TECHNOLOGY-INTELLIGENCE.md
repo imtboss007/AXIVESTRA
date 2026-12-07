@@ -43,3 +43,8 @@ Status: additive implementation proposal on a branch stacked on the open Phase 4
 
 ## Release boundary
 This phase is not merged into main. The existing Phase 4–6 pull request remains unchanged as the base of this stacked pull request. Hosted production state is unchanged.
+
+
+## Mainline reconciliation
+
+Phase 7 was ported onto the current mainline after Phase 4–6 was merged. The newer Personal Mode pagination, Capital Intelligence collection integration and follow-up-date compatibility behaviour are retained. The browser acceptance duplicate-text selector was tightened to target the first matching canonical/dossier label explicitly. This update contains no hosted data migration or production deployment.
