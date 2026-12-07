@@ -50,7 +50,7 @@ PR #70 is titled **“Add AXIVESTRA public website and D1 owner-controlled acces
 
 The PR documentation itself records the critical integration boundary: the new D1 Worker is not wired into the existing `AuthGate`; the application still uses Supabase Auth, membership/RBAC, direct Supabase queries and storage. The public website package also uses Supabase for its separate content/admin tables.
 
-The branch comparison against `main` reported **63 commits ahead and 2 commits behind**, with a diverged history. It must be reconciled with current `main` before any integration review.
+The live comparison against `main` on 7 December 2026 reports **65 commits ahead and 18 commits behind**, with a diverged history. PR #70's current branch includes a validation-only merge of the focused PR #66 follow-up-date fix, but it must still be reconciled with current `main` before integration.
 
 ### 2.3 Material gaps and risks
 
@@ -250,3 +250,13 @@ Retain the useful public content work from PR #70, but integrate it as public ro
 ---
 
 **Final architecture rule:** AXIVESTRA is one product and one connected website. Its public front door, login, Asset Intelligence application, Owner access controls, site administration and integrations belong to one application experience. The existing AXIVESTRA PC application is the interface reference and functional source of truth; the website must deliver that same product after login.
+
+
+### Live verification update — 7 December 2026
+
+PR #70's validation branch now includes the same focused follow-up-date synchronization fix that cleared the corresponding browser regression on PR #125. Its current GitHub Actions run has started:
+- Dedicated website security contracts, Worker type-check and production website build: passed.
+- WhatsApp Hub checks, application build, cloud-security contracts and Supabase invitation-function checks: passed.
+- Desktop/mobile browser acceptance and Windows/Android builds: still running at the time of this update.
+
+This does not change the architecture boundary: the D1 Worker is still not connected to the existing app AuthGate or private data APIs. The PR remains draft pending complete CI, current-main reconciliation and a reviewed identity/data migration plan.
