@@ -72,5 +72,6 @@ assert.throws(() => parseCapitalImport({ version: 2, records: [] }), /Unsupporte
 assert.throws(() => parseCapitalImport({ version: 1, records: [{ id: "x", kind: "unknown" }] }), /unsupported record types/);
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "x", kind: "entity" }] }).length, 1);
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "s1", kind: "startup_profile" }, { id: "t1", kind: "technology_profile" }, { id: "a1", kind: "technology_assessment" }] }).length, 3, "Phase 7 records remain portable through Capital Intelligence backups");
+assert.equal(parseCapitalImport({ version: 1, records: [{ id: "g1", kind: "funding_opportunity" }, { id: "a1", kind: "funding_application" }] }).length, 2, "Phase 8 records remain portable through Capital Intelligence backups");
 
 process.stdout.write("Capital Intelligence policy and calculation tests passed.\n");
