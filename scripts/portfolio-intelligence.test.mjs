@@ -41,3 +41,5 @@ assert.equal(buildPortfolioCompanyReport(full,"c1").found,true);
 assert.equal(buildPortfolioCompanyReport(full,"missing").found,false);
 assert.equal(summarizePortfolioPosition(full,"missing").found,false);
 console.log("Portfolio intelligence tests passed.");
+
+// CI trigger after the ISO date validator correction.
