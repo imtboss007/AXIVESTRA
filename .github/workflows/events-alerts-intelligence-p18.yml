@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - 'src/lib/events-alerts-intelligence.mjs'
+      - 'src/lib/events-alerts-intelligence.d.ts'
+      - 'src/EventsAlertsIntelligence.tsx'
+      - 'src/CapitalIntelligence.tsx'
       - 'scripts/events-alerts-intelligence.test.mjs'
       - '.github/workflows/events-alerts-intelligence-p18.yml'
 jobs:
@@ -16,4 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
       - run: node scripts/events-alerts-intelligence.test.mjs
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
