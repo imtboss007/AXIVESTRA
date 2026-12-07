@@ -283,3 +283,43 @@ The dependency relationship below is derived strictly from the live PR metadata:
 ### Next executable audit action
 
 Perform a patch-level overlap and ancestry review of the independent legacy candidates, starting with #55/#56, #58/#59 and #70/#71/#72; inspect changed files, commits and tests before recommending any close/supersede action. Then reconcile the release train against the exact current `main` SHA and the seven-commit divergence recorded in the baseline audit. Do not merge or close PRs automatically.
+
+
+---
+
+## Operational continuation update — 7 December 2026
+
+This update records follow-up work performed after the initial 49-PR inventory. The live repository now has **50 open PRs: 32 draft and 18 ready for review**. The earlier 49-PR figure remains the historical count at the time of the first snapshot.
+
+### New mainline consolidation candidate
+
+| PR | Scope | Base | Head | Status at this update |
+|---|---|---|---|---|
+| #125 | Personal Mode cloud sync pagination | `main` | `fix/personal-workspace-pagination-mainline` | Draft; browser and Windows/Android Actions in progress; WhatsApp checks passed |
+
+PR #125 is a clean branch based on current `main`. It adds one shared deterministic 500-row reader for both Personal Mode initialization and recurring sync, scopes every page to the signed-in user, retains page-specific error context, enforces the 250,000-row bound and adds a regression test to the root test chain. Static source/contract checks confirm both formerly unpaged Personal Mode reads now use this helper. No schema, hosted database or production data changed.
+
+PRs #55 and #56 both address this same gap but their branches diverge (the branch comparison returned 6 commits ahead and 4 behind, with overlapping changes to the same sync implementation and tests). PR #125 is the clean consolidation candidate. **Do not close #55 or #56 until #125's full CI is green and its diff has been reviewed.**
+
+### Verified integration blockers and dependencies
+
+- **PR #70 — public website / access foundation:** its recorded desktop/mobile browser-acceptance run failed in the existing Follow-up Registry test. After editing a structured follow-up date in Intelligence Hub, the registry displayed 17 assignments where the test expected 16. The observed mismatch is consistent with the old top-level legacy follow-up date remaining after the structured entry is rescheduled. PR #66 already contains a targeted sync of that legacy date and its browser, Windows/Android and WhatsApp checks are green. Treat #66 as a prerequisite to retesting #70; the fix has not been merged or independently re-tested on #70.
+- **PRs #70–#72:** these are coordinated but distinct: #70 provides the public website and owner-controlled access foundation, #71 is the unified-web architecture document, and #72 changes the existing application to use a single public entry. #71 and #72 have different file scopes; do not merge all three independently or assume they are duplicates.
+- **PRs #58/#59:** these are not a simple duplicate pair. Branch comparison showed divergent histories (70 commits ahead / 36 behind in the comparison) and overlapping application/workspace files. Both have recorded green browser, Windows/Android and WhatsApp workflows, but the diff and acceptance scopes still need reconciliation before selecting a canonical implementation.
+- **PR #107 — E14 tenant isolation:** its composite foreign keys reference `discovery_professional_people(company_id,id)`; the parent professional-roles migration defines the required unique key `unique(company_id,id)`. The discovery-governance workflow's PR target-branch filter omitted #107's actual base, so the filter has now been extended. Full discovery-governance and authenticated disposable-local-Supabase acceptance have started on the corrected branch. Hosted migration state remains unverified.
+- **Issue #94 — contact encryption rollout:** remains a separate hosted QA/privacy gate. Passing disposable PostgreSQL or local Supabase tests does not prove the hosted migration, secret configuration, legacy backfill, key rotation or production enforcement. The issue still requires explicit non-production approval and independent privacy/security evidence.
+
+### Current guardrails
+
+- PR #125 and PR #107 are still drafts while their latest validation runs complete.
+- PR #66 is a recommended dependency for #70, not a licence to merge automatically.
+- No PR was merged or closed as part of this continuation. No hosted migration, key/secret, live data, provider activation, deployment or outbound messaging was performed.
+- A green child-branch workflow does not replace parent-before-child integration. Continue to preserve the #105 → #106 → #107 chain and the #108–#124 feature chain.
+
+### Next actions
+
+1. Complete and review all PR #125 regression, browser, Android and Windows results; then decide whether #55/#56 can be superseded.
+2. Complete PR #107 discovery-governance/PostgreSQL and authenticated browser acceptance on the corrected workflow.
+3. Obtain owner approval for the PR #66 dependency, then rerun PR #70 browser acceptance.
+4. Continue patch-level reconciliation of #58/#59 and the distinct public-entry work in #70–#72.
+5. Only then move to ordered integration of the stacked feature trains and the hosted QA/security gates.
