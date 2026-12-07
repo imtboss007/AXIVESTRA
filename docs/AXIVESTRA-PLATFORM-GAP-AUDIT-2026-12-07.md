@@ -13,7 +13,7 @@
 AXIVESTRA has a substantial local-first application foundation and many feature implementations in open branches. The key delivery problem is no longer simply a shortage of features: **the feature work is fragmented across a large, dependent pull-request backlog and is not yet consolidated on `main`.**
 
 At the audit snapshot:
-- The repository has **47 open pull requests and 1 open non-PR issue (#94)**.
+- The repository has **49 open pull requests and 1 open non-PR issue (#94)**.
 - The product baseline on `main` is version `1.1.12`; it has 16 workspaces and the React/Vite, Electron, Capacitor, Dexie and Supabase foundation.
 - Capital/Investor Intelligence phases 4–20 are represented by PRs #108–#122. These are a dependent chain; PR #122 is based on #121, which is based on #120, and so on. They are not on `main`.
 - PRs #105–#107 form a separate open-source/source-governance, migration-reconciliation and privacy/tenant-isolation chain.
@@ -194,3 +194,92 @@ The correct next slice is **integration and release-control work**, not another 
 5. Only then proceed to canonical party editor/sync and the secure data-room implementation.
 
 This audit PR changes documentation only. It does not merge feature branches, change application behaviour, run migrations, touch hosted data, activate a provider or deploy a release.
+
+
+## 9. Live PR dependency snapshot — 7 December 2026 (continuation update)
+
+This snapshot was fetched from GitHub after the audit text was first drafted. It supersedes the earlier 47-open-PR count: **49 open PRs** were returned, comprising **31 draft** and **18 ready-for-review** PRs, plus the separately tracked open issue #94. No PR was merged, closed, rebased, or modified during this inventory.
+
+The dependency relationship below is derived strictly from the live PR metadata: a PR is a child when its base branch exactly equals another open PR's head branch. “—” means its base branch is not the head branch of another currently open PR; it does not mean the PR is approved or safe to merge.
+
+| PR | Title | Base branch | Head branch | Parent PR | Review state | Head SHA |
+|---:|---|---|---|---:|---|
+| #2 | Add always-on cloud WhatsApp scheduling | `main` | `feature/cloud-scheduled-whatsapp` | — | Ready | `0943f7407ce6` |
+| #12 | Run complete AXIVESTRA regression suite in CI | `main` | `axivestra/test-full-regression-suite` | — | Ready | `cdb07680c1de` |
+| #14 | Fix Android sync storage quota and safe mobile installation | `main` | `fix/android-device-sync-baseline-quota` | — | Ready | `79a23c435c9d` |
+| #16 | AXIVESTRA — requested business modules and workspace upgrades | `main` | `feat/axivestra-requested-module-upgrades-validated` | — | Ready | `65e78fe4dec8` |
+| #23 | AXIVESTRA — VESTRA SHIFT full specification implementation | `feat/axivestra-requested-module-upgrades-validated` | `feat/axivestra-ui-3d-overhaul` | #16 | Draft | `47d1c1ddc621` |
+| #24 | AXIVESTRA: integrated 37-capability Intelligence Hub and cross-module upgrade | `feat/axivestra-requested-module-upgrades-validated` | `fix/axivestra-mobile-only` | #16 | Ready | `5460fc213176` |
+| #55 | Fix AXIVESTRA 1.1.10 Personal Mode sync pagination | `main` | `fix/axivestra-personal-sync-pagination-v1.1.10` | — | Ready | `2d34b33ac4b0` |
+| #56 | AXIVESTRA v1.1.10: fix Personal Mode sync truncation | `main` | `fix/v1.1.10-personal-sync-pagination` | — | Ready | `808d962370ec` |
+| #57 | AXIVESTRA: require shared login and preserve sessions across devices | `main` | `feat/axivestra-required-auth-persistent-sessions` | — | Ready | `da667bd4baf1` |
+| #58 | Add Sharing Property workspace and multi-property relationships | `main` | `feature/sharing-property-multi-asset-fields` | — | Draft | `5130fba6f6fd` |
+| #59 | Add Sharing Property, multi-property rates and custom workspaces | `main` | `feature/property-sharing-and-rate-intelligence` | — | Draft | `454ba10a5c38` |
+| #61 | Complete Follow-up Registry cross-module filters | `main` | `fix/follow-up-registry-full-filters-20261113` | — | Ready | `1e5732511878` |
+| #66 | AXIVESTRA: keep legacy next-follow-up date synced after Hub edits | `main` | `fix/axivestra-registry-followup-date-sync` | — | Ready | `e2566557dbac` |
+| #67 | Complete AXIVESTRA module valuation, area, custom modules and sync | `main` | `feat/axivestra-module-builder-land-builtup-size-sync` | — | Draft | `9b6aad0f1499` |
+| #68 | Add shared property values, sizes and custom modules | `main` | `axivestra-complete-shared-values-custom-modules` | — | Ready | `be770d54dcce` |
+| #70 | Add AXIVESTRA public website and D1 owner-controlled access foundation | `main` | `feature/axivestra-public-website` | — | Draft | `dfea9e6ca990` |
+| #71 | Document AXIVESTRA unified website and application architecture | `main` | `feature/axivestra-unified-web-architecture` | — | Draft | `647597d01f47` |
+| #72 | Make AXIVESTRA public website the front door to the existing application | `main` | `feature/axivestra-single-web-entry` | — | Draft | `159049c4fd5e` |
+| #73 | AXIVESTRA: introduce Pearl + Marine + Teal enterprise visual system | `feature/ag-ui-integration` | `feature/axivestra-enterprise-design` | — | Ready | `02d39934df7c` |
+| #79 | [Draft] AXIVESTRA E05 — deterministic extraction + 111-repo acceleration | `feat/discovery-e04-complete` | `feat/discovery-e05-consolidated` | — | Draft | `580e70b7317d` |
+| #82 | [Draft] AXIVESTRA E07 Public People & Decision-Maker Intelligence | `feat/discovery-e06-entity-intelligence` | `feat/discovery-e07-people-intelligence` | — | Draft | `a4904fd1d0f0` |
+| #95 | AXIVESTRA: separate LENDER and CUSTOMER discovery workspaces | `feat/discovery-e10-enrichment` | `feat/axivestra-lender-customer-discovery` | — | Draft | `8dc64f102ed3` |
+| #96 | AXIVESTRA: verify search gateway credentials and harden orchestration catalog RLS | `feat/axivestra-lender-customer-discovery` | `fix/axivestra-search-readiness-rls` | #95 | Draft | `9fac060a063d` |
+| #97 | AXIVESTRA: prototype self-hosted open-source backend alternative | `fix/axivestra-search-readiness-rls` | `prototype/axivestra-open-source-backend` | #96 | Draft | `c83a027adde9` |
+| #98 | AXIVESTRA: fail closed until E03 search is explicitly enabled | `feat/axivestra-lender-customer-discovery` | `fix/axivestra-e03-search-fail-closed` | #95 | Draft | `93f392b7d74e` |
+| #99 | AXIVESTRA: harden orchestration catalogue and view access | `fix/axivestra-e03-search-fail-closed` | `fix/axivestra-orchestration-view-access-hardening` | #98 | Draft | `339b2a44785c` |
+| #102 | AXIVESTRA: add governed E10 providers and evaluated E22 AI matching | `feat/discovery-e10-enrichment` | `feat/axivestra-sebi-source-starter` | — | Draft | `17e003e1cd86` |
+| #103 | AXIVESTRA AXI-03: prepare LENDER Property Loans source approval workflow | `feat/axivestra-sebi-source-starter` | `feat/axi03-lender-property-loans-approval` | #102 | Draft | `9ed026d28037` |
+| #104 | AXIVESTRA AXI-03: require explicit source rights before approval | `fix/axivestra-orchestration-view-access-hardening` | `feat/axi03-source-rights-review-gate` | #99 | Draft | `ec9711fdb7fe` |
+| #105 | AXIVESTRA: add gated open-source intelligence tooling | `feat/axi03-source-rights-review-gate` | `feat/open-source-intelligence-tooling` | #104 | Draft | `88f2bf4ddcdd` |
+| #106 | AXIVESTRA: reconcile repository migrations with live Supabase ledger | `feat/open-source-intelligence-tooling` | `fix/axivestra-migration-ledger-reconciliation` | #105 | Draft | `fba4c5fe0495` |
+| #107 | AXIVESTRA E14: restore tenant isolation for privacy erasure links | `fix/axivestra-migration-ledger-reconciliation` | `fix/axivestra-e14-tenant-isolation` | #106 | Draft | `29d0395fda45` |
+| #108 | AXIVESTRA: add Capital Intelligence Phases 4–6 | `main` | `feat/axivestra-capital-intelligence-p4-p6` | — | Draft | `8cfcceb8d42d` |
+| #109 | AXIVESTRA: add Startup & Technology Intelligence Phase 7 | `feat/axivestra-capital-intelligence-p4-p6` | `feat/axivestra-startup-technology-p7` | #108 | Draft | `47cc11b317f4` |
+| #110 | AXIVESTRA: add Grant & Funding Discovery Phase 8 | `feat/axivestra-startup-technology-p7` | `feat/axivestra-grant-funding-discovery-p8` | #109 | Draft | `d1264d80cdf6` |
+| #111 | AXIVESTRA: add Advanced Investor Matching Phase 9 | `feat/axivestra-grant-funding-discovery-p8` | `feat/axivestra-investor-matching-p9` | #110 | Draft | `678edc5949bf` |
+| #112 | AXIVESTRA: add Founder Fundraising Readiness Phase 10 | `feat/axivestra-investor-matching-p9` | `feat/axivestra-founder-readiness-p10` | #111 | Draft | `c0cbbfe2474b` |
+| #113 | AXIVESTRA: add Fundraising CRM Phase 11 | `feat/axivestra-founder-readiness-p10` | `feat/axivestra-fundraising-crm-p11` | #112 | Draft | `856e6ec2ddf0` |
+| #114 | AXIVESTRA: add Financial & Due Diligence Intelligence Phase 12 | `feat/axivestra-fundraising-crm-p11` | `feat/axivestra-financial-due-diligence-p12` | #113 | Draft | `b71d3fefce4a` |
+| #115 | AXIVESTRA: add Cap Table & Term-Sheet Tools Phase 13 | `feat/axivestra-financial-due-diligence-p12` | `feat/axivestra-cap-table-term-sheet-p13` | #114 | Draft | `47e42d3a82cd` |
+| #116 | AXIVESTRA: add Document Intelligence & Data Room Register Phase 14 | `feat/axivestra-cap-table-term-sheet-p13` | `feat/axivestra-secure-data-room-p14` | #115 | Draft | `d2ecd41a01ce` |
+| #117 | AXIVESTRA: add LP/GP & VC Operations Phase 15 | `feat/axivestra-secure-data-room-p14` | `feat/axivestra-vc-operations-p15` | #116 | Draft | `b80bbbf93edb` |
+| #118 | Phase 16: Portfolio & Exit Intelligence | `feat/axivestra-vc-operations-p15` | `feat/axivestra-portfolio-exit-intelligence-p16` | #117 | Ready | `546cc242f6f1` |
+| #119 | Phase 17: Early Signals & Patent Intelligence | `feat/axivestra-portfolio-exit-intelligence-p16` | `feat/axivestra-early-signals-patent-intelligence-p17` | #118 | Ready | `157d60ba98fd` |
+| #120 | Phase 18 Task 1: evidence-backed alert engine foundation | `feat/axivestra-early-signals-patent-intelligence-p17` | `feat/axivestra-events-alerts-research-automation-p18` | #119 | Draft | `447461eab818` |
+| #121 | Phase 19: Entity Network & Relationship Intelligence | `feat/axivestra-events-alerts-research-automation-p18` | `feat/axivestra-entity-network-intelligence-p19` | #120 | Ready | `92a6de7e2ec9` |
+| #122 | Phase 20: Cross-Workspace Entity Network | `feat/axivestra-entity-network-intelligence-p19` | `feat/axivestra-cross-workspace-network-p20` | #121 | Ready | `5896fd5fc702` |
+| #123 | AXIVESTRA platform gap audit and release-gate plan | `main` | `docs/axivestra-platform-gap-audit-2026-12-07` | — | Ready | `b13854a6523a` |
+| #124 | Phase 21: Universal UI, Motion and VFX Experience Studio | `feat/axivestra-cross-workspace-network-p20` | `feat/axivestra-universal-ui-motion-studio-p21` | #122 | Ready | `bb64fa737159` |
+
+### Live dependency chains confirmed
+
+1. **Capital / Investor Intelligence:** #108 → #109 → #110 → #111 → #112 → #113 → #114 → #115 → #116 → #117 → #118 → #119 → #120 → #121 → #122 → #124. PR #123 is a separate audit document directly based on `main`.
+2. **Discovery LENDER/CUSTOMER:** #95 → #98 → #99 → #104 → #105 → #106 → #107.
+3. **Discovery gateway / open-source backend branch:** #95 → #96 → #97. This is a separate child of #95, not a continuation of #98/#99.
+4. **SEBI/source starter:** #102 → #103, rooted on `feat/discovery-e10-enrichment`.
+5. **Earlier requested modules:** #16 → #23 and #16 → #24.
+6. **Independent discovery foundations:** #79 and #82 are rooted on earlier E04/E06 branches not represented by an open parent PR in this snapshot.
+7. **Independent legacy work:** #2, #12, #14, #55–#59, #61, #66–#68, #70–#73, and #123 have no parent PR head matching their base branch in this open-PR snapshot. Their diffs still require duplicate/staleness and ancestry checks before integration.
+
+### Duplicate / overlap candidates — not yet classified as safe to close
+
+- **#55 / #56:** both describe Personal Mode sync pagination fixes. Compare exact patches, tests and commit ancestry; retain the uniquely complete fix and account for all changes before closing either.
+- **#58 / #59:** both cover Sharing Property / multi-property relationships and overlap by title. Compare implementation and acceptance criteria; do not assume either is a duplicate solely from title.
+- **#70 / #71 / #72:** public website / unified web architecture / front-door proposals. Review as a coordinated product decision; do not merge all three independently.
+- **#16 / #23 / #24:** parent/children are explicitly stacked; distinguish the parent feature implementation from the UI and Intelligence Hub child scopes.
+- **#108–#124:** preserve the exact parent-before-child order. A green child workflow does not authorise skipping an unmerged parent or resolving the main-branch divergence by blind merge.
+
+### Immediate control findings
+
+- The current open-PR count is **49**, not 47. This is a metadata snapshot, not a complete patch-level duplicate review.
+- PR #124 is the latest phase branch and its validation is green, but it depends on #122 and ultimately #108. It is not a standalone main-ready change.
+- PR #123 is a documentation-only audit branch based on `main`; this continuation update records the current dependency inventory on that same branch.
+- This snapshot does **not** establish the current hosted migration ledger, encryption backfill state, physical-device acceptance, independent security review, or approval to merge.
+- No code, database, hosted service, production data, secrets, deployment, paid provider or outbound messaging was changed by this inventory.
+
+### Next executable audit action
+
+Perform a patch-level overlap and ancestry review of the independent legacy candidates, starting with #55/#56, #58/#59 and #70/#71/#72; inspect changed files, commits and tests before recommending any close/supersede action. Then reconcile the release train against the exact current `main` SHA and the seven-commit divergence recorded in the baseline audit. Do not merge or close PRs automatically.
