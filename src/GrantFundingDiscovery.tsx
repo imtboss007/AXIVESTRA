@@ -200,3 +200,4 @@ export default function GrantFundingDiscovery({ records, onChange, companyRole }
     <p className="ax-capital-footnote">A "potential fit" only means recorded facts overlap entered criteria. It is not a formal eligibility determination. Programme availability, rules, award amounts and deadlines must be reconfirmed with the official provider before applying.</p>
   </section>;
 }
+// Phase 8 mainline integration: grant discovery remains source-rights gated and manual-only.
