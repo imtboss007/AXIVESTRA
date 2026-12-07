@@ -29,7 +29,7 @@ export default function EventsAlertsIntelligence({records,onChange,entities,comp
  const rules=useMemo(()=>records.filter(x=>x.kind==="alert_rule"),[records]);
  const history=useMemo(()=>records.filter(x=>x.kind==="alert_history"),[records]);
  const sourceEvents=useMemo(()=>records.map(toEvent).filter(Boolean),[records]);
- const summary=summarizeAlertHistory(history);
+ const summary=summarizeAlertHistory(history as any);
  const saveRule=(e:FormEvent)=>{e.preventDefault();const rule={id:makeId(),kind:"alert_rule",...form,enabled:true,sourceAllowlist:form.sourceAllowlist.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean),createdAt:new Date().toISOString()};const issues=validateAlertRule(rule as any);if(issues.length){setNotice(issues.join(" "));return;}onChange([...records,rule]);setForm({name:"",category:"patent_activity",frequency:"manual",severity:"watch",entityId:"",keyword:"",sourceAllowlist:""});setNotice("Monitoring rule saved. It will only evaluate evidence records already stored in this workspace.");};
  const runPreview=()=>{const result=evaluateAlertRules(sourceEvents as any,rules as any,history as any,{now:today()});setPreview(result);setNotice(result.alerts.length+" new alert candidate(s) found. Nothing was sent.");};
  const savePreview=()=>{if(!preview)return;const rows=preview.alerts.map((x:any)=>({...x,kind:"alert_history"}));onChange([...records,...rows]);setPreview(null);setNotice("Alert candidates saved to the review queue.");};
