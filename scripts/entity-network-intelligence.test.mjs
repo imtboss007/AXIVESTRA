@@ -50,6 +50,8 @@ assert.equal(findEntityNetworkPath(records,"a","d",{asOf:"2026-12-07",direction:
 assert.equal(findEntityNetworkPath(records,"d","a",{asOf:"2026-12-07"}),null);
 assert.equal(findEntityNetworkPath(records,"d","a",{asOf:"2026-12-07",includeUnverified:true}).hops,1);
 assert.equal(findEntityNetworkPath(records,"a","e",{asOf:"2026-12-07"}),null,"disputed and expired edges are not used as verified paths");
+const missingProof=[...records,edge("no-proof","e","a","related_to",{sourceName:"",evidenceRef:""})];
+assert.equal(findEntityNetworkPath(missingProof,"e","a",{asOf:"2026-12-07"}),null,"verified records with missing provenance are not used as graph paths");
 const duplicate=findDuplicateEntityNetworkRelationships({...proposed,effectiveFrom:"2025-01-01"},records);
 assert.equal(duplicate.length,1);
 const cycleRecords=[
@@ -62,5 +64,6 @@ const cycles=findOwnershipControlCycles(cycleRecords,{asOf:"2026-12-07"});
 assert.equal(cycles.length,1);
 assert.deepEqual(cycles[0].map(x=>x.id),["a","b","c","a"]);
 assert.equal(findOwnershipControlCycles([...cycleRecords,edge("pending","c","a","controls",{verificationStatus:"unverified"})],{asOf:"2026-12-07"}).length,1,"unverified edges cannot create ownership/control cycle findings");
+assert.equal(findOwnershipControlCycles([...cycleRecords,edge("missing-proof","c","a","controls",{sourceName:"",evidenceRef:""})],{asOf:"2026-12-07"}).length,1,"verified ownership links without provenance cannot create cycle findings");
 assert.throws(()=>summarizeEntityNetwork(records,{asOf:"bad-date"}),/valid as-of date/);
 console.log("Entity network intelligence tests passed.");
