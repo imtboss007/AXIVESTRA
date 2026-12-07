@@ -3,7 +3,7 @@
 ## Scope
 This report covers only the first UI Experience Studio implementation slice on the Phase 20 feature chain. It is not a final certification of every requested UI/VFX/3D/AI/virtualisation capability.
 
-## Required evidence
+## Required evidence\n- Dedicated UI Experience Studio desktop/mobile Playwright interaction spec has been added; the latest workflow run must confirm its result.
 - Root `npm test`: pending final corrected workflow.
 - `npm run build`: pending final corrected workflow.
 - Playwright desktop/mobile: pending final corrected workflow.
