@@ -122,7 +122,7 @@ export function summarizeEntityNetwork(records = [], options = {}) {
     typeCounts.set(type,(typeCounts.get(type)||0)+1);
     const active = isEntityNetworkRelationshipActive(edge,asOf);
     if (active) stats.active++; else stats.inactive++;
-    if (!active) continue;
+    if (!active || status !== "verified") continue;
     const a=degree.get(from),b=degree.get(to);
     a.outDegree++; b.inDegree++;
     a.degree++; b.degree++;
