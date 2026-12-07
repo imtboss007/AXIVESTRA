@@ -3065,6 +3065,15 @@ function PropertyForm({defaultModule,availableModules,customModules=[],contacts,
   savedGroups?:SavedWhatsAppGroup[]; initial?:PropertyRecord|null;
   onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void; onCancel:()=>void
 }) {
+  const initialModuleData={...(initial?.moduleData ?? {})};
+  if(initial?.module==="Sharing Property"){
+    initialModuleData.sharingArrangement ||= String(initialModuleData.ownershipArrangement || initialModuleData.transferType || "");
+    initialModuleData.considerationAmount ||= String(initialModuleData.shareConsideration || "");
+    initialModuleData.loanAmount ||= String(initialModuleData.mortgageAmount || "");
+    initialModuleData.lender ||= String(initialModuleData.lenderName || "");
+    initialModuleData.deedNumber ||= String(initialModuleData.registrationNumber || "");
+    initialModuleData.srRatePerUnit ||= String(initial?.ratePerUnit || "");
+  }
   const [form,setForm]=useState({
     title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? "",
     value:initial?.value ?? "",status:initial?.status ?? "Active",contact:initial?.contact ?? "",
@@ -3072,11 +3081,20 @@ function PropertyForm({defaultModule,availableModules,customModules=[],contacts,
     targetDeadline:initial?.targetDeadline ?? "",nextFollowUpDate:initial?.nextFollowUpDate ?? "",
     nextAction:initial?.nextAction ?? "",notes:initial?.notes ?? "",
     surveyNumber:initial?.surveyNumber ?? "",ownershipDetails:initial?.ownershipDetails ?? "",areaValue:initial?.areaValue ?? "",
-    areaUnit:initial?.areaUnit ?? "sq ft",dimensions:initial?.dimensions ?? "",ratePerUnit:initial?.ratePerUnit ?? "",
-    moduleData:initial?.moduleData ?? {}
+    areaUnit:initial?.areaUnit ?? "sq ft",dimensions:initial?.dimensions ?? "",ratePerUnit:initial?.ratePerUnit ?? initialModuleData.srRatePerUnit ?? "",
+    moduleData:initialModuleData
   });
   const [associatedProperties,setAssociatedProperties]=useState<AssociatedPropertyDraft[]>(()=>parseAssociatedProperties(initial?.moduleData?.__associatedProperties));
-  const [shareAllocations,setShareAllocations]=useState<ShareAllocationDraft[]>(()=>parseShareAllocations(initial?.moduleData?.__shareAllocations));
+  const [shareAllocations,setShareAllocations]=useState<ShareAllocationDraft[]>(()=>{
+    const saved=parseShareAllocations(initialModuleData.__shareAllocations);
+    if(saved.length || initial?.module!=="Sharing Property")return saved;
+    const owners=String(initialModuleData.__primaryContactIds || initial?.primaryContactId || "").split(",").map(id=>id.trim()).filter(Boolean);
+    const legacy=[
+      {id:uid(),contactId:owners[0]||"",sharePercent:String(initialModuleData.ownerOneShare||"")},
+      {id:uid(),contactId:owners[1]||"",sharePercent:String(initialModuleData.ownerTwoShare||"")}
+    ].filter(row=>row.contactId||row.sharePercent.trim());
+    return legacy;
+  });
   const [amountError,setAmountError]=useState("");
   const groupContacts:ContactRecord[]=savedGroups.map(group=>({
     id:group.id,name:group.name,phone:group.jid,role:"WhatsApp group",notes:"Saved WhatsApp group"
