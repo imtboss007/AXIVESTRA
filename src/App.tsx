@@ -14,6 +14,7 @@ import PortfolioAnalytics from "./PortfolioAnalytics";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
 import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
+import CrossWorkspaceNetworkPanel from "./CrossWorkspaceNetworkPanel";
 import CapitalIntelligence from "./CapitalIntelligence";
 import ModuleWorkbench from "./ModuleWorkbench";
 import UniversalInterface, { type UniversalEntity, type QuickAddAction } from "./UniversalInterface";
@@ -2568,6 +2569,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               onEditFollowUp={(record,entry)=>openFollowUpEditor(record as PropertyRecord,entry)}
             />
             <RelationshipIntelligencePanel
+              contacts={contacts}
+              properties={properties}
+              tasks={tasks}
+              financials={financials}
+              risks={riskRecords}
+              approvals={approvalRequests}
+              documents={documents}
+              onOpenWorkspace={name => go(name)}
+            />
+            <CrossWorkspaceNetworkPanel
               contacts={contacts}
               properties={properties}
               tasks={tasks}
