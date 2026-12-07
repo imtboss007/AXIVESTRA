@@ -130,12 +130,21 @@ function remapId(value, remap) {
 /** Update all contact-ID links in AXIVESTRA workspace records after contact merges. */
 export function remapWorkspaceContactReferences(workspace, remap) {
   const mapArray = (rows, mapper) => (Array.isArray(rows) ? rows : []).map(mapper);
+  const remapIdList = value => [...new Set(
+    String(value || "").split(",").map(id => remapId(id.trim(), remap)).filter(Boolean)
+  )].join(",");
   const properties = mapArray(workspace.properties, property => {
     const moduleData = { ...(property.moduleData || {}) };
+    const customModule = (Array.isArray(workspace.customModules) ? workspace.customModules : [])
+      .find(item => item && item.name === property.module);
+    const customContactFields = Array.isArray(customModule?.fields)
+      ? customModule.fields.filter(field => field && (field.type === "contact" || field.type === "contacts"))
+      : [];
     for (const [key, value] of Object.entries(moduleData)) {
-      if (key.startsWith("__contact_")) moduleData[key] = remapId(value, remap);
+      if (key.startsWith("__contact_custom_")) moduleData[key] = remapIdList(value);
+      else if (key.startsWith("__contact_")) moduleData[key] = remapId(value, remap);
       if (["__primaryContactIds", "__linkedContactIds", "__followUpContactIds"].includes(key)) {
-        moduleData[key] = [...new Set(String(value || "").split(",").map(id => remapId(id.trim(), remap)).filter(Boolean))].join(",");
+        moduleData[key] = remapIdList(value);
       }
       if (key === "__followUps") {
         try {
@@ -147,6 +156,14 @@ export function remapWorkspaceContactReferences(workspace, remap) {
         } catch {
           // Keep an invalid legacy payload intact rather than destroying saved data.
         }
+      }
+    }
+    for (const field of customContactFields) {
+      if (field.type === "contact") moduleData[field.key] = remapId(moduleData[field.key], remap);
+      else moduleData[field.key] = remapIdList(moduleData[field.key]);
+      const indexKey = "__contact_custom_" + field.key;
+      if (Object.prototype.hasOwnProperty.call(moduleData, indexKey)) {
+        moduleData[indexKey] = remapIdList(moduleData[indexKey]);
       }
     }
     return {
