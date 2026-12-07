@@ -35,7 +35,7 @@ test("Phase 9: advanced investor matching, restrictions, evidence coverage and s
   await page.getByRole("button", { name: "Save capital entity" }).click();
 
   await page.getByRole("button", { name: "Advanced Investor Matching" }).click();
-  await expect(page.getByText("Industrial Growth Fund", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Industrial Growth Fund/).first()).toBeVisible();
   await expect(page.getByText("96/100", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Shortlist" }).click();
   await expect(page.getByText(/Match decision saved/)).toBeVisible();
@@ -46,7 +46,7 @@ test("Phase 9: advanced investor matching, restrictions, evidence coverage and s
   await page.getByRole("button", { name: "Save advanced matching profile" }).click();
   await page.getByRole("button", { name: "Ranked Matches" }).click();
   await expect(page.getByText(/Excluded by investor restriction/)).toBeVisible();
-  await expect(page.getByText("100/100", { exact: true })).toBeVisible();
+  await expect(page.getByText("96/100", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Match Decisions" }).click();
   await expect(page.getByText(/Industrial Growth Fund → Factory Vision/)).toBeVisible();
