@@ -22,6 +22,7 @@
 ## Files
 - `src/lib/early-signal-patent-intelligence.mjs`
 - `src/lib/early-signal-patent-intelligence.d.ts`
+- `src/lib/early-signal-patent-intelligence.d.mts`
 - `src/EarlySignalPatentIntelligence.tsx`
 - `scripts/early-signal-patent-intelligence.test.mjs`
 - `.github/workflows/early-signal-patent-intelligence-p17.yml`
