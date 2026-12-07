@@ -3,7 +3,7 @@ export const ALERT_CATEGORIES=Object.freeze(["portfolio_change","investment_roun
 export const ALERT_FREQUENCIES=Object.freeze(["manual","daily","weekly"]);
 export const ALERT_SEVERITIES=Object.freeze(["info","watch","important"]);
 const clean=v=>String(v??"").trim();
-const validDate=s=>{const v=clean(s);return /^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v};
+const validDate=s=>{const v=clean(s);return /^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v};
 const https=s=>/^https:\/\//i.test(clean(s));
 const validId=s=>/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,119}$/.test(clean(s));
 const unique=a=>[...new Set(a)];
