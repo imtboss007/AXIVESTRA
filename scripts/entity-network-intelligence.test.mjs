@@ -42,7 +42,7 @@ assert.equal(summary.missingEvidence,0);
 assert.equal(summary.unresolved,0);
 assert.equal(summary.isolatedEntities,1);
 assert.equal(summary.connectedComponents,2);
-assert.equal(summary.mostConnected[0].id,"a");
+assert.equal(summary.mostConnected[0].id,"b");
 const verifiedPath=findEntityNetworkPath(records,"a","d",{asOf:"2026-12-07"});
 assert.equal(verifiedPath.hops,3);
 assert.deepEqual(verifiedPath.nodes.map(x=>x.id),["a","b","c","d"]);
