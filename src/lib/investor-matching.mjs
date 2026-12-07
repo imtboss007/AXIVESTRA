@@ -15,7 +15,7 @@ const stageRank = value => {
   if (["series a", "series a+"].includes(text)) return 2;
   if (["series b", "series b+"].includes(text)) return 3;
   if (["series c", "series c+", "growth"].includes(text)) return 4;
-  if (["late stage", "pre ipo", "pre ipo", "mature"].includes(text)) return 5;
+  if (["late stage", "pre ipo", "mature"].includes(text)) return 5;
   return null;
 };
 const dimension = (status, weight, points, reason, missing = []) => ({ status, weight, points, reason, missing });
@@ -58,10 +58,10 @@ export function validateMatchDecision(input, records = []) {
 export function evaluateInvestorStartupMatch(records = [], investor, startup) {
   const rows = Array.isArray(records) ? records : [];
   if (!investor || investor.kind !== "entity" || !["investor", "fund"].includes(investor.entityType)) {
-    return { investorId: investor?.id || "", startupId: startup?.id || "", score: null, coveragePercent: 0, confidence: "low", status: "needs_review", factors: [], reasons: [], missing: ["Canonical investor profile is required."], exclusions: [] };
+    return { investorId: investor?.id || "", investorName: String(investor?.name || "Unknown investor"), startupId: startup?.id || "", startupName: String(startup?.name || "Unknown startup"), score: null, coveragePercent: 0, confidence: "low", status: "needs_review", factors: [], reasons: [], missing: ["Canonical investor profile is required."], exclusions: [] };
   }
   if (!startup || startup.kind !== "entity" || !["startup", "company"].includes(startup.entityType)) {
-    return { investorId: investor.id, startupId: startup?.id || "", score: null, coveragePercent: 0, confidence: "low", status: "needs_review", factors: [], reasons: [], missing: ["Canonical startup/company profile is required."], exclusions: [] };
+    return { investorId: investor.id, investorName: String(investor.name || "Unknown investor"), startupId: startup?.id || "", startupName: String(startup?.name || "Unknown startup"), score: null, coveragePercent: 0, confidence: "low", status: "needs_review", factors: [], reasons: [], missing: ["Canonical startup/company profile is required."], exclusions: [] };
   }
 
   const profile = rows.find(item => item?.kind === "startup_profile" && item.startupEntityId === startup.id) || null;

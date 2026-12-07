@@ -51,8 +51,8 @@ assert.ok(noGeo.missing.includes("geography"));
 assert.ok(noGeo.coveragePercent < result.coveragePercent);
 
 const lowCoverage = evaluateInvestorStartupMatch(
-  [investor, { ...startup, targetSector: "", targetStage: "", jurisdiction: "", targetAmount: null }],
-  investor, { ...startup, targetSector: "", targetStage: "", jurisdiction: "", targetAmount: null }
+  [{ ...investor, sourceRef: "", sectors: [], stages: [], geographies: [], ticketMin: null, ticketMax: null }, { ...startup, sourceRef: "", targetSector: "", targetStage: "", jurisdiction: "", targetAmount: null }],
+  { ...investor, sourceRef: "", sectors: [], stages: [], geographies: [], ticketMin: null, ticketMax: null }, { ...startup, sourceRef: "", targetSector: "", targetStage: "", jurisdiction: "", targetAmount: null }
 );
 assert.equal(lowCoverage.confidence, "low");
 assert.equal(lowCoverage.score, null);
@@ -61,7 +61,7 @@ const currencyMismatch = evaluateInvestorStartupMatch(records, investor, { ...st
 assert.ok(currencyMismatch.factors.some(item => item.weight === INVESTOR_MATCH_WEIGHTS.ticket && item.status === "mismatch"));
 
 const excluded = evaluateInvestorStartupMatch(
-  [...records, { ...matchingProfile, excludedSectors: "manufacturing" }],
+  records.map(item => item.id === matchingProfile.id ? { ...item, excludedSectors: "manufacturing" } : item),
   investor, startup
 );
 assert.equal(excluded.status, "excluded");
