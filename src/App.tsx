@@ -278,7 +278,8 @@ const moduleFields: Record<string, ModuleField[]> = {
     { key: "maturityDate", label: "Maturity date", placeholder: "Date", type: "date" }
   ],
   "Sharing Property": [
-    { key: "sharingArrangement", label: "Sharing / transfer arrangement", placeholder: "Select arrangement", options: ["Co-ownership","Purchase of an ownership share","Gift transfer","Family settlement","Partition / division","Release / relinquishment","Sale of jointly owned property","Property shared as mortgage security","Other"] },
+    { key: "propertyType", label: "Property type", placeholder: "Land / house / apartment / commercial / agricultural", options: ["Land","House","Apartment","Commercial","Agricultural","Industrial","Mixed-use","Other"] },
+    { key: "sharingArrangement", label: "Sharing / transfer arrangement", placeholder: "Select arrangement", options: ["Co-ownership","Joint purchase","Purchase of an ownership share","Share sale","Gift transfer","Gift / no consideration","Family settlement","Settlement","Partition / division","Release / relinquishment","Sale of jointly owned property","Property shared as mortgage security","Inheritance / succession","Other"] },
     { key: "sharingRatioPreset", label: "Share ratio", placeholder: "Choose a ratio", options: ["50:50","60:40","70:30","75:25","80:20","90:10","Custom / multiple owners"] },
     { key: "giftAmount", label: "Gift amount / declared gift value (₹)", placeholder: "Gift amount, if applicable", type: "number" },
     { key: "considerationAmount", label: "Share purchase consideration (₹)", placeholder: "Amount paid for transferred share", type: "number" },
@@ -295,7 +296,14 @@ const moduleFields: Record<string, ModuleField[]> = {
     { key: "registrationDate", label: "Registration / execution date", placeholder: "Date", type: "date" },
     { key: "stampDutyAndFees", label: "Stamp duty & registration fees (₹)", placeholder: "Amount", type: "number" },
     { key: "transferStatus", label: "Transfer / sharing status", placeholder: "Choose status", options: ["Proposed","Terms agreed","Due diligence","Draft deed","Ready for registration","Registered","Mutation / khata pending","Completed","Disputed","Cancelled"] },
-    { key: "settlementAmount", label: "Settlement amount (₹)", placeholder: "Any balancing / settlement amount", type: "number" }
+    { key: "registeredDeedValue", label: "Registered deed value (₹)", placeholder: "Value recorded in the registered instrument", type: "number" },
+    { key: "marketValue", label: "Current market value (₹)", placeholder: "Current assessed / negotiated value", type: "number" },
+    { key: "encumbranceStatus", label: "Encumbrance / existing charge", placeholder: "None / mortgage / charge / attachment / disputed / unknown", options: ["None identified","Existing mortgage","Multiple charges","Court attachment / injunction","Other charge / notice","Disputed","Unknown / not verified"] },
+    { key: "settlementAmount", label: "Settlement amount (₹)", placeholder: "Any balancing / settlement amount", type: "number" },
+    { key: "settlementType", label: "Settlement type", placeholder: "Select settlement type", options: ["Full and final","Part settlement","Staged settlement","Gift / no consideration","Disputed settlement","Other"] },
+    { key: "settlementStatus", label: "Settlement status", placeholder: "Select settlement status", options: ["Not started","Proposed","Negotiation","Agreed","Approved","Part-paid","Paid","Disputed","Cancelled"] },
+    { key: "settlementDate", label: "Settlement date", placeholder: "Date", type: "date" },
+    { key: "settlementReference", label: "Settlement reference / receipt", placeholder: "Agreement, MOU, receipt or payment reference" }
   ],
   "House Purchase": [
     { key: "buyer", label: "Buyer / purchaser", placeholder: "Buyer name" },
@@ -3112,6 +3120,11 @@ function PropertyForm({defaultModule,availableModules,customModules=[],contacts,
     else normalizedModuleData.marketRatePerUnit=normalizedMarketRate===null?"":String(normalizedMarketRate);
     if(form.value.trim() && normalizedValue===null)invalidLabels.push("Headline value / exposure");
     if(form.ratePerUnit.trim() && normalizedRate===null)invalidLabels.push("SR / guidance rate per unit");
+    if(form.module==="Sharing Property"){
+      // Preserve the SR/guidance-rate value under the module-specific field as well
+      // as the common record-level rate field for older reports and exports.
+      normalizedModuleData.srRatePerUnit=normalizedRate===null?"":String(normalizedRate);
+    }
     if(form.module==="SR Rate Settlement"){
       normalizedModuleData.srRatePerUnit=normalizedRate===null?"":String(normalizedRate);
       const size=Number(form.areaValue);
