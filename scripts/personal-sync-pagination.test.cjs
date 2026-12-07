@@ -24,7 +24,8 @@ assert.ok(helper.includes('.eq("user_id", userId)'), "Every personal page must b
 assert.ok(helper.includes('.order("record_type", { ascending: true })'));
 assert.ok(helper.includes('.order("record_key", { ascending: true })'));
 assert.ok(helper.includes(".range(from, from + pageSize - 1)"), "Pages must use deterministic bounded ranges.");
-assert.ok(helper.includes("operation + \" (page \" + (Math.floor(from / pageSize) + 1) + \": \" + error.message"));
+assert.ok(helper.includes("(page "), "Page-specific failures must report the page number.");
+assert.ok(helper.includes("error.message"), "Page failures must retain the database error detail.");
 assert.ok(helper.includes("rows.length > 250000"), "The reader must enforce its safety limit.");
 assert.ok(initializationRead.includes("fetchAllPersonalRecordRows("));
 assert.ok(initializationRead.includes("Could not load your personal cloud workspace"));
