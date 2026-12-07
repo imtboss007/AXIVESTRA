@@ -55,6 +55,10 @@ export function isEntityNetworkRelationshipActive(edge, asOf) {
   return true;
 }
 
+function hasRelationshipEvidence(edge) {
+  return Boolean(clean(edge?.sourceName) && clean(edge?.evidenceRef) && (!clean(edge?.sourceUrl) || /^https:\\/\\//i.test(clean(edge.sourceUrl))));
+}
+
 function relationshipStatus(edge) {
   return ENTITY_NETWORK_STATUSES.includes(clean(edge?.verificationStatus))
     ? clean(edge.verificationStatus) : "unverified";
@@ -76,7 +80,7 @@ export function findOwnershipControlCycles(records = [], options = {}) {
   const ids = new Set(entities.map(row => clean(row.id)).filter(Boolean));
   const adjacency = new Map([...ids].map(id => [id, []]));
   for (const edge of rows(records,"relationship")) {
-    if (relationshipStatus(edge) !== "verified" || !isEntityNetworkRelationshipActive(edge,asOf)) continue;
+    if (relationshipStatus(edge) !== "verified" || !hasRelationshipEvidence(edge) || !isEntityNetworkRelationshipActive(edge,asOf)) continue;
     const arc = canonicalOwnershipArc(edge);
     if (!arc || !ids.has(arc[0]) || !ids.has(arc[1])) continue;
     adjacency.get(arc[0]).push(arc[1]);
@@ -123,7 +127,7 @@ export function summarizeEntityNetwork(records = [], options = {}) {
     typeCounts.set(type,(typeCounts.get(type)||0)+1);
     const active = isEntityNetworkRelationshipActive(edge,asOf);
     if (active) stats.active++; else stats.inactive++;
-    if (!active || status !== "verified") continue;
+    if (!active || status !== "verified" || !hasRelationshipEvidence(edge)) continue;
     const a=degree.get(from),b=degree.get(to);
     a.outDegree++; b.inDegree++;
     a.degree++; b.degree++;
@@ -164,7 +168,7 @@ export function findEntityNetworkPath(records = [], fromEntityId, toEntityId, op
   const adjacency=new Map(entities.map(row=>[clean(row.id),[]]));
   const allowed=new Set(options.includeUnverified?["verified","unverified"]:["verified"]);
   for(const edge of rows(records,"relationship")) {
-    if(!allowed.has(relationshipStatus(edge))||!isEntityNetworkRelationshipActive(edge,asOf)) continue;
+    if(!allowed.has(relationshipStatus(edge))||!hasRelationshipEvidence(edge)||!isEntityNetworkRelationshipActive(edge,asOf)) continue;
     const a=clean(edge.fromEntityId),b=clean(edge.toEntityId);
     if(!byId.has(a)||!byId.has(b)) continue;
     const step={edge,from:a,to:b};
