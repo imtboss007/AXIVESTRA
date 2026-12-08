@@ -1,15 +1,14 @@
 export const WORKSPACE_BACKUP_FORMAT = "AXIVESTRA_WORKSPACE_BACKUP";
-export const WORKSPACE_BACKUP_VERSION = 1;
+export const WORKSPACE_BACKUP_VERSION = 2;
+
+const WORKSPACE_BACKUP_V1_KEYS = [
+  "properties", "contacts", "whatsappGroups", "tasks",
+  "financials", "riskRecords", "approvalRequests", "auditEvents"
+];
 
 export const WORKSPACE_BACKUP_KEYS = [
-  "properties",
-  "contacts",
-  "whatsappGroups",
-  "tasks",
-  "financials",
-  "riskRecords",
-  "approvalRequests",
-  "auditEvents"
+  ...WORKSPACE_BACKUP_V1_KEYS,
+  "customModules"
 ];
 
 const REQUIRED_LEGACY_KEYS = ["properties", "contacts", "tasks"];
@@ -55,12 +54,14 @@ export function parseWorkspaceBackup(value) {
 
   let collections;
   if (value.format !== undefined) {
-    if (value.format !== WORKSPACE_BACKUP_FORMAT || value.schemaVersion !== WORKSPACE_BACKUP_VERSION) {
+    const versionKeys = value.schemaVersion === 1 ? WORKSPACE_BACKUP_V1_KEYS
+      : value.schemaVersion === WORKSPACE_BACKUP_VERSION ? WORKSPACE_BACKUP_KEYS : null;
+    if (value.format !== WORKSPACE_BACKUP_FORMAT || !versionKeys) {
       throw new Error("This AXIVESTRA backup version is not supported.");
     }
     if (!isRecord(value.collections)) throw new Error("The backup collections are missing.");
     collections = value.collections;
-    for (const key of WORKSPACE_BACKUP_KEYS) {
+    for (const key of versionKeys) {
       if (!Object.prototype.hasOwnProperty.call(collections, key)) {
         throw new Error("The backup is incomplete: missing '" + key + "'.");
       }
@@ -75,7 +76,10 @@ export function parseWorkspaceBackup(value) {
   }
 
   const parsed = {};
-  for (const key of WORKSPACE_BACKUP_KEYS) {
+  const readableKeys = value.format !== undefined
+    ? (value.schemaVersion === 1 ? WORKSPACE_BACKUP_V1_KEYS : WORKSPACE_BACKUP_KEYS)
+    : WORKSPACE_BACKUP_KEYS;
+  for (const key of readableKeys) {
     if (Object.prototype.hasOwnProperty.call(collections, key)) {
       parsed[key] = validateCollection(key, collections[key]);
     }
