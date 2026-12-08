@@ -10,7 +10,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 const compiled = { exports: {} };
 vm.runInNewContext(code, { module: compiled, exports: compiled.exports, require }, { filename });
 const { reconcileDeviceSync, emptyDeviceSyncBaseline } = compiled.exports;
-const empty = () => ({ properties: [], contacts: [], whatsappGroups: [], tasks: [], financials: [], riskRecords: [], approvalRequests: [], auditEvents: [], capitalIntelligence: [] });
+const empty = () => ({ properties: [], contacts: [], whatsappGroups: [], tasks: [], financials: [], riskRecords: [], approvalRequests: [], auditEvents: [], capitalIntelligence: [], customModules: [] });
 const pc = empty();
 pc.properties = [{ id: "p1", title: "PC property" }];
 pc.contacts = [{ id: "c1", name: "Vendor" }];
@@ -55,4 +55,17 @@ assert.ok(capitalDeleted.snapshot.__axivestraSync.records.capitalIntelligence["c
 const capitalNoResurrection = reconcileDeviceSync(capitalReconciled.snapshot, capitalDeleted.snapshot, capitalReconciled.baseline, "2026-12-05T10:05:00.000Z");
 assert.equal(capitalNoResurrection.snapshot.capitalIntelligence.length, 0, "deleted capital records cannot be resurrected by stale device data");
 
-process.stdout.write("Device sync regression suite passed, including Capital Intelligence sync.\\n");
+const customLocal = { ...empty(), customModules: [{ id: "cm-1", name: "Vendor Intelligence", fields: [{ key: "owner", label: "Owner", type: "contact" }] }] };
+const customFirst = reconcileDeviceSync(customLocal, empty(), emptyDeviceSyncBaseline(), "2026-12-08T10:00:00.000Z");
+assert.equal(customFirst.snapshot.customModules[0].name, "Vendor Intelligence");
+const customPhone = reconcileDeviceSync(empty(), customFirst.snapshot, emptyDeviceSyncBaseline(), "2026-12-08T10:01:00.000Z");
+assert.equal(customPhone.snapshot.customModules[0].fields[0].type, "contact", "custom schema syncs to another device");
+const customEdit = { ...customPhone.snapshot, customModules: [{ ...customPhone.snapshot.customModules[0], name: "Supplier Intelligence" }] };
+const customChanged = reconcileDeviceSync(customEdit, customFirst.snapshot, customPhone.baseline, "2026-12-08T10:02:00.000Z");
+assert.equal(customChanged.snapshot.customModules[0].name, "Supplier Intelligence", "schema edits sync across devices");
+const customDeleted = reconcileDeviceSync({ ...customChanged.snapshot, customModules: [] }, customChanged.snapshot, customChanged.baseline, "2026-12-08T10:03:00.000Z");
+assert.ok(customDeleted.snapshot.__axivestraSync.records.customModules["cm-1"].deletedAt, "schema deletion creates tombstone");
+const customNoResurrection = reconcileDeviceSync(customChanged.snapshot, customDeleted.snapshot, customChanged.baseline, "2026-12-08T10:04:00.000Z");
+assert.equal(customNoResurrection.snapshot.customModules.length, 0, "stale device cannot resurrect deleted schema");
+
+process.stdout.write("Device sync regression suite passed, including Capital Intelligence and custom workspace schemas.\\n");
