@@ -520,10 +520,10 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(followGroups.getByText("QA Follow-up Group")).toBeVisible();
   await expect(followGroups.getByText("QA Primary Group")).toHaveCount(0);
   await page.getByRole("button",{name:"Clear all filters"}).click();
-  await expect(page.getByText("16 matching records")).toBeVisible();
+  await expect(page.getByText("17 matching records")).toBeVisible();
   await openSection("Follow-up Registry");
   await expect(page.getByRole("heading",{name:"Follow-up Registry"})).toBeVisible();
-  await expect(page.locator(".ax-followup-banner .banner-aside strong")).toContainText("16");
+  await expect(page.locator(".ax-followup-banner .banner-aside strong")).toContainText("17");
   await expect(page.getByText("QA appointment · Property Sale",{exact:true}).first()).toBeVisible();
   await expect(page.getByText("15 Nov 2026").first()).toBeVisible();
   await expect(page.getByText("11:15").first()).toBeVisible();
@@ -538,5 +538,5 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(page.getByText("QA appointment · Property Sale",{exact:true}).first()).toBeVisible();
   await expect(page.getByText("QA appointment · Property Loans",{exact:true})).toHaveCount(0);
   await page.getByRole("button",{name:"Clear all filters"}).click();
-  await expect(page.locator(".ax-followup-export__head span")).toContainText("16 entries");
+  await expect(page.locator(".ax-followup-export__head span")).toContainText("17 entries");
 });
