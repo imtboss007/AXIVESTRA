@@ -34,7 +34,7 @@ const snapshot = {
   properties: [{
     id: "property",
     primaryContactId: "duplicate",
-    moduleData: { __contact_lender: "duplicate", __linkedContactIds: "keep,duplicate,other" }
+    moduleData: { __contact_lender: "duplicate", __linkedContactIds: "keep,duplicate,other", __shareAllocations: JSON.stringify([{id:"share-1",contactId:"duplicate",sharePercent:"40"},{id:"share-2",contactId:"other",sharePercent:"60"}]) }
   }],
   tasks: [{ id: "task", contactId: "duplicate" }],
   financials: [{ id: "financial", contactId: "duplicate" }],
@@ -45,6 +45,7 @@ const rewired = remapWorkspaceContactReferences(snapshot, result.remap);
 assert.equal(rewired.properties[0].primaryContactId, "keep");
 assert.equal(rewired.properties[0].moduleData.__contact_lender, "keep");
 assert.equal(rewired.properties[0].moduleData.__linkedContactIds, "keep,other");
+assert.deepEqual(JSON.parse(rewired.properties[0].moduleData.__shareAllocations).map(row=>row.contactId), ["keep","other"], "owner allocation IDs must follow contact deduplication");
 for (const collection of ["tasks", "financials", "riskRecords", "approvalRequests"]) {
   assert.equal(rewired[collection][0].contactId, "keep", collection + " contact reference");
 }

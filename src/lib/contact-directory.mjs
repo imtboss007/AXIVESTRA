@@ -134,6 +134,16 @@ export function remapWorkspaceContactReferences(workspace, remap) {
     const moduleData = { ...(property.moduleData || {}) };
     for (const [key, value] of Object.entries(moduleData)) {
       if (key.startsWith("__contact_")) moduleData[key] = remapId(value, remap);
+      if (key === "__shareAllocations") {
+        try {
+          const rows = JSON.parse(String(value || "[]"));
+          if (Array.isArray(rows)) moduleData[key] = JSON.stringify(rows.map(row =>
+            row && typeof row === "object" ? { ...row, contactId: remapId(row.contactId, remap) } : row
+          ));
+        } catch {
+          // Preserve malformed legacy payloads for review.
+        }
+      }
       if (key === "__linkedContactIds") {
         moduleData[key] = [...new Set(String(value || "").split(",").map(id => remapId(id.trim(), remap)).filter(Boolean))].join(",");
       }

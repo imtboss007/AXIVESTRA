@@ -118,7 +118,7 @@ export default function AxivestraOrbitalHub({
     const stageHeight = stageSize.height || 570;
 
     return filtered.map((item, index) => {
-      // Keep the desktop Fibonacci sphere. On phones, project the 16 workspaces
+      // Keep the desktop Fibonacci sphere. On phones, project the 17 workspaces
       // onto two staggered 3D ellipses to give every card its own tap area.
       const ring = index % 2;
       let x: number;

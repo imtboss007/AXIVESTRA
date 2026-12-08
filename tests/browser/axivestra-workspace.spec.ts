@@ -8,6 +8,7 @@ const expectedModules = [
   "SR Rate Settlement",
   "Agricultural Land",
   "Commercial Land",
+  "Sharing Property",
   "Startup",
   "Equity",
   "Unsecured Company Loan",
@@ -28,19 +29,19 @@ async function openExplorer(page) {
   await expect(page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" })).toBeVisible();
 }
 
-test("desktop: all 16 workspaces, detail panels, view controls, filters and orbital motion", async ({ page }, testInfo) => {
+test("desktop: all 17 workspaces, detail panels, view controls, filters and orbital motion", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "Desktop-only orbital interaction checks.");
   await openExplorer(page);
   const hub = page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" });
   await hub.getByRole("button", { name: "Pause rotation" }).click();
   const nodes = hub.locator("button.ax-orbit-node");
-  await expect(nodes).toHaveCount(16);
+  await expect(nodes).toHaveCount(17);
   await expect(hub.locator(".ax-orbit-telemetry")).toBeVisible();
-  await expect(hub.locator(".ax-orbit-telemetry__metric").first()).toContainText("16");
+  await expect(hub.locator(".ax-orbit-telemetry__metric").first()).toContainText("17");
   await expect(hub.locator(".ax-orbit-constellation")).toBeVisible();
   await expect(hub.locator(".ax-orbit-atmosphere .ax-orbit-beacon")).toHaveCount(4);
   await expect(hub.locator(".ax-orbit-ring")).toHaveCount(1);
-  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="outer"]')).toHaveCount(8);
+  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="outer"]')).toHaveCount(9);
   await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="inner"]')).toHaveCount(8);
   const stage = hub.locator(".ax-orbit-stage");
   await expect(stage).toHaveAttribute("data-orbit-dimensionality", "3d");
@@ -113,7 +114,7 @@ test("desktop: all 16 workspaces, detail panels, view controls, filters and orbi
   await hub.getByRole("button", { name: /Credit\s*&\s*Lending/ }).click();
   await expect(nodes).toHaveCount(3);
   await hub.getByRole("button", { name: "All groups" }).click();
-  await expect(nodes).toHaveCount(16);
+  await expect(nodes).toHaveCount(17);
 
   await page.getByText("Intelligence Hub", { exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Intelligence Hub" })).toBeVisible();
@@ -125,13 +126,13 @@ test("mobile: explorer and all workspaces remain usable in responsive layout", a
   await page.setViewportSize({ width: 390, height: 844 });
   await openExplorer(page);
   const hub = page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" });
-  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(16);
+  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(17);
   await expect(hub.locator(".ax-orbit-telemetry")).toBeVisible();
-  await expect(hub.locator(".ax-orbit-telemetry__metric").first()).toContainText("16");
+  await expect(hub.locator(".ax-orbit-telemetry__metric").first()).toContainText("17");
   await expect(hub.locator(".ax-orbit-constellation")).toBeVisible();
   await expect(hub.locator(".ax-orbit-atmosphere .ax-orbit-beacon")).toHaveCount(4);
   await expect(hub.locator(".ax-orbit-ring")).toHaveCount(1);
-  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="outer"]')).toHaveCount(8);
+  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="outer"]')).toHaveCount(9);
   await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="inner"]')).toHaveCount(8);
   const mobileStage = hub.locator(".ax-orbit-stage");
   await expect(mobileStage).toHaveAttribute("data-orbit-dimensionality", "3d");
@@ -233,7 +234,7 @@ test("mobile: explorer and all workspaces remain usable in responsive layout", a
   await hub.getByRole("button", { name: "Credit & Lending", exact: false }).click();
   await expect(hub.locator("button.ax-orbit-node")).toHaveCount(3);
   await hub.getByRole("button", { name: "All groups" }).click();
-  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(16);
+  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(17);
   const horizontalOverflow = await page.evaluate(() =>
     Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth
   );
@@ -519,10 +520,10 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(followGroups.getByText("QA Follow-up Group")).toBeVisible();
   await expect(followGroups.getByText("QA Primary Group")).toHaveCount(0);
   await page.getByRole("button",{name:"Clear all filters"}).click();
-  await expect(page.getByText("16 matching records")).toBeVisible();
+  await expect(page.getByText("17 matching records")).toBeVisible();
   await openSection("Follow-up Registry");
   await expect(page.getByRole("heading",{name:"Follow-up Registry"})).toBeVisible();
-  await expect(page.locator(".ax-followup-banner .banner-aside strong")).toContainText("16");
+  await expect(page.locator(".ax-followup-banner .banner-aside strong")).toContainText("17");
   await expect(page.getByText("QA appointment · Property Sale",{exact:true}).first()).toBeVisible();
   await expect(page.getByText("15 Nov 2026").first()).toBeVisible();
   await expect(page.getByText("11:15").first()).toBeVisible();
@@ -537,5 +538,5 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(page.getByText("QA appointment · Property Sale",{exact:true}).first()).toBeVisible();
   await expect(page.getByText("QA appointment · Property Loans",{exact:true})).toHaveCount(0);
   await page.getByRole("button",{name:"Clear all filters"}).click();
-  await expect(page.locator(".ax-followup-export__head span")).toContainText("16 entries");
+  await expect(page.locator(".ax-followup-export__head span")).toContainText("17 entries");
 });

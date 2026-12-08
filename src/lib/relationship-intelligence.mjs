@@ -66,6 +66,16 @@ export function buildRelationshipIntelligence(input = {}) {
     for (const id of idsFromList(data.__followUpContactIds)) {
       addReference(people, id, record, "workspace", "Follow-up contact", unresolved);
     }
+    try {
+      const allocations = JSON.parse(String(data.__shareAllocations || "[]"));
+      if (Array.isArray(allocations)) for (const row of allocations) {
+        if (row && typeof row === "object" && row.contactId) {
+          addReference(people, row.contactId, record, "workspace", "Owner / recipient · " + String(row.sharePercent || "") + "% share", unresolved);
+        }
+      }
+    } catch {
+      // Exclude malformed legacy allocation data from the derived graph.
+    }
     for (const [key, value] of Object.entries(data)) {
       if (!key.startsWith("__contact_")) continue;
       const relation = key.slice("__contact_".length).replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").trim();
