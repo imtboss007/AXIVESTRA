@@ -2536,7 +2536,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                     name: module.name,
                     group: module.group,
                     description: module.description,
-                    fields: (moduleFields[module.name] || moduleFieldsFor(module.name) || []).map(field => ({ key: field.key, label: field.label })),
+                    fields: (moduleFields[module.name] || []).map(field => ({ key: field.key, label: field.label })).concat((customModules.find(item => item.name === module.name)?.fields || []).map(field => ({ key: field.key, label: field.label }))),
                     records: moduleRecords.map(record => ({
                       id: record.id,
                       title: record.title,
@@ -2546,8 +2546,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                       contact: record.contact || "",
                       nextAction: record.nextAction || "",
                       nextFollowUpDate: record.nextFollowUpDate || "",
-                      fieldValues: (moduleFields[module.name] || [])
-                        .map(field => ({ label: field.label, value: String(record.moduleData?.[field.key] || "").trim() }))
+                      fieldValues: moduleFieldsFor(module.name)
+                        .map(field => ({ label: field.label, value: moduleFieldDisplayValue(record, field) }))
                         .filter(field => field.value)
                     })),
                     contacts: contacts.filter(contact => linkedContactIds.has(contact.id)).map(contact => ({
