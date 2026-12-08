@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {UI_THEME_PRESETS,DEFAULT_UI_EXPERIENCE_SETTINGS,normalizeUIExperienceSettings,loadUIExperienceSettings,applyUIExperienceSettings} from "../src/lib/ui-experience.mjs";
+assert.equal(UI_THEME_PRESETS.length,25);assert.equal(new Set(UI_THEME_PRESETS.map(x=>x.id)).size,25);
+assert.ok(UI_THEME_PRESETS.every(x=>x.tokens.bg&&x.tokens.surface&&x.tokens.text&&x.tokens.accent&&x.tokens.sidebar&&x.tokens.radius&&x.tokens.font));
+assert.deepEqual(normalizeUIExperienceSettings({themeId:"bad",motionIntensity:160,motionSpeed:1,vfxQuality:"ultra",reducedMotion:true}),{themeId:"minimal-premium",motionIntensity:100,motionSpeed:50,vfxQuality:"balanced",reducedMotion:true});
+assert.deepEqual(normalizeUIExperienceSettings({themeId:"cyberpunk",motionIntensity:-2,motionSpeed:240,vfxQuality:"high"}),{themeId:"cyberpunk",motionIntensity:0,motionSpeed:180,vfxQuality:"high",reducedMotion:false});
+assert.equal(loadUIExperienceSettings({getItem:()=>JSON.stringify({themeId:"industrial"})}).themeId,"industrial");
+assert.equal(loadUIExperienceSettings({getItem:()=>JSON.stringify({themeId:"industrial"})}).motionIntensity,55);
+assert.equal(loadUIExperienceSettings({getItem:()=>"{bad"}).themeId,DEFAULT_UI_EXPERIENCE_SETTINGS.themeId);
+const calls=[],root={style:{setProperty:(k,v)=>calls.push([k,v])},dataset:{}};
+applyUIExperienceSettings(normalizeUIExperienceSettings({themeId:"terminal",reducedMotion:true}),root);
+assert.equal(root.dataset.axTheme,"terminal");assert.equal(root.dataset.axReducedMotion,"true");
+assert.ok(calls.some(([k,v])=>k==="--ax-ui-font"&&v==="monospace"));assert.ok(calls.some(([k,v])=>k==="--ax-motion-duration"&&v==="0ms"));
+console.log("AXIVESTRA UI experience contract passed.");

@@ -1,0 +1,11 @@
+export const DATA_ROOM_DOCUMENT_CATEGORIES: readonly string[];
+export const DATA_ROOM_SENSITIVITY: readonly string[];
+export const DATA_ROOM_DOCUMENT_STATUSES: readonly string[];
+export const DATA_ROOM_REQUEST_STATUSES: readonly string[];
+export const DATA_ROOM_PRIORITIES: readonly string[];
+export function findDataRoomDocument(records?: Array<Record<string, any>>, input?: Record<string, any>): Record<string, any> | null;
+export function nextDataRoomVersion(records?: Array<Record<string, any>>, documentId?: string): { issues: string[]; result: Record<string, any> | null };
+export function validateDataRoomDocument(input: Record<string, any>, records?: Array<Record<string, any>>): string[];
+export function validateDataRoomRequest(input: Record<string, any>, records?: Array<Record<string, any>>): string[];
+export function summarizeDataRoom(records?: Array<Record<string, any>>, companyEntityId?: string, asOfDate?: string): { documentCount: number; documentGroups: number; verifiedCount: number; missingEvidenceCount: number; requestCount: number; openRequestCount: number; overdueRequestCount: number; satisfiedRequestCount: number; waivedRequestCount: number };
+export function assessDataRoomReadiness(records?: Array<Record<string, any>>, companyEntityId?: string): { complete: boolean; documentCount: number; openRequestCount: number; missingEvidenceCount: number; issues: string[] };

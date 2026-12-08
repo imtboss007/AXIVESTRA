@@ -185,7 +185,7 @@ export function parseCapitalImport(value) {
     throw new Error("Unsupported AXIVESTRA Capital Intelligence backup format.");
   }
   if (parsed.records.length > 10000) throw new Error("Import is limited to 10,000 records per file.");
-  const allowedKinds = new Set(["entity", "relationship", "event", "source", "candidate", "startup_profile", "technology_profile", "technology_assessment", "funding_opportunity", "funding_application", "investor_match_profile", "match_decision"]);
+  const allowedKinds = new Set(["entity", "relationship", "event", "source", "candidate", "startup_profile", "technology_profile", "technology_assessment", "funding_opportunity", "funding_application", "investor_match_profile", "match_decision", "founder_readiness_profile", "fundraising_pipeline", "fundraising_activity", "financial_snapshot", "due_diligence_item", "cap_table_snapshot", "cap_table_holding", "cap_table_round_scenario", "term_sheet", "data_room_document", "data_room_request", "data_room_review", "vc_fund_profile", "vc_lp_commitment", "vc_capital_call", "vc_capital_call_payment", "vc_lp_distribution", "vc_fund_nav"]);
   const rows = parsed.records.filter(row => row && typeof row === "object" && typeof row.id === "string" && row.id.length > 0 && allowedKinds.has(row.kind));
   if (rows.length !== parsed.records.length) throw new Error("The file contains records with missing IDs or unsupported record types.");
   return rows;
