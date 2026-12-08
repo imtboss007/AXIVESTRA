@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {UI_THEME_PRESETS,DEFAULT_UI_EXPERIENCE_SETTINGS,normalizeUIExperienceSettings,loadUIExperienceSettings,applyUIExperienceSettings} from "../src/lib/ui-experience.mjs";
-assert.equal(UI_THEME_PRESETS.length,26);assert.equal(new Set(UI_THEME_PRESETS.map(x=>x.id)).size,25);
+assert.equal(UI_THEME_PRESETS.length,26);assert.equal(new Set(UI_THEME_PRESETS.map(x=>x.id)).size,26);
 assert.equal(UI_THEME_PRESETS.find(x=>x.id==="night-marine").tokens.accent,"#3b9189");
 assert.equal(DEFAULT_UI_EXPERIENCE_SETTINGS.themeId,"night-marine");
 assert.ok(UI_THEME_PRESETS.every(x=>x.tokens.bg&&x.tokens.surface&&x.tokens.text&&x.tokens.accent&&x.tokens.sidebar&&x.tokens.radius&&x.tokens.font));
