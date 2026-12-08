@@ -5871,3 +5871,15 @@ h2,h3{color:#e5f2fc}
  .ax-cross-network-path-nodes {display:grid;grid-template-columns:minmax(0,1fr);}
  .ax-cross-network-path-nodes b {display:none;}
 }
+
+
+/* AXIVESTRA Sharing Property — explicit owner allocation */
+.ax-share-allocation-section{display:grid;gap:12px}
+.ax-share-allocation-row{align-items:end;padding:12px;border:1px solid var(--ax-ui-border,#294052);border-radius:10px;background:rgba(11,29,44,.45)}
+.ax-share-allocation-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ax-share-allocation-footer strong{font-size:12px;color:var(--ax-ui-accent,#3b9189);font-variant-numeric:tabular-nums}
+.ax-share-allocation-readout{padding:10px 12px;border:1px solid var(--ax-ui-border,#294052);border-radius:9px}
+.ax-share-allocation-readout>span{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--ax-ui-muted,#9aafbd)}
+.ax-share-allocation-readout p{display:flex;justify-content:space-between;gap:12px;margin:7px 0 0}
+.ax-share-allocation-readout b{color:var(--ax-ui-accent,#3b9189);font-variant-numeric:tabular-nums}
+@media(max-width:680px){.ax-share-allocation-row{grid-template-columns:1fr;gap:9px}.ax-share-allocation-row>button{justify-self:start}.ax-share-allocation-footer{align-items:flex-start;flex-direction:column}}
