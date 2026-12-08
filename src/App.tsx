@@ -17,6 +17,8 @@ import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
 import CrossWorkspaceNetworkPanel from "./CrossWorkspaceNetworkPanel";
 import CapitalIntelligence from "./CapitalIntelligence";
 import ModuleWorkbench from "./ModuleWorkbench";
+import CustomModuleBuilder from "./CustomModuleBuilder";
+import { normalizeCustomModules, type CustomModuleDefinition, type CustomModuleFieldType } from "./lib/custom-modules";
 import UniversalInterface, { type UniversalEntity, type QuickAddAction } from "./UniversalInterface";
 import FollowUpRegistry from "./FollowUpRegistry";
 import FollowUpForm, { type FollowUpDraft } from "./FollowUpForm";
@@ -33,7 +35,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import { loadUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
@@ -108,7 +110,7 @@ function SearchableContactPicker({ label, contacts, value, onChange, multiple = 
   </div>;
 }
 
-const modules = [
+const standardModules = [
   { name: "Property Sale", icon: Building2, color: "mint", group: "Real Assets", description: "Sales pipeline, price, counterparty and closing milestones." },
   { name: "Property Loans", icon: HandCoins, color: "blue", group: "Credit", description: "Secured facilities, collateral, balances and repayments." },
   { name: "JV / JDA / JD", icon: Handshake, color: "violet", group: "Development", description: "Landowner and developer terms, shares and obligations." },
@@ -146,7 +148,7 @@ const navigation = [
   { name: "WhatsApp Automation", icon: MessageCircle }
 ];
 
-type ModuleField = { key: string; label: string; placeholder: string; type?: "text" | "number" | "date" | "select"; options?: string[]; required?: boolean };
+type ModuleField = { key: string; label: string; placeholder: string; type?: CustomModuleFieldType; options?: string[]; required?: boolean };
 const moduleFields: Record<string, ModuleField[]> = {
   "Property Sale": [
     { key: "seller", label: "Seller / owner", placeholder: "Seller contact or legal entity" },
@@ -651,6 +653,11 @@ type AppProps = { company?: WorkspaceCompany; userId?: string; personalUserId?: 
 
 export default function App({ company, userId, personalUserId, onSignOut, onSwitchCompany }: AppProps = {}) {
   const [active, setActive] = useState<Section>("Overview");
+  const [customModules, setCustomModules] = useState<CustomModuleDefinition[]>(() => normalizeCustomModules(load("estateflow.customModules", [])));
+  const [customModuleBuilderOpen, setCustomModuleBuilderOpen] = useState(false);
+  const [editingCustomModule, setEditingCustomModule] = useState<CustomModuleDefinition | null>(null);
+  const modules = useMemo(() => [...standardModules, ...customModules.map(item => ({ ...item, icon: FolderPlus }))], [customModules]);
+  const moduleFieldsFor = (name: string): ModuleField[] => moduleFields[name] || customModules.find(item => item.name === name)?.fields || [];
   const [experienceSettings, setExperienceSettings] = useState<UIExperienceSettings>(() => loadUIExperienceSettings());
   useEffect(() => {
     applyUIExperienceSettings(experienceSettings);
@@ -791,6 +798,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     saveLocal("estateflow.capitalIntelligence", capitalIntelligenceRecords);
   }, [capitalIntelligenceRecords]);
 
+  useEffect(() => {
+    saveLocal("estateflow.customModules", customModules);
+  }, [customModules]);
+
   // Local audit trail: record entity-level changes without copying private field values into the log.
   useEffect(() => {
     saveLocal("estateflow.auditEvents", auditEvents);
@@ -827,7 +838,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         riskRecords: riskRecords as WorkspaceCollections["riskRecords"],
         approvalRequests: approvalRequests as WorkspaceCollections["approvalRequests"],
         auditEvents: auditEvents as WorkspaceCollections["auditEvents"],
-        capitalIntelligence: capitalIntelligenceRecords as WorkspaceCollections["capitalIntelligence"]
+        capitalIntelligence: capitalIntelligenceRecords as WorkspaceCollections["capitalIntelligence"],
+        customModules: customModules as WorkspaceCollections["customModules"]
       };
       const currentKeys: Record<string, Set<string>> = {
         property: new Set(properties.map(record => record.id)),
@@ -838,7 +850,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         risk: new Set(riskRecords.map(record => record.id)),
         approval: new Set(approvalRequests.map(record => record.id)),
         audit_event: new Set(auditEvents.map(record => record.id)),
-        capital_intelligence: new Set(capitalIntelligenceRecords.map(record => record.id))
+        capital_intelligence: new Set(capitalIntelligenceRecords.map(record => record.id)),
+        custom_module: new Set(customModules.map(record => record.id))
       };
       try {
         const previousKeys = cloudPreviousRef.current;
@@ -863,6 +876,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         if (JSON.stringify(collections.approvalRequests) !== JSON.stringify(synced.approvalRequests)) setApprovalRequests(synced.approvalRequests as ApprovalRequest[]);
         if (JSON.stringify(collections.auditEvents) !== JSON.stringify(synced.auditEvents)) setAuditEvents(synced.auditEvents as AuditEvent[]);
         if (JSON.stringify(collections.capitalIntelligence) !== JSON.stringify(synced.capitalIntelligence)) setCapitalIntelligenceRecords(synced.capitalIntelligence as CapitalIntelligenceCollectionRecord[]);
+        if (JSON.stringify(collections.customModules) !== JSON.stringify(synced.customModules)) setCustomModules(normalizeCustomModules(synced.customModules));
         cloudPreviousRef.current = {
           property: new Set(synced.properties.map(record => record.id)),
           contact: new Set(synced.contacts.map(record => record.id)),
@@ -872,7 +886,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           risk: new Set(synced.riskRecords.map(record => record.id)),
           approval: new Set(synced.approvalRequests.map(record => record.id)),
           audit_event: new Set(synced.auditEvents.map(record => record.id)),
-          capital_intelligence: new Set(synced.capitalIntelligence.map(record => record.id))
+          capital_intelligence: new Set(synced.capitalIntelligence.map(record => record.id)),
+          custom_module: new Set((synced.customModules || []).map(record => record.id))
         };
         const syncedAt = new Date().toISOString();
         localStorage.setItem(workspaceLastSyncKey, syncedAt);
@@ -903,7 +918,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       window.clearTimeout(debounce);
       window.clearInterval(interval);
     };
-  }, [company?.id, company?.role, personalUserId, userId, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents, capitalIntelligenceRecords]);
+  }, [company?.id, company?.role, personalUserId, userId, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents, capitalIntelligenceRecords, customModules]);
 
   // Windows publishes a local pairing QR. The Android app scans it once, then both
   // clients keep this shared snapshot synchronized automatically while they are connected.
@@ -947,7 +962,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     let disposed = false;
     const localSnapshot: SyncSnapshot = {
       properties, contacts, whatsappGroups: savedWhatsAppGroups, tasks, financials,
-      riskRecords, approvalRequests, auditEvents, capitalIntelligence: capitalIntelligenceRecords
+      riskRecords, approvalRequests, auditEvents, capitalIntelligence: capitalIntelligenceRecords, customModules
     };
     const applySnapshot = (snapshot: Partial<SyncSnapshot>) => {
       setProperties(current => JSON.stringify(current) === JSON.stringify(snapshot.properties || []) ? current : (snapshot.properties || []) as PropertyRecord[]);
@@ -959,6 +974,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setApprovalRequests(current => JSON.stringify(current) === JSON.stringify(snapshot.approvalRequests || []) ? current : (snapshot.approvalRequests || []) as ApprovalRequest[]);
       setAuditEvents(current => JSON.stringify(current) === JSON.stringify(snapshot.auditEvents || []) ? current : (snapshot.auditEvents || []) as AuditEvent[]);
       setCapitalIntelligenceRecords(current => JSON.stringify(current) === JSON.stringify(snapshot.capitalIntelligence || []) ? current : (snapshot.capitalIntelligence || []) as CapitalIntelligenceCollectionRecord[]);
+      setCustomModules(current => JSON.stringify(current) === JSON.stringify(snapshot.customModules || []) ? current : normalizeCustomModules(snapshot.customModules));
     };
     const readRemote = async (): Promise<DeviceSyncReply> => {
       if (desktopTransport && desktopApi?.getDataSync) return await desktopApi.getDataSync();
@@ -1039,7 +1055,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       window.clearInterval(syncInterval);
       if (deviceSyncRunRef.current === runSync) deviceSyncRunRef.current = null;
     };
-  }, [company?.id, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents, capitalIntelligenceRecords, syncHost, syncToken]);
+  }, [company?.id, properties, contacts, savedWhatsAppGroups, tasks, financials, riskRecords, approvalRequests, auditEvents, capitalIntelligenceRecords, customModules, syncHost, syncToken]);
 
   useEffect(() => {
     let disposed = false;
@@ -1461,8 +1477,14 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     return matchesSearch && matchesRole && matchesProfession && matchesCompany;
   });
   const activeContactFilterCount = contactRoleFilters.length + Number(Boolean(contactProfessionFilter)) + Number(Boolean(contactCompanyFilter));
+  const moduleFieldDisplayValue = (record: PropertyRecord, field: ModuleField): string => {
+    const raw = String(record.moduleData?.[field.key] || "").trim();
+    if (field.type === "contact") return contacts.find(contact => contact.id === raw)?.name || "";
+    if (field.type === "contacts") return raw.split(",").map(id => contacts.find(contact => contact.id === id.trim())?.name).filter(Boolean).join(", ");
+    return raw;
+  };
   const universalEntities: UniversalEntity[] = [
-    ...properties.slice(0,300).map(record => ({ id: record.id, kind: record.module, title: record.title, section: "All Properties", subtitle: [record.location, record.status].filter(Boolean).join(" · "), details: [{label:"Module",value:record.module},{label:"Location",value:record.location},{label:"Value / exposure",value:record.value ? formatIndianCompactAmount(record.value) : ""},{label:"Status",value:record.status},{label:"Primary contact",value:record.contact},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
+    ...properties.slice(0,300).map(record => ({ id: record.id, kind: record.module, title: record.title, section: "All Properties", subtitle: [record.location, record.status].filter(Boolean).join(" · "), details: [{label:"Module",value:record.module},{label:"Location",value:record.location},{label:"Value / exposure",value:record.value ? formatIndianCompactAmount(record.value) : ""},{label:"Status",value:record.status},{label:"Primary contact",value:record.contact},{label:"Next action",value:record.nextAction || ""},...moduleFieldsFor(record.module).map(field=>({label:field.label,value:moduleFieldDisplayValue(record,field)})),{label:"Notes",value:record.notes}] })),
     ...contacts.slice(0,300).map(record => ({ id: record.id, kind: "Contact", title: record.name, section: "Contacts", subtitle: [record.role,record.phone].filter(Boolean).join(" · "), details: [{label:"Role",value:record.role},{label:"Phone",value:record.phone},{label:"Email",value:record.email || ""},{label:"Organisation",value:record.associatedCompany || ""},{label:"Notes",value:record.notes}] })),
     ...tasks.slice(0,250).map(record => ({ id: record.id, kind: "Task", title: record.title, section: "Schedule & Tasks", subtitle: [record.date,record.time,record.done?"Completed":"Open"].filter(Boolean).join(" · "), details: [{label:"Date",value:record.date},{label:"Time",value:record.time},{label:"Related property",value:record.property},{label:"Contact",value:record.contactName || ""},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
     ...documents.slice(0,250).map(record => ({ id: record.id, kind: "Document", title: record.name, section: "Documents", subtitle: [record.category,record.property].filter(Boolean).join(" · "), details: [{label:"Category",value:record.category},{label:"Property",value:record.property},{label:"Expiry",value:record.expiresOn},{label:"Notes",value:record.notes}] })),
@@ -1684,7 +1706,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     try {
       const backup = createWorkspaceBackup({
         properties, contacts, whatsappGroups: savedWhatsAppGroups, tasks,
-        financials, riskRecords, approvalRequests, auditEvents
+        financials, riskRecords, approvalRequests, auditEvents, customModules
       });
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1742,6 +1764,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           if (collections.riskRecords) setRiskRecords(collections.riskRecords as unknown as RiskRecord[]);
           if (collections.approvalRequests) setApprovalRequests(collections.approvalRequests as unknown as ApprovalRequest[]);
           if (collections.auditEvents) setAuditEvents(collections.auditEvents as unknown as AuditEvent[]);
+          const data = collections;
+          if (Array.isArray(data.customModules)) setCustomModules(normalizeCustomModules(data.customModules));
           setNotice("Workspace backup imported successfully. Restore original document files separately from the Documents workspace.");
         } catch (error) {
           setNotice("Workspace backup import failed: " + (error instanceof Error ? error.message : String(error)));
@@ -1754,6 +1778,42 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   };
 
   const go = (section: Section) => { setActive(section); setMobileMenu(false); setNotice(""); if (section !== "WhatsApp Automation") setWhatsAppPrefill(null); };
+  const addCustomModule = () => {
+    if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
+    setEditingCustomModule(null);
+    setCustomModuleBuilderOpen(true);
+  };
+  const editCustomModule = (item: CustomModuleDefinition) => {
+    if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
+    setEditingCustomModule(item);
+    setCustomModuleBuilderOpen(true);
+  };
+  const saveCustomModuleDefinition = (item: CustomModuleDefinition) => {
+    if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
+    const previous = customModules.find(existing => existing.id === item.id);
+    const duplicate = modules.some(existing => existing.name.toLocaleLowerCase() === item.name.toLocaleLowerCase() && existing.name !== previous?.name);
+    if (duplicate) { setNotice("A workspace with that name already exists."); return; }
+    setCustomModules(current => previous ? current.map(existing => existing.id === item.id ? item : existing) : [...current, item]);
+    if (previous && previous.name !== item.name) {
+      setProperties(current => current.map(record => record.module === previous.name ? { ...record, module: item.name } : record));
+      if (active === previous.name) setActive(item.name);
+    }
+    setCustomModuleBuilderOpen(false);
+    setEditingCustomModule(null);
+    setActive(item.name);
+    setNotice(previous ? "Custom workspace updated. Existing records and their links were preserved." : "Custom workspace created. Add a record to begin; linked activity remains available.");
+    setAuditEvents(current => [{ id: uid(), at: new Date().toISOString(), action: (previous ? "updated" : "created") as AuditEvent["action"], entity: "Custom module", recordId: item.id, label: item.name }, ...current].slice(0, 500));
+  };
+  const deleteCustomModule = (item: CustomModuleDefinition) => {
+    const linkedRecords = properties.filter(record => record.module === item.name);
+    if (linkedRecords.length) { setNotice("This workspace has " + linkedRecords.length + " record(s). Move or delete those records first; the workspace cannot be removed while records are linked to it."); return; }
+    if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
+    if (!window.confirm("Delete the empty custom workspace '" + item.name + "'? This cannot be undone.")) return;
+    setCustomModules(current => current.filter(existing => existing.id !== item.id));
+    if (active === item.name) setActive("Overview");
+    setNotice("Empty custom workspace deleted.");
+    setAuditEvents(current => [{ id: uid(), at: new Date().toISOString(), action: "deleted" as AuditEvent["action"], entity: "Custom module", recordId: item.id, label: item.name }, ...current].slice(0, 500));
+  };
   const openPropertyForm = (record: PropertyRecord | null = null) => { setEditingProperty(record); setShowPropertyForm(true); };
   const closePropertyForm = () => { setShowPropertyForm(false); setEditingProperty(null); };
   const openContactForm = (record: ContactRecord | null = null) => { setEditingContact(record); setShowContactForm(true); };
@@ -2388,7 +2448,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           <button className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={19} /></button></div>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="nav-list">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} onClick={() => go(name)}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
-        <details className="ax-sidebar-modules" open><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><div className="ax-sidebar-module-list">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</div></details>
+        <details className="ax-sidebar-modules" open><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><div className="ax-sidebar-module-list">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</div><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
         <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Clock3 size={18} /></span><strong>Stay ahead</strong><p>Keep every deal and deadline in one place.</p></div>
           <button className={`nav-item ${active === "Settings" ? "active" : ""}`} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
           <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div><span className="online-dot" /></div></div>
@@ -2470,13 +2530,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                     record.primaryContactId || "",
                     ...(record.moduleData?.__linkedContactIds || "").split(","),
                     ...(record.moduleData?.__followUpContactIds || "").split(","),
-                    ...Object.entries(record.moduleData || {}).filter(([key]) => key.startsWith("__contact_")).map(([, value]) => String(value || ""))
+                    ...Object.entries(record.moduleData || {}).filter(([key]) => key.startsWith("__contact_")).flatMap(([, value]) => String(value || "").split(","))
                   ]).map(id => id.trim()).filter(Boolean));
                   return {
                     name: module.name,
                     group: module.group,
                     description: module.description,
-                    fields: (moduleFields[module.name] || []).map(field => ({ key: field.key, label: field.label })),
+                    fields: moduleFieldsFor(module.name).map(field => ({ key: field.key, label: field.label })),
                     records: moduleRecords.map(record => ({
                       id: record.id,
                       title: record.title,
@@ -2693,9 +2753,18 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             moduleName={active === "All Properties" ? "All Properties" : active}
             description={active === "All Properties" ? "Search, inspect, compare and action every property, deal, loan, investment and legal workstream from one live register." : modules.find(item=>item.name===active)?.description || "Manage every detail, stakeholder, date, value and next action for this workstream."}
             records={filteredProperties.filter(record=>active==="All Properties"||record.module===active)}
-            fields={active==="All Properties" ? [] : moduleFields[active] || []}
+            fields={active==="All Properties" ? [] : moduleFieldsFor(active)}
             contacts={contacts}
             groups={savedWhatsAppGroups}
+            documents={documents}
+            tasks={tasks}
+            financials={financials}
+            risks={riskRecords}
+            approvals={approvalRequests}
+            allProperties={properties}
+            onOpenSection={section=>go(section as Section)}
+            onEditModule={customModules.find(item=>item.name===active) ? ()=>editCustomModule(customModules.find(item=>item.name===active)!) : undefined}
+            onDeleteModule={customModules.find(item=>item.name===active) ? ()=>deleteCustomModule(customModules.find(item=>item.name===active)!) : undefined}
             onAdd={()=>openPropertyForm()}
             onEdit={record=>openPropertyForm(record)}
             onDelete={deleteProperty}
@@ -2861,13 +2930,14 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           <footer className="footer"><span>AXIVESTRA © 2026</span><span>{company ? `Company cloud mode · ${company.role.replace("_"," ")} access` : personalUserId ? "Personal cloud mode · private account" : "Local-first mode · optional trusted-network sync"}</span></footer>
         </div>
       </section>
-      {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} onSave={saveProperty} onCancel={()=>closePropertyForm()}/></Modal>}
+      {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} availableModules={modules} customModules={customModules} properties={properties} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} onSave={saveProperty} onCancel={()=>closePropertyForm()}/></Modal>}
       {showContactForm && <Modal title={editingContact ? "Edit contact" : "Add contact"} onClose={()=>closeContactForm()}><ContactForm initial={editingContact} onSave={saveContact} onCancel={()=>closeContactForm()}/></Modal>}
       {showTaskForm && <Modal title={editingTask ? "Edit scheduled task" : "Schedule a one-time task"} onClose={()=>closeTaskForm()}><TaskForm properties={properties} contacts={contacts} initial={editingTask} defaultValues={taskPrefill} onSave={saveTask} onCancel={()=>closeTaskForm()}/></Modal>}
       {showFollowUpForm && <Modal title={editingFollowUp ? "Edit follow-up" : "Add follow-up"} onClose={closeFollowUpForm} className="ax-followup-modal"><FollowUpForm properties={properties} contacts={contacts} defaultPropertyId={editingFollowUp?.record.id || followUpDefault?.propertyId} defaultContactId={followUpDefault?.contactId} initial={editingFollowUp?.entry} onSave={saveFollowUp} onCancel={closeFollowUpForm}/></Modal>}
       {showFinancialForm && <Modal title={editingFinancial ? "Edit financial transaction" : "Add financial transaction"} onClose={()=>closeFinancialForm()}><FinancialForm properties={properties} contacts={contacts} initial={editingFinancial} onSave={saveFinancial} onCancel={()=>closeFinancialForm()}/></Modal>}
       {showRiskForm && <Modal title="Log a risk" onClose={()=>setShowRiskForm(false)}><RiskForm properties={properties} contacts={contacts} onSave={saveRisk} onCancel={()=>setShowRiskForm(false)}/></Modal>}
       {showApprovalForm && <Modal title="Request approval" onClose={()=>setShowApprovalForm(false)}><ApprovalForm properties={properties} contacts={contacts} onSave={saveApproval} onCancel={()=>setShowApprovalForm(false)}/></Modal>}
+      {customModuleBuilderOpen && <Modal title={editingCustomModule ? "Configure workspace" : "Add custom workspace"} onClose={()=>{setCustomModuleBuilderOpen(false);setEditingCustomModule(null);}} className="ax-custom-module-modal"><CustomModuleBuilder initial={editingCustomModule} reservedNames={[...standardModules.map(item=>item.name),...customModules.filter(item=>item.id!==editingCustomModule?.id).map(item=>item.name)]} onSave={saveCustomModuleDefinition} onCancel={()=>{setCustomModuleBuilderOpen(false);setEditingCustomModule(null);}}/></Modal>}
     </main>
   );
 }
@@ -2875,7 +2945,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 function getLinkedContactsForRecord(property: PropertyRecord, contacts: ContactRecord[]): ContactRecord[] {
   const roleIds = Object.entries(property.moduleData ?? {})
     .filter(([key,value]) => key.startsWith("__contact_") && Boolean(value))
-    .map(([,value]) => String(value));
+    .flatMap(([,value]) => String(value).split(","));
   const ids = [property.primaryContactId ?? "", ...(property.moduleData?.__linkedContactIds ?? "").split(","), ...roleIds].filter(Boolean);
   const linked = ids.map(id => contacts.find(contact => contact.id === id)).filter((contact): contact is ContactRecord => Boolean(contact));
   const unique = linked.filter((contact,index) => linked.findIndex(other => other.id === contact.id) === index);
@@ -3077,7 +3147,7 @@ function parseShareAllocations(raw?: string): ShareAllocationDraft[] {
     });
   } catch { return []; }
 }
-function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{defaultModule:string;contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
+function PropertyForm({defaultModule,availableModules,customModules=[],properties=[],contacts,groups,initial,onSave,onCancel}:{defaultModule:string;availableModules:Array<{name:string;description?:string}>;customModules?:CustomModuleDefinition[];properties?:PropertyRecord[];contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState({
     title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? "",
     value:initial?.value ?? "",status:initial?.status ?? "Active",contact:initial?.contact ?? "",
@@ -3110,7 +3180,10 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
   });
   const [amountError,setAmountError]=useState("");
   const update=(key:string,value:string)=>{setForm(previous=>({...previous,[key]:value}));if(key==="value" || key==="ratePerUnit")setAmountError("");};
-  const selectedFields=moduleFields[form.module] ?? [];
+  const selectedFields=moduleFields[form.module] ?? customModules.find(item=>item.name===form.module)?.fields ?? [];
+  const isCustomModule=customModules.some(item=>item.name===form.module);
+  const PROPERTY_LINK_MODULES=["Property Loans","Housing Loan","Unsecured Company Loan","JV / JDA / JD","Sharing Property","Commercial Land"];
+  const linkedPropertyIds=(form.moduleData.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
   const universalAmountKeys = new Set(["srRate","marketRatePerUnit","settlementAmount"]);
   const visibleSelectedFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
   const applyShareRatio=(value:string)=>{
@@ -3159,7 +3232,19 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
       }
       normalizedModuleData.__shareAllocations=JSON.stringify(enteredAllocations);
     }
+    normalizedModuleData.__associatedPropertyIds=Array.from(new Set(linkedPropertyIds.filter(id=>properties.some(property=>property.id===id && property.id!==initial?.id)))).join(",");
     for(const field of selectedFields){
+      if(field.required && !String(normalizedModuleData[field.key] ?? "").trim()) invalidLabels.push(field.label + " (required)");
+      if(field.type==="contact"){
+        const linkedId=String(normalizedModuleData[field.key] || "");
+        normalizedModuleData["__contact_custom_" + field.key]=contacts.some(contact=>contact.id===linkedId)?linkedId:"";
+      }
+      if(field.type==="contacts"){
+        const linkedIds=String(normalizedModuleData[field.key] || "").split(",").map(id=>id.trim()).filter(id=>contacts.some(contact=>contact.id===id));
+        const uniqueIds=Array.from(new Set(linkedIds));
+        normalizedModuleData[field.key]=uniqueIds.join(",");
+        normalizedModuleData["__contact_custom_" + field.key]=uniqueIds.join(",");
+      }
       if(universalAmountKeys.has(field.key) || field.type!=="number" || !field.label.includes("₹"))continue;
       const raw=String(normalizedModuleData[field.key] ?? "");
       if(!raw.trim())continue;
@@ -3177,7 +3262,7 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
   return <form className="form-card module-record-form" onSubmit={saveRecord}>
     <div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Use the same contact record across every business module. This creates a reusable link across the workspace.</p></div>
     <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
-    <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));}}>{modules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
+    <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
     <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div>
     <div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
       <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
@@ -3208,7 +3293,8 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
       <div className="form-two"><label>Land / built-up area<input type="number" min="0" step="0.0001" value={form.areaValue} onChange={event=>update("areaValue",event.target.value)} placeholder="Area"/></label><label>Area unit<select value={form.areaUnit} onChange={event=>update("areaUnit",event.target.value)}>{["sq ft","sq yd","sq m","acre","gunta","hectare","cent"].map(unit=><option key={unit}>{unit}</option>)}</select></label></div>
       <label>Dimensions / boundary notes<input value={form.dimensions} onChange={event=>update("dimensions",event.target.value)} placeholder="e.g. 30 × 40 ft; east road"/></label>
     </div>}
-    {visibleSelectedFields.length>0 && <div className="module-data-section"><div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>Structured fields for this workflow. Fields are saved with the record. INR amounts accept thousand, lakh and crore shorthand.</p></div><div className="module-data-grid">{visibleSelectedFields.map(field=><label key={field.key}>{field.label}{field.options ? <select required={Boolean(field.required)} value={form.moduleData[field.key] ?? ""} onChange={event=>field.key==="sharingRatioPreset"?applyShareRatio(event.target.value):setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))}><option value="">Select…</option>{field.options.map(option=><option key={option}>{option}</option>)}</select> : field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : <input required={Boolean(field.required)} type={field.type==="number" || field.type==="date" ? field.type : "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>)}</div></div>}
+    {visibleSelectedFields.length>0 && <div className="module-data-section"><div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>Structured fields for this workflow. Fields are saved with the record. INR amounts accept thousand, lakh and crore shorthand.</p></div><div className="module-data-grid">{visibleSelectedFields.map(field=><div className="ax-module-dynamic-field" key={field.key}>{field.type==="contact" ? <SearchableContactPicker label={field.label} contacts={contacts} value={form.moduleData[field.key] ?? ""} placeholder={field.placeholder || "Link a saved contact"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:String(value)}}))}/> : field.type==="contacts" ? <SearchableContactPicker label={field.label} contacts={contacts} multiple value={(form.moduleData[field.key] ?? "").split(",").filter(Boolean)} placeholder={field.placeholder || "Link one or more saved contacts"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))}/> : <label>{field.label}{field.options ? <select required={Boolean(field.required)} value={form.moduleData[field.key] ?? ""} onChange={event=>field.key==="sharingRatioPreset"?applyShareRatio(event.target.value):setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))}><option value="">Select…</option>{field.options.map(option=><option key={option}>{option}</option>)}</select> : field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : <input required={Boolean(field.required)} type={field.type==="number" || field.type==="date" ? field.type : "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>}</div>)}</div></div>}
+    {(PROPERTY_LINK_MODULES.includes(form.module) || isCustomModule) && <div className="module-data-section ax-associated-property-links"><div className="form-section-title"><span className="section-kicker">LINKED PROPERTY / COLLATERAL</span><p>Connect existing assets to this workspace record without duplicating or moving their source records.</p></div><label>Associated properties and collateral<select multiple value={linkedPropertyIds.filter(id=>properties.some(property=>property.id===id && property.id!==initial?.id))} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__associatedPropertyIds:Array.from(event.currentTarget.selectedOptions).map(option=>option.value).join(",")}}))}>{properties.filter(property=>property.id!==initial?.id).map(property=><option key={property.id} value={property.id}>{property.title} · {property.module}</option>)}</select></label></div>}
     {form.module==="Sharing Property" && <div className="module-data-section ax-share-allocation-section">
       <div className="form-section-title"><span className="section-kicker">OWNERSHIP SHARE ALLOCATION</span><p>Link each owner or recipient to a saved contact and record their registered or proposed percentage. Once allocations are entered, the percentages must total exactly 100%.</p></div>
       {shareAllocations.map((row,index)=><div className="form-two ax-share-allocation-row" key={row.id}>
