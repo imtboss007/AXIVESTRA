@@ -41,7 +41,7 @@ test("Phase 8: funding programme capture, criteria screening and application tra
   await page.getByLabel("Official application page *").fill("https://example.org/apply");
   await page.getByLabel("Evidence locator *").fill("OFFICIAL-NOTICE-QA-001");
   await page.getByRole("button", { name: "Save funding programme" }).click();
-  await expect(page.getByText("Manufacturing Pilot Grant — QA", { exact: true })).toBeVisible();
+  await expect(page.locator(".ax-capital-record-list strong").filter({ hasText: "Manufacturing Pilot Grant — QA" })).toBeVisible();
 
   await page.getByRole("button", { name: "Eligibility Screening" }).click();
   await expect(page.getByText(/Potential fit — review required/)).toBeVisible();

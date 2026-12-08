@@ -1,0 +1,23 @@
+name: Portfolio Intelligence Phase 16
+on:
+  pull_request:
+    paths:
+      - "src/lib/portfolio-intelligence.mjs"
+      - "scripts/portfolio-intelligence.test.mjs"
+      - ".github/workflows/portfolio-intelligence-p16.yml"
+  push:
+    branches:
+      - "feat/axivestra-portfolio-exit-intelligence-p16"
+    paths:
+      - "src/lib/portfolio-intelligence.mjs"
+      - "scripts/portfolio-intelligence.test.mjs"
+      - ".github/workflows/portfolio-intelligence-p16.yml"
+jobs:
+  portfolio-intelligence-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/portfolio-intelligence.test.mjs
