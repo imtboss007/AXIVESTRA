@@ -31,7 +31,7 @@ type Props = {
   risks: RelatedRisk[];
   approvals: RelatedApproval[];
   allProperties: ModuleRecord[];
-  onOpenSection: (section:string)=>void;
+  onOpenSection?: (section:string)=>void;
   onEditModule?: () => void;
   onDeleteModule?: () => void;
   onAdd: () => void;
@@ -323,11 +323,11 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <div className="ax-record-progress"><span className="ax-progress-track"><i style={{width:(dataFields.length?presentFields(record)/dataFields.length*100:0)+"%"}}/></span><span>{presentFields(record)}/{dataFields.length} field groups</span></div>
         <div className="ax-record-next"><CalendarClock size={14}/><span>{record.nextAction || (record.nextFollowUpDate ? "Next follow-up " + dateLabel(record.nextFollowUpDate) : "No next action captured")}</span></div>
         <div className="ax-record-related-activity" aria-label="Connected workspace activity">
-          <button type="button" onClick={()=>onOpenSection("Schedule & Tasks")}>{relatedTasks.length} tasks</button>
-          <button type="button" onClick={()=>onOpenSection("Documents")}>{relatedDocs.length} documents</button>
-          <button type="button" onClick={()=>onOpenSection("Financials")}>{relatedMoney.length} transactions</button>
-          <button type="button" onClick={()=>onOpenSection("Risk & Compliance")}>{relatedRisks.length} risks</button>
-          <button type="button" onClick={()=>onOpenSection("Approvals")}>{relatedApprovals.length} approvals</button>
+          <button type="button" onClick={()=>onOpenSection?.("Schedule & Tasks")}>{relatedTasks.length} tasks</button>
+          <button type="button" onClick={()=>onOpenSection?.("Documents")}>{relatedDocs.length} documents</button>
+          <button type="button" onClick={()=>onOpenSection?.("Financials")}>{relatedMoney.length} transactions</button>
+          <button type="button" onClick={()=>onOpenSection?.("Risk & Compliance")}>{relatedRisks.length} risks</button>
+          <button type="button" onClick={()=>onOpenSection?.("Approvals")}>{relatedApprovals.length} approvals</button>
         </div>
         {linkedAssets.length>0 && <div className="ax-record-associated-assets"><span>LINKED PROPERTY / COLLATERAL</span>{linkedAssets.map(asset=><button type="button" key={asset.id} onClick={()=>onEdit(asset)}>{asset.title} · {asset.module}</button>)}</div>}
         <div className="ax-record-followup-people">
