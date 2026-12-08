@@ -1,6 +1,6 @@
 export const DEVICE_SYNC_COLLECTIONS = [
   "properties", "contacts", "whatsappGroups", "tasks",
-  "financials", "riskRecords", "approvalRequests", "auditEvents", "capitalIntelligence"
+  "financials", "riskRecords", "approvalRequests", "auditEvents", "capitalIntelligence", "customModules"
 ] as const;
 
 export type DeviceSyncCollection = typeof DEVICE_SYNC_COLLECTIONS[number];
@@ -22,7 +22,8 @@ export type DeviceSyncResult = { snapshot: DeviceSyncSnapshot; baseline: DeviceS
 
 const entityByType: Record<string, string> = {
   properties: "Property", contacts: "Contact", tasks: "Task",
-  financials: "Financial", riskRecords: "Risk", approvalRequests: "Approval", capitalIntelligence: "Capital Intelligence"
+  financials: "Financial", riskRecords: "Risk", approvalRequests: "Approval", capitalIntelligence: "Capital Intelligence",
+  customModules: "Custom module"
 };
 
 const emptyObject = <T,>(): Record<string, T> => Object.create(null) as Record<string, T>;
