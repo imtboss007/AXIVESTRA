@@ -11,7 +11,10 @@ async function openStudio(page){
 test("desktop: theme presets, local persistence, motion and VFX controls work",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="desktop-chromium","Desktop interaction path.");
   await openStudio(page);
-  await expect(page.locator(".ax-theme-choice")).toHaveCount(25);
+  await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
+  await expect(page.locator("html")).toHaveAttribute("data-ax-theme","night-marine");
+  await page.getByRole("button",{name:/Explore all 26 styles/}).click();
+  await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
   await page.getByRole("button",{name:/Cyberpunk/}).click();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
   await expect(page.locator("body")).toHaveCSS("background-color","rgb(9, 13, 25)");
@@ -30,7 +33,7 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await page.getByRole("button",{name:/Particle field/}).click();
   await expect(page.locator("canvas.axvfx-particles")).toBeVisible();
   await page.getByRole("button",{name:/Reset/}).click();
-  await expect(page.locator("html")).toHaveAttribute("data-ax-theme","minimal-premium");
+  await expect(page.locator("html")).toHaveAttribute("data-ax-theme","night-marine");
   await expect(page.locator("html")).toHaveAttribute("data-ax-reduced-motion","false");
 });
 
@@ -39,6 +42,9 @@ test("mobile: studio collapses responsively and controls remain usable",async({p
   await page.setViewportSize({width:390,height:844});
   await openStudio(page);
   await expect(page.locator(".ax-studio-layout")).toBeVisible();
+  await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
+  await page.getByRole("button",{name:/Explore all 26 styles/}).click();
+  await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
   await page.getByRole("button",{name:/Swiss \/ editorial/}).click();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","swiss-editorial");
   await page.getByRole("button",{name:/Motion/}).click();

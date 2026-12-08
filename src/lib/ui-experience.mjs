@@ -1,5 +1,6 @@
 const mk=(id,name,category,description,bg,surface,text,muted,border,accent,accentSoft,sidebar,sidebarText,radius,font)=>Object.freeze({id,name,category,description,tokens:Object.freeze({bg,surface,text,muted,border,accent,accentSoft,sidebar,sidebarText,radius,font})});
 export const UI_THEME_PRESETS=Object.freeze([
+mk("night-marine","Night Marine","Signature","Deep marine surfaces, muted teal actions and restrained brass accents.","#0b1420","#132333","#e8f0f4","#9aafbd","#294052","#3b9189","#183b40","#091725","#c3d1da","12px","Manrope"),
 mk("minimal-premium","Minimalist premium","Premium","Quiet surfaces and restrained accents.","#f7f7f2","#fff","#202c26","#818a82","#e9ebe4","#173c2c","#e8f0e8","#17382a","#c0d0c3","14px","Manrope"),
 mk("swiss-editorial","Swiss / editorial","Editorial","Typographic hierarchy and paper surfaces.","#f2f0e9","#fffdf7","#171717","#66645f","#d8d4ca","#c43b2f","#f7e7e1","#171717","#f2eee4","3px","Arial"),
 mk("enterprise-saas","Modern enterprise SaaS","Enterprise","Neutral operational surfaces and clear focus states.","#f4f6f9","#fff","#172235","#637086","#dbe1ea","#315e9c","#e7eef9","#17263b","#c8d3e4","10px","DM Sans"),
@@ -26,7 +27,7 @@ mk("high-contrast","High-contrast accessibility","Accessibility","Maximum clarit
 mk("industrial","Industrial engineering","Technical","Machine-room palette and high-visibility accents.","#e8eceb","#f7f9f8","#1d2927","#697775","#cbd4d1","#bd5e18","#f5e4d5","#172724","#dce5e1","6px","Arial"),
 mk("mobile-consumer","Mobile-first consumer","Mobile","Soft touch-oriented surfaces.","#f5f7fb","#fff","#202a3b","#7a8598","#e3e8f0","#5b61c9","#e9e9ff","#22284b","#e2e5ff","18px","DM Sans")
 ]);
-export const DEFAULT_UI_EXPERIENCE_SETTINGS=Object.freeze({themeId:"minimal-premium",motionIntensity:55,motionSpeed:100,vfxQuality:"balanced",reducedMotion:false});
+export const DEFAULT_UI_EXPERIENCE_SETTINGS=Object.freeze({themeId:"night-marine",motionIntensity:55,motionSpeed:100,vfxQuality:"balanced",reducedMotion:false});
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number.isFinite(Number(v))?Number(v):min));
 export function normalizeUIExperienceSettings(value={}){const v=value&&typeof value==="object"?value:{};return Object.freeze({themeId:UI_THEME_PRESETS.some(t=>t.id===v.themeId)?v.themeId:DEFAULT_UI_EXPERIENCE_SETTINGS.themeId,motionIntensity:Math.round(clamp(v.motionIntensity??DEFAULT_UI_EXPERIENCE_SETTINGS.motionIntensity,0,100)),motionSpeed:Math.round(clamp(v.motionSpeed??DEFAULT_UI_EXPERIENCE_SETTINGS.motionSpeed,50,180)),vfxQuality:["low","balanced","high"].includes(v.vfxQuality)?v.vfxQuality:"balanced",reducedMotion:v.reducedMotion===true});}
 export function loadUIExperienceSettings(storage){try{const s=storage??(typeof window!=="undefined"?window.localStorage:null);return s?.getItem("axivestra.ui-experience.v1")?normalizeUIExperienceSettings(JSON.parse(s.getItem("axivestra.ui-experience.v1"))):DEFAULT_UI_EXPERIENCE_SETTINGS;}catch{return DEFAULT_UI_EXPERIENCE_SETTINGS;}}
