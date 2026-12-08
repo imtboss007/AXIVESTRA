@@ -10,7 +10,7 @@ type ModuleRecord = {
   nextAction?: string; notes: string; createdAt: string; surveyNumber: string; ownershipDetails: string;
   areaValue: string; areaUnit: string; dimensions: string; ratePerUnit: string; moduleData: Record<string, string>;
 };
-type ModuleField = { key: string; label: string; placeholder: string; type?: "text" | "number" | "date" };
+type ModuleField = { key: string; label: string; placeholder: string; type?: "text" | "number" | "date" | "select"; options?: string[]; required?: boolean };
 type Contact = { id: string; name: string; phone: string; role: string; notes: string };
 type Group = {id:string;jid:string;name:string};
 type Props = {
@@ -33,7 +33,16 @@ const CLOSED = new Set(["completed", "closed", "settled", "rejected", "cancelled
 const currency = (value: number | string) => formatIndianCompactAmount(value) || "—";
 const numericINR = (value: number | string | null | undefined) => parseIndianAmount(value ?? "") ?? 0;
 const dateLabel = (value?: string) => value ? new Date(value + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Not scheduled";
+const shareAllocationsFor = (record: ModuleRecord) => {
+  try {
+    const rows = JSON.parse(record.moduleData?.__shareAllocations || "[]");
+    return Array.isArray(rows) ? rows.filter(row => row && typeof row === "object" && row.contactId).map(row => ({
+      contactId: String(row.contactId), sharePercent: String(row.sharePercent || "")
+    })) : [];
+  } catch { return []; }
+};
 const contactIds = (record: ModuleRecord) => [
+  ...shareAllocationsFor(record).map(row=>row.contactId),
   record.primaryContactId || "",
   ...(record.moduleData?.__linkedContactIds || "").split(","),
   ...(record.moduleData?.__followUpContactIds || "").split(","),
@@ -299,7 +308,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
           </div>
         </div>
         <button type="button" className="ax-record-add-followup" onClick={()=>onAddFollowUp(record,followUpPeople[0]||linked[0])}><Plus size={15}/> Add follow-up</button>
-        {expandedRow&&<div className="ax-record-expanded">{fieldsShown.map(field=><p key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(record,field.key))}</strong></p>)}{record.notes&&<p><span>Notes / evidence</span><strong>{record.notes}</strong></p>}<div className="ax-linked-people">{linked.length ? linked.map(contact=><span key={contact.id}><Users size={12}/>{contact.name} · {contact.role}</span>) : <span>No named stakeholder linked</span>}</div></div>}
+        {expandedRow&&<div className="ax-record-expanded">{fieldsShown.map(field=><p key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(record,field.key))}</strong></p>)}{record.module==="Sharing Property"&&shareAllocationsFor(record).length>0&&<div className="ax-share-allocation-readout"><span>OWNERSHIP ALLOCATION</span>{shareAllocationsFor(record).map(row=><p key={row.contactId}><strong>{contactsById.get(row.contactId)?.name||"Unresolved contact"}</strong><b>{row.sharePercent}%</b></p>)}</div>}{record.notes&&<p><span>Notes / evidence</span><strong>{record.notes}</strong></p>}<div className="ax-linked-people">{linked.length ? linked.map(contact=><span key={contact.id}><Users size={12}/>{contact.name} · {contact.role}</span>) : <span>No named stakeholder linked</span>}</div></div>}
         <div className="ax-record-actions"><button onClick={()=>toggleExpanded(record.id)}><Eye size={14}/>{expandedRow?"Hide details":"Inspect details"}</button><button onClick={()=>onEdit(record)}><Pencil size={14}/>Edit</button><button className="danger" onClick={()=>onDelete(record.id)}><Trash2 size={14}/>Delete</button></div>
         <div className="ax-record-quick-actions"><button onClick={()=>onSchedule(record,followUpPeople[0]||linked[0])}><CalendarClock size={13}/>Follow-up</button>{linked.length ? linked.map(contact=><button key={contact.id} onClick={()=>onWhatsApp(contact.id,record.id)}><MessageCircle size={13}/>Message {contact.name.split(" ")[0]}</button>) : <button onClick={()=>onWhatsApp(undefined,record.id)}><MessageCircle size={13}/>WhatsApp</button>}<button onClick={()=>toggleExpanded(record.id)}><ArrowUpRight size={13}/> {expandedRow?"Collapse":"Open record"}</button></div>
       </article>;

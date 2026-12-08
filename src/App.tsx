@@ -115,6 +115,7 @@ const modules = [
   { name: "SR Rate Settlement", icon: Calculator, color: "amber", group: "Settlement", description: "Rate-based settlements, supporting records and approvals." },
   { name: "Agricultural Land", icon: Wheat, color: "green", group: "Real Assets", description: "Survey details, extent, ownership and due diligence." },
   { name: "Commercial Land", icon: Store, color: "rose", group: "Real Assets", description: "Commercial assets, counterparties and transaction stages." },
+  { name: "Sharing Property", icon: Building2, color: "violet", group: "Ownership & Transfer", description: "Co-ownership shares, gifts, deeds, mortgage and settlement details." },
   { name: "Startup", icon: Rocket, color: "violet", group: "Capital & Ventures", description: "Founders, funding rounds, valuation and capital requirements." },
   { name: "Equity", icon: PieChart, color: "blue", group: "Capital & Ventures", description: "Shares, instruments, ownership, entry cost and valuation." },
   { name: "Unsecured Company Loan", icon: BriefcaseBusiness, color: "amber", group: "Credit & Lending", description: "Company borrowing, lender terms, guarantees and covenants." },
@@ -145,7 +146,7 @@ const navigation = [
   { name: "WhatsApp Automation", icon: MessageCircle }
 ];
 
-type ModuleField = { key: string; label: string; placeholder: string; type?: "text" | "number" | "date" };
+type ModuleField = { key: string; label: string; placeholder: string; type?: "text" | "number" | "date" | "select"; options?: string[]; required?: boolean };
 const moduleFields: Record<string, ModuleField[]> = {
   "Property Sale": [
     { key: "seller", label: "Seller / owner", placeholder: "Seller contact or legal entity" },
@@ -207,6 +208,34 @@ const moduleFields: Record<string, ModuleField[]> = {
     { key: "dueDiligenceStage", label: "Due diligence stage", placeholder: "Title / zoning / access / approvals" },
     { key: "targetClosingDate", label: "Target closing / registration date", placeholder: "Date", type: "date" },
     { key: "commercialNotes", label: "Utilities / lease / access notes", placeholder: "Operational detail" }
+  ],
+  "Sharing Property": [
+    { key: "propertyType", label: "Property type", placeholder: "Select property type", type: "select", options: ["Land","House","Apartment","Commercial","Agricultural","Industrial","Mixed-use","Other"] },
+    { key: "sharingArrangement", label: "Sharing / transfer arrangement", placeholder: "Select arrangement", type: "select", options: ["Co-ownership","Joint purchase","Purchase of an ownership share","Share sale","Gift transfer","Gift / no consideration","Family settlement","Settlement","Partition / division","Release / relinquishment","Sale of jointly owned property","Property shared as mortgage security","Inheritance / succession","Other"] },
+    { key: "sharingRatioPreset", label: "Share ratio", placeholder: "Choose a ratio", type: "select", options: ["50:50","60:40","70:30","75:25","80:20","90:10","Custom / multiple owners"] },
+    { key: "giftAmount", label: "Gift amount / declared gift value (₹)", placeholder: "Gift amount, if applicable", type: "number" },
+    { key: "considerationAmount", label: "Share purchase consideration (₹)", placeholder: "Amount paid for transferred share", type: "number" },
+    { key: "transferInstrument", label: "Deed / instrument type", placeholder: "Choose deed", type: "select", options: ["Sale Deed","Gift Deed","Release / Relinquishment Deed","Partition Deed","Family Settlement Deed","Settlement Deed","Mortgage Deed","Memorandum of Deposit of Title Deeds","Other"] },
+    { key: "mortgageType", label: "Mortgage type", placeholder: "Choose mortgage type", type: "select", options: ["No mortgage","Existing mortgage","Equitable mortgage / deposit of title deeds","Registered mortgage","Simple mortgage","English mortgage","Usufructuary mortgage","Mortgage by conditional sale","Other / verify with counsel"] },
+    { key: "loanArrangement", label: "Linked loan arrangement", placeholder: "Choose loan arrangement", type: "select", options: ["No loan","Existing property loan","New loan against property","Co-borrower housing loan","Top-up / refinance","Loan takeover / balance transfer","Loan against jointly owned property","Other"] },
+    { key: "lender", label: "Lender / mortgagee", placeholder: "Bank / NBFC / private lender" },
+    { key: "loanAmount", label: "Loan / mortgage amount (₹)", placeholder: "Sanctioned / proposed amount", type: "number" },
+    { key: "outstandingLoanAmount", label: "Outstanding loan amount (₹)", placeholder: "Current balance", type: "number" },
+    { key: "interestRate", label: "Annual interest rate (%)", placeholder: "Rate", type: "number" },
+    { key: "emi", label: "EMI / repayment amount (₹)", placeholder: "Monthly instalment", type: "number" },
+    { key: "loanTenureMonths", label: "Loan tenure (months)", placeholder: "Months", type: "number" },
+    { key: "deedNumber", label: "Deed / document number", placeholder: "Registered document number" },
+    { key: "registrationDate", label: "Registration / execution date", placeholder: "Date", type: "date" },
+    { key: "stampDutyAndFees", label: "Stamp duty & registration fees (₹)", placeholder: "Amount", type: "number" },
+    { key: "transferStatus", label: "Transfer / sharing status", placeholder: "Choose status", type: "select", options: ["Proposed","Terms agreed","Due diligence","Draft deed","Ready for registration","Registered","Mutation / khata pending","Completed","Disputed","Cancelled"] },
+    { key: "registeredDeedValue", label: "Registered deed value (₹)", placeholder: "Value recorded in the registered instrument", type: "number" },
+    { key: "marketValue", label: "Current market value (₹)", placeholder: "Current assessed / negotiated value", type: "number" },
+    { key: "encumbranceStatus", label: "Encumbrance / existing charge", placeholder: "Select encumbrance status", type: "select", options: ["None identified","Existing mortgage","Multiple charges","Court attachment / injunction","Other charge / notice","Disputed","Unknown / not verified"] },
+    { key: "settlementAmount", label: "Settlement amount (₹)", placeholder: "Any balancing / settlement amount", type: "number" },
+    { key: "settlementType", label: "Settlement type", placeholder: "Select settlement type", type: "select", options: ["Full and final","Part settlement","Staged settlement","Gift / no consideration","Disputed settlement","Other"] },
+    { key: "settlementStatus", label: "Settlement status", placeholder: "Select settlement status", type: "select", options: ["Not started","Proposed","Negotiation","Agreed","Approved","Part-paid","Paid","Disputed","Cancelled"] },
+    { key: "settlementDate", label: "Settlement date", placeholder: "Date", type: "date" },
+    { key: "settlementReference", label: "Settlement reference / receipt", placeholder: "Agreement, MOU, receipt or payment reference" }
   ],
   "Startup": [
     { key: "stage", label: "Startup stage", placeholder: "Pre-seed, seed, Series A…" },
@@ -368,6 +397,14 @@ const moduleContactFields: Record<string, ModuleContactField[]> = {
     { key: "__contact_buyerTenant", label: "Buyer / tenant / occupier" },
     { key: "__contact_broker", label: "Broker / leasing agent" },
     { key: "__contact_legalCounsel", label: "Lawyer / title diligence" }
+  ],
+  "Sharing Property": [
+    { key: "__contact_currentOwner", label: "Current owner / transferor" },
+    { key: "__contact_incomingOwner", label: "Incoming owner / recipient" },
+    { key: "__contact_coOwner", label: "Co-owner / shareholder" },
+    { key: "__contact_lender", label: "Lender / mortgagee" },
+    { key: "__contact_legalCounsel", label: "Lawyer / conveyance" },
+    { key: "__contact_witness", label: "Witness / other party" }
   ],
   "Startup": [
     { key: "__contact_founder", label: "Founder / promoter" },
@@ -3029,6 +3066,17 @@ function IndianAmountInput({value,onChange,placeholder,required=false}:{value:st
     {hasValue && parsed===null && <small className="ax-inr-amount-error">Enter a valid amount. Example: 25000 or 25 with Lakh selected.</small>}
   </div>;
 }
+type ShareAllocationDraft = { id: string; contactId: string; sharePercent: string };
+function parseShareAllocations(raw?: string): ShareAllocationDraft[] {
+  try {
+    const parsed: unknown = JSON.parse(raw || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(item => item && typeof item === "object").map(item => {
+      const row = item as Partial<ShareAllocationDraft>;
+      return { id: String(row.id || uid()), contactId: String(row.contactId || ""), sharePercent: String(row.sharePercent ?? "") };
+    });
+  } catch { return []; }
+}
 function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{defaultModule:string;contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState({
     title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? "",
@@ -3037,18 +3085,46 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
     targetDeadline:initial?.targetDeadline ?? "",nextFollowUpDate:initial?.nextFollowUpDate ?? "",
     nextAction:initial?.nextAction ?? "",notes:initial?.notes ?? "",
     surveyNumber:initial?.surveyNumber ?? "",ownershipDetails:initial?.ownershipDetails ?? "",areaValue:initial?.areaValue ?? "",
-    areaUnit:initial?.areaUnit ?? "sq ft",dimensions:initial?.dimensions ?? "",ratePerUnit:initial?.ratePerUnit || initial?.moduleData?.srRate || initial?.moduleData?.guidanceRate || initial?.moduleData?.settlementRate || initial?.moduleData?.srGuidanceRate || "",
+    areaUnit:initial?.areaUnit ?? "sq ft",dimensions:initial?.dimensions ?? "",ratePerUnit:initial?.ratePerUnit || initial?.moduleData?.srRate || initial?.moduleData?.guidanceRate || initial?.moduleData?.settlementRate || initial?.moduleData?.srGuidanceRate || initial?.moduleData?.srRatePerUnit || "",
     moduleData:(initial?.moduleData ? {
       ...initial.moduleData,
-      marketRatePerUnit:initial.moduleData.marketRatePerUnit || initial.moduleData.marketRate || initial.moduleData.marketValue || initial.moduleData.marketAmount || "",
-      settlementAmount:initial.moduleData.settlementAmount || initial.moduleData.settlementValue || initial.moduleData.agreedSettlementAmount || ""
+      marketRatePerUnit:initial?.module==="Sharing Property" ? (initial.moduleData.marketRatePerUnit || initial.moduleData.marketRate || "") : (initial.moduleData.marketRatePerUnit || initial.moduleData.marketRate || initial.moduleData.marketValue || initial.moduleData.marketAmount || ""),
+      settlementAmount:initial.moduleData.settlementAmount || initial.moduleData.settlementValue || initial.moduleData.agreedSettlementAmount || "",
+      ...(initial?.module==="Sharing Property" ? {
+        sharingArrangement:initial.moduleData.sharingArrangement || initial.moduleData.ownershipArrangement || initial.moduleData.transferType || "",
+        considerationAmount:initial.moduleData.considerationAmount || initial.moduleData.shareConsideration || "",
+        loanAmount:initial.moduleData.loanAmount || initial.moduleData.mortgageAmount || "",
+        lender:initial.moduleData.lender || initial.moduleData.lenderName || "",
+        deedNumber:initial.moduleData.deedNumber || initial.moduleData.registrationNumber || ""
+      } : {})
     } : {}) as Record<string,string>
+  });
+  const [shareAllocations,setShareAllocations]=useState<ShareAllocationDraft[]>(()=>{
+    const saved=parseShareAllocations(initial?.moduleData?.__shareAllocations);
+    if(saved.length || initial?.module!=="Sharing Property")return saved;
+    const owners=String(initial?.moduleData?.__primaryContactIds || initial?.primaryContactId || "").split(",").map(id=>id.trim()).filter(Boolean);
+    return [
+      {id:uid(),contactId:owners[0]||"",sharePercent:String(initial?.moduleData?.ownerOneShare||"")},
+      {id:uid(),contactId:owners[1]||"",sharePercent:String(initial?.moduleData?.ownerTwoShare||"")}
+    ].filter(row=>row.contactId||row.sharePercent.trim());
   });
   const [amountError,setAmountError]=useState("");
   const update=(key:string,value:string)=>{setForm(previous=>({...previous,[key]:value}));if(key==="value" || key==="ratePerUnit")setAmountError("");};
   const selectedFields=moduleFields[form.module] ?? [];
   const universalAmountKeys = new Set(["srRate","marketRatePerUnit","settlementAmount"]);
   const visibleSelectedFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
+  const applyShareRatio=(value:string)=>{
+    setForm(previous=>({...previous,moduleData:{...previous.moduleData,sharingRatioPreset:value}}));
+    const ratio=value.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+    if(!ratio)return;
+    setShareAllocations(previous=>{
+      const rows=[...previous];
+      while(rows.length<2)rows.push({id:uid(),contactId:"",sharePercent:""});
+      rows[0]={...rows[0],sharePercent:ratio[1]};
+      rows[1]={...rows[1],sharePercent:ratio[2]};
+      return rows;
+    });
+  };
   const saveRecord=(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     if(!form.title.trim())return;
@@ -3065,6 +3141,24 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
     normalizedModuleData.srRate=normalizedRate ?? "";
     normalizedModuleData.marketRatePerUnit=normalizedMarketRate ?? "";
     normalizedModuleData.settlementAmount=normalizedSettlementValue ?? "";
+    if(form.module==="Sharing Property"){
+      normalizedModuleData.sharingArrangement ||= normalizedModuleData.ownershipArrangement || normalizedModuleData.transferType || "";
+      normalizedModuleData.considerationAmount ||= normalizedModuleData.shareConsideration || "";
+      normalizedModuleData.loanAmount ||= normalizedModuleData.mortgageAmount || "";
+      normalizedModuleData.lender ||= normalizedModuleData.lenderName || "";
+      normalizedModuleData.deedNumber ||= normalizedModuleData.registrationNumber || "";
+      normalizedModuleData.srRatePerUnit=normalizedRate ?? "";
+      const enteredAllocations=shareAllocations.filter(row=>row.contactId || row.sharePercent.trim());
+      if(enteredAllocations.length){
+        const percentages=enteredAllocations.map(row=>row.sharePercent.trim()?Number(row.sharePercent):NaN);
+        if(enteredAllocations.some(row=>!row.contactId || !contacts.some(contact=>contact.id===row.contactId) || !row.sharePercent.trim()) ||
+          percentages.some(value=>!Number.isFinite(value)||value<0||value>100) ||
+          Math.abs(percentages.reduce((sum,value)=>sum+value,0)-100)>0.0001){
+          invalidLabels.push("Owner allocations must have a linked contact, valid percentage and total exactly 100%");
+        }
+      }
+      normalizedModuleData.__shareAllocations=JSON.stringify(enteredAllocations);
+    }
     for(const field of selectedFields){
       if(universalAmountKeys.has(field.key) || field.type!=="number" || !field.label.includes("₹"))continue;
       const raw=String(normalizedModuleData[field.key] ?? "");
@@ -3074,7 +3168,7 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
       else normalizedModuleData[field.key]=normalized;
     }
     if(invalidLabels.length){
-      setAmountError("Check these INR fields: "+invalidLabels.join(", ")+". Use thousand, lakh or crore shorthand.");
+      setAmountError("Check these fields: "+invalidLabels.join(", ")+". INR values accept thousand, lakh or crore shorthand.");
       return;
     }
     setAmountError("");
@@ -3109,12 +3203,22 @@ function PropertyForm({defaultModule,contacts,groups,initial,onSave,onCancel}:{d
       <div className="form-two"><label>Target completion / loan deadline<input type="date" value={form.targetDeadline} onChange={event=>update("targetDeadline",event.target.value)}/></label><label>Next contact / follow-up date<input type="date" value={form.nextFollowUpDate} onChange={event=>update("nextFollowUpDate",event.target.value)}/></label></div>
       <label>Next action / person to call<input value={form.nextAction} onChange={event=>update("nextAction",event.target.value)} placeholder="e.g. Call loan officer for sanction update; ask client for bank statement"/></label>
     </div>
-    {["Property Sale","Property Loans","JV / JDA / JD","SR Rate Settlement","Agricultural Land","Commercial Land","House Purchase","Housing Loan","Litigation"].includes(form.module) && <div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">ASSET & LEGAL DETAILS</span></div>
+    {["Property Sale","Property Loans","JV / JDA / JD","SR Rate Settlement","Agricultural Land","Commercial Land","House Purchase","Housing Loan","Litigation","Sharing Property"].includes(form.module) && <div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">ASSET & LEGAL DETAILS</span></div>
       <div className="form-two"><label>Survey number / property ID<input value={form.surveyNumber} onChange={event=>update("surveyNumber",event.target.value)} placeholder="Survey / PID / khata no."/></label><label>Ownership / parties<input value={form.ownershipDetails} onChange={event=>update("ownershipDetails",event.target.value)} placeholder="Owner / co-owners / parties"/></label></div>
       <div className="form-two"><label>Land / built-up area<input type="number" min="0" step="0.0001" value={form.areaValue} onChange={event=>update("areaValue",event.target.value)} placeholder="Area"/></label><label>Area unit<select value={form.areaUnit} onChange={event=>update("areaUnit",event.target.value)}>{["sq ft","sq yd","sq m","acre","gunta","hectare","cent"].map(unit=><option key={unit}>{unit}</option>)}</select></label></div>
       <label>Dimensions / boundary notes<input value={form.dimensions} onChange={event=>update("dimensions",event.target.value)} placeholder="e.g. 30 × 40 ft; east road"/></label>
     </div>}
-    {visibleSelectedFields.length>0 && <div className="module-data-section"><div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>Structured fields for this workflow. Fields are saved with the record. INR amounts accept thousand, lakh and crore shorthand.</p></div><div className="module-data-grid">{visibleSelectedFields.map(field=><label key={field.key}>{field.label}{field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : <input type={field.type ?? "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>)}</div></div>}
+    {visibleSelectedFields.length>0 && <div className="module-data-section"><div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>Structured fields for this workflow. Fields are saved with the record. INR amounts accept thousand, lakh and crore shorthand.</p></div><div className="module-data-grid">{visibleSelectedFields.map(field=><label key={field.key}>{field.label}{field.options ? <select required={Boolean(field.required)} value={form.moduleData[field.key] ?? ""} onChange={event=>field.key==="sharingRatioPreset"?applyShareRatio(event.target.value):setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))}><option value="">Select…</option>{field.options.map(option=><option key={option}>{option}</option>)}</select> : field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : <input required={Boolean(field.required)} type={field.type ?? "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>)}</div></div>}
+    {form.module==="Sharing Property" && <div className="module-data-section ax-share-allocation-section">
+      <div className="form-section-title"><span className="section-kicker">OWNERSHIP SHARE ALLOCATION</span><p>Link each owner or recipient to a saved contact and record their registered or proposed percentage. Once allocations are entered, the percentages must total exactly 100%.</p></div>
+      {shareAllocations.map((row,index)=><div className="form-two ax-share-allocation-row" key={row.id}>
+        <SearchableContactPicker label={"Owner / recipient "+(index+1)} contacts={contacts} value={row.contactId} placeholder="Select owner from contacts" onChange={value=>setShareAllocations(previous=>previous.map(item=>item.id===row.id?{...item,contactId:String(value)}:item))}/>
+        <label>Ownership share (%)<input type="number" min="0" max="100" step="0.01" value={row.sharePercent} onChange={event=>setShareAllocations(previous=>previous.map(item=>item.id===row.id?{...item,sharePercent:event.target.value}:item))} placeholder="e.g. 50"/></label>
+        <button type="button" className="delete-button" onClick={()=>setShareAllocations(previous=>previous.filter(item=>item.id!==row.id))} aria-label={"Remove owner "+(index+1)}>Remove</button>
+      </div>)}
+      <div className="ax-share-allocation-footer"><button type="button" className="secondary-button" onClick={()=>setShareAllocations(previous=>[...previous,{id:uid(),contactId:"",sharePercent:""}])}><Plus size={14}/> Add owner / recipient</button><strong>Total allocated: {shareAllocations.reduce((sum,row)=>sum+(Number(row.sharePercent)||0),0).toFixed(2)}%</strong></div>
+      <p className="ax-form-note">For a gift, capture the declared gift value separately. Confirm deed form, stamp duty, registration and enforceability with a conveyancing lawyer.</p>
+    </div>}
     {amountError && <p className="ax-inr-amount-error" role="alert">{amountError}</p>}
     <label>Notes / investment thesis / legal context<textarea rows={3} value={form.notes} onChange={event=>update("notes",event.target.value)} placeholder="Key risks, rationale, next steps, terms or notes"/></label>
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save record"}</button></div>
