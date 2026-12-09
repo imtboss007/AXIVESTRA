@@ -248,8 +248,11 @@ async function storeEvidence(admin, job, source, urlValue, response, options = {
       license_ref: source.license_ref || null,
       legal_basis: source.legal_basis || null,
       allowed_purposes: source.allowed_purposes || [],
-      allowed_fields: source.allowed_fields || [],
-      retention_days: source.retention_days || null
+      allowed_fields: Array.isArray(job.payload?.activationAllowedFields)
+        ? job.payload.activationAllowedFields : source.allowed_fields || [],
+      allowed_paths: Array.isArray(job.payload?.activationAllowedPaths)
+        ? job.payload.activationAllowedPaths : source.allowed_paths || [],
+      retention_days: Number(job.payload?.pilotRetentionDays || source.retention_days || 1)
     },
     response_metadata: { http_status: response.status, headers: safeHeaders, fetched_url: redactUrl(response.finalUrl), ...(options.responseMetadata || {}) }
   }).select("id").single();
@@ -258,7 +261,7 @@ async function storeEvidence(admin, job, source, urlValue, response, options = {
   if (options.cache === false || options.evidenceKind === "rendered_dom") return evidence.id;
 
   const cacheKey = sha256(source.id + ":" + urlValue);
-  const retentionSeconds = Math.max(60, Number(source.retention_days || 1) * 86400);
+  const retentionSeconds = Math.max(60, Number(job.payload?.pilotRetentionDays || source.retention_days || 1) * 86400);
   const ttlSeconds = Math.min(CACHE_SECONDS, retentionSeconds);
   const fetchedAt = new Date();
   const expiresAt = new Date(fetchedAt.getTime() + ttlSeconds * 1000);

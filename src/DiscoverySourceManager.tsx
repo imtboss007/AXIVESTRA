@@ -23,6 +23,7 @@ type Source = {
   canonical_url: string;
   domain: string;
   source_type: string;
+  connector_key?: string | null;
   render_mode: "http" | "browser";
   jurisdiction: string;
   terms_url: string | null;
@@ -33,6 +34,11 @@ type Source = {
   allowed_paths: string[];
   attribution: string;
   legal_basis: string;
+  automation_access: string;
+  internal_use: string;
+  commercial_use: string;
+  redistribution: string;
+  reviewed_at?: string | null;
   status: SourceStatus;
   rate_limit_per_minute: number;
   max_pages_per_job: number;
@@ -49,6 +55,37 @@ type Profile = {
   criteria: Record<string, unknown>;
 };
 type SourceLink = { profile_id: string; source_id: string };
+type ActivationReceiptSource = {
+  source_id: string;
+  allowed_paths: string[];
+  allowed_fields: string[];
+  max_pages_per_job: number;
+  rate_limit_per_minute: number;
+  retention_days: number;
+};
+type ActivationReceipt = {
+  id: string;
+  profile_id: string;
+  status: "active" | "revoked";
+  valid_from: string;
+  expires_at: string;
+  max_requests: number;
+  requests_used: number;
+  spend_ceiling_inr: number;
+  monitoring_owner: string;
+  rollback_owner: string;
+  approved_at: string;
+  revocation_reason?: string | null;
+  sources: ActivationReceiptSource[];
+};
+type ActivationDraft = {
+  sourceIds: string[];
+  validityHours: string;
+  maxRequests: string;
+  monitoringOwner: string;
+  rollbackOwner: string;
+  confirmation: string;
+};
 type SearchCandidate = { title: string; url: string; domain: string; snippet: string; status: string; fetchEligible: boolean; approvedSourceName?: string | null; retrievedAt?: string; firstSeenAt?: string; lastSeenAt?: string };
 type ApiResponse = {
   ok?: boolean;
@@ -57,6 +94,8 @@ type ApiResponse = {
   sources?: Source[];
   profiles?: Profile[];
   sourceLinks?: SourceLink[];
+  activationReceipts?: ActivationReceipt[];
+  activationReceipt?: ActivationReceipt;
   source?: Source;
   profile?: Profile;
   remainingSources?: number;
@@ -137,6 +176,8 @@ export default function DiscoverySourceManager({
   const [sources, setSources] = useState<Source[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [links, setLinks] = useState<SourceLink[]>([]);
+  const [activationReceipts, setActivationReceipts] = useState<ActivationReceipt[]>([]);
+  const [activationDrafts, setActivationDrafts] = useState<Record<string, ActivationDraft>>({});
   const [loading, setLoading] = useState(false);
   const [busyKey, setBusyKey] = useState("");
   const [error, setError] = useState("");
@@ -160,6 +201,10 @@ export default function DiscoverySourceManager({
     licenseRef: string;
     legalBasis: string;
     attribution: string;
+    automationAccess: string;
+    internalUse: string;
+    commercialUse: string;
+    redistribution: string;
   }>>({});
   const [selectedSources, setSelectedSources] = useState<Record<string, string>>({});
   const [searchResults, setSearchResults] = useState<Record<string, SearchCandidate[]>>({});
@@ -194,6 +239,7 @@ export default function DiscoverySourceManager({
       setSources(sourceResponse.sources || []);
       setProfiles(profileResponse.profiles || []);
       setLinks(profileResponse.sourceLinks || []);
+      setActivationReceipts(profileResponse.activationReceipts || []);
       const [searchStatusResult, candidateResult] = await Promise.allSettled([
         invoke("search.status"),
         invoke("search.candidates.list")
@@ -268,7 +314,11 @@ export default function DiscoverySourceManager({
         termsUrl: source.terms_url || "",
         licenseRef: source.license_ref || "unreviewed",
         legalBasis: source.legal_basis || "",
-        attribution: source.attribution || ""
+        attribution: source.attribution || "",
+        automationAccess: source.automation_access || "not_established",
+        internalUse: source.internal_use || "not_established",
+        commercialUse: source.commercial_use || "not_established",
+        redistribution: source.redistribution || "not_established"
       };
       await invoke("sources.review", {
         sourceId: source.id,
@@ -278,13 +328,23 @@ export default function DiscoverySourceManager({
           licenseRef: draft.licenseRef,
           legalBasis: draft.legalBasis,
           attribution: draft.attribution,
+          automationAccess: draft.automationAccess,
+          internalUse: draft.internalUse,
+          commercialUse: draft.commercialUse,
+          redistribution: draft.redistribution,
           allowedPaths: source.allowed_paths,
           allowedPurposes: source.allowed_purposes,
           allowedFields: source.allowed_fields,
           rateLimitPerMinute: source.rate_limit_per_minute,
           maxPagesPerJob: source.max_pages_per_job,
           retentionDays: source.retention_days
-        } : { reason: status === "paused" ? "Paused by company administrator." : "Rejected by company administrator." })
+        } : {
+          reason: status === "paused" ? "Paused by company administrator." : "Rejected by company administrator.",
+          automationAccess: draft.automationAccess,
+          internalUse: draft.internalUse,
+          commercialUse: draft.commercialUse,
+          redistribution: draft.redistribution
+        })
       });
       setNotice(status === "approved" ? "Source approved. It is now eligible to be attached to matching profiles." : "Source status updated.");
       await refresh();
@@ -312,9 +372,12 @@ export default function DiscoverySourceManager({
     try {
       const workspaceLabel = WORKSPACES.find(([key]) => key === selectedSearchWorkspace)?.[1] || selectedSearchWorkspace;
       const discoveryMode = selectedMode || "LENDER";
-      const purpose = profileDraft.purpose.trim() || ("Public " + discoveryMode.toLowerCase() + " discovery for " + workspaceLabel);
+      const propertyLoansPilot = selectedSearchWorkspace === "property_loans" && discoveryMode === "LENDER";
+      const purpose = profileDraft.purpose.trim() || (propertyLoansPilot
+        ? "lender institution discovery"
+        : "Public " + discoveryMode.toLowerCase() + " discovery for " + workspaceLabel);
       const criteria = validateWorkspaceCriteria(JSON.parse(criteriaText), selectedSearchWorkspace, discoveryMode);
-      const enabled = criteria.disabledByPolicy !== true;
+      const enabled = criteria.disabledByPolicy !== true && !propertyLoansPilot;
       await invoke("profiles.upsert", {
         workspaceKey: selectedSearchWorkspace,
         discoveryMode,
@@ -324,9 +387,11 @@ export default function DiscoverySourceManager({
         criteria
       });
       setProfileDraft(current => ({ ...current, workspaceKey: selectedSearchWorkspace, discoveryMode, purpose }));
-      setNotice(enabled
-        ? "Search profile created and enabled. Results will be stored as unverified candidates."
-        : "This workspace is policy-restricted and remains disabled.");
+      setNotice(propertyLoansPilot
+        ? "Property Loans profile prepared but kept disabled. A rights-approved source must be attached before an owner/admin can separately enable the pilot."
+        : enabled
+          ? "Search profile created and enabled. Results will be stored as unverified candidates."
+          : "This workspace is policy-restricted and remains disabled.");
       await refresh();
     } catch (reason) {
       setError(errorText(reason));
@@ -376,6 +441,22 @@ export default function DiscoverySourceManager({
         : getDefaultWorkspaceCriteria(profile.workspace_key, profile.discovery_mode);
       if (enabled && criteria.disabledByPolicy) {
         throw new Error("This workspace/mode is disabled by discovery policy and cannot be enabled for external search.");
+      }
+      if (enabled && profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER") {
+        const eligibleSources = sourcesForProfile(profile).filter(source =>
+          isPilotSourceEligible(source) && (source.allowed_purposes || []).includes(profile.purpose)
+        );
+        if (!eligibleSources.length) {
+          throw new Error("Property Loans cannot be enabled until a matching rights-approved source is attached.");
+        }
+        const receipt = activePilotReceiptForProfile(profile);
+        if (!receipt) {
+          throw new Error("Approve a separate, unexpired bounded pilot activation receipt before enabling Property Loans.");
+        }
+        const eligibleIds = new Set(eligibleSources.map(source => source.id));
+        if (!receipt.sources.length || receipt.sources.some(scope => !eligibleIds.has(scope.source_id))) {
+          throw new Error("The active pilot receipt no longer matches current source approvals. Reissue it after source review.");
+        }
       }
       await invoke("profiles.upsert", {
         workspaceKey: profile.workspace_key,
@@ -434,6 +515,75 @@ export default function DiscoverySourceManager({
     .filter(link => link.profile_id === profile.id)
     .map(link => sources.find(source => source.id === link.source_id))
     .filter((source): source is Source => Boolean(source));
+
+  const isPilotSourceEligible = (source: Source) =>
+    source.status === "approved" &&
+    source.source_type !== "manual_research" &&
+    source.connector_key !== "manual_research" &&
+    source.automation_access === "allowed" &&
+    source.internal_use === "allowed" &&
+    source.commercial_use === "allowed" &&
+    source.redistribution === "allowed";
+
+  const activePilotReceiptForProfile = (profile: Profile) => activationReceipts.find(receipt =>
+    receipt.profile_id === profile.id &&
+    receipt.status === "active" &&
+    Date.parse(receipt.valid_from) <= Date.now() &&
+    Date.parse(receipt.expires_at) > Date.now() &&
+    receipt.requests_used < receipt.max_requests
+  );
+
+  const createPilotActivationReceipt = async (profile: Profile, draft: ActivationDraft) => {
+    if (draft.confirmation !== "AUTHORIZE PROPERTY LOANS PILOT") {
+      setError("Type AUTHORIZE PROPERTY LOANS PILOT exactly to approve this bounded receipt.");
+      return;
+    }
+    if (!draft.sourceIds.length) {
+      setError("Select at least one attached, rights-approved source for the pilot receipt.");
+      return;
+    }
+    setBusyKey("pilot-activation-" + profile.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await invoke("pilot.activation.create", {
+        profileId: profile.id,
+        sourceIds: draft.sourceIds,
+        validityHours: Number(draft.validityHours),
+        maxRequests: Number(draft.maxRequests),
+        monitoringOwner: draft.monitoringOwner.trim(),
+        rollbackOwner: draft.rollbackOwner.trim()
+      });
+      setNotice(result.message || "Bounded Property Loans activation receipt approved. The profile is still disabled.");
+      setActivationDrafts(current => ({
+        ...current,
+        [profile.id]: { ...draft, confirmation: "" }
+      }));
+      await refresh();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusyKey("");
+    }
+  };
+
+  const revokePilotActivationReceipt = async (receipt: ActivationReceipt) => {
+    setBusyKey("pilot-revoke-" + receipt.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await invoke("pilot.activation.revoke", {
+        receiptId: receipt.id,
+        reason: "Revoked by company owner/admin from the Property Loans pilot control."
+      });
+      setNotice(result.message || "Pilot receipt revoked and profile disabled.");
+      await refresh();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusyKey("");
+    }
+  };
 
   useEffect(() => {
     if (selectedWorkspaceKey && WORKSPACES.some(([key]) => key === selectedWorkspaceKey)) {
@@ -512,6 +662,9 @@ export default function DiscoverySourceManager({
       let profile = profiles.find(item =>
         item.workspace_key === workspaceKey && item.discovery_mode === discoveryMode
       );
+      if (workspaceKey === "property_loans" && discoveryMode === "LENDER" && !profile?.enabled) {
+        throw new Error("Property Loans pilot search is locked. First register and approve the exact source, attach it to the disabled profile, then separately enable the profile.");
+      }
       if (!profile) {
         const created = await invoke("profiles.upsert", {
           workspaceKey,
@@ -743,8 +896,18 @@ export default function DiscoverySourceManager({
               termsUrl: source.terms_url || "",
               licenseRef: source.license_ref || "unreviewed",
               legalBasis: source.legal_basis || "",
-              attribution: source.attribution || ""
+              attribution: source.attribution || "",
+              automationAccess: source.automation_access || "not_established",
+              internalUse: source.internal_use || "not_established",
+              commercialUse: source.commercial_use || "not_established",
+              redistribution: source.redistribution || "not_established"
             };
+            const manualResearchSource = source.source_type === "manual_research" || source.connector_key === "manual_research";
+            const expectedAutomation = manualResearchSource ? "manual_only" : "allowed";
+            const approvalRightsReady = draft.automationAccess === expectedAutomation &&
+              draft.internalUse === "allowed" &&
+              draft.commercialUse === "allowed" &&
+              draft.redistribution === "allowed";
             return <article className="discovery-source-card" key={source.id}>
               <div className="discovery-source-head">
                 <div><strong>{source.name}</strong><small>{source.domain} · {source.source_type.replaceAll("_", " ")}</small></div>
@@ -758,19 +921,53 @@ export default function DiscoverySourceManager({
                 <span><b>E10 enrichment purpose</b>{(source.allowed_purposes || []).includes("enrichment") ? "Allowed by this source's policy; field mappings still apply" : "Not approved for E10 enrichment"}</span>
                 <span><b>Fetch adapter</b>{source.render_mode === "browser" ? "Playwright browser render" : "Static HTTPS / API"}</span>
                 <span><b>Rate / retention</b>{source.rate_limit_per_minute}/min · {source.retention_days} days</span>
+                <span><b>Rights decisions</b>Automation: {source.automation_access || "not established"} · Internal: {source.internal_use || "not established"} · Commercial: {source.commercial_use || "not established"} · Redistribution: {source.redistribution || "not established"}</span>
+                {source.reviewed_at && <span><b>Review receipt</b>Reviewed {new Date(source.reviewed_at).toLocaleString()}</span>}
               </div>
-              {source.status === "pending" && canManage && <div className="discovery-review-fields">
+              {(source.status === "pending" || source.status === "paused") && canManage && <div className="discovery-review-fields">
                 <label>Terms URL<input value={draft.termsUrl} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, termsUrl: event.target.value } })} placeholder="HTTPS source terms URL"/></label>
                 <label>Licence / data-rights reference<input value={draft.licenseRef} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, licenseRef: event.target.value } })}/></label>
+                <label>Automated access
+                  <select value={draft.automationAccess} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, automationAccess: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed by source terms</option>
+                    <option value="manual_only">Manual use only</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
+                <label>Internal use
+                  <select value={draft.internalUse} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, internalUse: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed</option>
+                    <option value="restricted">Restricted / conditions apply</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
+                <label>Commercial use
+                  <select value={draft.commercialUse} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, commercialUse: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed</option>
+                    <option value="restricted">Restricted / conditions apply</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
+                <label>Redistribution
+                  <select value={draft.redistribution} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, redistribution: event.target.value } })}>
+                    <option value="not_established">Not reviewed / not established</option>
+                    <option value="allowed">Allowed</option>
+                    <option value="restricted">Restricted / conditions apply</option>
+                    <option value="not_allowed">Not allowed</option>
+                  </select>
+                </label>
                 <label>Permitted-use rationale<input value={draft.legalBasis} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, legalBasis: event.target.value } })} placeholder="Why this source and these fields may be used"/></label>
                 <label>Attribution instruction<input value={draft.attribution} onChange={event => setReviewDrafts({ ...reviewDrafts, [source.id]: { ...draft, attribution: event.target.value } })}/></label>
+                <p className="discovery-readonly">Approval is blocked until every right is explicitly allowed (manual research sources must be manual-only). Restricted, prohibited or unknown rights remain pending.</p>
                 <div className="discovery-action-row">
-                  <button type="button" className="primary-button" onClick={() => void reviewSource(source, "approved")} disabled={busyKey === "review-" + source.id}><CheckCircle2 size={15}/>Approve</button>
+                  <button type="button" className="primary-button" onClick={() => void reviewSource(source, "approved")} disabled={busyKey === "review-" + source.id || !approvalRightsReady}><CheckCircle2 size={15}/>{source.status === "paused" ? "Re-review and approve" : "Approve"}</button>
                   <button type="button" className="secondary-button" onClick={() => void reviewSource(source, "rejected")} disabled={busyKey === "review-" + source.id}>Reject</button>
                 </div>
               </div>}
               {source.status === "approved" && canManage && <div className="discovery-action-row"><button type="button" className="secondary-button" onClick={() => void reviewSource(source, "paused")} disabled={busyKey === "review-" + source.id}>Pause source</button></div>}
-              {source.status === "paused" && canManage && <div className="discovery-action-row"><button type="button" className="secondary-button" onClick={() => void reviewSource(source, "approved")} disabled={busyKey === "review-" + source.id}>Re-review and approve</button></div>}
             </article>;
           })}</div>}
       </section>
@@ -808,7 +1005,7 @@ export default function DiscoverySourceManager({
           </label>
         </details>
         <button type="submit" className="primary-button" disabled={!canManage || busyKey === "add-profile" || profileAlreadyExists || getDefaultWorkspaceCriteria(selectedSearchWorkspace, activeDiscoveryMode).disabledByPolicy}>
-          <Plus size={15}/>{profileAlreadyExists ? "Profile already exists" : "Create and enable search profile"}
+          <Plus size={15}/>{profileAlreadyExists ? "Profile already exists" : selectedSearchWorkspace === "property_loans" && activeDiscoveryMode === "LENDER" ? "Prepare disabled profile" : "Create and enable search profile"}
         </button>
       </form>
       <details className="discovery-profile-coverage-details"><summary>View setup status across all 16 workspaces</summary><section className="discovery-profile-coverage" aria-label="Workspace profile coverage">
@@ -856,6 +1053,27 @@ export default function DiscoverySourceManager({
           const primaryFilterFields = filterFields.slice(0, 3);
           const additionalFilterFields = filterFields.slice(3);
           const hasAmountFilters = filterFields.some(field => /(amount|ticket|loan|investment|capital|value|exposure|commitment|budget|price)/i.test(field.label));
+          const isPropertyLoansPilot = profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER";
+          const pilotEligibleSources = attached.filter(source =>
+            isPilotSourceEligible(source) && (source.allowed_purposes || []).includes(profile.purpose)
+          );
+          const profileReceipts = activationReceipts.filter(receipt => receipt.profile_id === profile.id);
+          const activeReceipt = activePilotReceiptForProfile(profile);
+          const pilotEligibleIds = new Set(pilotEligibleSources.map(source => source.id));
+          const pilotReceiptReady = Boolean(activeReceipt && activeReceipt.sources.length > 0 &&
+            activeReceipt.sources.every(scope => pilotEligibleIds.has(scope.source_id)));
+          const activationDraft = activationDrafts[profile.id] || {
+            sourceIds: [],
+            validityHours: "24",
+            maxRequests: "50",
+            monitoringOwner: "",
+            rollbackOwner: "",
+            confirmation: ""
+          };
+          const updateActivationDraft = (patch: Partial<ActivationDraft>) => setActivationDrafts(current => ({
+            ...current,
+            [profile.id]: { ...activationDraft, ...patch }
+          }));
           return <article className="discovery-profile-card" key={profile.id}>
             <div className="discovery-profile-head">
               <div><span className="section-kicker">{profile.discovery_mode}</span><strong>{WORKSPACES.find(([key]) => key === profile.workspace_key)?.[1] || profile.workspace_key}</strong><small>{profile.purpose} · {profile.jurisdiction}</small></div>
@@ -865,6 +1083,92 @@ export default function DiscoverySourceManager({
               <b>Attached sources ({attached.length})</b>
               {attached.length ? attached.map(source => <span key={source.id}>{source.name} <button type="button" onClick={() => void detachSource(profile, source.id)} disabled={!canManage || busyKey === "detach-" + profile.id} aria-label={"Detach " + source.name}>×</button></span>) : <small>No approved sources attached.</small>}
             </div>
+            {isPropertyLoansPilot && <section className="discovery-search-filter-panel" aria-label="Property Loans bounded pilot activation">
+              <div className="discovery-search-filter-heading">
+                <div><span className="section-kicker">AXI-03 · OWNER/ADMIN AUTHORIZATION</span><strong>Bounded pilot activation receipt</strong>
+                  <small>A receipt is separate from source approval and profile enablement. It expires automatically and does not enable the profile.</small>
+                </div>
+              </div>
+              {profileReceipts.length > 0 && <div className="discovery-source-list">
+                {profileReceipts.map(receipt => {
+                  const expired = Date.parse(receipt.expires_at) <= Date.now();
+                  const capReached = receipt.requests_used >= receipt.max_requests;
+                  const receiptState = receipt.status === "revoked" ? "Revoked" : capReached ? "Request cap reached" : expired ? "Expired" : "Active";
+                  return <article className="discovery-source-card" key={receipt.id}>
+                    <div className="discovery-source-head">
+                      <div><strong>Receipt {receipt.id.slice(0, 8)}</strong><small>{receiptState} · Approved {new Date(receipt.approved_at).toLocaleString()}</small></div>
+                      <StatusPill status={receipt.status === "active" && !expired && !capReached ? "enabled" : "disabled"}/>
+                    </div>
+                    <div className="discovery-meta-grid">
+                      <span><b>Validity</b>{new Date(receipt.valid_from).toLocaleString()} – {new Date(receipt.expires_at).toLocaleString()}</span>
+                      <span><b>Outbound requests</b>{receipt.requests_used} / {receipt.max_requests} used</span>
+                      <span><b>Paid-provider spend</b>₹{Number(receipt.spend_ceiling_inr || 0).toLocaleString("en-IN")} authorized</span>
+                      <span><b>Monitoring owner</b>{receipt.monitoring_owner}</span>
+                      <span><b>Rollback owner</b>{receipt.rollback_owner}</span>
+                    </div>
+                    <div className="discovery-meta-grid">
+                      {receipt.sources.map(scope => {
+                        const source = sources.find(item => item.id === scope.source_id);
+                        return <span key={scope.source_id}>
+                          <b>{source?.name || scope.source_id.slice(0, 8)}</b>
+                          Paths: {scope.allowed_paths.join(", ")} · Fields: {scope.allowed_fields.join(", ")} · {scope.max_pages_per_job} pages/job · {scope.rate_limit_per_minute} requests/min · {scope.retention_days} days retention
+                        </span>;
+                      })}
+                    </div>
+                    {canManage && receipt.status === "active" && <button type="button" className="secondary-button" onClick={() => void revokePilotActivationReceipt(receipt)} disabled={busyKey === "pilot-revoke-" + receipt.id}>
+                      {busyKey === "pilot-revoke-" + receipt.id ? "Revoking…" : "Revoke receipt and stop pilot"}
+                    </button>}
+                  </article>;
+                })}
+              </div>}
+              {activeReceipt && <p className="discovery-readonly">{pilotReceiptReady
+                ? "An active receipt is available. Enabling the profile remains a separate owner/admin action."
+                : "The receipt no longer matches currently approved source scopes. Re-review sources and issue a replacement receipt before enabling."}</p>}
+              {!activeReceipt && !profile.enabled && <p className="discovery-readonly">Property Loans cannot be enabled until an owner/admin approves a current bounded activation receipt.</p>}
+              {!profile.enabled && canManage && <div className="discovery-review-fields">
+                <strong>Select exact attached source scopes</strong>
+                {pilotEligibleSources.length ? pilotEligibleSources.map(source => {
+                  const selected = activationDraft.sourceIds.includes(source.id);
+                  const pageLimit = Math.min(source.max_pages_per_job, 5);
+                  const requestLimit = Math.min(source.rate_limit_per_minute, 2);
+                  const retentionLimit = Math.min(source.retention_days, 30);
+                  return <label key={source.id}>
+                    <span><input type="checkbox" checked={selected} onChange={event => updateActivationDraft({
+                      sourceIds: event.target.checked
+                        ? [...activationDraft.sourceIds, source.id]
+                        : activationDraft.sourceIds.filter(id => id !== source.id)
+                    })}/><b>{source.name}</b></span>
+                    <small>Paths: {source.allowed_paths.join(", ")} · Fields: {source.allowed_fields.join(", ")}</small>
+                    <small>Receipt limits: up to {pageLimit} pages/job, {requestLimit} requests/minute, {retentionLimit} days retention</small>
+                  </label>;
+                }) : <p className="discovery-readonly">No attached, rights-approved, non-manual sources are eligible. Approve and attach a source first.</p>}
+                <div className="discovery-search-filter-grid">
+                  <label>Receipt validity (hours)
+                    <input type="number" min={1} max={168} step={1} value={activationDraft.validityHours} onChange={event => updateActivationDraft({ validityHours: event.target.value })}/>
+                  </label>
+                  <label>Total outbound HTTP request cap
+                    <input type="number" min={1} max={2000} step={1} value={activationDraft.maxRequests} onChange={event => updateActivationDraft({ maxRequests: event.target.value })}/>
+                  </label>
+                  <label>Monitoring owner
+                    <input maxLength={120} value={activationDraft.monitoringOwner} onChange={event => updateActivationDraft({ monitoringOwner: event.target.value })} placeholder="Named person responsible for monitoring"/>
+                  </label>
+                  <label>Rollback owner
+                    <input maxLength={120} value={activationDraft.rollbackOwner} onChange={event => updateActivationDraft({ rollbackOwner: event.target.value })} placeholder="Named person responsible for stopping the pilot"/>
+                  </label>
+                </div>
+                <p className="discovery-readonly">The receipt enforces the selected sources' exact approved paths and fields, a maximum of 5 pages per job, at most 2 requests per minute per source, up to 30 days retention, a total outbound request cap, and ₹0 paid-provider spend. The receipt itself will not enable the profile.</p>
+                <label>Type AUTHORIZE PROPERTY LOANS PILOT to approve
+                  <input value={activationDraft.confirmation} onChange={event => updateActivationDraft({ confirmation: event.target.value })} placeholder="AUTHORIZE PROPERTY LOANS PILOT"/>
+                </label>
+                <button type="button" className="primary-button" onClick={() => void createPilotActivationReceipt(profile, activationDraft)}
+                  disabled={busyKey === "pilot-activation-" + profile.id || !activationDraft.sourceIds.length ||
+                    activationDraft.confirmation !== "AUTHORIZE PROPERTY LOANS PILOT" ||
+                    !activationDraft.monitoringOwner.trim() || !activationDraft.rollbackOwner.trim()}>
+                  {busyKey === "pilot-activation-" + profile.id ? "Approving receipt…" : "Approve bounded activation receipt"}
+                </button>
+              </div>}
+              {profile.enabled && <p className="discovery-readonly">Disable this profile before replacing its activation receipt. Revocation is always available while a receipt is active.</p>}
+            </section>}
             <details className="discovery-profile-criteria">
               <summary>Workspace criteria and guardrails</summary>
               <textarea rows={8}
@@ -887,7 +1191,8 @@ export default function DiscoverySourceManager({
                 {choices.map(source => <option value={source.id} key={source.id}>{source.name} · {source.domain}</option>)}
               </select>
               <button type="button" className="secondary-button" onClick={() => void attachSource(profile)} disabled={!selected || busyKey === "attach-" + profile.id}>Attach source</button>
-              <button type="button" className={profile.enabled ? "secondary-button" : "primary-button"} onClick={() => void toggleProfile(profile, !profile.enabled)} disabled={busyKey === "profile-" + profile.id}>
+              <button type="button" className={profile.enabled ? "secondary-button" : "primary-button"} onClick={() => void toggleProfile(profile, !profile.enabled)}
+                disabled={busyKey === "profile-" + profile.id || (!profile.enabled && isPropertyLoansPilot && !pilotReceiptReady)}>
                 {profile.enabled ? "Disable profile" : "Enable profile"}
               </button>
             </div>}

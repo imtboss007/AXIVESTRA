@@ -7,6 +7,7 @@ import {
   normalizeSourceRegistration,
   normalizeSourceReview,
   normalizeProfile,
+  isManualResearchSource,
   assertSourceCanBeAttached,
   assertAllowedSourceUrl
 } from "../_shared/discovery-policy.mjs";
@@ -47,6 +48,65 @@ async function writeAudit(admin: any, event: {
     details: event.details || {}
   });
   if (error) throw new Error("The change was saved, but the audit event could not be written. Do not repeat the action blindly; contact your AXIVESTRA administrator.");
+}
+
+function isPropertyLoansLender(profile: Record<string, unknown>) {
+  return profile.workspace_key === "property_loans" && profile.discovery_mode === "LENDER";
+}
+
+function isPathWithinScope(targetUrl: string, allowedPaths: string[]) {
+  const pathname = new URL(targetUrl).pathname;
+  return allowedPaths.some(rawPath => {
+    const prefix = rawPath === "/" ? "/" : rawPath.replace(/\/+$/, "");
+    return prefix === "/" || pathname === prefix || pathname.startsWith(prefix + "/");
+  });
+}
+
+async function getActivePilotActivation(admin: any, companyId: string, profileId: string) {
+  const now = new Date().toISOString();
+  const { data: receipt, error } = await admin.from("discovery_pilot_activation_receipts")
+    .select("*").eq("company_id", companyId).eq("profile_id", profileId).eq("status", "active")
+    .lte("valid_from", now).gt("expires_at", now).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  if (!receipt) return null;
+  const { data: scopes, error: scopeError } = await admin.from("discovery_pilot_activation_receipt_sources")
+    .select("*").eq("company_id", companyId).eq("receipt_id", receipt.id).limit(20);
+  if (scopeError) throw scopeError;
+  return { receipt, scopes: scopes || [] };
+}
+
+function assertPilotActivationCoversSources(
+  activation: { receipt: Record<string, unknown>; scopes: Record<string, unknown>[] } | null,
+  compatibleSources: Record<string, unknown>[],
+  requireEveryReceiptSource = true
+) {
+  if (!activation || Number(activation.receipt.requests_used) >= Number(activation.receipt.max_requests)) {
+    throw new Error("An active, unexpired Property Loans pilot activation receipt with request capacity is required.");
+  }
+  const compatibleById = new Map(compatibleSources.map(source => [String(source.id), source]));
+  const scopesToCheck = requireEveryReceiptSource
+    ? activation.scopes
+    : activation.scopes.filter(scope => compatibleById.has(String(scope.source_id)));
+  if (!activation.scopes.length || !scopesToCheck.length || (requireEveryReceiptSource && scopesToCheck.length !== activation.scopes.length)) {
+    throw new Error("The pilot receipt source scope no longer matches approved, attached sources. Re-review and issue a new receipt.");
+  }
+  if (scopesToCheck.some(scope => {
+    const source = compatibleById.get(String(scope.source_id));
+    const allowedPaths = Array.isArray(scope.allowed_paths)
+      ? scope.allowed_paths.filter((path): path is string => typeof path === "string") : [];
+    const allowedFields = Array.isArray(scope.allowed_fields)
+      ? scope.allowed_fields.filter((field): field is string => typeof field === "string") : [];
+    const sourceAllowedPaths = Array.isArray(source?.allowed_paths)
+      ? source.allowed_paths.filter((path): path is string => typeof path === "string") : [];
+    const sourceAllowedFields = Array.isArray(source?.allowed_fields)
+      ? source.allowed_fields.filter((field): field is string => typeof field === "string") : [];
+    return !source || !allowedPaths.length || !allowedFields.length ||
+      allowedPaths.some(path => !sourceAllowedPaths.includes(path)) ||
+      allowedFields.some(field => !sourceAllowedFields.includes(field));
+  })) {
+    throw new Error("The pilot receipt source scope no longer matches approved, attached paths and fields. Re-review and issue a new receipt.");
+  }
+  return activation;
 }
 
 Deno.serve(async request => {
@@ -148,7 +208,22 @@ Deno.serve(async request => {
       const { data: links, error: linkError } = await admin.from("discovery_profile_sources")
         .select("profile_id,source_id,created_at").eq("company_id", companyId);
       if (linkError) throw linkError;
-      return jsonResponse(200, { ok: true, profiles: profiles || [], sourceLinks: links || [] });
+      const { data: receipts, error: receiptError } = await admin.from("discovery_pilot_activation_receipts")
+        .select("*").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100);
+      if (receiptError) throw receiptError;
+      const receiptIds = (receipts || []).map((receipt: Record<string, unknown>) => receipt.id);
+      const { data: receiptSources, error: receiptSourceError } = receiptIds.length
+        ? await admin.from("discovery_pilot_activation_receipt_sources").select("*")
+          .eq("company_id", companyId).in("receipt_id", receiptIds).limit(500)
+        : { data: [], error: null };
+      if (receiptSourceError) throw receiptSourceError;
+      const activationReceipts = (receipts || []).map((receipt: Record<string, unknown>) => ({
+        ...receipt,
+        sources: (receiptSources || []).filter((scope: Record<string, unknown>) => scope.receipt_id === receipt.id)
+      }));
+      return jsonResponse(200, {
+        ok: true, profiles: profiles || [], sourceLinks: links || [], activationReceipts
+      });
     }
 
     if (action === "search.preview") {
@@ -188,10 +263,22 @@ Deno.serve(async request => {
           .select("*").eq("company_id", companyId).eq("status", "approved").in("id", sourceIds).limit(100)
         : { data: [], error: null };
       if (sourceResult.error) throw sourceResult.error;
-      const eligibleSources = (sourceResult.data || []).filter((source: Record<string, unknown>) => {
-        if (source.connector_key === "manual_research") return false;
+      const policyEligibleSources = (sourceResult.data || []).filter((source: Record<string, unknown>) => {
+        if (isManualResearchSource(source)) return false;
         try { assertSourceCanBeAttached(profile, source); return true; } catch { return false; }
       });
+      let eligibleSources = policyEligibleSources;
+      if (isPropertyLoansLender(profile)) {
+        const activation = assertPilotActivationCoversSources(
+          await getActivePilotActivation(admin, companyId, profile.id),
+          policyEligibleSources
+        );
+        const receiptSourceIds = new Set(activation.scopes.map(scope => String(scope.source_id)));
+        eligibleSources = policyEligibleSources.filter(source => receiptSourceIds.has(String(source.id)));
+        if (!eligibleSources.length) {
+          return jsonResponse(409, { error: "The Property Loans pilot receipt has no currently compatible attached source. Re-issue a narrower receipt after source review." });
+        }
+      }
 
       const filterInput = payload.filters && typeof payload.filters === "object" && !Array.isArray(payload.filters)
         ? payload.filters as Record<string, unknown> : {};
@@ -572,7 +659,7 @@ Deno.serve(async request => {
       }
       if (profile.enabled !== true) return jsonResponse(409, { error: "This discovery profile is disabled." });
       if (source.status !== "approved") return jsonResponse(409, { error: "Only an approved discovery source can be queued." });
-      if (source.connector_key === "manual_research") return jsonResponse(403, { error: "Manual/user-provided research is not eligible for automated fetching; attach it as evidence manually." });
+      if (isManualResearchSource(source)) return jsonResponse(403, { error: "Manual/user-provided research is not eligible for automated fetching; attach it as evidence manually." });
       assertSourceCanBeAttached(profile, source);
       if (candidateInput.length > Number(source.max_pages_per_job || 0)) {
         return jsonResponse(400, { error: "Candidate URL count exceeds this source's approved pages-per-job limit." });
@@ -582,12 +669,39 @@ Deno.serve(async request => {
       const purpose = typeof payload.purpose === "string" ? payload.purpose.trim() : profile.purpose;
       if (!purpose || purpose !== profile.purpose) return jsonResponse(400, { error: "The job purpose must exactly match the profile's approved purpose." });
       if (!(Array.isArray(source.allowed_purposes) ? source.allowed_purposes : []).includes(purpose)) return jsonResponse(403, { error: "The purpose is not in this source's approved purpose allow-list." });
+      let pilotPayload: Record<string, unknown> = {};
+      if (isPropertyLoansLender(profile)) {
+        const activation = assertPilotActivationCoversSources(
+          await getActivePilotActivation(admin, companyId, profile.id),
+          [source],
+          false
+        );
+        const scope = activation.scopes.find(item => String(item.source_id) === String(source.id));
+        if (!scope) return jsonResponse(403, { error: "This source is not included in the active Property Loans activation receipt." });
+        if (candidateUrls.length > Number(scope.max_pages_per_job)) {
+          return jsonResponse(400, { error: "Candidate URL count exceeds the pilot receipt's per-job page limit." });
+        }
+        const receiptAllowedPaths = Array.isArray(scope.allowed_paths)
+          ? scope.allowed_paths.filter((path): path is string => typeof path === "string") : [];
+        const receiptAllowedFields = Array.isArray(scope.allowed_fields)
+          ? scope.allowed_fields.filter((field): field is string => typeof field === "string") : [];
+        if (!receiptAllowedPaths.length || !receiptAllowedFields.length ||
+            candidateUrls.some(url => !isPathWithinScope(url, receiptAllowedPaths))) {
+          return jsonResponse(403, { error: "A candidate URL is outside the exact path scope approved in the pilot activation receipt." });
+        }
+        pilotPayload = {
+          activationReceiptId: activation.receipt.id,
+          activationAllowedFields: receiptAllowedFields,
+          activationAllowedPaths: receiptAllowedPaths,
+          pilotRetentionDays: scope.retention_days
+        };
+      }
       const { data: queued, error: enqueueError } = await admin.rpc("enqueue_discovery_job", {
         p_company_id: companyId,
         p_profile_id: profile.id,
         p_source_id: source.id,
         p_requested_by: caller.id,
-        p_payload: { purpose, criteria, candidateUrls },
+        p_payload: { purpose, criteria, candidateUrls, ...pilotPayload },
         p_idempotency_key: idempotencyKey,
         p_profile_updated_at: profile.updated_at,
         p_source_updated_at: source.updated_at
@@ -962,7 +1076,104 @@ Deno.serve(async request => {
 
     if (!canManage && action !== "jobs.enqueue") return jsonResponse(403, { error: "Only this company's owner or admin can change discovery sources, profiles or worker permissions." });
 
+    if (action === "pilot.activation.create") {
+      if (!isUuid(payload.profileId)) return jsonResponse(400, { error: "A valid Property Loans profile ID is required." });
+      const requestedSourceIds = Array.isArray(payload.sourceIds) ? payload.sourceIds : [];
+      const sourceIds = [...new Set(requestedSourceIds.filter(isUuid))];
+      if (!sourceIds.length || sourceIds.length > 20 || sourceIds.length !== requestedSourceIds.length) {
+        return jsonResponse(400, { error: "Select 1 to 20 unique, already attached, rights-approved sources." });
+      }
+      const validityHours = Number(payload.validityHours);
+      const maxRequests = Number(payload.maxRequests);
+      if (!Number.isInteger(validityHours) || validityHours < 1 || validityHours > 168) {
+        return jsonResponse(400, { error: "Receipt validity must be 1 to 168 hours." });
+      }
+      if (!Number.isInteger(maxRequests) || maxRequests < 1 || maxRequests > 2000) {
+        return jsonResponse(400, { error: "Total outbound request cap must be 1 to 2000." });
+      }
+      const monitoringOwner = typeof payload.monitoringOwner === "string" ? payload.monitoringOwner.trim() : "";
+      const rollbackOwner = typeof payload.rollbackOwner === "string" ? payload.rollbackOwner.trim() : "";
+      if (monitoringOwner.length < 2 || monitoringOwner.length > 120 || rollbackOwner.length < 2 || rollbackOwner.length > 120) {
+        return jsonResponse(400, { error: "Enter a named monitoring owner and a named rollback owner." });
+      }
 
+      const { data: profile, error: profileError } = await admin.from("discovery_profiles")
+        .select("*").eq("company_id", companyId).eq("id", payload.profileId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile || !isPropertyLoansLender(profile)) return jsonResponse(404, { error: "The Property Loans LENDER profile was not found." });
+      if (profile.enabled) return jsonResponse(409, { error: "Disable the profile before creating a new bounded activation receipt." });
+
+      const [{ data: links, error: linksError }, { data: sources, error: sourcesError }] = await Promise.all([
+        admin.from("discovery_profile_sources").select("source_id").eq("company_id", companyId)
+          .eq("profile_id", profile.id).in("source_id", sourceIds),
+        admin.from("discovery_source_registry").select("*").eq("company_id", companyId)
+          .eq("status", "approved").in("id", sourceIds)
+      ]);
+      if (linksError) throw linksError;
+      if (sourcesError) throw sourcesError;
+      const attachedIds = new Set((links || []).map((link: Record<string, unknown>) => String(link.source_id)));
+      if (sourceIds.some(id => !attachedIds.has(id)) || (sources || []).length !== sourceIds.length) {
+        return jsonResponse(403, { error: "Every selected source must be attached and currently approved for this exact profile." });
+      }
+
+      const sourceScopes = (sources || []).map((source: Record<string, unknown>) => {
+        if (isManualResearchSource(source)) throw new Error("Manual research sources cannot be included in an automated Property Loans pilot.");
+        assertSourceCanBeAttached(profile, source);
+        const allowedPaths = Array.isArray(source.allowed_paths) ? source.allowed_paths : [];
+        const allowedFields = Array.isArray(source.allowed_fields) ? source.allowed_fields : [];
+        if (!allowedPaths.length || !allowedFields.length) {
+          throw new Error("Every pilot source must have explicit approved paths and fields.");
+        }
+        return {
+          source_id: source.id,
+          allowed_paths: allowedPaths,
+          allowed_fields: allowedFields,
+          max_pages_per_job: Math.min(Number(source.max_pages_per_job || 1), 5),
+          rate_limit_per_minute: Math.min(Number(source.rate_limit_per_minute || 1), 2),
+          retention_days: Math.min(Number(source.retention_days || 1), 30)
+        };
+      });
+
+      const { data, error } = await admin.rpc("create_discovery_pilot_activation_receipt", {
+        p_company_id: companyId,
+        p_profile_id: profile.id,
+        p_actor_user_id: caller.id,
+        p_validity_hours: validityHours,
+        p_max_requests: maxRequests,
+        p_monitoring_owner: monitoringOwner,
+        p_rollback_owner: rollbackOwner,
+        p_source_scopes: sourceScopes
+      });
+      if (error) throw error;
+      const receipt = Array.isArray(data) ? data[0] : data;
+      if (!receipt?.id) throw new Error("The pilot activation transaction returned no receipt.");
+      const { data: scopedSources, error: scopeError } = await admin.from("discovery_pilot_activation_receipt_sources")
+        .select("*").eq("company_id", companyId).eq("receipt_id", receipt.id);
+      if (scopeError) throw scopeError;
+      return jsonResponse(201, {
+        ok: true, activationReceipt: { ...receipt, sources: scopedSources || [] },
+        message: "Bounded activation receipt approved. The Property Loans profile remains disabled until a separate owner/admin enable action."
+      });
+    }
+
+    if (action === "pilot.activation.revoke") {
+      if (!isUuid(payload.receiptId)) return jsonResponse(400, { error: "A valid activation receipt ID is required." });
+      const reason = typeof payload.reason === "string" ? payload.reason.trim().slice(0, 500) : "";
+      if (reason.length < 10) return jsonResponse(400, { error: "Provide a revocation reason of at least 10 characters." });
+      const { data, error } = await admin.rpc("revoke_discovery_pilot_activation_receipt", {
+        p_company_id: companyId,
+        p_receipt_id: payload.receiptId,
+        p_actor_user_id: caller.id,
+        p_reason: reason
+      });
+      if (error) throw error;
+      const result = Array.isArray(data) ? data[0] : data;
+      if (!result?.receipt_id) throw new Error("The pilot receipt revocation transaction returned no receipt.");
+      return jsonResponse(200, {
+        ok: true, revokedReceipt: result,
+        message: "Pilot receipt revoked, Property Loans profile disabled, and queued/running pilot jobs cancelled."
+      });
+    }
 
     if (action === "orchestration.bindContext") {
       if (!isUuid(payload.runId) || !isUuid(payload.profileId) || !isUuid(payload.sourceId)) {
@@ -1338,7 +1549,31 @@ Deno.serve(async request => {
       await writeAudit(admin, {
         company_id: companyId, actor_user_id: caller.id, action: actionName,
         entity_type: "source", entity_id: data.id,
-        details: { status: data.status, domain: data.domain, disabledProfiles: disabledProfiles.length }
+        details: {
+          status: data.status,
+          domain: data.domain,
+          sourceType: data.source_type,
+          reviewedAt: data.reviewed_at,
+          canonicalUrl: data.canonical_url,
+          termsUrl: data.terms_url,
+          licenseRef: data.license_ref,
+          legalBasis: data.legal_basis,
+          attribution: data.attribution,
+          policyNotes: data.policy_notes,
+          allowedPaths: data.allowed_paths,
+          allowedPurposes: data.allowed_purposes,
+          allowedFields: data.allowed_fields,
+          rateLimitPerMinute: data.rate_limit_per_minute,
+          maxPagesPerJob: data.max_pages_per_job,
+          retentionDays: data.retention_days,
+          rights: {
+            automationAccess: data.automation_access,
+            internalUse: data.internal_use,
+            commercialUse: data.commercial_use,
+            redistribution: data.redistribution
+          },
+          disabledProfiles: disabledProfiles.length
+        }
       });
       return jsonResponse(200, { ok: true, source: data, disabledProfiles: disabledProfiles.length });
     }
@@ -1375,7 +1610,26 @@ Deno.serve(async request => {
           });
         }
       }
-      const profile = normalizeProfile(payload, compatibleApprovedSources.length);
+      const propertyLoansLender = workspaceKey === "property_loans" && discoveryMode === "LENDER";
+      const activationSourceCount = propertyLoansLender
+        ? compatibleApprovedSources.filter((source: Record<string, unknown>) => !isManualResearchSource(source)).length
+        : compatibleApprovedSources.length;
+      if (propertyLoansLender && payload.enabled === true) {
+        if (!existingProfile?.id) {
+          return jsonResponse(409, { error: "Create and attach approved sources to the disabled Property Loans profile before issuing its activation receipt." });
+        }
+        try {
+          assertPilotActivationCoversSources(
+            await getActivePilotActivation(admin, companyId, existingProfile.id),
+            compatibleApprovedSources.filter((source: Record<string, unknown>) => !isManualResearchSource(source))
+          );
+        } catch (activationError) {
+          return jsonResponse(409, {
+            error: activationError instanceof Error ? activationError.message : "An active pilot activation receipt is required before enabling Property Loans."
+          });
+        }
+      }
+      const profile = normalizeProfile(payload, activationSourceCount);
       const saved = await admin.from("discovery_profiles").upsert({
         ...profile, company_id: companyId,
         ...(existingProfile?.id ? {} : { created_by: caller.id }),

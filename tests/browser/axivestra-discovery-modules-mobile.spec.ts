@@ -56,11 +56,13 @@ async function verifyAllWorkspaceProfiles(page: Page, mode: "LENDER" | "CUSTOMER
     const card = cards.first();
     await expect(card.locator(".discovery-profile-head")).toContainText(mode);
     await expect(card.locator(".discovery-profile-head strong")).toHaveText(option.label);
-    await expect(card.locator(".discovery-search-filter-panel")).toBeVisible();
-    await expect(card.locator(".discovery-search-filter-heading")).toContainText("Search filters");
-    expect(await card.locator(".discovery-search-filter-grid label").count()).toBeGreaterThan(3);
+    const filtersPanel = card.locator('section.discovery-search-filter-panel[aria-label$="search filters"]');
+    await expect(filtersPanel).toHaveCount(1);
+    await expect(filtersPanel).toBeVisible();
+    await expect(filtersPanel.locator(".discovery-search-filter-heading")).toContainText("Search filters");
+    expect(await filtersPanel.locator(".discovery-search-filter-grid label").count()).toBeGreaterThan(3);
     await expect(card.locator(".discovery-attached-sources")).toContainText("Attached sources (0)");
-    await expect(card.locator(".discovery-search-filter-actions"))
+    await expect(filtersPanel.locator(".discovery-search-filter-actions"))
       .toContainText("Applies only to this selected module and mode.");
   }
 }

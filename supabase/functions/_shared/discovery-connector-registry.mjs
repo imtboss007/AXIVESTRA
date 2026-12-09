@@ -4,7 +4,7 @@
  * provider/network call until a reviewed adapter is explicitly registered.
  */
 
-import { assertAllowedSourceUrl } from "./discovery-policy.mjs";
+import { assertAllowedSourceUrl, assertSourceRightsAllowUse } from "./discovery-policy.mjs";
 import {
   assertExecutionSession,
   assertPurposeAllowed
@@ -106,6 +106,7 @@ export class ConnectorRegistry {
 
 function assertUsableSource(source, capability) {
   if (!source || source.status !== "approved") throw new Error("Only an approved source can be used.");
+  assertSourceRightsAllowUse(source, "connector use");
   if (!CONNECTOR_KEYS.includes(source.connector_key)) throw new Error("Source connector is not supported.");
   if (!CONNECTOR_CAPABILITIES[source.connector_key].includes(capability)) throw new Error("The source connector does not support this operation.");
 }
