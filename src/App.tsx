@@ -29,6 +29,7 @@ import { parseIndianAmount, normalizeIndianAmount, formatIndianCompactAmount } f
 import { canonicalContactPhone, deduplicateMasterContacts, remapWorkspaceContactReferences } from "./lib/contact-directory.mjs";
 import { parseContactImport, contactsToVCard } from "./lib/contact-portability.mjs";
 import { createWorkspaceBackup, parseWorkspaceBackup } from "./lib/workspace-backup.mjs";
+import { downloadExcelWorkbook } from "./lib/report-export.mjs";
 import {
   Building2, LayoutDashboard, LandPlot, HandCoins, Handshake, Calculator,
   Wheat, Store, CalendarClock, MessageCircle, Users, FileText, Settings,
@@ -1718,73 +1719,70 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       document.body.appendChild(link);
       link.click();
       link.remove();
-      // Keep the Blob URL alive long enough for desktop browsers and Android WebViews
-      // to hand the download to their download manager.
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-      setNotice("Workspace JSON backup started. Original document files are backed up separately from the Documents workspace.");
+      setNotice("Full workspace JSON export started. Record data includes all module workspaces and capital intelligence. Original document files are backed up separately from Documents.");
     } catch (error) {
       setNotice("Workspace backup export failed: " + (error instanceof Error ? error.message : String(error)));
     }
   };
 
   const exportWorkspaceExcel = () => {
-    const xml = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-    const flatten = (value: unknown): string => {
-      if (value === null || value === undefined) return "";
-      if (typeof value === "object") return JSON.stringify(value);
-      return String(value);
-    };
-    const sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }> = [];
-    const grouped = new Map<string, PropertyRecord[]>();
-    for (const record of properties) {
-      const key = record.module || "Unassigned";
-      grouped.set(key, [...(grouped.get(key) || []), record]);
+    try {
+      const coreColumns = [
+        { key: "id", label: "Record ID" }, { key: "title", label: "Record title" },
+        { key: "module", label: "Module" }, { key: "location", label: "Location" },
+        { key: "value", label: "Value / exposure (INR)" }, { key: "status", label: "Status" },
+        { key: "contact", label: "Contact" }, { key: "primaryContactId", label: "Primary contact ID" },
+        { key: "targetDeadline", label: "Target deadline" }, { key: "nextFollowUpDate", label: "Next follow-up" },
+        { key: "nextAction", label: "Next action" }, { key: "notes", label: "Notes" },
+        { key: "surveyNumber", label: "Survey / reference number" }, { key: "ownershipDetails", label: "Ownership details" },
+        { key: "areaValue", label: "Area" }, { key: "areaUnit", label: "Area unit" },
+        { key: "dimensions", label: "Dimensions" }, { key: "ratePerUnit", label: "Rate per unit" },
+        { key: "createdAt", label: "Created at" }
+      ];
+      const sheets = modules.map(module => {
+        const fields = moduleFieldsFor(module.name);
+        const moduleRecords = properties.filter(record => record.module === module.name);
+        const rows = moduleRecords.map(record => {
+          const { moduleData = {}, ...core } = record;
+          const values = Object.fromEntries(fields.map(field => [field.label, moduleData[field.key] ?? ""]));
+          const extra = Object.fromEntries(Object.entries(moduleData)
+            .filter(([key]) => !key.startsWith("__") && !fields.some(field => field.key === key))
+            .map(([key, value]) => ["Additional: " + key, value]));
+          return { ...core, ...values, ...extra };
+        });
+        const additionalKeys = Array.from(new Set(rows.flatMap(row => Object.keys(row).filter(key => key.startsWith("Additional: ")))));
+        return {
+          name: module.name,
+          columns: [...coreColumns, ...fields.map(field => ({ key: field.label, label: field.label })),
+            ...additionalKeys.map(key => ({ key, label: key.replace(/^Additional: /, "") }))],
+          rows
+        };
+      });
+      const sharedSheets = [
+        { name: "Contacts", rows: contacts },
+        { name: "WhatsApp Groups", rows: savedWhatsAppGroups },
+        { name: "Tasks", rows: tasks },
+        { name: "Financials", rows: financials },
+        { name: "Risks", rows: riskRecords },
+        { name: "Approvals", rows: approvalRequests },
+        { name: "Audit Events", rows: auditEvents },
+        { name: "Capital Intelligence", rows: capitalIntelligenceRecords },
+        { name: "Custom Workspaces", rows: customModules },
+        { name: "Document Index", rows: documents.map(({ ...record }) => record) }
+      ];
+      downloadExcelWorkbook("complete-workspace", [...sheets, ...sharedSheets]);
+      setNotice("Excel workbook export started: " + modules.length + " module sheets plus " + sharedSheets.length + " shared-data sheets.");
+    } catch (error) {
+      setNotice("Excel export failed: " + (error instanceof Error ? error.message : String(error)));
     }
-    for (const module of modules) sheets.push({ name: module.name, rows: (grouped.get(module.name) || []) as unknown as Array<Record<string, unknown>> });
-    for (const [name, rows] of grouped) if (!modules.some(module => module.name === name)) sheets.push({ name, rows: rows as unknown as Array<Record<string, unknown>> });
-    sheets.push(
-      { name: "Contacts", rows: contacts as unknown as Array<Record<string, unknown>> },
-      { name: "Tasks", rows: tasks as unknown as Array<Record<string, unknown>> },
-      { name: "Financials", rows: financials as unknown as Array<Record<string, unknown>> },
-      { name: "WhatsApp Groups", rows: savedWhatsAppGroups as unknown as Array<Record<string, unknown>> },
-      { name: "Risks", rows: riskRecords as unknown as Array<Record<string, unknown>> },
-      { name: "Approvals", rows: approvalRequests as unknown as Array<Record<string, unknown>> },
-      { name: "Audit History", rows: auditEvents as unknown as Array<Record<string, unknown>> },
-      { name: "Capital Intelligence", rows: capitalIntelligenceRecords as unknown as Array<Record<string, unknown>> },
-      { name: "Custom Workspaces", rows: customModules as unknown as Array<Record<string, unknown>> },
-      { name: "Document Index", rows: documents as unknown as Array<Record<string, unknown>> }
-    );
-    const usedNames = new Set<string>();
-    const worksheetXml = sheets.map(sheet => {
-      const base = sheet.name.replace(/[\\/?*\[\]:]/g, " ").trim().slice(0, 25) || "Records";
-      let name = base, suffix = 2;
-      while (usedNames.has(name.toLowerCase())) name = (base.slice(0, 27 - String(suffix).length) + " " + suffix++);
-      usedNames.add(name.toLowerCase());
-      const columns = Array.from(new Set(sheet.rows.flatMap(row => Object.keys(row))));
-      const header = columns.length ? columns : ["No records"];
-      const rowXml = (values: unknown[]) => "<Row>" + values.map(value => "<Cell><Data ss:Type=\"String\">" + xml(flatten(value)) + "</Data></Cell>").join("") + "</Row>";
-      const body = [rowXml(header), ...sheet.rows.map(row => rowXml(columns.map(column => row[column])))].join("");
-      return "<Worksheet ss:Name=\"" + xml(name) + "\"><Table>" + body + "</Table></Worksheet>";
-    }).join("");
-    const workbook = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' + worksheetXml + "</Workbook>";
-    const blob = new Blob([workbook], { type: "application/vnd.ms-excel;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "axivestra-all-workspaces-" + today + ".xls";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    const total = properties.length + contacts.length + tasks.length + financials.length + savedWhatsAppGroups.length + riskRecords.length + approvalRequests.length + auditEvents.length + capitalIntelligenceRecords.length + documents.length;
-    setNotice("Excel workbook download started: " + sheets.length + " worksheets covering " + total + " records and document index entries. Original document files are exported separately from Documents.");
   };
 
   const importWorkspaceBackup = () => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = ".json,application/json";
-    input.setAttribute("aria-label", "Choose AXIVESTRA workspace backup");
+    input.setAttribute("aria-label", "Choose AXIVESTRA workspace JSON file");
     input.style.position = "fixed";
     input.style.left = "-10000px";
     input.style.top = "0";
@@ -1795,41 +1793,41 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       if (!file) return;
       void (async () => {
         try {
-          if (file.size > 150 * 1024 * 1024) throw new Error("This JSON backup exceeds the 150 MB import limit.");
+          if (file.size > 150 * 1024 * 1024) throw new Error("This JSON file exceeds the 150 MB import limit.");
           const parsed = JSON.parse(await readBrowserFileText(file)) as unknown;
           const collections = parseWorkspaceBackup(parsed);
-          const counts = [
-            "Properties: " + collections.properties.length,
-            "Contacts: " + collections.contacts.length,
-            "WhatsApp groups: " + (collections.whatsappGroups?.length ?? "not included"),
-            "Tasks: " + collections.tasks.length,
-            "Financials: " + (collections.financials?.length ?? "not included"),
-            "Risks: " + (collections.riskRecords?.length ?? "not included"),
-            "Approvals: " + (collections.approvalRequests?.length ?? "not included"),
-            "Audit events: " + (collections.auditEvents?.length ?? "not included"),
-            "Capital intelligence records: " + (collections.capitalIntelligence?.length ?? "not included"),
-            "Custom workspaces: " + (collections.customModules?.length ?? "not included")
-          ].join("\n");
-          if (!window.confirm("Importing this backup replaces the matching record collections in the current workspace. Collections omitted by an older backup will be left unchanged.\n\n" + counts + "\n\nExport a backup of the current workspace first. Continue?")) return;
-          // All collections are parsed and validated before any state changes are committed.
-          setProperties(collections.properties as unknown as PropertyRecord[]);
-          setContacts(collections.contacts as unknown as ContactRecord[]);
-          setTasks(collections.tasks as unknown as TaskRecord[]);
-          if (collections.whatsappGroups) setSavedWhatsAppGroups(collections.whatsappGroups as unknown as SavedWhatsAppGroup[]);
-          if (collections.financials) setFinancials(collections.financials as unknown as FinancialRecord[]);
-          if (collections.riskRecords) setRiskRecords(collections.riskRecords as unknown as RiskRecord[]);
-          if (collections.approvalRequests) setApprovalRequests(collections.approvalRequests as unknown as ApprovalRequest[]);
-          if (collections.auditEvents) setAuditEvents(collections.auditEvents as unknown as AuditEvent[]);
-          if (collections.capitalIntelligence) setCapitalIntelligenceRecords(collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]);
-          const data = collections;
-          if (Array.isArray(data.customModules)) setCustomModules(normalizeCustomModules(data.customModules));
-          setNotice("Workspace backup imported successfully. Restore original document files separately from the Documents workspace.");
+          const definitions = [
+            ["Module records", collections.properties], ["Contacts", collections.contacts],
+            ["WhatsApp groups", collections.whatsappGroups], ["Tasks", collections.tasks],
+            ["Financials", collections.financials], ["Risks", collections.riskRecords],
+            ["Approvals", collections.approvalRequests], ["Audit events", collections.auditEvents],
+            ["Capital intelligence", collections.capitalIntelligence], ["Custom workspaces", collections.customModules]
+          ] as const;
+          const present = definitions.filter(([, rows]) => Array.isArray(rows));
+          const incomingTotal = present.reduce((sum, [, rows]) => sum + (rows?.length || 0), 0);
+          if (!incomingTotal) throw new Error("The selected JSON contains no records to import.");
+          const summary = present.map(([label, rows]) => label + ": " + (rows?.length || 0)).join("\n");
+          if (!window.confirm(
+            "AXIVESTRA found " + incomingTotal + " records across " + present.length + " data groups.\n\n" +
+            summary + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Collections missing from the file remain unchanged. Export a backup first. Continue?"
+          )) return;
+
+          if (collections.properties) setProperties(current => mergeRecordsById(current, collections.properties as unknown as PropertyRecord[]));
+          if (collections.contacts) setContacts(current => mergeRecordsById(current, collections.contacts as unknown as ContactRecord[]));
+          if (collections.whatsappGroups) setSavedWhatsAppGroups(current => mergeRecordsById(current, collections.whatsappGroups as unknown as SavedWhatsAppGroup[]));
+          if (collections.tasks) setTasks(current => mergeRecordsById(current, collections.tasks as unknown as TaskRecord[]));
+          if (collections.financials) setFinancials(current => mergeRecordsById(current, collections.financials as unknown as FinancialRecord[]));
+          if (collections.riskRecords) setRiskRecords(current => mergeRecordsById(current, collections.riskRecords as unknown as RiskRecord[]));
+          if (collections.approvalRequests) setApprovalRequests(current => mergeRecordsById(current, collections.approvalRequests as unknown as ApprovalRequest[]));
+          if (collections.auditEvents) setAuditEvents(current => mergeRecordsById(current, collections.auditEvents as unknown as AuditEvent[]));
+          if (collections.capitalIntelligence) setCapitalIntelligenceRecords(current => mergeRecordsById(current, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
+          if (collections.customModules) setCustomModules(current => normalizeCustomModules(mergeRecordsById(current, collections.customModules as unknown as CustomModuleDefinition[])));
+          setNotice("Imported " + incomingTotal + " records across " + present.length + " groups. Existing records were preserved; matching IDs were updated. Check each module and run Sync now when using cloud mode.");
         } catch (error) {
-          setNotice("Workspace backup import failed: " + (error instanceof Error ? error.message : String(error)));
+          setNotice("Workspace JSON import failed: " + (error instanceof Error ? error.message : String(error)));
         }
       })();
     };
-    // Append before opening: this is more reliable in desktop browsers and Android WebViews.
     input.click();
     window.setTimeout(() => { if (input.isConnected) input.remove(); }, 120000);
   };
@@ -2983,7 +2981,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <div className="governance-callout"><ClipboardCheck size={19}/><div><strong>Decision governance</strong><p>Use for investment decisions, loan disbursals, payments, settlements, legal filings and high-impact changes. This personal-workspace version tracks decisions; production multi-user segregation of duties requires organization roles and server-enforced reviewer separation.</p></div></div>
             {approvalRequests.length ? <div className="record-list">{[...approvalRequests].sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt)).map(record=><article className="record-card" key={record.id}><div className="record-symbol approval-symbol"><ClipboardCheck size={20}/></div><div className="record-main"><h3>{record.title}</h3><p>{record.area}{record.entity ? <><span>•</span>{record.entity}</> : null}</p><small>Requested by {record.requestedBy || "Unspecified"}{record.approver ? ` · Reviewer: ${record.approver}` : ""} · {new Date(record.requestedAt).toLocaleDateString("en-IN")}</small><small>Priority: {record.priority}</small>{record.rationale&&<small>Rationale: {record.rationale}</small>}{record.decisionNotes&&<small>Decision: {record.decisionNotes}</small>}</div><div className="record-side"><span className={`status-pill approval-${record.status}`}>{record.status}</span>{record.status==="pending"&&<><button className="decision-button approve" onClick={()=>decideApproval(record,"approved")}>Approve</button><button className="decision-button reject" onClick={()=>decideApproval(record,"rejected")}>Reject</button></>}<button className="delete-button" onClick={()=>deleteApproval(record.id)} aria-label="Delete approval request"><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No approval requests yet" text="Create a request to document review for a capital, credit, property, settlement or legal action." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}
           </section>}
-          {active === "Settings" && <section className="data-panel"><div className="section-heading"><div><h2>Settings</h2><p>Workspace data and local backup</p></div></div><div className="settings-card"><h3>Local data backup</h3><p>{company ? "Business records sync through your AXIVESTRA account. Document files sync with your linked Windows PC while both devices are connected." : personalUserId ? "Personal records sync privately through your AXIVESTRA account across any signed-in phone or PC. Document file bytes remain in the local vault and are not included in personal cloud record sync." : "Your workspace records are saved locally on this device. Document file bytes are stored separately in the local vault and can be backed up from Documents."}</p><div className="settings-actions"><button type="button" className="primary-button" onClick={exportWorkspaceExcel}>Export all workspaces to Excel</button><button type="button" className="secondary-button" onClick={exportWorkspaceBackup}>Export full workspace JSON</button><button type="button" className="secondary-button" onClick={importWorkspaceBackup}>Import workspace JSON</button></div></div>{!company && !personalUserId && onSwitchCompany && <div className="settings-card"><h3>Account and cloud sync</h3><p>Local mode saves your records on this device without a login. Sign in only when you want private account sync or shared company workspaces. Your local records remain on this device.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Sign in / switch to cloud mode</button></div></div>}{company && ["owner", "admin"].includes(company.role) && <div className="settings-card"><h3>Company member access</h3><p>Invite a new teammate by email, or use an existing Supabase Auth user UUID to grant or change access. Owner access cannot be granted, changed or removed through this screen.</p><form className="member-access-form" onSubmit={inviteCompanyMember}><label>Invite email address<input type="email" autoComplete="email" value={memberInviteEmail} onChange={event=>setMemberInviteEmail(event.target.value)} required placeholder="colleague@company.com"/></label><label>Invitation role<select value={memberRole} onChange={event=>setMemberRole(event.target.value as CompanyRole)}><option value="admin">Admin</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="read_only">Read-only</option></select></label><button className="primary-button" disabled={memberBusy}>{memberBusy ? "Sending…" : "Invite by email"}</button></form><details className="member-existing-access"><summary>Existing account? Add or update by UUID</summary><form className="member-access-form" onSubmit={addCompanyMember}><label>Existing user UUID<input value={memberUserId} onChange={event=>setMemberUserId(event.target.value)} required placeholder="00000000-0000-4000-8000-000000000000"/></label><label>Existing member role<select value={memberRole} onChange={event=>setMemberRole(event.target.value as CompanyRole)}><option value="admin">Admin</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="read_only">Read-only</option></select></label><button className="secondary-button" disabled={memberBusy}>{memberBusy ? "Saving…" : "Add / update existing account"}</button></form></details>{memberStatus && <p role="status" className="sync-status">{memberStatus}</p>}<div className="company-member-list">{memberRows.map(member=><div className="company-member-row" key={member.user_id}><div><strong>{member.user_id}</strong><small>{member.role.replace("_"," ")} · added {new Date(member.created_at).toLocaleDateString("en-IN")}</small></div><button className="delete-button" disabled={memberBusy || member.role === "owner"} onClick={()=>void removeCompanyMember(member.user_id,member.role)}>{member.role === "owner" ? "Owner" : "Remove"}</button></div>)}</div><p className="ax-form-note">Email invitations need the <code>invite-company-member</code> Supabase Edge Function deployed and Auth email delivery configured. Existing registered accounts should be added by UUID.</p></div>}{personalUserId && <div className="settings-card"><h3>Personal cloud sync · phone and PC</h3><p>This is your private workspace. Sign in with the same account on any phone or PC to access the same properties, contacts, tasks, financial records, risks, approvals and follow-ups. No company or paired Windows PC is required. Sync runs automatically while online.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic personal cloud sync is active."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Your records are isolated by your signed-in account. Original document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Explore Company Mode</button></div></div>}{company && <div className="settings-card"><h3>Company cloud sync · phone and PC</h3><p>Signed in to <strong>{company.name}</strong>. This phone or PC can be your starting device. Business records sync both ways through this company account; you do not need a Windows PC to use or synchronize from the phone. When adding another device, sign in with the same account and open the same company.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic sync is active · tap Sync now to refresh this device."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Cloud records are protected by company membership policies. Document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p></div>}<div className="settings-card"><h3>Sync WhatsApp + data</h3>{Boolean(window.estateflowWhatsApp?.getBridgeInfo) ? <div className="device-sync-pairing"><p>{company ? "Optional PC link: scan from Android only to share this Windows WhatsApp session and local document vault. Company records already sync through your account." : "Open AXIVESTRA on your Android phone and scan this code once to pair local records with this Windows PC."}</p>{deviceSyncQr ? <img src={deviceSyncQr} alt="AXIVESTRA phone sync QR code" style={{ width: "100%", maxWidth: 260, display: "block", margin: "12px auto" }}/> : <p className="sync-status">Preparing your link code…</p>}<p className="sync-status">{syncStatus || "Ready to link on the same Wi-Fi."}</p>{!company && <div className="settings-actions"><button type="button" className="primary-button" disabled={syncBusy} onClick={()=>void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button></div>}</div> : Capacitor.getPlatform() === "android" ? <div><p>{company ? "Company records sync directly from this phone through your AXIVESTRA account. Pair a Windows PC only if you also need its linked WhatsApp session or local document vault." : syncHost ? "This phone is linked to your Windows AXIVESTRA." : "Scan the PC code once to sync local records and share its documents and linked WhatsApp number."}</p><div className="settings-actions"><button className="primary-button" disabled={syncBusy} onClick={() => void scanAndPairWithPc()}>{syncBusy ? "Connecting…" : syncHost ? "Change linked PC" : "Scan PC code"}</button>{syncHost && <button className="secondary-button" disabled={syncBusy} onClick={() => void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button>}{syncHost && <button className="secondary-button" onClick={unlinkPc}>Unlink</button>}</div>{syncStatus && <p className="sync-status">{syncStatus}</p>}</div> : <p>Open AXIVESTRA on Windows to display the link code.</p>}</div><div className="settings-card"><h3>Local audit history</h3><p>Tracks creation, edits and deletions for properties, contacts, tasks, financial transactions, risks and approvals on this device. The log records record labels and IDs, not the private field contents. This is a local activity history, not a tamper-proof or multi-user compliance audit.</p><div className="settings-actions"><button className="secondary-button" onClick={()=>{const blob=new Blob([JSON.stringify(auditEvents,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`axivestra-audit-${today}.json`;a.click();URL.revokeObjectURL(url);}}>Export audit log</button></div>{auditEvents.length ? <div className="audit-event-list">{auditEvents.slice(0,50).map(event=><article className="audit-event-row" key={event.id}><span className={`audit-event-action audit-${event.action}`}>{event.action}</span><div><strong>{event.entity}: {event.label}</strong><small>{event.recordId} · {new Date(event.at).toLocaleString("en-IN")}</small></div></article>)}</div> : <p>No changes have been recorded yet. New record changes will appear here.</p>}</div></section>}
+          {active === "Settings" && <section className="data-panel"><div className="section-heading"><div><h2>Settings</h2><p>Workspace data, imports, exports, access and device sync</p></div></div><div className="settings-grid"><div className="settings-card"><h3>Workspace data portability</h3><p>{company ? "Business records sync through your AXIVESTRA account. Document files sync with your linked Windows PC while both devices are connected." : personalUserId ? "Personal records sync privately through your AXIVESTRA account across any signed-in phone or PC. Document file bytes remain in the local vault and are not included in personal cloud record sync." : "Your workspace records are saved locally on this device. Document file bytes are stored separately in the local vault and can be backed up from Documents."}</p><p className="ax-settings-data-count">{properties.length.toLocaleString("en-IN")} module records · {contacts.length.toLocaleString("en-IN")} contacts · {tasks.length.toLocaleString("en-IN")} tasks · {financials.length.toLocaleString("en-IN")} transactions · {riskRecords.length.toLocaleString("en-IN")} risks</p><div className="settings-actions"><button type="button" className="primary-button" onClick={exportWorkspaceExcel}><Download size={15}/> Export all modules to Excel</button><button type="button" className="secondary-button" onClick={exportWorkspaceBackup}>Export full workspace JSON</button><button type="button" className="secondary-button" onClick={importWorkspaceBackup}>Import / merge JSON</button></div><p className="ax-form-note">Imports support AXIVESTRA v1–v3 backups, legacy flat exports, wrapped JSON collections and module-grouped record arrays. Imports merge by ID and do not delete records that are not in the file. The separate Documents backup includes the original file bytes.</p></div>{!company && !personalUserId && onSwitchCompany && <div className="settings-card"><h3>Account and cloud sync</h3><p>Local mode saves your records on this device without a login. Sign in only when you want private account sync or shared company workspaces. Your local records remain on this device.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Sign in / switch to cloud mode</button></div></div>}{company && ["owner", "admin"].includes(company.role) && <div className="settings-card"><h3>Company member access</h3><p>Invite a new teammate by email, or use an existing Supabase Auth user UUID to grant or change access. Owner access cannot be granted, changed or removed through this screen.</p><form className="member-access-form" onSubmit={inviteCompanyMember}><label>Invite email address<input type="email" autoComplete="email" value={memberInviteEmail} onChange={event=>setMemberInviteEmail(event.target.value)} required placeholder="colleague@company.com"/></label><label>Invitation role<select value={memberRole} onChange={event=>setMemberRole(event.target.value as CompanyRole)}><option value="admin">Admin</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="read_only">Read-only</option></select></label><button className="primary-button" disabled={memberBusy}>{memberBusy ? "Sending…" : "Invite by email"}</button></form><details className="member-existing-access"><summary>Existing account? Add or update by UUID</summary><form className="member-access-form" onSubmit={addCompanyMember}><label>Existing user UUID<input value={memberUserId} onChange={event=>setMemberUserId(event.target.value)} required placeholder="00000000-0000-4000-8000-000000000000"/></label><label>Existing member role<select value={memberRole} onChange={event=>setMemberRole(event.target.value as CompanyRole)}><option value="admin">Admin</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="read_only">Read-only</option></select></label><button className="secondary-button" disabled={memberBusy}>{memberBusy ? "Saving…" : "Add / update existing account"}</button></form></details>{memberStatus && <p role="status" className="sync-status">{memberStatus}</p>}<div className="company-member-list">{memberRows.map(member=><div className="company-member-row" key={member.user_id}><div><strong>{member.user_id}</strong><small>{member.role.replace("_"," ")} · added {new Date(member.created_at).toLocaleDateString("en-IN")}</small></div><button className="delete-button" disabled={memberBusy || member.role === "owner"} onClick={()=>void removeCompanyMember(member.user_id,member.role)}>{member.role === "owner" ? "Owner" : "Remove"}</button></div>)}</div><p className="ax-form-note">Email invitations need the <code>invite-company-member</code> Supabase Edge Function deployed and Auth email delivery configured. Existing registered accounts should be added by UUID.</p></div>}{personalUserId && <div className="settings-card"><h3>Personal cloud sync · phone and PC</h3><p>This is your private workspace. Sign in with the same account on any phone or PC to access the same properties, contacts, tasks, financial records, risks, approvals and follow-ups. No company or paired Windows PC is required. Sync runs automatically while online.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic personal cloud sync is active."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Your records are isolated by your signed-in account. Original document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Explore Company Mode</button></div></div>}{company && <div className="settings-card"><h3>Company cloud sync · phone and PC</h3><p>Signed in to <strong>{company.name}</strong>. This phone or PC can be your starting device. Business records sync both ways through this company account; you do not need a Windows PC to use or synchronize from the phone. When adding another device, sign in with the same account and open the same company.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic sync is active · tap Sync now to refresh this device."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Cloud records are protected by company membership policies. Document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p></div>}<div className="settings-card"><h3>Sync WhatsApp + data</h3>{Boolean(window.estateflowWhatsApp?.getBridgeInfo) ? <div className="device-sync-pairing"><p>{company ? "Optional PC link: scan from Android only to share this Windows WhatsApp session and local document vault. Company records already sync through your account." : "Open AXIVESTRA on your Android phone and scan this code once to pair local records with this Windows PC."}</p>{deviceSyncQr ? <img src={deviceSyncQr} alt="AXIVESTRA phone sync QR code" style={{ width: "100%", maxWidth: 260, display: "block", margin: "12px auto" }}/> : <p className="sync-status">Preparing your link code…</p>}<p className="sync-status">{syncStatus || "Ready to link on the same Wi-Fi."}</p>{!company && <div className="settings-actions"><button type="button" className="primary-button" disabled={syncBusy} onClick={()=>void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button></div>}</div> : Capacitor.getPlatform() === "android" ? <div><p>{company ? "Company records sync directly from this phone through your AXIVESTRA account. Pair a Windows PC only if you also need its linked WhatsApp session or local document vault." : syncHost ? "This phone is linked to your Windows AXIVESTRA." : "Scan the PC code once to sync local records and share its documents and linked WhatsApp number."}</p><div className="settings-actions"><button className="primary-button" disabled={syncBusy} onClick={() => void scanAndPairWithPc()}>{syncBusy ? "Connecting…" : syncHost ? "Change linked PC" : "Scan PC code"}</button>{syncHost && <button className="secondary-button" disabled={syncBusy} onClick={() => void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button>}{syncHost && <button className="secondary-button" onClick={unlinkPc}>Unlink</button>}</div>{syncStatus && <p className="sync-status">{syncStatus}</p>}</div> : <p>Open AXIVESTRA on Windows to display the link code.</p>}</div><div className="settings-card"><h3>Local audit history</h3><p>Tracks creation, edits and deletions for properties, contacts, tasks, financial transactions, risks and approvals on this device. The log records record labels and IDs, not the private field contents. This is a local activity history, not a tamper-proof or multi-user compliance audit.</p><div className="settings-actions"><button className="secondary-button" onClick={()=>{const blob=new Blob([JSON.stringify(auditEvents,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`axivestra-audit-${today}.json`;a.click();URL.revokeObjectURL(url);}}>Export audit log</button></div>{auditEvents.length ? <div className="audit-event-list">{auditEvents.slice(0,50).map(event=><article className="audit-event-row" key={event.id}><span className={`audit-event-action audit-${event.action}`}>{event.action}</span><div><strong>{event.entity}: {event.label}</strong><small>{event.recordId} · {new Date(event.at).toLocaleString("en-IN")}</small></div></article>)}</div> : <p>No changes have been recorded yet. New record changes will appear here.</p>}</div></div></section>}
           <footer className="footer"><span>AXIVESTRA © 2026</span><span>{company ? `Company cloud mode · ${company.role.replace("_"," ")} access` : personalUserId ? "Personal cloud mode · private account" : "Local-first mode · optional trusted-network sync"}</span></footer>
         </div>
       </section>
@@ -2997,6 +2995,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       {customModuleBuilderOpen && <Modal title={editingCustomModule ? "Configure workspace" : "Add custom workspace"} onClose={()=>{setCustomModuleBuilderOpen(false);setEditingCustomModule(null);}} className="ax-custom-module-modal"><CustomModuleBuilder initial={editingCustomModule} reservedNames={[...standardModules.map(item=>item.name),...customModules.filter(item=>item.id!==editingCustomModule?.id).map(item=>item.name)]} onSave={saveCustomModuleDefinition} onCancel={()=>{setCustomModuleBuilderOpen(false);setEditingCustomModule(null);}}/></Modal>}
     </main>
   );
+}
+
+function mergeRecordsById<T extends { id: string }>(existing: T[], incoming: T[]): T[] {
+  const merged = new Map(existing.map(record => [String(record.id), record]));
+  for (const record of incoming) {
+    const id = String(record.id || "").trim();
+    if (!id) continue;
+    merged.set(id, { ...(merged.get(id) || {} as T), ...record });
+  }
+  return Array.from(merged.values());
 }
 
 function getLinkedContactsForRecord(property: PropertyRecord, contacts: ContactRecord[]): ContactRecord[] {
