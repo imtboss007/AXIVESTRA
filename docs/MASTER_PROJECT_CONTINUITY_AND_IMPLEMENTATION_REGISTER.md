@@ -130,3 +130,35 @@ For production use, apply a principle only where it improves a real workflow. Pr
 - Neither PR is merged or deployed. Production `main` is not changed by these draft PRs.
 
 **Never promote a status from “present on a draft branch” to “merged”, “released” or “deployed” without the corresponding GitHub evidence. Keep this register updated as implementation and exact-head verification advance.**
+
+
+## 8. Sharing & Access Centre — implementation checkpoint, 9 December 2026
+
+- Added `src/SharingCenter.tsx` and a primary navigation route named **Sharing & Access**.
+- Removed the duplicate/buried company member controls from Settings; Settings now points to the dedicated Sharing Centre.
+- Added team roster, company roles, email invitation, existing-account UUID add/update, role change, access removal, incoming invitations, pending invitation list and revoke controls.
+- Added `supabase/migrations/20261209190000_company_invitations.sql` and invitation-tracking integration in `supabase/functions/invite-company-member/index.ts`.
+- **Security correction:** sending an invitation does not create company membership. The invited user must accept an unexpired invitation; the acceptance RPC updates the invitation and creates company membership atomically. Only the invited account can accept, and only owner/admin can revoke pending invitations. Direct authenticated writes to invitation rows are revoked; existing membership RLS remains the access authority.
+- Added responsive Sharing Centre styles and `scripts/sharing-center.test.mjs` to the root regression chain.
+
+### Sharing scope boundary
+
+The current tenant model allows every company member to read that company's `company_records`. The new module manages company workspace membership/roles; it does **not** yet implement selective per-record/per-module/cross-company shares. The Document Vault's original file bytes remain local/PC-linked rather than cloud-shared. The UI states these boundaries instead of presenting UI-only permissions as security. A future selective share design needs new resource-level RLS and private cloud document storage with tested download/revocation policies.
+
+### Deployment boundary
+
+The database migration and updated Edge Function are only committed to this draft branch. They have not been applied to a remote Supabase project and no email delivery was exercised. Apply the migration and deploy the function only after PR review and the normal release approval. Until the migration is applied, the new UI warns that invitation tracking is unavailable and disables email invitations.
+
+## 9. Visual technique and repository source integrity — 9 December 2026
+
+- Added `docs/VISUAL_TECHNIQUE_SOURCE_RECOVERY.md` to separate the 462-entry mixed source-derived reference bank from pure visual/motion effects, design styles, visualisation methods, architecture/quality references, repositories and the separate 19 UX principles.
+- The AXIVESTRA prompt file is recovered; the duplicate pasted prompt is deduplicated. The second creative-engineering prompt is the separate AXIMACH prompt. Only general creative-engineering references may be treated as adjacent inspiration; AXIMACH manufacturing workflow/product requirements remain separate.
+- The accessible AXIVESTRA prompt supplies 114 named UI/motion/VFX/3D bullet mentions, plus separate style and visualisation lists; it is not a single 400-name visual-technique register. The 462 catalogue entries are 462 exact-name-deduplicated mixed references, not 462 pure visual effects or implementations.
+- Current source register remains 106 repository/tool candidates + 7 services. The 17 missing repository/tool entries in the approximate 123 target remain unrecovered and are not fabricated.
+- The 19 UX principle status remains **LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED**. The dashboard default remains restrained, quick and readable; do not add arbitrary motion just to satisfy principle count.
+
+## 10. Exact-head validation for Sharing Centre
+
+- First run after the Sharing Centre addition surfaced an over-broad static role-array assertion. The assertion was narrowed; the failing run is retained as a failed test record, not relabelled as success.
+- The exact-head stacked workflow and secondary PR workflows are running again after the test correction. Update this section with the exact latest run conclusions and any further fixes before marking the PR validated.
+- The source-contract test does not replace a live Supabase integration test; acceptance of invitation links, email expiry and RLS isolation still requires a non-production Supabase environment.
