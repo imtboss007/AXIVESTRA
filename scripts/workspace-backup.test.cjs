@@ -28,7 +28,9 @@ const assert = require("node:assert/strict");
 
   const legacy = { properties: [make("old-p")], contacts: [], tasks: [], financials: [] };
   const parsedLegacy = parseWorkspaceBackup(legacy);
-  assert.deepEqual(parsedLegacy.properties, legacy.properties, "legacy flat exports remain readable");
+  assert.equal(parsedLegacy.properties[0].id, "old-p", "legacy flat exports preserve record IDs");
+  assert.equal(parsedLegacy.properties[0].title, "old-p", "legacy flat exports normalize a display title");
+  assert.equal(parsedLegacy.properties[0].module, "Unassigned", "legacy rows without module identity remain visible in All Properties");
   assert.deepEqual(parsedLegacy.financials, [], "present optional legacy arrays remain readable");
   assert.equal(Object.hasOwn(parsedLegacy, "whatsappGroups"), false, "missing optional legacy arrays stay omitted");
 
