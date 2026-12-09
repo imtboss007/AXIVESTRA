@@ -1828,7 +1828,26 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           const hasPreferences = Boolean(collections.preferences);
           if (!incomingTotal && !hasPreferences) throw new Error("The selected JSON contains no workspace records or preferences to import.");
           const summary = present.map(([label, rows]) => label + ": " + (rows?.length || 0)).join("\n");
-          const details = [summary, hasPreferences ? "UI / theme preferences: included" : ""].filter(Boolean).join("\n");
+          const moduleCounts = new Map<string, number>();
+          for (const record of collections.properties || []) {
+            const moduleName = String((record as Record<string, unknown>).module || "Unassigned").trim() || "Unassigned";
+            moduleCounts.set(moduleName, (moduleCounts.get(moduleName) || 0) + 1);
+          }
+          const moduleSummary = Array.from(moduleCounts.entries())
+            .sort(([left], [right]) => left.localeCompare(right))
+            .map(([name, count]) => name + ": " + count)
+            .join("\n");
+          const knownModuleNames = new Set([
+            ...standardModules.map(module => module.name),
+            ...(collections.customModules || []).map(module => String((module as Record<string, unknown>).name || "")).filter(Boolean)
+          ]);
+          const unconfiguredModules = Array.from(moduleCounts.keys()).filter(name => name !== "Unassigned" && !knownModuleNames.has(name));
+          const details = [
+            summary,
+            moduleSummary ? "Module-by-module record preview:\n" + moduleSummary : "",
+            unconfiguredModules.length ? "Module names without an imported workspace definition (records will remain in All Properties): " + unconfiguredModules.join(", ") : "",
+            hasPreferences ? "UI / theme preferences: included" : ""
+          ].filter(Boolean).join("\n\n");
           if (!window.confirm(
             "AXIVESTRA found " + incomingTotal + " records across " + present.length + " data groups" +
             (hasPreferences ? " plus UI preferences" : "") + ".\n\n" +
