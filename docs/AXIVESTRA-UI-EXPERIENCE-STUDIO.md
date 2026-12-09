@@ -10,3 +10,10 @@ Validation: `node scripts/ui-experience.test.mjs`, `npm test`, `npm run build`, 
 
 
 The current implementation and the 19 requested UX/motion principles are tracked separately in [MOTION_ENGINE_SPECIFICATION.md](MOTION_ENGINE_SPECIFICATION.md) and [AXIVESTRA-19-UX-PRINCIPLES-STATUS.md](AXIVESTRA-19-UX-PRINCIPLES-STATUS.md). The studio's existing controls are a foundation, not proof that every listed interaction pattern is complete.
+
+
+## Accessibility and configurable motion increment — 9 December 2026
+
+Studio buttons and selects now have 44 CSS-pixel minimum block targets; theme tiles use a larger hit area; motion range controls and toggle labels have expanded targets; focus-visible outlines are explicit. The motion panel provides working duration, easing, direction, trigger and enable/disable controls in addition to global intensity/speed and reduced-motion preferences. The mobile browser test checks visible Studio button bounds and horizontal overflow.
+
+This is a Studio-level implementation. It is not a claim that every AXIVESTRA route meets target-size guidelines or that the complete set of 19 principles has shipped.
