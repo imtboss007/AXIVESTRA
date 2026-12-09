@@ -106,10 +106,12 @@ function normalizeGenericCollection(key, value) {
         title: importValue(raw.title ?? raw.name ?? raw.taskName ?? raw.task_name ?? raw.description, "Imported task " + (index + 1)),
         date: importValue(raw.date ?? raw.dueDate ?? raw.due_date),
         time: importValue(raw.time),
-        type: importValue(raw.type ?? raw.category, "Task"),
+        type: importValue(raw.type ?? raw.category),
         property: importValue(raw.property ?? raw.propertyName ?? raw.property_name),
         notes: importValue(raw.notes),
-        done: raw.done === true || raw.completed === true
+        ...(raw.done !== undefined || raw.completed !== undefined
+          ? { done: raw.done === true || raw.completed === true }
+          : {})
       };
     }
     if (key === "financials") {
