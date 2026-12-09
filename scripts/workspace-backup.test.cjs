@@ -1,5 +1,7 @@
 "use strict";
+
 const assert = require("node:assert/strict");
+
 (async () => {
   const { createWorkspaceBackup, parseWorkspaceBackup } = await import("../src/lib/workspace-backup.mjs");
   const make = id => ({ id, title: id });
@@ -7,29 +9,56 @@ const assert = require("node:assert/strict");
     properties: [make("p1")], contacts: [make("c1")], whatsappGroups: [make("g1")],
     tasks: [make("t1")], financials: [make("f1")], riskRecords: [make("r1")],
     approvalRequests: [make("a1")], auditEvents: [make("e1")],
-    customModules: [{ id: "cm-1", name: "Vendor Intelligence", fields: [{ key: "contact", label: "Owner", type: "contact" }] }],
-    capitalIntelligence: [make("ci-1")]
+    capitalIntelligence: [{ id: "ci-1", kind: "repository", title: "Verified source" }],
+    customModules: [{ id: "cm-1", name: "Vendor Intelligence", fields: [{ key: "contact", label: "Owner", type: "contact" }] }]
   };
+
   const created = createWorkspaceBackup(collections, "2026-12-09T00:00:00.000Z");
   assert.equal(created.format, "AXIVESTRA_WORKSPACE_BACKUP");
   assert.equal(created.schemaVersion, 3, "new backups use schema version 3");
-  assert.deepEqual(parseWorkspaceBackup(created), collections, "version 3 round-trips every workspace collection");
+  assert.deepEqual(parseWorkspaceBackup(created), collections, "versioned backup round-trips every collection");
+
   const v2Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => key !== "capitalIntelligence"));
-  const v2 = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 2, exportedAt: created.exportedAt, collections: v2Collections };
-  assert.deepEqual(parseWorkspaceBackup(v2), v2Collections, "version 2 backups remain importable");
-  const v1Collections = Object.fromEntries(Object.entries(v2Collections).filter(([key]) => key !== "customModules"));
-  const v1 = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 1, exportedAt: created.exportedAt, collections: v1Collections };
-  assert.deepEqual(parseWorkspaceBackup(v1), v1Collections, "version 1 backups remain importable");
+  const v2Backup = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 2, exportedAt: created.exportedAt, collections: v2Collections };
+  assert.deepEqual(parseWorkspaceBackup(v2Backup), v2Collections, "version 2 backups remain importable");
+
+  const v1Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => !["customModules", "capitalIntelligence"].includes(key)));
+  const v1Backup = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 1, exportedAt: created.exportedAt, collections: v1Collections };
+  assert.deepEqual(parseWorkspaceBackup(v1Backup), v1Collections, "version 1 backups remain importable");
+
   const legacy = { properties: [make("old-p")], contacts: [], tasks: [], financials: [] };
   const parsedLegacy = parseWorkspaceBackup(legacy);
-  assert.deepEqual(parsedLegacy.properties, legacy.properties);
-  assert.deepEqual(parsedLegacy.financials, []);
-  assert.equal(Object.hasOwn(parsedLegacy, "whatsappGroups"), false);
+  assert.deepEqual(parsedLegacy.properties, legacy.properties, "legacy flat exports remain readable");
+  assert.deepEqual(parsedLegacy.financials, [], "present optional legacy arrays remain readable");
+  assert.equal(Object.hasOwn(parsedLegacy, "whatsappGroups"), false, "missing optional legacy arrays stay omitted");
+
+  const wrapped = parseWorkspaceBackup({ app: "third-party-export", data: {
+    propertyRecords: [{ _id: "wrap-1", moduleName: "Startup", title: "Wrapped startup" }],
+    people: [{ uuid: "person-1", name: "Owner" }],
+    transactions: [{ id: "txn-1", amount: 5000 }]
+  } });
+  assert.equal(wrapped.properties[0].id, "wrap-1", "wrapped legacy IDs are normalized");
+  assert.equal(wrapped.properties[0].module, "Startup", "module identity is preserved from moduleName");
+  assert.equal(wrapped.contacts[0].id, "person-1", "contact aliases are imported");
+  assert.equal(wrapped.financials[0].id, "txn-1", "transaction aliases are imported");
+  assert.equal(Object.hasOwn(wrapped, "tasks"), false, "omitted wrapped collections stay omitted");
+
+  const grouped = parseWorkspaceBackup({ modules: {
+    "Property Sale": [{ id: "sale-1", title: "Land sale" }],
+    "Litigation": { records: [{ id: "case-1", title: "Title suit" }] }
+  } });
+  assert.deepEqual(grouped.properties.map(row => row.module), ["Property Sale", "Litigation"], "module-grouped JSON becomes workspace records");
+
+  const generic = parseWorkspaceBackup({ records: [{ title: "No source ID", module: "Equity" }] });
+  assert.equal(generic.properties[0].module, "Equity", "generic records keep module identity");
+  assert.ok(generic.properties[0].id, "generic rows without an ID receive an import ID");
+
   assert.throws(() => parseWorkspaceBackup("not an object"), /JSON object/);
-  assert.throws(() => parseWorkspaceBackup({ properties: [], contacts: [] }), /missing 'tasks'/);
   assert.throws(() => parseWorkspaceBackup({ ...created, collections: { ...collections, auditEvents: null } }), /auditEvents.*array/);
   assert.throws(() => parseWorkspaceBackup({ ...created, collections: { ...collections, contacts: [{ name: "No id" }] } }), /invalid record/);
   assert.throws(() => parseWorkspaceBackup({ ...created, schemaVersion: 99 }), /not supported/);
   assert.throws(() => createWorkspaceBackup({ ...collections, tasks: "wrong" }), /tasks.*array/);
+  assert.throws(() => parseWorkspaceBackup({ data: { unrelated: [{ id: "x" }] } }), /No AXIVESTRA workspace/);
+
   console.log("AXIVESTRA workspace backup tests passed.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
