@@ -2628,20 +2628,15 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           {active === "UI Experience Studio" && <UIExperienceStudio settings={experienceSettings} onChange={setExperienceSettings} />}
 
           {active === "Overview" && !rangeSearch && <>
-            <section className="institutional-banner">
-              <div className="institutional-copy">
-                <span className="institutional-label"><span className="live-dot"/> AXIVESTRA ASSET INTELLIGENCE</span>
-                <h2>Every asset. Every obligation. One intelligence layer.</h2>
-                <p>Unify property operations, lending, investments, legal matters and follow-ups in one connected operating and intelligence system.</p>
-                <div className="banner-actions"><button className="hero-button" onClick={()=>go("All Properties")}>Open deal pipeline <ArrowUpRight size={16}/></button><button className="banner-ghost" onClick={()=>go("Risk & Compliance")}>Review risk signals <ShieldCheck size={15}/></button></div>
-              </div>
-              <div className="banner-aside">
-                <span>RECORDED VALUE / EXPOSURE</span>
+            <section className="ax-dashboard-summary" aria-label="Portfolio summary">
+              <div className="ax-dashboard-summary__main">
+                <span className="section-kicker">PORTFOLIO VALUE / EXPOSURE</span>
                 <strong>{formatIndianCompactAmount(portfolioValue)}</strong>
-                <small>Sum of entered record values across all workspaces; not a net asset valuation</small>
-                <div className="banner-divider"/>
-                <div className="banner-aside-row"><span>Last refreshed</span><strong>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</strong></div>
-                <div className="banner-aside-row"><span>Data mode</span><strong>{company ? "Company cloud" : personalUserId ? "Personal cloud" : "Local-only"}</strong></div>
+                <small>Sum of entered record values; not a net asset valuation.</small>
+              </div>
+              <div className="ax-dashboard-summary__meta">
+                <span><b>Workspace</b>{company ? "Company cloud" : personalUserId ? "Personal cloud" : "Local-only"}</span>
+                <span><b>Last viewed</b>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
               </div>
             </section>
             <div className="stats-grid institutional-stats">
@@ -2666,10 +2661,23 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               modules={modules.map(item => ({ name: item.name, value: 0, count: properties.filter(property => property.module === item.name).length }))}
               onOpenModule={name => go(name)}
             />
-            <div className="section-heading module-section-heading"><div><span className="section-kicker">CONNECTED SYSTEMS</span><h2>Explore your operating modules</h2><p>Seventeen interconnected workspaces across assets, capital, lending, funds, investor services, transactions, legal matters and compliance.</p></div><button className="text-button" onClick={()=>go("All Properties")}>View all records <ArrowUpRight size={15}/></button></div>
+            <div className="section-heading module-section-heading"><div><span className="section-kicker">CONNECTED            <nav className="ax-dashboard-shortcuts" aria-label="Quick access">
+              <button type="button" onClick={()=>go("All Properties")}>All records <ArrowUpRight size={14}/></button>
+              <button type="button" onClick={()=>go("Contacts")}>Contacts <ArrowUpRight size={14}/></button>
+              <button type="button" onClick={()=>go("Schedule & Tasks")}>Tasks & schedule <ArrowUpRight size={14}/></button>
+              <button type="button" onClick={()=>go("Financials")}>Financials <ArrowUpRight size={14}/></button>
+              <button type="button" onClick={()=>go("Documents")}>Documents <ArrowUpRight size={14}/></button>
+              <button type="button" onClick={()=>go("Sharing & Access")}>Sharing & access <ArrowUpRight size={14}/></button>
+            </nav>
+            <details className="ax-dashboard-disclosure">
+              <summary><span>Portfolio analytics</span><small>Charts and deeper portfolio insights</small></summary>
+ SYSTEMS</span><h2>Explore your operating modules</h2><p>Seventeen interconnected workspaces across assets, capital, lending, funds, investor services, transactions, legal matters and compliance.</p></div><button className="text-button" onClick={()=>go("All Properties")}>View all records <ArrowUpRight size={15}/></button></div>
             <div className="module-grid">{filteredModules.map(({name,icon:Icon,color,group,description},index)=>{
               const count=properties.filter(item=>item.module===name).length;
-              return <button className="module-card enterprise-module-card" key={name} onClick={()=>go(name)}>
+              return <button className="module-card enterprise-module-card" key={name} onClick={()=>go(name            </details>
+            <details className="ax-dashboard-disclosure">
+              <summary><span>Browse all {modules.length} workspaces</span><small>Open a module or view every saved record</small></summary>
+)}>
                 <div className={`module-icon ${color}`}><Icon size={20} strokeWidth={1.8}/></div>
                 <div className="module-number">{String(index+1).padStart(2,"0")}</div>
                 <span className="module-group">{group}</span>
@@ -2679,7 +2687,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             })}</div>
             <div className="bottom-grid enterprise-bottom-grid">
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">NEXT ACTIONS</span><h2>Upcoming schedule</h2><p>Deadlines and follow-ups requiring attention.</p></div><CalendarClock size={20}/></div>{upcomingTasks.length ? <TaskList tasks={upcomingTasks.slice(0,4)} toggle={toggleTask} remove={deleteTask} edit={openTaskForm}/> : <Empty icon={<CalendarClock size={22}/>} title="No upcoming actions" text="Create a dated task for a payment, meeting, registration or follow-up." action="Create task" onClick={()=>openTaskForm()}/>}</section>
-              <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">GOVERNANCE</span><h2>Approval queue</h2><p>Track requests requiring a documented decision.</p></div><ClipboardCheck size={20}/></div>{approvalRequests.filter(item=>item.status==="pending").length ? <div className="governance-list">{approvalRequests.filter(item=>item.status==="pending").slice(0,4).map(item=><div className="governance-row" key={item.id}><span className={`priority-dot priority-${item.priority.toLowerCase()}`}/><div><strong>{item.title}</strong><small>{item.area}{item.entity ? ` · ${item.entity}` : ""}</small></div><button className="text-button" onClick={()=>go("Approvals")}>Review</button></div>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No pending approvals" text="Create a review request when a deal, loan, expense or legal action needs a second set of eyes." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}</section>
+              <section className="panel-card"><div className="panel-heading"><div><span             </details>
+className="section-kicker">GOVERNANCE</span><h2>Approval queue</h2><p>Track requests requiring a documented decision.</p></div><ClipboardCheck size={20}/></div>{approvalRequests.filter(item=>item.status==="pending").length ? <div className="governance-list">{approvalRequests.filter(item=>item.status==="pending").slice(0,4).map(item=><div className="governance-row" key={item.id}><span className={`priority-dot priority-${item.priority.toLowerCase()}`}/><div><strong>{item.title}</strong><small>{item.area}{item.entity ? ` · ${item.entity}` : ""}</small></div><button className="text-button" onClick={()=>go("Approvals")}>Review</button></div>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No pending approvals" text="Create a review request when a deal, loan, expense or legal action needs a second set of eyes." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}</section>
             </div>
           </>}
           
