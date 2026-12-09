@@ -108,7 +108,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
        <article><small>Workspaces</small><strong>16</strong><span>Connected</span></article>
        <article><small>Signals</small><strong>07</strong><span>Review</span></article>
       </div>
-      <div className="ax-preview-bars">{[38,62,46,82,58,94,71,100,66,85,54,75].map((v,i)=><i key={i} style={{height:v+"%",background:theme.tokens.accent,opacity:.35+i*.05}/>)}</div>
+      <div className="ax-preview-bars">{[38,62,46,82,58,94,71,100,66,85,54,75].map((v,i)=><i key={i} style={{height:v+"%",background:theme.tokens.accent,opacity:.35+i*.05}}/>)}</div>
       <button type="button" className="ax-preview-action" style={{background:theme.tokens.accent}} onClick={()=>setReplay(x=>x+1)}>Replay transition</button>
       <small className="ax-sample-note">Sample values · not live business records</small>
      </div>
