@@ -249,6 +249,23 @@ The exact public repositories, root README files, root licence files and relevan
 - Hallmark is a developer workflow/reference collection, not a React component package. Run it only within the scope permitted by its own instructions and with approved external-service settings.
 - No new npm/Python dependency, model, API credential, external provider or paid service was added as part of this register update.
 
+## M. Recovered full source inventory baseline — 9 December 2026
+
+The original `AXIVESTRA_Technology_Repository_Audit.xlsx` was recovered from the project Library and its four tabs were read in full. Its 21 November 2026 executive summary records:
+
+- 104 repository/tool candidates.
+- 7 commercial/service products.
+- 111 total supplied unique entries.
+- 9 retained existing-stack dependencies at the time of that audit.
+
+The attached 9 December master prompt refers to an approximate 123-repository inventory. No distinct 123-row register or 400+ visual-technique catalogue was present among the recovered AXIVESTRA source files for this pass. The 111-entry workbook is the concrete baseline; the current prompt adds two net-new repository candidates not already counted there (VoiceStudio and HyperFrames; Hallmark was already present). Therefore the recoverable inventory currently has **106 repository/tool candidates plus 7 service products = 113 entries**. The difference from the approximate 123-repository reference remains **17 repository/tool entries to recover or identify**; it must not be filled with guessed repositories.
+
+The workbook's 9 "already integrated" entries describe the 21 November feature-branch baseline, not necessarily the present `main` manifest. Current compatibility decisions are recalculated in `TECHNOLOGY_COMPATIBILITY_MATRIX.md`; the current `main` package manifest is authoritative for installed dependencies.
+
+The workbook also identifies material restrictions that remain in force: React Bits' Commons Clause; OpenSanctions code/data licence separation; additional Treg hosted/embedded restrictions; AGPL review for OpenGTM, OpenEnrich, SearXNG, AppFlowy, Khoj and OpenAVMKit; and unresolved identity/licence for Open Hunter, Locus, DataForge, Bricks, Medi Gen AI and the separate Scout product.
+
+**Preservation rule:** keep all original rows and decisions in the source register. Do not silently replace this audit with a shorter convenience list. Exact-source failures and ambiguity remain visible as unresolved work.
+
 ## Current integration decision
 
 Phase 21 selected the native React/CSS/Canvas2D path already compatible with AXIVESTRA. It introduces no third-party runtime dependencies. The existence of the repositories above does not authorise cloning, copying, installing, deploying, scraping, using their datasets or activating a hosted provider. Only sources with an exact identity, appropriate licence/terms, compatibility tests and an approved use case may move from the register into an implementation PR.
