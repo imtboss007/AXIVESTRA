@@ -173,3 +173,28 @@ The database migration and updated Edge Function are only committed to this draf
 - Kept upcoming tasks and the approval queue visible on the dashboard.
 - Added responsive CSS and `scripts/dashboard-ux.test.mjs` to the root regression suite. No decorative motion or new runtime dependency was added.
 - Initial dashboard wrapper markup had a JSX boundary defect; it was repaired before the latest exact-head run. The full `npm test` suite on latest recorded head passed; production build, browser and packaging results are tracked separately in GitHub Actions.
+
+
+## 12. Latest exact-code release validation — 9 December 2026
+
+**Code tested:** `7f2751b9835d6d508e6124823b64a738dd9499c8`  
+**Workflow:** [run #339](https://github.com/imtboss007/AXIVESTRA/actions/runs/48324560505) — **all jobs SUCCESS**.  
+**Current PR head after documentation-only follow-ups:** `ac6ffcccb18d6bae1392e0aa7a8a9ed1db609b59`. GitHub compare confirms the two commits after the tested code SHA changed only this continuity register and the visual source-recovery document; no application source changed after the tested SHA.
+
+Exact successful checks on the tested code SHA:
+- Full `npm test` regression suite — **SUCCESS**, including workspace backup/import, Excel exports, technique-catalogue check, all 19-principle contract test, Sharing Centre security/source contract and compact dashboard UX contract.
+- `npm run build` production web build — **SUCCESS**.
+- Desktop and mobile Playwright acceptance — **SUCCESS**; browser evidence artifact uploaded.
+- Windows NSIS installer — **SUCCESS**; artifact `AXIVESTRA-Windows`, 95,089,476 bytes.
+- Android debug APK — **SUCCESS**; artifact `AXIVESTRA-Android`, 14,592,157 bytes.
+- Playwright evidence — uploaded as `axivestra-stacked-playwright-evidence`, 286,973 bytes.
+
+The successful artifacts are attached to [GitHub Actions run #339](https://github.com/imtboss007/AXIVESTRA/actions/runs/48324560505); they are workflow artifacts, not committed binaries.
+
+### What this does not certify
+- GitHub Actions source-contract and browser checks do not constitute a live Supabase invitation/email/RLS integration test. The new migration and Edge Function are still not deployed; do that only after review and explicit release approval.
+- The Sharing Centre currently manages company-workspace membership and roles. Selective record/module sharing and cloud document-byte sharing are not implemented because the present company data RLS is tenant-wide and the Document Vault bytes remain local/PC-linked.
+- The 462 catalogue is a mixed source-derived reference bank. The exact AXIVESTRA prompt items in Sections 11–12 are now preserved as 114 bullet mentions in the source-recovery document; the separate 400-row technique source file remains unrecovered. The 19 UX principles remain lab-demo implementations, not proven production-wide adoption.
+- The original approximate 123 repository/tool inventory still lacks 17 named source entries; they are not guessed.
+
+PR #130 remains open/draft and stacked on PR #129. No merge, deployment, remote migration or Edge Function deployment occurred.
