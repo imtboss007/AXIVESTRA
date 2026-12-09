@@ -107,3 +107,212 @@ Use only these statuses:
 - BLOCKED
 
 No more than one category should be assigned just to increase a count. A technique should move to IMPLEMENT NOW only when a real UI/workflow has been implemented and tested. A lab demonstration remains a lab demonstration.
+
+
+## Appendix A — Exact AXIVESTRA source inventory for UI, motion, VFX and 3D
+
+The following names are transcribed from the recovered AXIVESTRA prompt's Sections 11 and 12. These are **114 source bullet mentions before any cross-category deduplication**. They are a concrete AXIVESTRA-specific baseline, not a substitute for the missing standalone 400+ source file. Names are retained as supplied; a mention may be a principle, technique, effect, interaction pattern, technology or implementation method.
+
+### Interface fundamentals (15)
+
+1. Visual hierarchy
+2. Typography systems
+3. Optical alignment
+4. Spacing systems
+5. Responsive grids
+6. Contrast
+7. Design tokens
+8. OKLCH
+9. Light and dark themes
+10. Progressive disclosure
+11. Contextual navigation
+12. Affordance design
+13. Fitts's Law
+14. Hick's Law
+15. Doherty threshold
+
+### Interaction patterns (13)
+
+1. Skeleton loaders
+2. Optimistic updates
+3. Command menus
+4. Keyboard shortcuts
+5. Undo toasts
+6. Contextual empty states
+7. Predictive back
+8. Expand-in-place
+9. Swipe-to-dismiss
+10. Drag and drop
+11. Gesture-aware controls
+12. Error recovery
+13. Stale-while-revalidate
+
+### Motion techniques (12)
+
+1. Spring motion
+2. FLIP animations
+3. Shared elements
+4. Origin-aware transitions
+5. Staggered sequences
+6. Crossfades
+7. Blur transitions
+8. Mask reveals
+9. Motion trails
+10. Scroll-linked movement
+11. Gesture-driven interaction
+12. Interruptible motion
+
+### Advanced portfolio effects (14)
+
+1. Particle morph
+2. Liquid distortion
+3. Grid collage
+4. Book flip
+5. Warped grid
+6. Image trails
+7. Holographic materials
+8. Stacking layouts
+9. Scrollytelling
+10. Split-flap displays
+11. Dock magnification
+12. CRT effects
+13. Curved wipes
+14. Kinetic typography
+
+### Cinematic effects (16)
+
+1. Depth of field
+2. Motion blur
+3. Bloom
+4. Film grain
+5. Chromatic aberration
+6. Vignette
+7. Light leaks
+8. Volumetric lighting
+9. Fog
+10. Glow
+11. Reflection
+12. Refraction
+13. Distortion
+14. Liquid glass
+15. Metallic materials
+16. Holographic materials
+
+### Generative and particle effects (13)
+
+1. Particle systems
+2. Particle trails
+3. Particle morphing
+4. Particle attraction and repulsion
+5. Flow fields
+6. Noise fields
+7. Procedural patterns
+8. Generative geometry
+9. Fractals
+10. Reaction diffusion
+11. Fluid effects
+12. Organic morphing
+13. Cellular automata
+
+### Advanced transitions (10)
+
+1. Zoom-through
+2. Liquid transitions
+3. Shape morphs
+4. Mask transitions
+5. Radial reveals
+6. Directional wipes
+7. Glitch
+8. Pixelation
+9. 3D page transitions
+10. Scroll-driven transitions
+
+### Motion typography (10)
+
+1. Kinetic typography
+2. Text scramble
+3. Character reveals
+4. Word reveals
+5. Line drawing
+6. Masked text
+7. Text morphing
+8. Variable-font animation
+9. Animated counters
+10. Split-flap displays
+
+### 3D and spatial interfaces (11)
+
+1. Interactive 3D scenes
+2. Model rotation
+3. Exploded views
+4. Camera orbit
+5. Camera dolly
+6. Parallax
+7. WebGL
+8. WebGPU-ready architecture
+9. React Three Fiber
+10. Drei
+11. Shader-based effects
+
+## Appendix B — Separate design-style and visualisation inventories
+
+### Design style presets (25)
+
+1. Minimalist premium
+2. Swiss / editorial
+3. Modern enterprise
+4. Glassmorphism
+5. Neumorphism
+6. Bento grid
+7. Brutalist
+8. Neo-brutalism
+9. Cyberpunk
+10. Futuristic sci-fi
+11. Cinematic dark
+12. Luxury metallic
+13. Holographic
+14. Organic / liquid
+15. Retro-futurism
+16. Y2K
+17. Terminal / developer
+18. Data-dense professional
+19. Scientific / technical
+20. Spatial / 3D
+21. Generative art
+22. Editorial storytelling
+23. Accessibility-first
+24. Industrial
+25. Mobile-first
+
+These are style presets, not visual effects. Use coherent presets only where they improve a real AXIVESTRA workflow; do not apply one style globally.
+
+### Visualisation technology references (9)
+
+1. Apache ECharts
+2. React Flow / xyflow
+3. TanStack Table
+4. TanStack Virtual
+5. Three.js
+6. React Three Fiber
+7. SVG
+8. Canvas
+9. Other compatible technologies
+
+### Visualisation forms and interaction methods (14)
+
+1. Charts
+2. Interactive tables
+3. Network graphs
+4. Workflow diagrams
+5. Dependency graphs
+6. Timelines
+7. Gantt charts
+8. Heat maps
+9. Sankey diagrams
+10. Geographic visualisations
+11. 3D data visualisation
+12. Zoom and pan
+13. Interactive filtering
+14. Export and print
+
+These are data visualisation methods and technologies, not the 114 UI/motion/VFX source items. The 19 UX principles are a separate set and are not included in any of these counts.
