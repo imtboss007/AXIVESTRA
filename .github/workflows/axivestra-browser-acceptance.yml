@@ -11,7 +11,7 @@ on:
       - "tests/browser/**"
       - ".github/workflows/axivestra-browser-acceptance.yml"
   push:
-    branches: [main, fix/axivestra-data-portability-contrast]
+    branches: [main]
     paths:
       - "src/**"
       - "index.html"
