@@ -87,7 +87,7 @@ function makeSlide(title,subtitle,rows,page,totalPages) {
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="071827"/></a:solidFill></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+shapes+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
 }
 function crc32(bytes) { let c=0xFFFFFFFF;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xEDB88320:0);}return (c^0xFFFFFFFF)>>>0; }
-function zipStore(files) {
+function zipStore(files,mime="application/vnd.openxmlformats-officedocument.presentationml.presentation") {
   const enc=new TextEncoder(),local=[],central=[];let offset=0;
   for(const [name,content] of Object.entries(files)){
     const nb=enc.encode(name),data=typeof content==="string"?enc.encode(content):content,crc=crc32(data);
@@ -98,7 +98,7 @@ function zipStore(files) {
   }
   const centralSize=central.reduce((s,b)=>s+b.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
   ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);ev.setUint16(8,central.length,true);ev.setUint16(10,central.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
-  return new Blob([...local,...central,end],{type:"application/vnd.openxmlformats-officedocument.presentationml.presentation"});
+  return new Blob([...local,...central,end],{type:mime});
 }
 function makePptx(title,subtitle,rows) {
   const sets=[];for(let i=0;i<rows.length;i+=4)sets.push(rows.slice(i,i+4));if(!sets.length)sets.push([]);
@@ -126,4 +126,134 @@ export function downloadIntelligencePdf(title,subtitle,rows) {
 }
 export function downloadIntelligencePptx(title,subtitle,rows) {
   save(makePptx(title,subtitle,rows),"AXIVESTRA-"+title.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".pptx");
+}
+
+
+const workbookColumnLetter = index => {
+  let value = index + 1, label = "";
+  while (value > 0) {
+    const remainder = (value - 1) % 26;
+    label = String.fromCharCode(65 + remainder) + label;
+    value = Math.floor((value - 1) / 26);
+  }
+  return label;
+};
+const workbookCellValue = value => {
+  if (value === null || value === undefined) return "";
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "object") {
+    try { return JSON.stringify(value); } catch { return String(value); }
+  }
+  return value;
+};
+const workbookSheetName = (name, used) => {
+  const base = String(name || "Data").replace(/[\\/\\?*\\[\\]:]/g, " ").trim().slice(0, 31) || "Data";
+  let candidate = base, suffix = 2;
+  while (used.has(candidate.toLocaleLowerCase())) {
+    const tail = " (" + suffix++ + ")";
+    candidate = base.slice(0, 31 - tail.length) + tail;
+  }
+  used.add(candidate.toLocaleLowerCase());
+  return candidate;
+};
+function makeWorksheetXml(sheet) {
+  const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
+  const columns = Array.isArray(sheet.columns) && sheet.columns.length
+    ? sheet.columns.map(column => typeof column === "string" ? { key: column, label: column } : column)
+    : Array.from(new Set(rows.flatMap(row => isWorkbookRecord(row) ? Object.keys(row) : [])))
+        .map(key => ({ key, label: key }));
+  const safeColumns = columns.slice(0, 16384);
+  const header = safeColumns.map(column => String(column.label ?? column.key ?? ""));
+  const body = rows.slice(0, 1048575);
+  const xmlRows = [];
+  const allRows = [header, ...body.map(row => safeColumns.map(column => workbookCellValue(isWorkbookRecord(row) ? row[column.key] : "")))];
+  allRows.forEach((values, rowIndex) => {
+    const cells = values.map((value, columnIndex) => {
+      const ref = workbookColumnLetter(columnIndex) + (rowIndex + 1);
+      const normalized = workbookCellValue(value);
+      const style = rowIndex === 0 ? ' s="1"' : "";
+      if (typeof normalized === "number" && Number.isFinite(normalized)) {
+        return '<c r="' + ref + '"' + style + '><v>' + normalized + '</v></c>';
+      }
+      if (typeof normalized === "boolean") {
+        return '<c r="' + ref + '" t="b"' + style + '><v>' + (normalized ? 1 : 0) + '</v></c>';
+      }
+      const text = cleanWorkbookXml(String(normalized));
+      return '<c r="' + ref + '" t="inlineStr"' + style + '><is><t xml:space="preserve">' + xml(text) + '</t></is></c>';
+    }).join("");
+    xmlRows.push('<row r="' + (rowIndex + 1) + '">' + cells + '</row>');
+  });
+  const lastColumn = workbookColumnLetter(Math.max(0, safeColumns.length - 1));
+  const lastRow = Math.max(1, allRows.length);
+  const widths = safeColumns.map((column, index) => {
+    const key = column.key;
+    const max = Math.max(
+      String(column.label ?? key ?? "").length,
+      ...body.slice(0, 100).map(row => String(workbookCellValue(isWorkbookRecord(row) ? row[key] : "")).length)
+    );
+    return '<col min="' + (index + 1) + '" max="' + (index + 1) + '" width="' + Math.min(60, Math.max(12, max + 2)) + '" customWidth="1"/>';
+  }).join("");
+  const filter = body.length && safeColumns.length ? '<autoFilter ref="A1:' + lastColumn + lastRow + '"/>' : "";
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<dimension ref="A1:' + (safeColumns.length ? lastColumn : "A") + lastRow + '"/>' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    '<cols>' + widths + '</cols><sheetData>' + xmlRows.join("") + '</sheetData>' + filter + '</worksheet>';
+}
+function isWorkbookRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
+function cleanWorkbookXml(value) { return String(value).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, " "); }
+
+export function createExcelWorkbookBlob(title, sheets) {
+  if (!Array.isArray(sheets) || !sheets.length) throw new Error("At least one worksheet is required.");
+  const usedNames = new Set();
+  const normalized = sheets.slice(0, 255).map((sheet, index) => ({
+    name: workbookSheetName(sheet?.name || "Sheet " + (index + 1), usedNames),
+    columns: Array.isArray(sheet?.columns) ? sheet.columns : [],
+    rows: Array.isArray(sheet?.rows) ? sheet.rows : []
+  }));
+  const worksheetParts = normalized.map(makeWorksheetXml);
+  const sheetOverrides = normalized.map((_, index) =>
+    '<Override PartName="/xl/worksheets/sheet' + (index + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+  ).join("");
+  const sheetNodes = normalized.map((sheet, index) =>
+    '<sheet name="' + xml(sheet.name) + '" sheetId="' + (index + 1) + '" r:id="rId' + (index + 1) + '"/>'
+  ).join("");
+  const sheetRelationships = normalized.map((_, index) =>
+    '<Relationship Id="rId' + (index + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (index + 1) + '.xml"/>'
+  ).join("");
+  const files = {
+    "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheetOverrides + '</Types>',
+    "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>',
+    "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets>' + sheetNodes + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>',
+    "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheetRelationships +
+      '<Relationship Id="rId' + (normalized.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>',
+    "xl/styles.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="2"><font><sz val="11"/><name val="Aptos"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Aptos"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF103B52"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+    ...Object.fromEntries(worksheetParts.map((part, index) => ["xl/worksheets/sheet" + (index + 1) + ".xml", part]))
+  };
+  return zipStore(files, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+
+export function downloadExcelWorkbook(title, sheets) {
+  const safeTitle = String(title || "workspace").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "workspace";
+  save(createExcelWorkbookBlob(title, sheets), "AXIVESTRA-" + safeTitle + "-" + new Date().toISOString().slice(0, 10) + ".xlsx");
 }
