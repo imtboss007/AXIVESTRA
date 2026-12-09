@@ -39,7 +39,7 @@ import {
   BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
-import { loadUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
+import { loadUIExperienceSettings, normalizeUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
 
 type PropertyRecord = {
   id: string; title: string; module: string; location: string; value: string;
@@ -1708,7 +1708,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       const backup = createWorkspaceBackup({
         properties, contacts, whatsappGroups: savedWhatsAppGroups, tasks,
         financials, riskRecords, approvalRequests, auditEvents, customModules,
-        capitalIntelligence: capitalIntelligenceRecords
+        capitalIntelligence: capitalIntelligenceRecords, documents,
+        preferences: experienceSettings
       });
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1801,15 +1802,19 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             ["WhatsApp groups", collections.whatsappGroups], ["Tasks", collections.tasks],
             ["Financials", collections.financials], ["Risks", collections.riskRecords],
             ["Approvals", collections.approvalRequests], ["Audit events", collections.auditEvents],
-            ["Capital intelligence", collections.capitalIntelligence], ["Custom workspaces", collections.customModules]
+            ["Capital intelligence", collections.capitalIntelligence], ["Custom workspaces", collections.customModules],
+            ["Document index", collections.documents]
           ] as const;
           const present = definitions.filter(([, rows]) => Array.isArray(rows));
           const incomingTotal = present.reduce((sum, [, rows]) => sum + (rows?.length || 0), 0);
-          if (!incomingTotal) throw new Error("The selected JSON contains no records to import.");
+          const hasPreferences = Boolean(collections.preferences);
+          if (!incomingTotal && !hasPreferences) throw new Error("The selected JSON contains no workspace records or preferences to import.");
           const summary = present.map(([label, rows]) => label + ": " + (rows?.length || 0)).join("\n");
+          const details = [summary, hasPreferences ? "UI / theme preferences: included" : ""].filter(Boolean).join("\n");
           if (!window.confirm(
-            "AXIVESTRA found " + incomingTotal + " records across " + present.length + " data groups.\n\n" +
-            summary + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Collections missing from the file remain unchanged. Export a backup first. Continue?"
+            "AXIVESTRA found " + incomingTotal + " records across " + present.length + " data groups" +
+            (hasPreferences ? " plus UI preferences" : "") + ".\n\n" +
+            details + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Collections missing from the file remain unchanged. Document entries contain metadata only; restore original file bytes using the separate Document Vault backup. Export a backup first. Continue?"
           )) return;
 
           if (collections.properties) setProperties(current => mergeRecordsById(current, collections.properties as unknown as PropertyRecord[]));
@@ -1822,7 +1827,18 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           if (collections.auditEvents) setAuditEvents(current => mergeRecordsById(current, collections.auditEvents as unknown as AuditEvent[]));
           if (collections.capitalIntelligence) setCapitalIntelligenceRecords(current => mergeRecordsById(current, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
           if (collections.customModules) setCustomModules(current => normalizeCustomModules(mergeRecordsById(current, collections.customModules as unknown as CustomModuleDefinition[])));
-          setNotice("Imported " + incomingTotal + " records across " + present.length + " groups. Existing records were preserved; matching IDs were updated. Check each module and run Sync now when using cloud mode.");
+          if (collections.documents) {
+            const metadata = collections.documents as unknown as DocumentRecord[];
+            await localDb.documents.bulkPut(metadata.map(record => ({
+              ...record, companyId: company?.id || "", file: undefined
+            })));
+            const savedDocuments = await localDb.documents.orderBy("createdAt").reverse().toArray();
+            setDocuments(savedDocuments.filter(record => (record.companyId || "") === (company?.id || "")).map(({ file: _file, ...record }) => record));
+          }
+          if (collections.preferences) setExperienceSettings(normalizeUIExperienceSettings(collections.preferences as Partial<UIExperienceSettings>));
+          const preferenceLabel = hasPreferences ? " UI/theme preferences were restored." : "";
+          const documentLabel = collections.documents ? " Document metadata was imported; restore file bytes from the separate Document Vault backup." : "";
+          setNotice("Imported " + incomingTotal + " records across " + present.length + " groups. Existing records were preserved; matching IDs were updated." + preferenceLabel + documentLabel + " Check each module and run Sync now when using cloud mode.");
         } catch (error) {
           setNotice("Workspace JSON import failed: " + (error instanceof Error ? error.message : String(error)));
         }
