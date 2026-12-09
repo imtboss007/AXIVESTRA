@@ -580,6 +580,10 @@ Each entry inherits its category-level evaluation below. Status meanings: IMPLEM
 | 200 | Reusable prompt interfaces | Improve clarity, navigation, accessibility or performance in the relevant workbench | Existing React/CSS/native browser APIs | Check licence if code is reused; test performance, responsive layout, keyboard/touch and reduced motion | RESEARCH CANDIDATE |
 | 201 | Conversation state | Improve clarity, navigation, accessibility or performance in the relevant workbench | Existing React/CSS/native browser APIs | Check licence if code is reused; test performance, responsive layout, keyboard/touch and reduced motion | RESEARCH CANDIDATE |
 
+
+
+> **Source separation update — 9 December 2026:** The second prompt used to build this mixed bank is the separate AXIMACH creative-engineering prompt. Generic visual/motion/VFX references may inform design research, but AXIMACH-specific manufacturing workflows, features, data models and brand requirements are not part of AXIVESTRA. AXIVESTRA's own prompt remains the product authority. The 462 entries are mixed references, not 462 pure visual effects or production implementations. The 19 UX principles remain a separate mandatory list.
+
 ## Verification boundaries
 
 - Source presence and exact-name deduplication are verified against the supplied prompt files. The catalogue is not a claim that every technique has been independently benchmarked or implemented.
