@@ -10,21 +10,27 @@ const assert = require("node:assert/strict");
     tasks: [make("t1")], financials: [make("f1")], riskRecords: [make("r1")],
     approvalRequests: [make("a1")], auditEvents: [make("e1")],
     capitalIntelligence: [{ id: "ci-1", kind: "repository", title: "Verified source" }],
+    documents: [{ id: "doc-1", name: "Sale deed", sizeBytes: 1024 }],
+    preferences: { themeId: "minimal-premium", motionSpeed: 120, reducedMotion: false },
     customModules: [{ id: "cm-1", name: "Vendor Intelligence", fields: [{ key: "contact", label: "Owner", type: "contact" }] }]
   };
 
   const created = createWorkspaceBackup(collections, "2026-12-09T00:00:00.000Z");
   assert.equal(created.format, "AXIVESTRA_WORKSPACE_BACKUP");
-  assert.equal(created.schemaVersion, 3, "new backups use schema version 3");
-  assert.deepEqual(parseWorkspaceBackup(created), collections, "versioned backup round-trips every collection");
+  assert.equal(created.schemaVersion, 4, "new backups use schema version 4");
+  assert.deepEqual(parseWorkspaceBackup(created), collections, "versioned backup round-trips every collection and UI preferences");
 
-  const v2Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => key !== "capitalIntelligence"));
+  const v2Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => !["capitalIntelligence", "documents", "preferences"].includes(key)));
   const v2Backup = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 2, exportedAt: created.exportedAt, collections: v2Collections };
   assert.deepEqual(parseWorkspaceBackup(v2Backup), v2Collections, "version 2 backups remain importable");
 
-  const v1Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => !["customModules", "capitalIntelligence"].includes(key)));
+  const v1Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => !["customModules", "capitalIntelligence", "documents", "preferences"].includes(key)));
   const v1Backup = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 1, exportedAt: created.exportedAt, collections: v1Collections };
   assert.deepEqual(parseWorkspaceBackup(v1Backup), v1Collections, "version 1 backups remain importable");
+
+  const v3Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => !["documents", "preferences"].includes(key)));
+  const v3Backup = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 3, exportedAt: created.exportedAt, collections: v3Collections };
+  assert.deepEqual(parseWorkspaceBackup(v3Backup), v3Collections, "version 3 backups remain importable");
 
   const legacy = { properties: [make("old-p")], contacts: [], tasks: [], financials: [] };
   const parsedLegacy = parseWorkspaceBackup(legacy);
@@ -44,6 +50,14 @@ const assert = require("node:assert/strict");
   assert.equal(wrapped.contacts[0].id, "person-1", "contact aliases are imported");
   assert.equal(wrapped.financials[0].id, "txn-1", "transaction aliases are imported");
   assert.equal(Object.hasOwn(wrapped, "tasks"), false, "omitted wrapped collections stay omitted");
+
+  const wrappedDocs = parseWorkspaceBackup({ data: {
+    documentIndex: [{ _id: "doc-legacy", file_name: "Deed.pdf", property_name: "Factory land", size_bytes: 2048 }],
+    uiPreferences: { themeId: "swiss-editorial" }
+  } });
+  assert.equal(wrappedDocs.documents[0].id, "doc-legacy", "legacy document aliases normalize IDs");
+  assert.equal(wrappedDocs.documents[0].name, "Deed.pdf", "legacy document filenames normalize");
+  assert.equal(wrappedDocs.preferences.themeId, "swiss-editorial", "legacy preferences are imported");
 
   const grouped = parseWorkspaceBackup({ modules: {
     "Property Sale": [{ id: "sale-1", title: "Land sale" }],
