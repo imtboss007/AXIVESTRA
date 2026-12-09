@@ -371,7 +371,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
            <td>{allocations.length ? <div className="ax-share-register-owners">{allocations.map(row=><span key={row.contactId}><strong>{row.ownerName}</strong><b>{row.sharePercent}%</b></span>)}</div> : <span className="ax-share-register-muted">No owner allocation recorded</span>}</td>
            <td>{record.moduleData?.transferStatus || record.status || "Not recorded"}</td>
            <td>{record.moduleData?.deedNumber || "Deed not recorded"}<small>{record.moduleData?.registrationDate || "Registration date not recorded"}</small></td>
-           <td><span className={"ax-share-register-state " + (complete ? "complete" : "incomplete")}>{complete ? "100% allocated" : total.toFixed(2) + "% · review"}</span></td>
+           <td><span className={"ax-share-register-state " + (complete ? "complete" : "incomplete")}>{complete ? "100% allocated" : "Needs review · " + total.toFixed(2) + "%"}</span></td>
            <td><button type="button" className="ax-share-register-edit" onClick={()=>onEdit(record)} aria-label={"Edit ownership record for " + record.title}><Pencil size={14}/> Edit</button></td>
          </tr>)}</tbody>
        </table></div>

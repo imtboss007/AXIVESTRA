@@ -14,7 +14,7 @@ const checks = [
  ["PDF/PPT export includes owner allocation information",workbench.includes('"Ownership allocation: "')],
  ["record cards show owner split without expansion",workbench.includes("ax-card-ownership-preview")],
  ["shared application surfaces include 44px touch targets",styles.includes("min-height:44px") && styles.includes(".nav-item")],
- ["global reduced-motion overrides are present",styles.includes(':root[data-ax-reduced-motion="true"] *') && styles.includes("@media(prefers-reduced-motion:reduce)")],
+ ["global reduced-motion overrides are present",styles.includes(':root[data-ax-reduced-motion="true"] *') && styles.includes("@media(prefers-reduced-motion:reduce)") && styles.includes("@media(prefers-reduced-motion:reduce){*,*::before,*::after")],
  ["ownership register supports responsive summary and overflow-safe table",styles.includes(".ax-share-register-summary") && styles.includes(".ax-share-register-table-wrap") && styles.includes("@media(max-width:620px)")],
  ["contract test is chained into npm test",pkg.scripts.test.includes("node scripts/property-sharing-register.test.mjs")]
 ];
