@@ -1,16 +1,13 @@
 export const WORKSPACE_BACKUP_FORMAT = "AXIVESTRA_WORKSPACE_BACKUP";
-export const WORKSPACE_BACKUP_VERSION = 3;
+export const WORKSPACE_BACKUP_VERSION = 4;
 
 const WORKSPACE_BACKUP_V1_KEYS = [
   "properties", "contacts", "whatsappGroups", "tasks",
   "financials", "riskRecords", "approvalRequests", "auditEvents"
 ];
 const WORKSPACE_BACKUP_V2_KEYS = [...WORKSPACE_BACKUP_V1_KEYS, "customModules"];
-
-export const WORKSPACE_BACKUP_KEYS = [
-  ...WORKSPACE_BACKUP_V2_KEYS,
-  "capitalIntelligence"
-];
+const WORKSPACE_BACKUP_V3_KEYS = [...WORKSPACE_BACKUP_V2_KEYS, "capitalIntelligence"];
+export const WORKSPACE_BACKUP_KEYS = [...WORKSPACE_BACKUP_V3_KEYS, "documents"];
 
 const COLLECTION_ALIASES = {
   properties: ["properties", "propertyRecords", "assets", "deals"],
@@ -22,7 +19,8 @@ const COLLECTION_ALIASES = {
   approvalRequests: ["approvalRequests", "approvals"],
   auditEvents: ["auditEvents", "audit"],
   capitalIntelligence: ["capitalIntelligence", "capitalRecords", "intelligenceRecords"],
-  customModules: ["customModules", "custom_modules", "moduleDefinitions", "workspaceDefinitions"]
+  customModules: ["customModules", "custom_modules", "moduleDefinitions", "workspaceDefinitions"],
+  documents: ["documents", "documentRecords", "document_records", "documentIndex", "document_index"]
 };
 
 function isRecord(value) {
@@ -125,6 +123,22 @@ function normalizeGenericCollection(key, value) {
         notes: importValue(raw.notes ?? raw.description)
       };
     }
+    if (key === "documents") {
+      return {
+        ...raw, id,
+        name: importValue(raw.name ?? raw.fileName ?? raw.file_name ?? raw.title, "Imported document " + (index + 1)),
+        propertyId: importValue(raw.propertyId ?? raw.property_id),
+        property: importValue(raw.property ?? raw.propertyName ?? raw.property_name),
+        contactId: importValue(raw.contactId ?? raw.contact_id),
+        category: importValue(raw.category ?? raw.type, "Other"),
+        storagePath: importValue(raw.storagePath ?? raw.storage_path ?? raw.path),
+        mimeType: importValue(raw.mimeType ?? raw.mime_type ?? raw.typeMime, "application/octet-stream"),
+        sizeBytes: Number(raw.sizeBytes ?? raw.size_bytes ?? raw.size ?? 0) || 0,
+        expiresOn: importValue(raw.expiresOn ?? raw.expires_on ?? raw.expiryDate ?? raw.expiry_date),
+        notes: importValue(raw.notes ?? raw.description),
+        createdAt: importValue(raw.createdAt ?? raw.created_at, new Date().toISOString())
+      };
+    }
     return { ...raw, id };
   });
 }
@@ -162,10 +176,7 @@ function rowsFromModuleMap(modules) {
       : isRecord(value) ? Object.values(value).filter(isRecord)
       : [];
     for (const row of moduleRows) {
-      if (isRecord(row)) rows.push({
-        ...row,
-        module: row.module ?? row.moduleName ?? row.module_name ?? row.workspace ?? name
-      });
+      if (isRecord(row)) rows.push({ ...row, module: row.module ?? row.moduleName ?? row.module_name ?? row.workspace ?? name });
     }
   }
   return rows;
@@ -174,19 +185,20 @@ function rowsFromModuleMap(modules) {
 export function createWorkspaceBackup(collections, exportedAt = new Date().toISOString()) {
   if (!isRecord(collections)) throw new Error("Workspace records are required.");
   const normalized = {};
-  for (const key of WORKSPACE_BACKUP_KEYS) {
-    normalized[key] = validateCollection(key, collections[key]);
-  }
+  for (const key of WORKSPACE_BACKUP_KEYS) normalized[key] = validateCollection(key, collections[key]);
+  const preferences = collections.preferences === undefined ? {} : collections.preferences;
+  if (!isRecord(preferences)) throw new Error("Backup preferences must be an object.");
   return {
     format: WORKSPACE_BACKUP_FORMAT,
     schemaVersion: WORKSPACE_BACKUP_VERSION,
     exportedAt,
-    collections: normalized
+    collections: normalized,
+    preferences
   };
 }
 
 /**
- * Read native v1-v3 backups, earlier flat AXIVESTRA/EstateFlow exports,
+ * Read native v1-v4 backups, earlier flat AXIVESTRA/EstateFlow exports,
  * common wrapped JSON exports, and module-grouped record JSON.
  * Missing collections are omitted so an import can merge without erasing data.
  */
@@ -196,6 +208,7 @@ export function parseWorkspaceBackup(value) {
   if (value.format !== undefined) {
     const versionKeys = value.schemaVersion === 1 ? WORKSPACE_BACKUP_V1_KEYS
       : value.schemaVersion === 2 ? WORKSPACE_BACKUP_V2_KEYS
+      : value.schemaVersion === 3 ? WORKSPACE_BACKUP_V3_KEYS
       : value.schemaVersion === WORKSPACE_BACKUP_VERSION ? WORKSPACE_BACKUP_KEYS
       : null;
     if (value.format !== WORKSPACE_BACKUP_FORMAT || !versionKeys) {
@@ -209,6 +222,10 @@ export function parseWorkspaceBackup(value) {
     }
     const parsed = {};
     for (const key of versionKeys) parsed[key] = validateCollection(key, value.collections[key]);
+    if (value.schemaVersion === WORKSPACE_BACKUP_VERSION) {
+      if (!isRecord(value.preferences)) throw new Error("Backup preferences must be an object.");
+      parsed.preferences = value.preferences;
+    }
     return parsed;
   }
 
@@ -240,8 +257,14 @@ export function parseWorkspaceBackup(value) {
     }
   }
 
+  const rawPreferences = source.preferences ?? source.uiPreferences ?? source.settings;
+  if (rawPreferences !== undefined) {
+    if (!isRecord(rawPreferences)) throw new Error("Imported UI preferences must be an object.");
+    parsed.preferences = rawPreferences;
+  }
+
   if (!Object.keys(parsed).length) {
-    throw new Error("No supported workspace data arrays were found. Expected properties, contacts, tasks, financials, risks, approvals or module records.");
+    throw new Error("No supported workspace collections or module records were found in this JSON file.");
   }
   return parsed;
 }
