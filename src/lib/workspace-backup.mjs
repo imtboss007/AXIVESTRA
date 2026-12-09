@@ -184,6 +184,54 @@ function rowsFromModuleMap(modules) {
   return rows;
 }
 
+
+function mergeImportedObject(previous, incoming) {
+  const result = { ...previous };
+  for (const [key, value] of Object.entries(incoming)) {
+    const oldValue = previous[key];
+    if (value === null || value === undefined || value === "") continue;
+    if (key === "createdAt" && oldValue) continue;
+    if (key === "module" && value === "Unassigned" && oldValue) continue;
+    if (key === "sizeBytes" && value === 0 && typeof oldValue === "number" && oldValue > 0) continue;
+    if (typeof value === "string" && /^Imported (record|contact|task|document) \\d+$/i.test(value) && oldValue) continue;
+    if (Array.isArray(value)) {
+      if (value.length === 0 && Array.isArray(oldValue) && oldValue.length > 0) continue;
+      result[key] = value;
+      continue;
+    }
+    if (isRecord(value)) {
+      const oldObject = isRecord(oldValue) ? oldValue : {};
+      if (!Object.keys(value).length && Object.keys(oldObject).length) continue;
+      result[key] = mergeImportedObject(oldObject, value);
+      continue;
+    }
+    result[key] = value;
+  }
+  return result;
+}
+
+/**
+ * Merge imported rows by stable ID. Existing records are retained; populated
+ * incoming fields update them, but empty/default placeholders do not clear
+ * existing values or custom-field data.
+ */
+export function mergeWorkspaceRecords(existing, incoming) {
+  if (!Array.isArray(existing) || !Array.isArray(incoming)) {
+    throw new Error("Workspace records must be arrays.");
+  }
+  const merged = new Map(existing
+    .filter(row => isRecord(row) && typeof row.id === "string" && row.id.trim())
+    .map(row => [row.id, row]));
+  for (const row of incoming) {
+    if (!isRecord(row)) throw new Error("Imported workspace rows must be objects.");
+    const id = typeof row.id === "string" ? row.id.trim() : "";
+    if (!id) continue;
+    const previous = merged.get(id);
+    merged.set(id, previous ? mergeImportedObject(previous, row) : row);
+  }
+  return Array.from(merged.values());
+}
+
 export function createWorkspaceBackup(collections, exportedAt = new Date().toISOString()) {
   if (!isRecord(collections)) throw new Error("Workspace records are required.");
   const normalized = {};
