@@ -271,3 +271,25 @@ The workbook also identifies material restrictions that remain in force: React B
 Phase 21 selected the native React/CSS/Canvas2D path already compatible with AXIVESTRA. It introduces no third-party runtime dependencies. The existence of the repositories above does not authorise cloning, copying, installing, deploying, scraping, using their datasets or activating a hosted provider. Only sources with an exact identity, appropriate licence/terms, compatibility tests and an approved use case may move from the register into an implementation PR.
 
 **Audit limit:** the repository existence/root licence metadata was checked for the canonical entries noted above. This is not a full code audit of every project, package, nested directory, model, dataset, hosted service, or third-party website. All rows marked NEEDS IDENTIFICATION, NEEDS LICENSE REVIEW or NOT FOUND remain open work.
+ 
+
+## N. Free browser automation alternatives — 9 December 2026
+
+This is a **supplemental tooling comparison**, not a replacement for the historical 123-source inventory and not a way to count missing original sources as recovered. The original-source reconciliation remains 106 repository/tool candidates + 7 service products; the 17 originally referenced source entries remain unidentified.
+
+| Source | Canonical repository | Verified licence | Evidence-based scope | AXIVESTRA decision |
+|---|---|---|---|---|
+| Playwright | [microsoft/playwright](https://github.com/microsoft/playwright) | Apache-2.0 | Existing project browser-test dependency; drives Chromium, Firefox and WebKit from one automation API. | RETAIN; use for deterministic browser acceptance and CI. |
+| Browser Use | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | Python browser agent using a persistent REPL and Chrome DevTools Protocol; README describes local LLM or hosted model/browser paths. | USER-SUPPLIED SOURCE; optional local agent tool. Cloud service is not required for local use but compute/model costs remain external. |
+| OpenHands | [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) | MIT | Self-hosted coding-agent/control centre with local, Docker, VM or cloud backends and automation support. | USER-SUPPLIED SOURCE; developer tooling, not AXIVESTRA app runtime. |
+| Playwright MCP | [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) | Apache-2.0 | MCP server exposes browser automation via structured accessibility snapshots; requires an MCP client/agent to decide actions. | SUPPLEMENTAL; optional agent bridge; no need for the AXIVESTRA test suite. |
+| agent-browser | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) | Apache-2.0 | Rust CLI and MCP server; persistent browser daemon, accessibility-tree snapshots and ref-based actions. | SUPPLEMENTAL; strongest lean CLI option for coding-agent web tasks; local browser path avoids hosted browser subscription. |
+| Steel Browser | [steel-dev/steel-browser](https://github.com/steel-dev/steel-browser) | Apache-2.0 | Self-hosted browser API with session/cookie/local-storage persistence and Playwright/Puppeteer/Selenium connection; commands API is experimental. | SUPPLEMENTAL; defer until multi-session browser infrastructure is a real requirement. Secure ports 3000/9223; upstream README says defaults have no authentication. |
+| Stagehand | [browserbase/stagehand](https://github.com/browserbase/stagehand) | MIT | Playwright-based act/observe/extract SDK; local browser support plus optional hosted Browserbase MCP. | SUPPLEMENTAL; evaluate only when natural-language actions add value; model inference still needs a local model or configured provider. |
+| Skyvern | [skyvern-ai/skyvern](https://github.com/skyvern-ai/skyvern) | AGPL-3.0 | Self-hostable browser workflow automation using page structure and vision/LLM workflow techniques. | SUPPLEMENTAL; technically capable but operationally heavy and copyleft-sensitive; keep separate pending legal review. |
+
+### Selection
+
+For this repository's Windows/Android release and browser QA, the preferred stack is **GitHub Actions + existing Playwright**. For future AI-driven web interaction, use the user's existing Browser Use/OpenHands sources first, or the Apache-2.0 agent-browser / Playwright MCP local toolchain. Steel is infrastructure, not an agent; Stagehand and Skyvern introduce model and/or operational dependencies.
+
+No paid hosted browser, proxy or AI inference service was enabled. This supplement does not alter the unresolved 17 original-source gap.
