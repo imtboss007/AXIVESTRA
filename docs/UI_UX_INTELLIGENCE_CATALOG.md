@@ -129,3 +129,10 @@ Design presets; component library; micro-interactions; motion transitions; cinem
 Requested configurable dimensions: duration; easing; intensity; direction; trigger; speed; enable/disable.
 
 Every item needs a user benefit, specific product screen, implementation method, source/licence review, performance budget, responsive treatment, keyboard/touch alternative, reduced-motion fallback and focused test. Items without a real use case remain research candidates. No dependency is added to inflate the catalogue.
+
+
+## Expanded source-derived catalogue — 9 December 2026
+
+A consolidated catalogue is now available at [TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md](TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md). It contains **462 case-insensitive exact-unique entries** extracted from the supplied AXIVESTRA creative-engineering prompt and the separately supplied shared creative-engineering technique prompt. It preserves techniques, interaction patterns, visual effects, styles, visualisation methods, technology references, and reusable architecture/showcase concepts as distinct mixed categories.
+
+This expands the earlier AXIVESTRA-only extraction of 261 unique mixed-category terms. The 462 count is a verified source-extraction/deduplication count, **not** a claim that 462 entries are production techniques, individually benchmarked, installed, or implemented. Each row carries a default product-fit/status decision and category-level implementation, licensing, performance, responsive and accessibility gates. Individual deep technical verification and implementation remain separate gates.
