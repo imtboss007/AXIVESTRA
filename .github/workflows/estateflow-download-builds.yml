@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feature/estateflow-unified-whatsapp-automation"
+      - "fix/axivestra-data-portability-contrast"
   workflow_dispatch:
 
 permissions:
