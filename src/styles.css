@@ -5961,3 +5961,38 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-record-related-activity>p { align-items:flex-start; flex-direction:column; gap:3px; }
   .ax-modern-shell .ax-record-related-activity>p>strong { text-align:left; }
 }
+
+
+/* AXIVESTRA readability recovery: keep module cards legible in light and inherited themes. */
+.ax-modern-shell .module-card {
+  background: #ffffff !important;
+  border-color: #d5e0e6 !important;
+  color: #183044 !important;
+}
+.ax-modern-shell .module-card h3 {
+  color: #183044 !important;
+  opacity: 1 !important;
+}
+.ax-modern-shell .module-card p {
+  color: #526779 !important;
+  opacity: 1 !important;
+}
+.ax-modern-shell .module-card .module-number {
+  color: #60798a !important;
+}
+.ax-modern-shell .module-card .module-group {
+  color: #176b60 !important;
+  background: #e4f4ef !important;
+  border-color: #b8ddd3 !important;
+}
+.ax-modern-shell .module-card .module-link {
+  color: #176b60 !important;
+}
+.ax-modern-shell .module-card .module-footer,
+.ax-modern-shell .module-card small {
+  color: #526779 !important;
+  opacity: 1 !important;
+}
+.ax-modern-shell .module-card :where(h3,p,small,a,span) {
+  text-shadow: none;
+}
