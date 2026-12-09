@@ -32,7 +32,7 @@ Statuses below distinguish work present on an open continuation branch from work
 | Workstream | Verified state on 9 Dec 2026 | Remaining acceptance gate |
 |---|---|---|
 | Existing project recovery | Correct repository confirmed: `imtboss007/AXIVESTRA`; `main` remains the production branch. | Continue using the existing repository and safe working branches. |
-| 400+ technique/reference catalogue | `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md` contains 462 exact-name-deduplicated, source-derived entries across 19 categories on PR #130's head. | This is a mixed technique/reference bank, not 462 individually benchmarked or production-implemented features. Continue item-level validation and map useful entries to real AXIVESTRA workflows. |
+| 400+ visual-technique requirement | The recovered AXIVESTRA prompt defines a 400+ visual/creative technique intelligence requirement, but does not itself enumerate 400 named techniques in the prompt text. It gives the required ingestion and evaluation method plus named examples in UI/UX, interaction, motion, portfolio effects, cinematic VFX, particles, transitions, motion typography, 3D/spatial interfaces, design styles and visualisation. | Do not use the 462-entry repository/technology reference bank as proof of 400+ visual techniques. Build a distinct visual-technique catalogue from the user's supplied visual-technique source material, preserve exact names and provenance, deduplicate carefully, and report the verified unique count. Do not invent missing techniques to reach 400. |
 | 19 UX and motion principles | `src/UXPrinciplesLab.tsx` supplies 19 interactive examples integrated into the existing Experience Studio on PR #130's head. Contract tests are included in `npm test`. | Demo coverage is not app-wide adoption. Integrate and test each principle in the relevant real workflows; bind counters/progress to actual data and operations; verify device behaviour and reduced motion. |
 | Repository intelligence | Current register records 106 repository/tool candidates plus 7 commercial/service products = 113 source entries. | The prompt's approximate 123 target is for repository/tool candidates. 17 repository/tool entries remain unrecovered. Do not invent replacements. Recover them from prior user sources or mark them inaccessible. |
 | VoiceStudio | Exact repository and AGPL-3.0-only project licence recorded; heavy local voice/audio stack. | Separate optional tooling only; review model, voice and output terms and AGPL implications before reuse. |
@@ -45,7 +45,39 @@ Statuses below distinguish work present on an open continuation branch from work
 | Responsive, performance, accessibility and security | Documentation, source-contract tests and Studio-level controls are present. | Extend route-by-route and real-device verification; do not claim full WCAG or physical-device certification without evidence. |
 | CI, merge and deployment | PR #129 and PR #130 are open draft pull requests. PR #130 is stacked on PR #129. | Complete the exact-head browser and Windows/Android packaging workflow for PR #130, review the diff, then await explicit merge/deploy authorisation. |
 
-## 3. Repository inventory rules
+
+## 3. 400+ visual and creative-engineering techniques — corrected scope
+
+**This is not the repository count.** The user's 400+ requirement refers to visual/creative-engineering techniques. The 462-entry reference bank is a different mixed repository/technology inventory and must not be represented as the 400+ visual-technique catalogue.
+
+The recovered AXIVESTRA master prompt establishes these visual-technique families and gives named examples:
+
+- **Premium interface fundamentals:** visual hierarchy, optical alignment, kerning/tracking, typography systems, headline wrapping, x-height/leading, spacing scales, responsive grids, corner/radius systems, contrast, tabular numbers, safe-area insets, touch targets, Fitts's Law, Hick's Law, Doherty threshold, affordances, progressive disclosure, contextual navigation, design tokens, OKLCH, light/dark themes and adaptive layouts.
+- **Advanced interaction patterns:** skeleton loaders, optimistic updates, command menus, keyboard shortcuts, undo toasts, stale-while-revalidate, pre-rendering, BlurHash placeholders, view transitions, swipe-to-dismiss sheets, interruptible animation, predictive back, hit slop, OTP autofill, idempotency keys, expand-in-place, pulse-to-confirm, tooltip timing, loading-state transitions, contextual empty states, error recovery, drag/drop and keyboard/touch parity.
+- **Micro-interactions and motion craft:** press feedback, error shake, directional slide, smooth height transitions, transform movement, instant theme switching, velocity-based springs, rubber-band physics, staggered reveals, origin-aware animation, shared-element transitions, FLIP, crossfade icons, blur transitions, mask reveals, motion trails, hover transitions, magnetic buttons where suitable, scroll-linked animation and gesture-driven movement.
+- **Portfolio/interface effects:** dot-matrix reveal, liquid distortion, particle morph, record wall, rift transition, floral scramble, grid collage, book flip, warped grid, walkthrough zoom, holographic cards, image trails, text roll on hover, stacking cards, liquid metal, scrollytelling, image sequences on scroll, split-flap displays, dock magnification, scroll pinning, hover image reveal, CRT effects, horizontal scroll, curved wipe, reveal footer and kinetic typography.
+- **Cinematic VFX:** cinematic camera movement, depth of field, motion blur, lens flare, bloom, film grain, chromatic aberration, vignette, light leaks, volumetric lighting, God rays, atmospheric fog, glow, reflection, refraction, distortion, heat haze, liquid/frosted glass, metallic surfaces and holographic materials.
+- **Particle and generative effects:** particle systems, particle morphing/trails/explosions, attraction/repulsion, flow/noise fields, procedural patterns, generative geometry, organic morphing, cellular automata, fractals, reaction-diffusion, fluid simulations, smoke/fire-like effects, snow/rain, energy fields and interactive backgrounds.
+- **Advanced transitions:** zoom-through, liquid transitions, shape morphing, masks, circular/radial reveals, directional/curved wipes, glitch, pixelation, distortion, morphing typography, 3D page and flip transitions, scroll-driven and shared-element transitions.
+- **Motion typography:** kinetic typography, text scramble, typewriter, split text, character/word/line reveals, line drawing, text masking/morphing, 3D text, text displacement, variable-font animation, animated counters, split-flap text and scroll-based text transformations.
+- **3D and spatial interfaces:** 3D product viewers/cards/models, model rotation, exploded views, scene transitions, camera orbit/dolly, parallax depth, spatial navigation, interactive environments, WebGL, WebGPU-ready architecture, React Three Fiber, Drei and shader effects.
+- **Audio-reactive/immersive effects:** waveform and frequency visualisers, beat detection, audio-reactive particles, music-responsive geometry, real-time visualisers, Web Audio API and optional WebXR.
+- **Design-style presets:** minimalist premium, Swiss/editorial, modern enterprise, glassmorphism, neumorphism, bento, brutalist/neo-brutalist, cyberpunk, futuristic sci-fi, cinematic dark, luxury metallic, holographic, organic/liquid, retro-futurist, Y2K, terminal/developer, data-dense, scientific/technical, spatial/3D, generative art, editorial storytelling, accessibility-first/high-contrast, industrial and mobile-first.
+- **Visualisation techniques:** charts, interactive tables, network graphs, workflow/dependency diagrams, timelines, Gantt charts, heat maps, Sankey diagrams, geographic and 3D visualisations, zoom/pan, filtering, export and print.
+
+The examples above are source-derived categories and named techniques, **not a verified count of 400 unique entries**. Some items are design principles, implementation methods, technologies, visual styles or tools rather than standalone effects. Catalogue them with explicit type labels and source provenance so the count is honest.
+
+### Required catalogue schema
+
+Each unique entry must preserve: exact source name; normalised name; source prompt/file/URL and section; category and subtype; whether it is a visual effect, interaction pattern, motion technique, design principle, visual style, visualisation, technology or tool; purpose/user benefit; suitable AXIVESTRA screen/workflow; implementation method; existing capability; best compatible source/repository; licence; performance cost; responsive behaviour; accessibility/reduced-motion alternative; status; and evidence/test reference.
+
+Use the prompt's statuses: IMPLEMENT NOW, IMPLEMENT WHEN NEEDED, EXISTING CAPABILITY, RESEARCH CANDIDATE, DUPLICATE, NOT SUITABLE and BLOCKED. Do not install 400 dependencies or force 400 effects into production. Implement only techniques with a real product benefit, and test actual behaviour.
+
+### Source recovery requirement
+
+The AXIVESTRA prompt says to ingest all separately supplied technique lists, links, images and screenshots. If the original 400+ visual-technique source list is in another prior chat, file, image or attachment, recover that exact source before claiming the catalogue is complete. The recovered AXIVESTRA master prompt alone gives the method and representative examples, not the full 400-name list.
+
+## 4. Repository inventory rules
 
 The original `AXIVESTRA_Technology_Repository_Audit.xlsx` contains 104 repository/tool candidates and 7 services/products (111 historical entries). The subsequent source register adds two net-new repository candidates, VoiceStudio and HyperFrames; Hallmark was already in the earlier inventory. Therefore the current recovered count is 106 repository/tool candidates + 7 service products.
 
@@ -55,7 +87,7 @@ Keep the categories separate:
 
 Every entry retains its own evidence status, owner/source URL, licence or terms, compatibility, product fit, and decision. An unresolved name is not permission to select a similarly named project. A verified repository is not automatically approved for code reuse or installation.
 
-## 4. UX/motion principles — production acceptance
+## 5. UX/motion principles — production acceptance
 
 The 19 named principles are all required to remain in the catalogue and Studio lab:
 
@@ -81,7 +113,7 @@ The 19 named principles are all required to remain in the catalogue and Studio l
 
 For production use, apply a principle only where it improves a real workflow. Preserve keyboard and touch alternatives, responsive behaviour and reduced-motion settings. Never invent progress, delay operations for theatrical effect, animate financial/legal values in a misleading way, or make motion block input. Lab demonstrations must remain labelled as demonstrations until route-level acceptance has passed.
 
-## 5. Required execution order
+## 6. Required execution order
 
 1. **P0 — Recover and stabilise:** confirm repository/branch/head, preserve current work, resolve data and build defects, inspect CI.
 2. **P1 — Complete high-value integrations:** verify the source register and licences; retain existing dependencies; implement justified app capabilities.
@@ -89,7 +121,7 @@ For production use, apply a principle only where it improves a real workflow. Pr
 4. **P3 — Optional creative capabilities:** selectively add VFX, particles, 3D, video or AI interfaces only when the use case, compatibility, security and performance gates are met.
 5. **P4 — Release quality:** exact-head regression, browser/device checks, Windows/Android builds, diff review, authorised merge, approved deployment and post-deploy verification.
 
-## 6. Evidence and release checkpoint
+## 7. Evidence and release checkpoint
 
 - PR #129: open/draft; its recorded CI includes successful WhatsApp Hub checks, browser acceptance, and Windows/Android builds for its own head.
 - PR #130: open/draft; based on PR #129. Its latest recorded head is `e1fc4177de1af7f711d5b23d42978a60feddd8b1`.
