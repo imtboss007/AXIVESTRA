@@ -162,3 +162,14 @@ The database migration and updated Edge Function are only committed to this draf
 - First run after the Sharing Centre addition surfaced an over-broad static role-array assertion. The assertion was narrowed; the failing run is retained as a failed test record, not relabelled as success.
 - The exact-head stacked workflow and secondary PR workflows are running again after the test correction. Update this section with the exact latest run conclusions and any further fixes before marking the PR validated.
 - The source-contract test does not replace a live Supabase integration test; acceptance of invitation links, email expiry and RLS isolation still requires a non-production Supabase environment.
+
+
+## 11. Asset Intelligence dashboard simplification — 9 December 2026
+
+- Replaced the Overview-only oversized animated hero banner with a compact portfolio summary showing entered value/exposure, workspace data mode and the current date label.
+- Kept the live record/pipeline/equity/litigation counts and the attention metrics for risks, approvals, overdue tasks and expiring documents.
+- Added direct quick access to All Records, Contacts, Tasks & Schedule, Financials, Documents and Sharing & Access.
+- Kept PortfolioAnalytics and all module cards, but moved them into native collapsed disclosures so the first dashboard view is shorter without removing access to deeper sections.
+- Kept upcoming tasks and the approval queue visible on the dashboard.
+- Added responsive CSS and `scripts/dashboard-ux.test.mjs` to the root regression suite. No decorative motion or new runtime dependency was added.
+- Initial dashboard wrapper markup had a JSX boundary defect; it was repaired before the latest exact-head run. The full `npm test` suite on latest recorded head passed; production build, browser and packaging results are tracked separately in GitHub Actions.
