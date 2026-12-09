@@ -8,29 +8,29 @@
 
 - **FOUNDATION EXISTS** — supporting infrastructure exists only within the stated scope; do not infer app-wide rollout.
 - **NOT IMPLEMENTED** — inspected specification/code explicitly excludes the capability.
-- **NOT VERIFIED** — inspected evidence does not establish a complete implementation; route-by-route audit remains open.
+- **NOT VERIFIED** — inspected evidence does not establish a complete implementation; route-by-route audit remains open.\n- **LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED** — a working interactive example exists in the Studio, but the relevant live workflows and device acceptance remain open.
 
 | # | Principle | Evidence / intended AXIVESTRA use | Status |
 |---:|---|---|---|
-| 1 | Rolling Numbers | Studio preview figures are static synthetic values; record-derived counter animation contract not established. | NOT VERIFIED |
-| 2 | Staggering | No shared sequence timing/retarget contract in reviewed Studio. | NOT VERIFIED |
-| 3 | Exaggeration | Intensity preference exists, but not a documented feedback design rule across app flows. | NOT VERIFIED |
-| 4 | Shared Element Transitions | Main motion spec says FLIP/shared-element transitions and global route manager are absent. | NOT IMPLEMENTED |
-| 5 | Origin Awareness | No shared origin geometry contract established. | NOT VERIFIED |
-| 6 | Morph | No state/shape morph primitive or tested use in the inspected Studio scope. | NOT VERIFIED |
-| 7 | Scroll Snap | No workflow-specific scroll-snap implementation established. | NOT VERIFIED |
-| 8 | Squash and Stretch | No tested use; must never distort financial/legal data. | NOT VERIFIED |
-| 9 | Rubber Banding | No physics/elastic overscroll system. | NOT IMPLEMENTED |
-| 10 | Labor Illusion | No real staged progress model across async workflows established. | NOT VERIFIED |
-| 11 | Doherty Threshold | No instrumented critical-action latency budgets captured. | NOT VERIFIED |
-| 12 | Anticipation | No reusable pre-action cue and test established. | NOT VERIFIED |
-| 13 | Skeleton Screens | No central shape-accurate skeleton system/test established. | NOT VERIFIED |
-| 14 | Fitts's Law | Studio buttons/selects now have 44px minimum block targets, theme tiles/toggles enlarged, and mobile Playwright checks visible button bounds; full app not covered. | FOUNDATION EXISTS — STUDIO SCOPE |
-| 15 | Von Restorff Effect | Theme accent tokens exist; no per-workflow hierarchy rule/audit. | NOT VERIFIED |
-| 16 | Change Blindness | Important record edit/sync/conflict state feedback not assessed end-to-end. | NOT VERIFIED |
-| 17 | Interruptible Motion | Studio now has configurable, replayable CSS transform/opacity preview; no retargetable FLIP/global route motion engine. | NOT IMPLEMENTED |
-| 18 | Peak-End Rule | No task completion/recovery journey review documented. | NOT VERIFIED |
-| 19 | Fling | No velocity-based interaction or physical-device tests; motion spec explicitly excludes it. | NOT IMPLEMENTED |
+| 1 | Rolling Numbers | Studio preview figures are static synthetic values; record-derived counter animation contract not established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 2 | Staggering | No shared sequence timing/retarget contract in reviewed Studio. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 3 | Exaggeration | Intensity preference exists, but not a documented feedback design rule across app flows. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 4 | Shared Element Transitions | Main motion spec says FLIP/shared-element transitions and global route manager are absent. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 5 | Origin Awareness | No shared origin geometry contract established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 6 | Morph | No state/shape morph primitive or tested use in the inspected Studio scope. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 7 | Scroll Snap | No workflow-specific scroll-snap implementation established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 8 | Squash and Stretch | No tested use; must never distort financial/legal data. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 9 | Rubber Banding | No physics/elastic overscroll system. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 10 | Labor Illusion | No real staged progress model across async workflows established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 11 | Doherty Threshold | No instrumented critical-action latency budgets captured. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 12 | Anticipation | No reusable pre-action cue and test established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 13 | Skeleton Screens | No central shape-accurate skeleton system/test established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 14 | Fitts's Law | Studio buttons/selects now have 44px minimum block targets, theme tiles/toggles enlarged, and mobile Playwright checks visible button bounds; full app not covered. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 15 | Von Restorff Effect | Theme accent tokens exist; no per-workflow hierarchy rule/audit. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 16 | Change Blindness | Important record edit/sync/conflict state feedback not assessed end-to-end. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 17 | Interruptible Motion | Studio now has configurable, replayable CSS transform/opacity preview; no retargetable FLIP/global route motion engine. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 18 | Peak-End Rule | No task completion/recovery journey review documented. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 19 | Fling | No velocity-based interaction or physical-device tests; motion spec explicitly excludes it. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
 
 ## Current configurable preview foundation
 
