@@ -1827,17 +1827,28 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           if (collections.auditEvents) setAuditEvents(current => mergeRecordsById(current, collections.auditEvents as unknown as AuditEvent[]));
           if (collections.capitalIntelligence) setCapitalIntelligenceRecords(current => mergeRecordsById(current, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
           if (collections.customModules) setCustomModules(current => normalizeCustomModules(mergeRecordsById(current, collections.customModules as unknown as CustomModuleDefinition[])));
+          let documentMetadataMatched = 0;
           if (collections.documents) {
             const metadata = collections.documents as unknown as DocumentRecord[];
-            await localDb.documents.bulkPut(metadata.map(record => ({
-              ...record, companyId: company?.id || "", file: undefined
-            })));
+            // Keep each existing Blob intact. A workspace JSON file contains document metadata,
+            // while original binary files are restored by the separately verified Document Vault backup.
+            const activeCompanyId = company?.id || "";
+            const stored = await localDb.documents.toArray();
+            const storedById = new Map(stored
+              .filter(record => (record.companyId || "") === activeCompanyId)
+              .map(record => [record.id, record]));
+            const matched = metadata.flatMap(record => {
+              const existing = storedById.get(record.id);
+              return existing ? [{ ...existing, ...record, companyId: activeCompanyId, file: existing.file }] : [];
+            });
+            documentMetadataMatched = matched.length;
+            if (matched.length) await localDb.documents.bulkPut(matched);
             const savedDocuments = await localDb.documents.orderBy("createdAt").reverse().toArray();
-            setDocuments(savedDocuments.filter(record => (record.companyId || "") === (company?.id || "")).map(({ file: _file, ...record }) => record));
+            setDocuments(savedDocuments.filter(record => (record.companyId || "") === activeCompanyId).map(({ file: _file, ...record }) => record));
           }
           if (collections.preferences) setExperienceSettings(normalizeUIExperienceSettings(collections.preferences as Partial<UIExperienceSettings>));
           const preferenceLabel = hasPreferences ? " UI/theme preferences were restored." : "";
-          const documentLabel = collections.documents ? " Document metadata was imported; restore file bytes from the separate Document Vault backup." : "";
+          const documentLabel = collections.documents ? " Document metadata matched to existing local files: " + documentMetadataMatched + "/" + collections.documents.length + ". Restore unmatched original files from the separate Document Vault backup." : "";
           setNotice("Imported " + incomingTotal + " records across " + present.length + " groups. Existing records were preserved; matching IDs were updated." + preferenceLabel + documentLabel + " Check each module and run Sync now when using cloud mode.");
         } catch (error) {
           setNotice("Workspace JSON import failed: " + (error instanceof Error ? error.message : String(error)));
