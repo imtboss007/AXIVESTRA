@@ -31,3 +31,12 @@ The Studio motion preview now exposes:
 - Intensity and speed: existing persisted device preferences remain the global controls. The speed scale now maps inversely to duration (100% = 180 ms, 50% = 360 ms, 180% = 100 ms). Reduced motion forces the global token to 0 ms.
 
 The preview uses a CSS transform/opacity entry; it is not a spring physics engine, route-level shared-element system, state-retargetable FLIP transition or fling engine. Focus/hover is an activation trigger with a keyboard-focus path, not evidence of complete gesture support.
+
+
+## 19-principle interactive lab — 9 December 2026
+
+The existing Studio now includes a dedicated tab with interactive examples for all 19 named principles. It uses React state, CSS transitions/keyframes, the browser View Transition API when supported, native horizontal scrolling and the existing reduced-motion preference. No animation framework or runtime dependency was added.
+
+The examples are deliberately isolated from live financial/property records. Sample counters and simulated loading/progress are labelled as demonstrations. Production use must bind counters and progress to actual data and operations; the lab does not claim to measure full workflow latency or physical-device fling behaviour.
+
+Acceptance is covered by `tests/browser/ui-experience-studio.spec.ts`; verify the run against the exact commit before claiming the new examples passed.
