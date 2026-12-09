@@ -13,3 +13,8 @@
 | Low-memory GPU | Canvas quality can be manually lowered | Not benchmarked |
 
 Physical Android/iOS tests remain required for keyboard resizing, touch targets, safe areas, orientation, memory pressure and WebView GPU behaviour.
+
+
+## 9 December 2026 update
+
+The Experience Studio now includes a browser assertion that visible Studio buttons meet a 44×44 CSS-pixel minimum at the 390×844 mobile viewport, in addition to the horizontal-overflow check. This remains viewport automation, not physical Android certification. The result is pending the current PR #129 browser workflow.

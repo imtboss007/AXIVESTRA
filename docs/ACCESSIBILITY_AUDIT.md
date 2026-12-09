@@ -1,12 +1,19 @@
-# Accessibility Audit — Phase 21
+# AXIVESTRA Accessibility Audit
 
-## Implemented
-- Theme buttons expose selected state via `aria-pressed`.
-- Sections use navigation labels and controls use native button/select/range/checkbox semantics.
-- Canvas particle artwork is hidden from assistive technology.
-- Reduced-motion toggle and operating-system media query.
-- Theme includes a high-contrast preset with black/white/high-border tokens.
-- Buttons remain keyboard-operable and focus behaviour inherits the current application's visible focus styles.
+## Verified in the UI Experience Studio
 
-## Not independently audited
-No WCAG conformance certification, screen-reader test, voice-control test, automated axe run or colour contrast sweep of all 25 presets was performed. Contrast must be measured across all component states before claiming WCAG AA.
+- Theme buttons expose selected state with `aria-pressed`.
+- Studio tabs expose their selected state and are keyboard-operable.
+- Buttons, selects and range controls have a minimum 44 CSS-pixel block target in the Studio.
+- Theme tiles have a larger hit area; motion toggle labels are clickable and the checkbox itself is 20×20 CSS pixels.
+- Studio controls expose visible focus outlines.
+- The Canvas2D particle preview is hidden from assistive technology.
+- The explicit reduced-motion preference and operating-system `prefers-reduced-motion` setting suppress non-essential animation.
+- The configurable motion preview supports a keyboard-focus trigger as an alternative to pointer hover.
+- The high-contrast theme preset remains available.
+
+## Scope and evidence boundary
+
+The 44-pixel target floor is currently scoped to `UIExperienceStudio`; it is not a claim that every control across all 17 workspaces meets a target-size guideline. The existing browser test checks visible Studio buttons at the 390-pixel mobile viewport and covers theme, motion, VFX and reduced-motion controls.
+
+No WCAG conformance certification, independent screen-reader test, voice-control test, full-app automated axe run or contrast sweep of every theme/component state has been completed. Physical Android/iOS validation remains outstanding.

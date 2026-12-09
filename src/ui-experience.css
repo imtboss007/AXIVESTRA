@@ -12,3 +12,15 @@
 @media(max-width:1050px){.ax-studio-layout{grid-template-columns:1fr}.ax-capability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-theme-grid{max-height:440px}}
 @media(max-width:620px){.ax-experience-studio{padding:14px}.ax-studio-head{display:grid}.ax-studio-head .secondary-button{justify-self:start}.ax-studio-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ax-studio-tabs button{justify-content:center}.ax-preview-stage{min-height:0;padding:8px}.ax-preview-card{padding:10px}.ax-preview-stats article{padding:7px 5px}.ax-preview-stats strong{font-size:14px}.ax-preview-stats small,.ax-preview-stats span{font-size:7px}.ax-capability-grid{grid-template-columns:1fr}.ax-motion-demo{flex-wrap:wrap}.ax-vfx-preview{height:240px}}
 @keyframes ax-spin{to{transform:rotate(360deg)}}@keyframes ax-sweep{from{transform:translateX(-38%) rotate(12deg)}to{transform:translateX(38%) rotate(12deg)}}
+/* Accessible interaction foundation: larger hit areas and a consistent focus indicator. */
+.ax-experience-studio button,.ax-experience-studio select{min-height:44px}
+.ax-experience-studio .ax-studio-head .secondary-button{min-height:44px}
+.ax-experience-studio button:focus-visible,.ax-experience-studio select:focus-visible,.ax-experience-studio input:focus-visible,.ax-motion-demo:focus-visible{outline:2px solid var(--ax-ui-accent);outline-offset:3px}
+.ax-theme-choice{min-height:84px}
+.ax-range input[type=range]{min-height:44px;accent-color:var(--ax-ui-accent);cursor:pointer}
+.ax-motion-toggle{min-height:44px;align-items:center}
+.ax-motion-toggle input[type=checkbox]{width:20px;height:20px;flex:none}
+.ax-motion-orbit{animation:ax-motion-enter var(--ax-demo-duration,420ms) var(--ax-demo-easing,cubic-bezier(.2,.8,.2,1)) both}
+.ax-motion-orbit.is-static{animation:none!important}
+.ax-motion-demo.motion-static{border-style:dashed}
+@keyframes ax-motion-enter{from{opacity:0;transform:translate3d(var(--ax-demo-from-x,0),var(--ax-demo-from-y,0),0) scale(var(--ax-demo-start-scale,.92))}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}

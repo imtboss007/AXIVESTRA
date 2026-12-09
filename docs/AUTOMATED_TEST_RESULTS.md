@@ -27,3 +27,8 @@ The first run exposed and led to a fix for a syntax error in the new test file. 
 - Playwright evidence artifact uploaded (281,193 bytes).
 
 Workflow: https://github.com/imtboss007/AXIVESTRA/actions/runs/47790981937
+
+
+## Configurable motion / target-size increment — 9 December 2026
+
+Added unit assertions for the inverse motion-speed-to-duration mapping (50% = 360 ms; 180% = 100 ms) and browser acceptance for preview duration, easing, direction, focus trigger and enable/disable. Mobile browser acceptance now checks visible Studio buttons against a 44×44 CSS-pixel minimum. These new browser assertions are pending the current PR #129 workflow; the root unit regression chain has passed in the new WhatsApp Hub workflow job, but the full workflow set has not yet completed at the time of this document update.
