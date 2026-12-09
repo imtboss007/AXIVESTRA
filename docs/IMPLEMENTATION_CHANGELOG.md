@@ -9,7 +9,7 @@
 - Recovered the four-tab technology audit workbook: 104 repository/tool candidates + 7 service products = 111 historical unique entries.
 - Added VoiceStudio and HyperFrames as net-new repository candidates; Hallmark already existed in the workbook. Reconciled count: 106 repo/tool + 7 service entries = 113.
 - The approximate 123 count remains open: 17 repository/tool entries were not present in the recovered files.
-- Extracted 224 mentions / 216 exact-unique terms from the attached master prompt. The prompt does not supply a 400+ row source catalogue, so no missing techniques were invented.
+- Extracted 267 mentions / 261 exact-unique terms from the attached master prompt. The prompt does not supply a 400+ row source catalogue, so no missing techniques were invented.
 - Added licence, technology, AI interface, virtualization, responsive, motion and technique-catalogue documentation.
 
 ### Application implementation
