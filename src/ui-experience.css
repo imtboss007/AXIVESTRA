@@ -14,6 +14,7 @@
 @keyframes ax-spin{to{transform:rotate(360deg)}}@keyframes ax-sweep{from{transform:translateX(-38%) rotate(12deg)}to{transform:translateX(38%) rotate(12deg)}}
 /* Accessible interaction foundation: larger hit areas and a consistent focus indicator. */
 .ax-experience-studio button,.ax-experience-studio select{min-height:44px}
+.ax-experience-studio .ax-studio-head .secondary-button{min-height:44px}
 .ax-experience-studio button:focus-visible,.ax-experience-studio select:focus-visible,.ax-experience-studio input:focus-visible,.ax-motion-demo:focus-visible{outline:2px solid var(--ax-ui-accent);outline-offset:3px}
 .ax-theme-choice{min-height:84px}
 .ax-range input[type=range]{min-height:44px;accent-color:var(--ax-ui-accent);cursor:pointer}
