@@ -10,15 +10,22 @@ export type WorkspaceBackupCollections = {
   auditEvents: BackupRecord[];
   customModules: BackupRecord[];
   capitalIntelligence: BackupRecord[];
+  documents: BackupRecord[];
 };
-export type ParsedWorkspaceBackup = Partial<WorkspaceBackupCollections>;
+export type ParsedWorkspaceBackup = Partial<WorkspaceBackupCollections> & {
+  preferences?: Record<string, unknown>;
+};
 export const WORKSPACE_BACKUP_FORMAT: "AXIVESTRA_WORKSPACE_BACKUP";
-export const WORKSPACE_BACKUP_VERSION: 3;
+export const WORKSPACE_BACKUP_VERSION: 4;
 export const WORKSPACE_BACKUP_KEYS: readonly string[];
-export function createWorkspaceBackup(collections: Record<string, unknown[]>, exportedAt?: string): {
+export function createWorkspaceBackup(
+  collections: Record<string, unknown>,
+  exportedAt?: string
+): {
   format: "AXIVESTRA_WORKSPACE_BACKUP";
-  schemaVersion: 3;
+  schemaVersion: 4;
   exportedAt: string;
   collections: WorkspaceBackupCollections;
+  preferences: Record<string, unknown>;
 };
 export function parseWorkspaceBackup(value: unknown): ParsedWorkspaceBackup;
