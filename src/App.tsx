@@ -1778,6 +1778,25 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           rows
         };
       });
+      const configuredModuleNames = new Set(modules.map(module => module.name));
+      const unassignedRecords = properties.filter(record => !configuredModuleNames.has(record.module));
+      if (unassignedRecords.length) {
+        const orphanRows = unassignedRecords.map(record => {
+          const { moduleData = {}, ...core } = record;
+          const extra = Object.fromEntries(Object.entries(moduleData)
+            .filter(([key]) => !key.startsWith("__"))
+            .map(([key, value]) => ["Additional: " + key, value]));
+          return { ...core, ...extra };
+        });
+        const extraColumns = Array.from(new Set(orphanRows.flatMap(row =>
+          Object.keys(row).filter(key => key.startsWith("Additional: "))
+        )));
+        sheets.push({
+          name: "Unassigned Records",
+          columns: [...coreColumns, ...extraColumns.map(key => ({ key, label: key.replace(/^Additional: /, "") }))],
+          rows: orphanRows
+        });
+      }
       const sharedSheets = [
         { name: "Contacts", rows: contacts },
         { name: "WhatsApp Groups", rows: savedWhatsAppGroups },
