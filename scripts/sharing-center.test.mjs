@@ -12,7 +12,7 @@ const rolesLine = component.match(/const assignableRoles[^;]+;/)?.[0] ?? "";
 const checks = [
   ["dedicated Sharing & Access screen is present in the primary navigation", app.includes('{ name: "Sharing & Access", icon: Share2 }') && app.includes("<SharingCenter ")],
   ["Sharing Centre distinguishes company access from private personal/local workspaces", component.includes("company workspace") && component.includes("Personal workspace remains private")],
-  ["all five company roles are described and owner is excluded from assignable roles", ["owner:", "admin:", "manager:", "staff:", "read_only:"].every(role => component.includes(role)) && rolesLine.includes('"admin"') && !rolesLine.includes('"owner"')],
+  ["all five company roles are described and owner is excluded from assignable roles", ["owner:", "admin:", "manager:", "staff:", "read_only:"].every(role => component.includes(role)) && component.includes('= ["admin", "manager", "staff", "read_only"];')],
   ["email invitations use the existing authenticated Supabase Edge Function", component.includes('functions.invoke("invite-company-member"') && invite.includes("auth.getUser(token)")],
   ["existing-account role changes are exposed only to owner/admin users", component.includes('["owner", "admin"]') && migration.includes("public.has_company_role(company_id, array['owner','admin'])")],
   ["member removal prevents owner removal and self-removal", component.includes('member.role === "owner"') && component.includes("member.user_id === userId")],
