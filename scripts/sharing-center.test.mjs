@@ -21,7 +21,7 @@ const checks = [
   ["membership is granted only inside the invitation-acceptance transaction", migration.includes("insert into public.company_memberships") && !invite.includes('from("company_memberships").insert')],
   ["only company owner/admin can revoke a pending invitation", migration.includes("public.has_company_role(target_company, array['owner','admin'])") && migration.includes("status = 'revoked'")],
   ["invitation rows are read-only to authenticated clients", migration.includes("revoke all on table public.company_invitations from anon, authenticated") && migration.includes("grant select on table public.company_invitations to authenticated")],
-  ["UI does not claim selective record/document shares unsupported by the current data model", component.includes("Selective per-record and cross-company sharing is not enabled") && component.includes("document file bytes remain in the separate local/PC-linked vault")]
+  ["UI does not claim selective record/document shares unsupported by the current data model", component.includes("Selective per-record and cross-company sharing is not enabled") && component.toLowerCase().includes("document file bytes remain in the separate local/pc-linked vault")]
 ];
 
 for (const [label, pass] of checks) {
