@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 
 (async () => {
-  const { createWorkspaceBackup, parseWorkspaceBackup } = await import("../src/lib/workspace-backup.mjs");
+  const { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords } = await import("../src/lib/workspace-backup.mjs");
   const make = id => ({ id, title: id });
   const collections = {
     properties: [make("p1")], contacts: [make("c1")], whatsappGroups: [make("g1")],
@@ -31,6 +31,33 @@ const assert = require("node:assert/strict");
   const v3Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => !["documents", "preferences"].includes(key)));
   const v3Backup = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 3, exportedAt: created.exportedAt, collections: v3Collections };
   assert.deepEqual(parseWorkspaceBackup(v3Backup), v3Collections, "version 3 backups remain importable");
+
+  const currentRecords = [{
+    id: "merge-1",
+    title: "Original property",
+    module: "Property Sale",
+    location: "Bengaluru",
+    createdAt: "2025-01-01T00:00:00.000Z",
+    status: "Under review",
+    moduleData: { survey: "123/4", existingCustom: "retain", __primaryContactIds: "contact-1" }
+  }];
+  const incomingRecords = [
+    { id: "merge-1", title: "Updated property", module: "Unassigned", location: "", createdAt: "2026-12-09T00:00:00.000Z",
+      status: "Approved", moduleData: { survey: "", newCustom: "added" } },
+    { id: "merge-2", title: "New imported property", module: "Startup", moduleData: { stage: "Seed" } }
+  ];
+  const mergedRecords = mergeWorkspaceRecords(currentRecords, incomingRecords);
+  assert.equal(mergedRecords.length, 2, "record merge appends new IDs without deleting unrelated records");
+  assert.equal(mergedRecords[0].title, "Updated property", "populated incoming fields update matching IDs");
+  assert.equal(mergedRecords[0].module, "Property Sale", "default Unassigned module does not erase existing module identity");
+  assert.equal(mergedRecords[0].location, "Bengaluru", "blank legacy fields do not erase existing values");
+  assert.equal(mergedRecords[0].createdAt, "2025-01-01T00:00:00.000Z", "existing creation dates are stable");
+  assert.equal(mergedRecords[0].status, "Approved", "populated values update existing fields");
+  assert.deepEqual(mergedRecords[0].moduleData, {
+    survey: "123/4", existingCustom: "retain", __primaryContactIds: "contact-1", newCustom: "added"
+  }, "custom module fields and relationship IDs are preserved and partial fields are merged");
+  assert.equal(mergedRecords[1].id, "merge-2", "new imported IDs are appended");
+  assert.throws(() => mergeWorkspaceRecords([], [null]), /rows must be objects/);
 
   const legacy = { properties: [make("old-p")], contacts: [], tasks: [], financials: [] };
   const parsedLegacy = parseWorkspaceBackup(legacy);
