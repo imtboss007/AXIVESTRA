@@ -35,33 +35,55 @@ using (
 );
 
 -- Only the invited account can accept its own active invitation.
+-- Membership is granted atomically on acceptance, never when the email is merely sent.
 create or replace function public.accept_company_invitation(target_invitation uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
-  accepted boolean := false;
+  target_company uuid;
+  target_role text;
+  inviter uuid;
 begin
   if auth.uid() is null then
     raise exception 'Authentication is required.';
   end if;
 
-  update public.company_invitations
-  set status = 'accepted', accepted_at = now()
+  select company_id, role, invited_by
+    into target_company, target_role, inviter
+  from public.company_invitations
   where id = target_invitation
     and invited_user_id = auth.uid()
     and status = 'pending'
-    and expires_at > now();
+    and expires_at > now()
+  for update;
 
-  accepted := found;
-  return accepted;
+  if not found then
+    return false;
+  end if;
+
+  update public.company_invitations
+  set status = 'accepted', accepted_at = now()
+  where id = target_invitation and invited_user_id = auth.uid() and status = 'pending';
+
+  if not found then
+    return false;
+  end if;
+
+  insert into public.company_memberships(company_id, user_id, role, created_by, updated_by)
+  values (target_company, auth.uid(), target_role, inviter, auth.uid())
+  on conflict (company_id, user_id) do update
+    set role = excluded.role, updated_by = auth.uid()
+    where public.company_memberships.role <> 'owner';
+
+  return true;
 end;
-$$;
+$;
 
 -- Only a company owner/admin can revoke a still-pending invitation.
--- The associated provisional company membership is also removed; personal data is untouched.
+-- No company membership has been created before acceptance; personal data is untouched.
 create or replace function public.revoke_company_invitation(target_invitation uuid)
 returns boolean
 language plpgsql
@@ -70,15 +92,14 @@ set search_path = ''
 as $$
 declare
   target_company uuid;
-  target_user uuid;
   revoked boolean := false;
 begin
   if auth.uid() is null then
     raise exception 'Authentication is required.';
   end if;
 
-  select company_id, invited_user_id
-    into target_company, target_user
+  select company_id
+    into target_company
   from public.company_invitations
   where id = target_invitation and status = 'pending'
   for update;
@@ -96,10 +117,6 @@ begin
   where id = target_invitation and status = 'pending';
 
   revoked := found;
-  if revoked then
-    delete from public.company_memberships
-    where company_id = target_company and user_id = target_user and role <> 'owner';
-  end if;
   return revoked;
 end;
 $$;
