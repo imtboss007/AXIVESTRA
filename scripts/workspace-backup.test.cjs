@@ -86,6 +86,17 @@ const assert = require("node:assert/strict");
   assert.equal(wrappedDocs.documents[0].name, "Deed.pdf", "legacy document filenames normalize");
   assert.equal(wrappedDocs.preferences.themeId, "swiss-editorial", "legacy preferences are imported");
 
+  const mappedModules = parseWorkspaceBackup({ properties: [
+    { id: "loan-a", moduleName: "Home Loan", title: "Apartment mortgage" },
+    { id: "land-a", workspace: "Agri Land", propertyName: "Farm parcel" },
+    { id: "jda-a", module: "Joint Development Agreement", title: "Development project" },
+    { id: "lap-a", recordType: "LAP", title: "Secured loan" },
+    { id: "unknown-a", module: "Special Investments Desk", title: "Other workflow" }
+  ] });
+  assert.deepEqual(mappedModules.properties.map(row => row.module), [
+    "Housing Loan", "Agricultural Land", "JV / JDA / JD", "Property Loans", "Special Investments Desk"
+  ], "legacy module labels map to exact workspace names while unknown names are preserved");
+
   const grouped = parseWorkspaceBackup({ modules: {
     "Property Sale": [{ id: "sale-1", title: "Land sale" }],
     "Litigation": { records: [{ id: "case-1", title: "Title suit" }] }
