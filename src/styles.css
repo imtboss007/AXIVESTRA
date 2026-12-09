@@ -6009,13 +6009,13 @@ h2,h3{color:#e5f2fc}
   opacity: 1 !important;
 }
 :root[data-ax-theme] .ax-modern-shell .module-card p {
-  color: var(--ax-ui-muted) !important;
+  color: var(--ax-ui-text) !important;
   opacity: 1 !important;
 }
 :root[data-ax-theme] .ax-modern-shell .module-card .module-number,
 :root[data-ax-theme] .ax-modern-shell .module-card .module-footer,
 :root[data-ax-theme] .ax-modern-shell .module-card .module-footer>span:first-child {
-  color: var(--ax-ui-muted) !important;
+  color: var(--ax-ui-text) !important;
   opacity: 1 !important;
 }
 :root[data-ax-theme] .ax-modern-shell .module-card .module-group {
