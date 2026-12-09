@@ -11,7 +11,7 @@ export type WorkspaceBackupCollections = {
   customModules: BackupRecord[];
   capitalIntelligence: BackupRecord[];
 };
-export type ParsedWorkspaceBackup = Partial<WorkspaceBackupCollections> & Pick<WorkspaceBackupCollections, "properties" | "contacts" | "tasks">;
+export type ParsedWorkspaceBackup = Partial<WorkspaceBackupCollections>;
 export const WORKSPACE_BACKUP_FORMAT: "AXIVESTRA_WORKSPACE_BACKUP";
 export const WORKSPACE_BACKUP_VERSION: 3;
 export const WORKSPACE_BACKUP_KEYS: readonly string[];
