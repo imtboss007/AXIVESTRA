@@ -2,7 +2,7 @@
 
 **Review date:** 9 December 2026  
 **Application baseline reviewed:** main 4de95e6b5c992734ba3cb8aac95118eae59fb5b5.  
-**Current implementation branch:** PR #129.
+**Current implementation branch:** PR #130 · 19-principle lab added in commit `3268341` and integrated in `3c88979`.
 
 ## Status definitions
 
@@ -43,3 +43,18 @@ The Studio has controls for duration (150–900 ms), easing, direction, trigger,
 3. Instrument search/save/sync latency, then optimise measured bottlenecks.
 4. Improve edit/sync/conflict/approval confirmation and recovery feedback.
 5. Only then add record-derived counters/stagger transitions; defer physics/shared-element/fling until a specific screen justifies them.
+
+
+## Interactive implementation checkpoint — 9 December 2026
+
+A dedicated **19 Principles** tab is now integrated into the existing UI Experience Studio. The new `src/UXPrinciplesLab.tsx` provides one interactive example for each named principle, with compact responsive cards, keyboard-operable controls, a reduced-motion fallback and no new runtime dependency.
+
+This is a demonstrator and implementation contract, not a claim that every production route has been comprehensively migrated. In particular:
+- Rolling Numbers uses an explicitly labelled sample counter; production counters must bind to real record-derived values.
+- Labor Illusion and Skeleton Screens are isolated examples; actual workflow progress must be driven by real asynchronous operations.
+- Doherty Threshold reports a two-frame UI response measurement in the lab; it does not substitute for end-to-end latency telemetry.
+- Fling uses native touch momentum and scroll snapping; physical-device inertia acceptance remains outstanding.
+- Shared Element Transitions use the browser View Transition API where available and an instant state fallback elsewhere.
+- The remaining principles have interactive state/feedback examples in the lab. Their adoption in all relevant production workflows remains a route-by-route task.
+
+**Acceptance gate:** the new desktop and mobile Playwright tests must pass on the exact PR #130 head before this lab is called verified. Do not relabel the earlier 19 rows as universally implemented until workflow-level acceptance is complete.
