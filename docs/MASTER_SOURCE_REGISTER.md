@@ -1,6 +1,6 @@
 # AXIVESTRA — Master Source Register
 
-**Snapshot:** 7 December 2026  
+**Snapshot:** 9 December 2026  
 **Scope:** every source named in the Universal UI / UX / VFX / Creative Engineering prompt, deduplicated while retaining category relationships.  
 **Method:** exact GitHub REST repository metadata lookups for the direct URLs and selected canonical search results; exact-name repository search for ambiguous entries. Root SPDX data is a starting point only; subdirectories, copied assets, model licences, commercial terms, dataset rights, hosted-service pricing and redistribution rights may differ.
 
@@ -49,7 +49,7 @@
 | UI UX Pro Max | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) · MIT | VERIFIED REFERENCE COLLECTION | Design skill; not a UI framework |
 | UI Skills | No authoritative single repository identified | NEEDS IDENTIFICATION | Multiple unrelated projects use this phrase |
 | Emil Kowalski Skills | [emilkowalski/skills](https://github.com/emilkowalski/skills) · MIT | VERIFIED REFERENCE COLLECTION | Motion/frontend engineering reference; no app runtime dependency |
-| Hallmark | No authoritative source uniquely identified | NEEDS IDENTIFICATION | Product/repository identity unclear |
+| Hallmark | [Nutlope/hallmark](https://github.com/Nutlope/hallmark) · MIT | VERIFIED REFERENCE COLLECTION | Hallmark v2.0.0 is a design skill for AI coding assistants, not an application UI library. It provides material/theme direction, project pre-flight and rendered browser sloplint review. See Section L for compatibility and external-service gates. |
 | Anthropic Skills | [anthropics/skills](https://github.com/anthropics/skills) · no root SPDX metadata | NEEDS LICENSE REVIEW | Inspect individual skill content and distribution terms before copying |
 
 ## C. UI libraries, design systems and component collections
@@ -230,6 +230,24 @@ The following explicit URLs repeat sources already registered above; they map to
 | [backstage/backstage](https://github.com/backstage/backstage) | Section E | DUPLICATE CAPABILITY |
 | [vercel/turborepo](https://github.com/vercel/turborepo) | Section E | DUPLICATE CAPABILITY |
 | [microsoft/rushstack](https://github.com/microsoft/rushstack) | Section E | DUPLICATE CAPABILITY |
+
+## L. Additional mandatory creative-engineering repositories — verified 9 December 2026
+
+The exact public repositories, root README files, root licence files and relevant project manifests were checked on 9 December 2026. These are capability and licence screens, not full source-code audits. Model, voice, photo, font, generated-output and hosted-service terms may be separate from the root software licence.
+
+| Source | Canonical source / root licence observed | Status | AXIVESTRA disposition |
+|---|---|---|---|
+| VoiceStudio | [VoiceStudio-Labs/VoiceStudio](https://github.com/VoiceStudio-Labs/VoiceStudio) · AGPL-3.0-only (pyproject.toml) | VERIFIED | Upstream describes a local-first voice studio for voice cloning/design, speech generation, dubbing, transcription and audiobooks. Python >=3.11; its manifest includes a substantial PyTorch/audio/ASR stack. Keep as a separate optional creative tool, not an AXIVESTRA runtime dependency. Do not embed or host modified code in the closed AXIVESTRA service without AGPL/commercial-licence review. Each model/voice/output has separate terms; voice cloning requires the owner's permission. |
+| HyperFrames | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) · Apache-2.0 (root LICENSE; CLI package also declares Apache-2.0) | VERIFIED | Upstream describes an HTML/CSS/JavaScript/media rendering framework for deterministic MP4 output, suitable for product demos, explainers, feature videos and PR walkthroughs. README requires Node.js >=22.19 and FFmpeg; the repository is a Bun workspace. Candidate for a separate, opt-in, preferably local video-production pipeline. Do not add its monorepo or hosted/cloud rendering to the AXIVESTRA app; hosted models, credits and provider terms need separate approval. |
+| Hallmark | [Nutlope/hallmark](https://github.com/Nutlope/hallmark) · MIT (LICENSE; package v2.0.0) | VERIFIED REFERENCE COLLECTION | A design skill for Claude Code, Codex, Cursor and OpenCode, with 50 theme/material references, project pre-flight, responsive browser sloplint and redesign/audit workflows. Node.js >=18; rendered browser checks require Puppeteer/Chrome. The skill is powered by Together AI; any API use, costs or project-data transfer needs separate approval. Use selectively as a developer-time audit on new or explicitly selected screens; its own instructions say not to apply it to an existing design unless Hallmark is explicitly requested. Preserve AXIVESTRA's existing design tokens and product language rather than imposing all Hallmark rules. |
+
+### Integration decision and limitations
+
+- These three sources are now identified in the register; this is not a claim that they have been installed, cloned, executed, integrated or deployed.
+- VoiceStudio's AGPL scope and individual model/voice/output licences must be assessed separately before any proprietary distribution or hosted use.
+- HyperFrames is an adjacent media-production capability, not a core asset-intelligence workflow. Prefer a bounded sidecar project only when a real video deliverable is required.
+- Hallmark is a developer workflow/reference collection, not a React component package. Run it only within the scope permitted by its own instructions and with approved external-service settings.
+- No new npm/Python dependency, model, API credential, external provider or paid service was added as part of this register update.
 
 ## Current integration decision
 
