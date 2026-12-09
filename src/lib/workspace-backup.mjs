@@ -151,15 +151,21 @@ function findImportContainer(value) {
 function rowsFromModuleMap(modules) {
   const rows = [];
   const entries = Array.isArray(modules)
-    ? modules.map((item, index) => [String(item?.name || item?.module || "Workspace " + (index + 1)), item])
+    ? modules.map((item, index) => [String(item?.module ?? item?.moduleName ?? item?.module_name ?? item?.name ?? "Workspace " + (index + 1)), item])
     : isRecord(modules) ? Object.entries(modules) : [];
   for (const [name, value] of entries) {
     const moduleRows = Array.isArray(value) ? value
       : isRecord(value) && Array.isArray(value.records) ? value.records
       : isRecord(value) && Array.isArray(value.items) ? value.items
+      : isRecord(value) && Array.isArray(value.data) ? value.data
+      : isRecord(value) && (value.id || value.uuid || value.recordId || value.title || value.recordTitle) ? [value]
+      : isRecord(value) ? Object.values(value).filter(isRecord)
       : [];
     for (const row of moduleRows) {
-      if (isRecord(row)) rows.push({ ...row, module: row.module ?? row.moduleName ?? name });
+      if (isRecord(row)) rows.push({
+        ...row,
+        module: row.module ?? row.moduleName ?? row.module_name ?? row.workspace ?? name
+      });
     }
   }
   return rows;
