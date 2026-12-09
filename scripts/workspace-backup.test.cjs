@@ -58,7 +58,7 @@ const assert = require("node:assert/strict");
   assert.throws(() => parseWorkspaceBackup({ ...created, collections: { ...collections, contacts: [{ name: "No id" }] } }), /invalid record/);
   assert.throws(() => parseWorkspaceBackup({ ...created, schemaVersion: 99 }), /not supported/);
   assert.throws(() => createWorkspaceBackup({ ...collections, tasks: "wrong" }), /tasks.*array/);
-  assert.throws(() => parseWorkspaceBackup({ data: { unrelated: [{ id: "x" }] } }), /No supported workspace data arrays/);
+  assert.throws(() => parseWorkspaceBackup({ data: { unrelated: [{ id: "x" }] } }), /No AXIVESTRA workspace/);
 
   console.log("AXIVESTRA workspace backup tests passed.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
