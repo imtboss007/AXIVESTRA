@@ -29,3 +29,5 @@ export function createWorkspaceBackup(
   preferences: Record<string, unknown>;
 };
 export function parseWorkspaceBackup(value: unknown): ParsedWorkspaceBackup;
+
+export function mergeWorkspaceRecords<T extends { id: string }>(existing: T[], incoming: T[]): T[];
