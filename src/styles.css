@@ -5961,3 +5961,86 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-record-related-activity>p { align-items:flex-start; flex-direction:column; gap:3px; }
   .ax-modern-shell .ax-record-related-activity>p>strong { text-align:left; }
 }
+
+
+/* Light-theme contrast correction for the operating-module directory. */
+:root[data-ax-theme] .ax-modern-shell .module-card {
+  background: var(--ax-ui-surface) !important;
+  color: var(--ax-ui-text) !important;
+  border-color: var(--ax-ui-border) !important;
+  box-shadow: 0 8px 22px rgba(24, 43, 54, .08);
+}
+:root[data-ax-theme] .ax-modern-shell .module-card h3 {
+  color: var(--ax-ui-text) !important;
+  opacity: 1 !important;
+}
+:root[data-ax-theme] .ax-modern-shell .module-card p {
+  color: var(--ax-ui-muted) !important;
+  opacity: 1 !important;
+}
+:root[data-ax-theme] .ax-modern-shell .module-card .module-number,
+:root[data-ax-theme] .ax-modern-shell .module-card .module-footer,
+:root[data-ax-theme] .ax-modern-shell .module-card .module-footer>span:first-child {
+  color: var(--ax-ui-muted) !important;
+  opacity: 1 !important;
+}
+:root[data-ax-theme] .ax-modern-shell .module-card .module-group {
+  color: var(--ax-ui-accent) !important;
+  background: var(--ax-ui-accentSoft) !important;
+  border-color: var(--ax-ui-border) !important;
+  opacity: 1 !important;
+}
+:root[data-ax-theme] .ax-modern-shell .module-card .module-footer {
+  border-color: var(--ax-ui-border) !important;
+}
+:root[data-ax-theme] .ax-modern-shell .module-card .module-link {
+  color: var(--ax-ui-accent) !important;
+}
+
+/* Settings is a real control centre, not a long undifferentiated card stack. */
+.ax-modern-shell .settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.ax-modern-shell .settings-grid>.settings-card {
+  min-width: 0;
+  padding: 18px;
+  overflow: hidden;
+}
+.ax-modern-shell .settings-grid>.settings-card:first-child {
+  grid-column: 1 / -1;
+}
+.ax-modern-shell .settings-grid>.settings-card>h3 {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+.ax-modern-shell .settings-grid>.settings-card>p {
+  line-height: 1.65;
+}
+.ax-modern-shell .ax-settings-data-count {
+  margin: 12px 0;
+  padding: 11px 13px;
+  border: 1px solid var(--ax-ui-border, #dce5e8);
+  border-radius: 10px;
+  background: var(--ax-ui-accentSoft, #eef5f1);
+  color: var(--ax-ui-text, #23352f);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-ax-theme] .ax-modern-shell .settings-grid>.settings-card>h3 {
+  color: var(--ax-ui-text) !important;
+}
+:root[data-ax-theme] .ax-modern-shell .settings-grid>.settings-card>p {
+  color: var(--ax-ui-muted) !important;
+  opacity: 1 !important;
+}
+:root[data-ax-theme] .ax-modern-shell .ax-settings-data-count {
+  color: var(--ax-ui-text) !important;
+}
+@media(max-width:900px) {
+  .ax-modern-shell .settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .ax-modern-shell .settings-grid>.settings-card:first-child { grid-column: auto; }
+}
