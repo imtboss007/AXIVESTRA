@@ -147,7 +147,7 @@ const workbookCellValue = value => {
   return value;
 };
 const workbookSheetName = (name, used) => {
-  const base = String(name || "Data").replace(/[\\/\\?*\\[\\]:]/g, " ").trim().slice(0, 31) || "Data";
+  const base = String(name || "Data").split("").map(character => "\\/?*[]:".includes(character) ? " " : character).join("").trim().slice(0, 31) || "Data";
   let candidate = base, suffix = 2;
   while (used.has(candidate.toLocaleLowerCase())) {
     const tail = " (" + suffix++ + ")";
@@ -201,7 +201,7 @@ function makeWorksheetXml(sheet) {
     '<cols>' + widths + '</cols><sheetData>' + xmlRows.join("") + '</sheetData>' + filter + '</worksheet>';
 }
 function isWorkbookRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
-function cleanWorkbookXml(value) { return String(value).replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, " "); }
+function cleanWorkbookXml(value) { return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " "); }
 
 export function createExcelWorkbookBlob(title, sheets) {
   if (!Array.isArray(sheets) || !sheets.length) throw new Error("At least one worksheet is required.");
