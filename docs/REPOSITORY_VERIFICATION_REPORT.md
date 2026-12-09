@@ -7,7 +7,7 @@ The project Library contains two prior audit artefacts:
 - `AXIVESTRA_Technology_Repository_Audit.xlsx`: 104 repository/tool candidates + 7 commercial/service products = 111 unique supplied entries; 9 items marked as retained in the 21 November feature-branch baseline.
 - `AXIVESTRA_Technology_Ecosystem_Audit.md`: a 365-line selection assessment covering current AXIVESTRA product boundaries, technology compatibility, licence/data rights, ambiguous products, architecture and delivery gates.
 
-The current master prompt adds VoiceStudio and HyperFrames. Hallmark already appears in the recovered workbook. The reconciled register therefore contains 106 repository/tool candidates plus 7 service products = 113 entries. The approximate 123-repository reference is not substantiated by a separately recovered 123-row source file; 17 repository/tool entries remain to be identified or recovered. The attached prompt exposes 216 unique technique/technology/showcase terms after exact textual deduplication, not a 400+ reference catalogue.
+The current master prompt adds VoiceStudio and HyperFrames. Hallmark already appears in the recovered workbook. The reconciled register therefore contains 106 repository/tool candidates plus 7 service products = 113 entries. The approximate 123-repository reference is not substantiated by a separately recovered 123-row source file; 17 repository/tool entries remain to be identified or recovered. The attached prompt exposes 267 listed mentions / 261 exact-unique technique, tool, style, device, quality-control and showcase terms after exact textual deduplication, not a 400+ reference catalogue.
 
 ## Current AXIVESTRA baseline — live main branch
 
@@ -34,7 +34,7 @@ README, root licence and relevant project manifests were inspected for those thr
 - Public repository identity does not grant permission to reuse data, models, fonts, media or third-party website content.
 - Root SPDX metadata is not sufficient for mixed-license monorepos, model weights, image libraries, premium components or hosted services.
 - No third-party repository was cloned, installed, executed or copied into AXIVESTRA by this continuation.
-- The 400+ source collection has not been supplied as 400 discrete records in the recovered files. See `UI_UX_INTELLIGENCE_CATALOG.md` for the explicitly recovered 216-term catalogue and the exact source-count boundary.
+- The 400+ source collection has not been supplied as 400 discrete records in the recovered files. See `UI_UX_INTELLIGENCE_CATALOG.md` for the explicitly recovered 261-term catalogue and the exact source-count boundary.
 - Production deployment and live data-provider configuration must be verified independently from CI.
 
 ## Open source and identity gaps
