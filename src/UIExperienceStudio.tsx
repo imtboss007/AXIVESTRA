@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Sparkles,Waves} from "lucide-react";
 import {UI_THEME_PRESETS,type UIExperienceSettings} from "./lib/ui-experience.mjs";
+import UXPrinciplesLab from "./UXPrinciplesLab";
 import "./ui-experience.css";
 
 type Props={settings:UIExperienceSettings;onChange:(s:UIExperienceSettings)=>void};
@@ -44,7 +45,7 @@ function ParticleField({quality,reducedMotion}:{quality:UIExperienceSettings["vf
 }
 
 export default function UIExperienceStudio({settings,onChange}:Props){
- const [tab,setTab]=useState<"presets"|"motion"|"vfx"|"map">("presets");
+ const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"map">("presets");
  const [effect,setEffect]=useState<string>("bloom");
  const [replay,setReplay]=useState(0);
  const [showAllThemes,setShowAllThemes]=useState(false);
@@ -85,6 +86,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
   <nav className="ax-studio-tabs" aria-label="Studio sections">
    <button type="button" className={tab==="presets"?"active":""} aria-pressed={tab==="presets"} onClick={()=>setTab("presets")}><Palette size={15}/> Presets</button>
    <button type="button" className={tab==="motion"?"active":""} aria-pressed={tab==="motion"} onClick={()=>setTab("motion")}><Activity size={15}/> Motion</button>
+   <button type="button" className={tab==="principles"?"active":""} aria-pressed={tab==="principles"} onClick={()=>setTab("principles")}><Activity size={15}/> 19 Principles</button>
    <button type="button" className={tab==="vfx"?"active":""} aria-pressed={tab==="vfx"} onClick={()=>setTab("vfx")}><Aperture size={15}/> VFX</button>
    <button type="button" className={tab==="map"?"active":""} aria-pressed={tab==="map"} onClick={()=>setTab("map")}><Layers3 size={15}/> Capabilities</button>
   </nav>
@@ -142,6 +144,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    </div>
    <p className="ax-studio-note">Speed scales duration inversely. The preview supports manual replay, hover/focus and settings-change triggers. OS and in-app reduced-motion settings suppress non-essential animation.</p>
   </section>}
+  {tab==="principles"&&<UXPrinciplesLab reducedMotion={settings.reducedMotion}/>}
   {tab==="vfx"&&<div className="ax-studio-layout">
    <section className="ax-studio-controls">
     <div className="ax-studio-title"><div><strong>Effect modules</strong><small>One preview effect at a time</small></div><span>Optional</span></div>
