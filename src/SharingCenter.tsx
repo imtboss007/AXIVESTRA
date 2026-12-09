@@ -55,7 +55,6 @@ export default function SharingCenter({
   const [invitationSchemaReady, setInvitationSchemaReady] = useState(true);
 
   const canManage = Boolean(company && userId && ["owner", "admin"].includes(company.role));
-  const myRole = company?.role || null;
 
   const refresh = useCallback(async () => {
     if (!supabase || !userId) return;
