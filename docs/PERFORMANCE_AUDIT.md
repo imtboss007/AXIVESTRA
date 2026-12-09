@@ -10,3 +10,8 @@
 
 ## Not measured / not claimed
 No Lighthouse score, Android GPU frame-time benchmark, memory profile, bundle-size delta or long-duration context-leak measurement was captured in this phase. Visual quality tiers are manual rather than auto-adaptive. Performance CI results must be recorded after the current workflow completes.
+
+
+## 9 December 2026 update
+
+The configurable preview is CSS transform/opacity only and adds no runtime dependency or GPU renderer. The global motion-duration token now inversely scales with the speed preference. No frame-time, bundle-size, memory or physical-device benchmark has yet been recorded for this increment. Canvas2D quality remains manually selected and bounded as previously documented.
