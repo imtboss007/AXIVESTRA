@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } from "./lib/indian-amount.mjs";
-import { downloadIntelligencePdf, downloadIntelligencePptx } from "./lib/report-export.mjs";
+import { downloadIntelligencePdf, downloadIntelligencePptx, downloadExcelWorkbook } from "./lib/report-export.mjs";
 import { parseFollowUps } from "./lib/follow-ups";
 import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
 
@@ -191,6 +191,56 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       : value;
   };
 
+  const exportModuleExcel = () => {
+    const rows = filtered.map(record => {
+      const { moduleData = {}, ...core } = record;
+      const primaryContactName = record.primaryContactId
+        ? contactsById.get(record.primaryContactId)?.name || ""
+        : record.contact || "";
+      const followUpContactNames = followUpContactIds(record)
+        .map(id => contactsById.get(id)?.name || "")
+        .filter(Boolean).join(", ");
+      const definedFields = Object.fromEntries(fields.map(field => [
+        field.label,
+        String(moduleData[field.key] ?? "")
+      ]));
+      const extraFields = Object.fromEntries(Object.entries(moduleData)
+        .filter(([key]) => !key.startsWith("__") && !fields.some(field => field.key === key))
+        .map(([key, value]) => ["Additional: " + key, value]));
+      return { ...core, primaryContactName, followUpContactNames, ...definedFields, ...extraFields };
+    });
+    const columns = [
+      { key: "id", label: "Record ID" },
+      { key: "title", label: "Record title" },
+      { key: "module", label: "Module" },
+      { key: "location", label: "Location" },
+      { key: "value", label: "Value / exposure (INR)" },
+      { key: "status", label: "Status" },
+      { key: "contact", label: "Contact" },
+      { key: "primaryContactName", label: "Primary contact" },
+      { key: "followUpContactNames", label: "Follow-up contacts" },
+      { key: "targetDeadline", label: "Target deadline" },
+      { key: "nextFollowUpDate", label: "Next follow-up" },
+      { key: "nextAction", label: "Next action" },
+      { key: "notes", label: "Notes" },
+      { key: "surveyNumber", label: "Survey / reference number" },
+      { key: "ownershipDetails", label: "Ownership details" },
+      { key: "areaValue", label: "Area" },
+      { key: "areaUnit", label: "Area unit" },
+      { key: "dimensions", label: "Dimensions" },
+      { key: "ratePerUnit", label: "Rate per unit" },
+      ...fields.map(field => ({ key: field.label, label: field.label }))
+    ];
+    const additional = Array.from(new Set(rows.flatMap(row => Object.keys(row)
+      .filter(key => key.startsWith("Additional: ")))))
+      .map(key => ({ key, label: key.replace(/^Additional: /, "") }));
+    downloadExcelWorkbook(moduleName, [{
+      name: moduleName,
+      columns: [...columns, ...additional],
+      rows
+    }]);
+  };
+
   const exportModule = (kind:"pdf"|"pptx") => {
     const rows=filtered.map(record=>{
       const primary=record.primaryContactId?contactsById.get(record.primaryContactId)?.name||"":record.contact||"";
@@ -245,6 +295,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
           <label><input type="checkbox" checked={includeFollowGroup} onChange={event=>setIncludeFollowGroup(event.target.checked)}/> Follow-up groups</label>
           <button type="button" className="ax-action-ghost" disabled={!filtered.length} onClick={()=>exportModule("pdf")}><FileDown size={14}/> PDF</button>
           <button type="button" className="ax-action-ghost" disabled={!filtered.length} onClick={()=>exportModule("pptx")}><Download size={14}/> PPT</button>
+          <button type="button" className="ax-action-ghost" onClick={exportModuleExcel}><Table2 size={14}/> Excel</button>
         </div>
       </div>
       <div className="ax-module-hero-mark" aria-hidden="true"><Activity size={76}/><span>AX//{String(records.length).padStart(2,"0")}</span></div>
