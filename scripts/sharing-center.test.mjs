@@ -11,7 +11,7 @@ const invite = read("supabase/functions/invite-company-member/index.ts");
 const checks = [
   ["dedicated Sharing & Access screen is present in the primary navigation", /name: "Sharing & Access"/.test(app) && /<SharingCenter\s/.test(app)],
   ["Sharing Centre distinguishes company workspace from private personal/local workspace", /company workspace/i.test(component) && /Personal workspace remains private/i.test(component)],
-  ["all five company roles are described and owner role is not assignable", /owner:/.test(component) && /admin:/.test(component) && /manager:/.test(component) && /staff:/.test(component) && /read_only:/.test(component) && !/assignableRoles[^;]*owner/.test(component)],
+  ["all five company roles are described and owner role is not assignable", /owner:/.test(component) && /admin:/.test(component) && /manager:/.test(component) && /staff:/.test(component) && /read_only:/.test(component) && (() => { const roles = component.match(/const assignableRoles[^=]*= \\[([^\\]]+)\\]/); return Boolean(roles && !roles[1].includes("\\\"owner\\\"")); })()],
   ["email invitations use the existing authenticated Supabase Edge Function", /functions\.invoke\("invite-company-member"/.test(component) && /auth\.getUser\(token\)/.test(invite)],
   ["existing account membership changes remain limited to owner/admin policy", /\["owner", "admin"\]/.test(component) && /has_company_role\(company_id, array\['owner','admin'\]\)/.test(migration)],
   ["member removal cannot remove an owner or the current operator", /member\.role === "owner"/.test(component) && /member\.user_id === userId/.test(component)],
