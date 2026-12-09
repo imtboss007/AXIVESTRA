@@ -27,6 +27,35 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const CANONICAL_MODULE_ALIASES = new Map();
+const moduleKey = value => String(value || "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function registerModuleAliases(canonical, aliases = []) {
+  for (const alias of [canonical, ...aliases]) CANONICAL_MODULE_ALIASES.set(moduleKey(alias), canonical);
+}
+registerModuleAliases("Property Sale", ["Property Sales", "Real Estate Sale", "Real Estate Sales", "Sale Deed"]);
+registerModuleAliases("Property Loans", ["Property Loan", "Loan Against Property", "Loans Against Property", "LAP", "Secured Property Loan"]);
+registerModuleAliases("JV / JDA / JD", ["JV", "JDA", "JD", "Joint Venture", "Joint Development", "Joint Development Agreement", "Joint Venture / Joint Development"]);
+registerModuleAliases("SR Rate Settlement", ["SR Rate", "SR Settlement", "Rate Settlement", "Settlement SR"]);
+registerModuleAliases("Agricultural Land", ["Agri Land", "Agriculture Land", "Farm Land", "Farmland"]);
+registerModuleAliases("Commercial Land", ["Commercial Property", "Commercial Real Estate", "Commercial Properties"]);
+registerModuleAliases("Sharing Property", ["Shared Property", "Co-owned Property", "Co Ownership", "Coownership", "Ownership Sharing"]);
+registerModuleAliases("Startup", ["Startups", "Startup Funding", "Startup Investment"]);
+registerModuleAliases("Equity", ["Equities", "Equity Investment", "Shareholding", "Share Investments"]);
+registerModuleAliases("Unsecured Company Loan", ["Unsecured Loan", "Company Loan", "Business Loan Unsecured", "Unsecured Business Loan"]);
+registerModuleAliases("Personal Loan", ["Personal Loans"]);
+registerModuleAliases("Housing Loan", ["Home Loan", "Home Loans", "Residential Loan", "Residential Mortgage"]);
+registerModuleAliases("House Purchase", ["Home Purchase", "House Purchases", "Purchase House", "Property Purchase"]);
+registerModuleAliases("Litigation", ["Legal Case", "Legal Cases", "Court Case", "Court Cases", "Legal Dispute", "Legal Disputes"]);
+registerModuleAliases("Fund & Portfolio Management", ["Fund Management", "Portfolio Management", "Funds and Portfolio", "Funds Portfolio"]);
+registerModuleAliases("Investor Relations", ["Investor Service", "Investor Services", "LP Relations", "Investor Management"]);
+registerModuleAliases("Compliance & KYC", ["KYC", "Compliance", "AML KYC", "Compliance KYC"]);
+
+function normalizeModuleName(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "Unassigned";
+  return CANONICAL_MODULE_ALIASES.get(moduleKey(raw)) || raw;
+}
+
 function validateCollection(key, value) {
   if (!Array.isArray(value)) {
     throw new Error("Backup collection '" + key + "' must be an array.");
@@ -71,7 +100,7 @@ function normalizeGenericCollection(key, value) {
         ...raw,
         id,
         title: importValue(title, "Imported record " + (index + 1)),
-        module: importValue(module, "Unassigned"),
+        module: normalizeModuleName(importValue(module, "Unassigned")),
         location: importValue(raw.location ?? raw.address ?? raw.siteAddress ?? raw.site_address),
         value: importValue(raw.value ?? raw.amount ?? raw.amountINR ?? raw.amount_inr ?? raw.price ?? raw.valuation),
         status: importValue(raw.status ?? raw.stage ?? raw.state),
