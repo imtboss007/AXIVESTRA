@@ -2,75 +2,99 @@
 
 ## Scope and baseline
 
-This report covers the recovery/creative-engineering increment on draft PR #129 and the related source-rights test correction on draft PR #104. It does not certify all 400+ claimed techniques, all 19 UX principles, every workspace or production deployment.
+This report covers the recovery/creative-engineering increment on draft PR #129 and the related source-rights test correction on draft PR #104. It does not certify every 400+ claimed technique, all 19 UX principles, every workspace or production deployment.
 
 - Repository: https://github.com/imtboss007/AXIVESTRA
 - Main remains at: 4de95e6b5c992734ba3cb8aac95118eae59fb5b5
 - PR #129: https://github.com/imtboss007/AXIVESTRA/pull/129
-- PR #129 branch: docs/axivestra-creative-source-and-motion-audit
-- Latest PR #129 head at report preparation: 1a20f8bea373e64588157660d82489529c16897d
-- PR #129 is still draft, open and GitHub reports it mergeable; it is not merged.
+- PR #129 tested application head: 3fdf7b8c3c234d58d207de55b01f75ce7bacffda
+- PR #129 remains draft, open and GitHub reports it mergeable. It is not merged.
 - PR #104: https://github.com/imtboss007/AXIVESTRA/pull/104
-- PR #104 corrective commit: e83447c333c14c6096778f2bbf2a6f9aedd31e92
+- PR #104 tested source-rights head: e83447c333c14c6096778f2bbf2a6f9aedd31e92
+- PR #104 remains draft and stacked. It is not merged.
 
-## PR #129 — latest recorded CI snapshot
+## PR #129 — latest completed validation
 
-### Passed
+All three relevant workflows completed successfully on tested application head `3fdf7b8`.
 
-Workflow [#48228107655 — AXIVESTRA WhatsApp Hub Checks](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228107655) completed successfully on head 1a20f8b.
+### [Windows and Android builds — PASS](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228523406)
 
-- Root regression suite: PASS.
+- Windows regression suite: PASS.
+- Windows NSIS installer: PASS; artifact uploaded.
+- Android web build / Capacitor project sync: PASS.
+- Android APK build: PASS; artifact uploaded.
+
+### [Browser acceptance — PASS](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228523403)
+
+- Production web build: PASS.
+- Desktop and mobile Chromium Playwright acceptance: PASS.
+- Browser evidence artifact: uploaded (318,069 bytes).
+
+### [WhatsApp Hub / project / security checks — PASS](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228523345)
+
+- Root npm test: PASS.
 - npm run check: PASS.
-- Hosted sender Docker image build: PASS.
+- Hosted sender Docker image: PASS.
 - Electron WhatsApp service syntax: PASS.
-- Supabase invitation-function type check: PASS.
-- Cloud security contracts (company isolation, RBAC and secret handling): PASS.
+- Supabase invitation Edge Function type-check: PASS.
+- Cloud company-isolation, RBAC and secret-handling contracts: PASS.
 - Visual-system regression checks and ID-based cross-workspace relationship checks: PASS.
-- EstateFlow app build: PASS.
+- Linked app build: PASS.
 
-### Still in progress at report preparation
+### Build artifacts
 
-- [#48228107654 — browser acceptance](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228107654): production build step passed; Playwright desktop/mobile acceptance and evidence upload have not yet reported a final conclusion.
-- [#48228107725 — Windows and Android builds](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228107725): Windows regression and icon generation passed; Android web build, Capacitor project creation, sync and local companion configuration passed. Final Windows EXE and Android APK packaging/upload had not yet reported a final conclusion.
+Both packaging artifacts came from the tested PR #129 head `3fdf7b8` and are GitHub Actions artifacts, not a published release:
 
-The earlier attempt on commit 0bbb5ed failed TypeScript compilation because of a missing JSX style-object brace. The syntax was corrected in commit b8e5764; subsequent regression/build steps passed. The later packaging run was cancelled when more documentation commits landed, so only the latest-head runs above should be used for final release verification.
+- `AXIVESTRA-Windows`: 95,080,756 bytes; artifact expires 9 March 2027.
+- `AXIVESTRA-Android`: 14,573,148 bytes; artifact expires 9 March 2027.
+- Playwright evidence: 318,069 bytes; artifact expires 16 December 2026.
+
+These are downloadable CI artifacts for testing, not production release assets.
 
 ## PR #104 — source-rights and discovery-governance correction
 
-The original failing enqueue-contract test was fixed by validating receipt allowed paths/fields as string arrays, checking them against source allow-lists, snapshotting the validated values and rejecting invalid source IDs before deduplication.
+On the tested commit `e83447c`:
+- Receipt `allowed_paths` and `allowed_fields` are filtered to string arrays, checked for non-empty scope, validated against source allow-lists and snapshotted into the queue payload.
+- Submitted source IDs are validated before deduplication.
+- A test-only correction changes the deal-party graph assertion to query `current_date`, matching the fixture's effective-from date of 9 December 2026.
+- Discovery governance / PostgreSQL integration / parser benchmark / full regression / Edge Function typing / web build: PASS.
+- Authenticated E18/E19/E21/E22 desktop acceptance: PASS.
+- Authenticated E20/E22 mobile and 16×2 discovery-module acceptance: PASS.
+- Disposable local Supabase repository migration reset and teardown: PASS.
+- WhatsApp Hub, cloud security, invitation-function type check and linked app build: PASS.
+- Windows installer and Android APK packaging: PASS.
 
-A separate integration-test defect was found in PostgreSQL CI: the fixture inserted its deal-party relationship with effective-from date 9 December 2026 but queried the graph as of 1 December 2026. The test therefore asked for a relationship before it became effective. The existing PR #105 child branch already changes that query to current_date; the same one-line test-only correction was backported to PR #104 at commit e83447c.
+Evidence: [PR #104 discovery governance run](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228294828), [WhatsApp Hub checks](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228294863), [download builds](https://github.com/imtboss007/AXIVESTRA/actions/runs/48228294827).
 
-New PR #104 checks triggered on that commit:
-- Cloud Worker Checks: PASS.
-- Discovery-governance checks: running at report preparation.
-- WhatsApp Hub Checks: running.
-- Windows/Android Download Builds: running.
-
-PR #104 remains draft and stacked; PRs #105–#107 have not been reconciled/merged into main.
+This is disposable local Supabase evidence only. It is not approval to apply migrations to hosted Supabase or production data. PR #104 remains stacked under PR #99; PRs #105–#107 still need parent-first reconciliation and separate review.
 
 ## Implementation included in PR #129
 
-- Studio-level 44 CSS-pixel minimum targets and explicit focus-visible styling for the relevant controls.
-- Configurable motion preview: duration, easing, direction, trigger, enable/disable, global speed/intensity and reduced-motion handling.
-- Global motion speed now maps inversely to duration: 50%=360ms, 100%=180ms, 180%=100ms.
-- Unit coverage for speed mapping and browser tests for preview controls and mobile target bounds.
-- Recovered and reconciled source inventory: 104 repository/tool candidates + 7 services in the original workbook; two net-new repository candidates (VoiceStudio and HyperFrames) plus Hallmark already present = 113 entries. The approximate 123 source count still has 17 repository/tool entries not recovered.
-- Recovered 267 technique/tool/device/quality/showcase mentions and 261 exact-unique terms from the attached prompt. This is not a 400+ catalogue.
-- Updated licence, technology compatibility, AI interface, virtualization, responsive, design-system, motion, VFX, accessibility, performance, automated test and visual-regression documentation.
+- Studio buttons/selects and the header Reset button have 44 CSS-pixel minimum hit-area height; visible focus styling and enlarged theme/control targets are included.
+- Motion panel exposes preview duration (150–900ms), easing, direction, trigger, enable/disable and existing global speed/intensity/reduced-motion controls.
+- Global motion speed maps inversely to duration: 50%=360ms, 100%=180ms, 180%=100ms.
+- Added unit coverage for speed mapping and browser acceptance for motion controls, keyboard/pointer focus trigger, reduced motion, mobile hit targets and horizontal overflow.
+- Fixed an initial JSX style-object brace error and two Playwright failures (duplicate duration label selector; 42px Reset target) before the successful latest run.
 
-## Explicit exclusions / remaining acceptance work
+## Recovered research and honest boundaries
 
-- Full-app touch-target audit across all workspaces: NOT COMPLETED; current 44px implementation is Studio-scoped.
-- Complete implementation of the 19 principles: NOT COMPLETED; only Fitts's Law has a partial Studio-scoped foundation. Shared-element/FLIP retargeting, interruptible route motion, rubber-banding and fling remain unimplemented.
-- Full 400+ reference catalogue: NOT RECOVERED; current extracted list is 261 exact-unique terms from the uploaded prompt.
-- Physical Android/iOS device acceptance, Safari and Firefox: NOT TESTED.
-- Full WCAG/axe/screen-reader/voice-control audit and all-theme contrast sweep: NOT TESTED.
-- Lighthouse, frame-time, memory and bundle-size benchmarks for this increment: NOT TESTED.
-- WebGL/WebGPU/3D, shader runtime, audio-reactive VFX, WebXR, cinematic compositor, AI streaming/agent runtime and external provider activation: NOT IMPLEMENTED in this increment.
-- Pixel-diff visual regression over all screens/themes: NOT COMPLETED.
-- Production deployment and current served commit: NOT VERIFIED.
+- The recovered workbook baseline: 104 repository/tool candidates + 7 commercial/service products = 111 historical entries.
+- Add VoiceStudio and HyperFrames; Hallmark was already present. Recovered total: 106 repository/tool candidates + 7 service products = 113 entries.
+- The approximate 123-source reference is not supported by a recovered 123-row source file; 17 repository/tool entries remain to be recovered or identified.
+- The attached prompt's enumerated lists contain 267 mentions / 261 exact-unique terms across techniques, tools, styles, device targets, quality controls, architecture concepts and showcase categories. The attached source is not a 400+ screenshot/reference bundle.
+- VoiceStudio remains AGPL-3.0-only with separate model/voice/output terms; HyperFrames is Apache-2.0 and a separate Node/FFmpeg video workflow; Hallmark is an MIT design skill, not a component runtime.
+- No third-party code, model, asset, paid service, provider key or API was added.
+
+## Explicit exclusions / remaining work
+
+- Only Fitts's Law has a partial Studio-scoped foundation; all 19 principles are not complete.
+- Shared-element/FLIP retargeting, rubber-banding and fling are not implemented.
+- Full-app target-size/accessibility review across all workspaces remains open.
+- Physical Android/iOS device acceptance, Safari, Firefox, full WCAG/axe/screen-reader/voice-control audit, all-theme contrast sweep and real-device performance benchmarking remain untested.
+- WebGL/WebGPU/3D, shader runtime, audio-reactive VFX, WebXR, cinematic compositor and production AI streaming/agent runtime are not implemented in this increment.
+- Pixel-diff visual regression over all screens/themes is not complete.
+- Production deployment and the commit currently served by the live website have not been independently verified.
 
 ## Delivery state
 
-Both PRs remain drafts; no merge, live database migration, production data update, secret change, paid provider activation or production deployment was performed. The main branch remains unchanged. Promote either PR only after its latest required checks finish, its diff is reviewed and the repository owner authorises the integration.
+Both PRs remain drafts; no mainline merge, hosted migration, production data update, secret change, paid-provider activation or production deployment was performed. Main remains unchanged. Merge and deployment require owner authorisation and the ordinary release process.
