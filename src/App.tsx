@@ -28,7 +28,7 @@ import { parsePropertyRangeQueries, propertyMatchesRange, getPropertyPriceForRan
 import { parseIndianAmount, normalizeIndianAmount, formatIndianCompactAmount } from "./lib/indian-amount.mjs";
 import { canonicalContactPhone, deduplicateMasterContacts, remapWorkspaceContactReferences } from "./lib/contact-directory.mjs";
 import { parseContactImport, contactsToVCard } from "./lib/contact-portability.mjs";
-import { createWorkspaceBackup, parseWorkspaceBackup } from "./lib/workspace-backup.mjs";
+import { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords } from "./lib/workspace-backup.mjs";
 import { downloadExcelWorkbook } from "./lib/report-export.mjs";
 import {
   Building2, LayoutDashboard, LandPlot, HandCoins, Handshake, Calculator,
@@ -1817,16 +1817,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             details + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Blank/default placeholder values do not erase existing details. Collections missing from the file remain unchanged. Document entries contain metadata only; restore original file bytes using the separate Document Vault backup. Export a backup first. Continue?"
           )) return;
 
-          if (collections.properties) setProperties(current => mergeRecordsById(current, collections.properties as unknown as PropertyRecord[]));
-          if (collections.contacts) setContacts(current => mergeRecordsById(current, collections.contacts as unknown as ContactRecord[]));
-          if (collections.whatsappGroups) setSavedWhatsAppGroups(current => mergeRecordsById(current, collections.whatsappGroups as unknown as SavedWhatsAppGroup[]));
-          if (collections.tasks) setTasks(current => mergeRecordsById(current, collections.tasks as unknown as TaskRecord[]));
-          if (collections.financials) setFinancials(current => mergeRecordsById(current, collections.financials as unknown as FinancialRecord[]));
-          if (collections.riskRecords) setRiskRecords(current => mergeRecordsById(current, collections.riskRecords as unknown as RiskRecord[]));
-          if (collections.approvalRequests) setApprovalRequests(current => mergeRecordsById(current, collections.approvalRequests as unknown as ApprovalRequest[]));
-          if (collections.auditEvents) setAuditEvents(current => mergeRecordsById(current, collections.auditEvents as unknown as AuditEvent[]));
-          if (collections.capitalIntelligence) setCapitalIntelligenceRecords(current => mergeRecordsById(current, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
-          if (collections.customModules) setCustomModules(current => normalizeCustomModules(mergeRecordsById(current, collections.customModules as unknown as CustomModuleDefinition[])));
+          if (collections.properties) setProperties(current => mergeWorkspaceRecords(current, collections.properties as unknown as PropertyRecord[]));
+          if (collections.contacts) setContacts(current => mergeWorkspaceRecords(current, collections.contacts as unknown as ContactRecord[]));
+          if (collections.whatsappGroups) setSavedWhatsAppGroups(current => mergeWorkspaceRecords(current, collections.whatsappGroups as unknown as SavedWhatsAppGroup[]));
+          if (collections.tasks) setTasks(current => mergeWorkspaceRecords(current, collections.tasks as unknown as TaskRecord[]));
+          if (collections.financials) setFinancials(current => mergeWorkspaceRecords(current, collections.financials as unknown as FinancialRecord[]));
+          if (collections.riskRecords) setRiskRecords(current => mergeWorkspaceRecords(current, collections.riskRecords as unknown as RiskRecord[]));
+          if (collections.approvalRequests) setApprovalRequests(current => mergeWorkspaceRecords(current, collections.approvalRequests as unknown as ApprovalRequest[]));
+          if (collections.auditEvents) setAuditEvents(current => mergeWorkspaceRecords(current, collections.auditEvents as unknown as AuditEvent[]));
+          if (collections.capitalIntelligence) setCapitalIntelligenceRecords(current => mergeWorkspaceRecords(current, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
+          if (collections.customModules) setCustomModules(current => normalizeCustomModules(mergeWorkspaceRecords(current, collections.customModules as unknown as CustomModuleDefinition[])));
           let documentMetadataMatched = 0;
           if (collections.documents) {
             const metadata = collections.documents as unknown as DocumentRecord[];
@@ -3022,48 +3022,6 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       {customModuleBuilderOpen && <Modal title={editingCustomModule ? "Configure workspace" : "Add custom workspace"} onClose={()=>{setCustomModuleBuilderOpen(false);setEditingCustomModule(null);}} className="ax-custom-module-modal"><CustomModuleBuilder initial={editingCustomModule} reservedNames={[...standardModules.map(item=>item.name),...customModules.filter(item=>item.id!==editingCustomModule?.id).map(item=>item.name)]} onSave={saveCustomModuleDefinition} onCancel={()=>{setCustomModuleBuilderOpen(false);setEditingCustomModule(null);}}/></Modal>}
     </main>
   );
-}
-
-function isImportObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function mergeImportedObject(previous: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> {
-  const result = { ...previous };
-  for (const [key, value] of Object.entries(incoming)) {
-    const oldValue = previous[key];
-    if (value === null || value === undefined || value === "") continue;
-    if (key === "createdAt" && oldValue) continue;
-    if (key === "module" && value === "Unassigned" && oldValue) continue;
-    if (key === "sizeBytes" && value === 0 && typeof oldValue === "number" && oldValue > 0) continue;
-    if (typeof value === "string" && /^Imported (record|contact|task|document) \d+$/i.test(value) && oldValue) continue;
-    if (Array.isArray(value)) {
-      if (value.length === 0 && Array.isArray(oldValue) && oldValue.length > 0) continue;
-      result[key] = value;
-      continue;
-    }
-    if (isImportObject(value)) {
-      const oldObject = isImportObject(oldValue) ? oldValue : {};
-      if (!Object.keys(value).length && Object.keys(oldObject).length) continue;
-      result[key] = mergeImportedObject(oldObject, value);
-      continue;
-    }
-    result[key] = value;
-  }
-  return result;
-}
-
-function mergeRecordsById<T extends { id: string }>(existing: T[], incoming: T[]): T[] {
-  const merged = new Map(existing.map(record => [String(record.id), record]));
-  for (const record of incoming) {
-    const id = String(record.id || "").trim();
-    if (!id) continue;
-    const previous = merged.get(id);
-    merged.set(id, previous
-      ? mergeImportedObject(previous as Record<string, unknown>, record as Record<string, unknown>) as T
-      : record);
-  }
-  return Array.from(merged.values());
 }
 
 function getLinkedContactsForRecord(property: PropertyRecord, contacts: ContactRecord[]): ContactRecord[] {
