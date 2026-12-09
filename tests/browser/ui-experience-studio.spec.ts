@@ -78,3 +78,48 @@ test("mobile: studio collapses responsively and controls remain usable",async({p
   const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+
+test("desktop: all 19 UX principles expose working interaction examples",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="desktop-chromium","Desktop interaction path.");
+  await openStudio(page);
+  await page.getByRole("button",{name:/19 Principles/}).click();
+  await expect(page.getByRole("heading",{name:"19 UX principles"})).toBeVisible();
+  await expect(page.locator(".ax-principle-card")).toHaveCount(19);
+  await page.getByRole("button",{name:"Increase sample counter"}).click();
+  await expect(page.locator(".ax-principle-number")).toHaveText("1,285");
+  await page.getByRole("button",{name:"Replay sequence"}).click();
+  await expect(page.locator(".ax-stagger-row")).toHaveClass(/play/);
+  await page.getByRole("button",{name:"Open / close detail"}).click();
+  await expect(page.locator(".ax-shared-demo")).toHaveClass(/expanded/);
+  await page.getByRole("button",{name:"Expand related details"}).click();
+  await expect(page.locator(".ax-morph-demo")).toHaveClass(/open/);
+  await page.getByRole("button",{name:"Run real staged demo"}).click();
+  await expect(page.locator(".ax-stage-track")).toHaveAttribute("aria-label","Demo stage 1 of 3");
+  await expect(page.getByText("Stage 1 of 3")).toBeVisible();
+  await page.getByRole("button",{name:"Preview consequence"}).click();
+  await expect(page.locator(".ax-anticipation-demo")).toContainText("mark the record for review");
+  await page.getByRole("button",{name:"Change sample record"}).click();
+  await expect(page.locator(".ax-change-demo")).toContainText("In review");
+  await page.getByRole("button",{name:"Complete demo task"}).click();
+  await expect(page.locator(".ax-completion-demo")).toContainText("Completed");
+  await page.getByRole("button",{name:/Motion/}).click();
+  await page.getByRole("checkbox",{name:/Reduce motion/}).check();
+  await page.getByRole("button",{name:/19 Principles/}).click();
+  await expect(page.locator(".ax-principles-grid")).toBeVisible();
+  const missingLabels=await page.locator(".ax-principle-card").evaluateAll(cards=>cards.filter(card=>!card.querySelector(".ax-principle-meta strong")?.textContent?.trim()||!card.querySelector(".ax-principle-demo")).length);
+  expect(missingLabels).toBe(0);
+});
+
+test("mobile: 19 principles remain readable and horizontally scrollable without page overflow",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile interaction path.");
+  await page.setViewportSize({width:390,height:844});
+  await openStudio(page);
+  await page.getByRole("button",{name:/19 Principles/}).click();
+  await expect(page.locator(".ax-principle-card")).toHaveCount(19);
+  const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  await page.locator(".ax-fling-demo").focus();
+  await page.getByRole("button",{name:"Increase sample counter"}).click();
+  await expect(page.locator(".ax-principle-number")).toHaveText("1,285");
+});
