@@ -97,7 +97,7 @@ function ModuleAnalyticsChart({ items, total, type, metric, onSelect }: {
 }
 
 export default function ModuleWorkbench({ moduleName, description, records, fields, contacts, groups, documents, tasks, financials, risks, approvals, allProperties, onOpenSection, onEditModule, onDeleteModule, onAdd, onEdit, onDelete, onSchedule, onWhatsApp, onUpdateFollowUpContacts, onAddFollowUp }: Props) {
-  const [view, setView] = useState<"overview" | "table" | "pipeline" | "analytics" | "data">("overview");
+  const [view, setView] = useState<"overview" | "table" | "pipeline" | "analytics" | "data" | "ownership">("overview");
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -155,6 +155,22 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
     return Array.from(groups.values()).sort((a,b)=>b.value-a.value);
   })();
   const moduleChartTotal = moduleChartData.reduce((sum,item)=>sum+item.value,0);
+  const isSharingProperty = moduleName === "Sharing Property";
+  const ownershipRegisterRows = useMemo(() => filtered.map(record => {
+    const allocations = shareAllocationsFor(record).map(row => ({
+      ...row,
+      ownerName: contactsById.get(row.contactId)?.name || "Unresolved contact",
+      percentage: Number(row.sharePercent)
+    }));
+    const total = allocations.reduce((sum, row) => sum + (Number.isFinite(row.percentage) ? row.percentage : 0), 0);
+    const complete = allocations.length > 0 &&
+      allocations.every(row => Number.isFinite(row.percentage) && row.percentage >= 0 && row.percentage <= 100 && contactsById.has(row.contactId)) &&
+      Math.abs(total - 100) <= 0.0001;
+    return { record, allocations, total, complete };
+  }), [filtered, contactsById]);
+  const ownershipUniqueOwners = new Set(ownershipRegisterRows.flatMap(row => row.allocations.map(item => item.contactId))).size;
+  const ownershipCompleteCount = ownershipRegisterRows.filter(row => row.complete).length;
+  const ownershipNeedsReview = ownershipRegisterRows.length - ownershipCompleteCount;
   const expandedHas = (id: string) => expanded.includes(id);
   const toggleExpanded = (id: string) => setExpanded(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
   const linkedGroups = (record:ModuleRecord,kind:"primary"|"follow") => {
@@ -207,7 +223,14 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       const extraFields = Object.fromEntries(Object.entries(moduleData)
         .filter(([key]) => !key.startsWith("__") && !fields.some(field => field.key === key))
         .map(([key, value]) => ["Additional: " + key, value]));
-      return { ...core, primaryContactName, followUpContactNames, ...definedFields, ...extraFields };
+      const shareRows = shareAllocationsFor(record);
+      const ownershipAllocationSummary = shareRows.map(row => (contactsById.get(row.contactId)?.name || "Unresolved contact") + " (" + row.sharePercent + "%)").join("; ");
+      const ownershipAllocationTotal = shareRows.reduce((sum, row) => sum + (Number.isFinite(Number(row.sharePercent)) ? Number(row.sharePercent) : 0), 0);
+      return {
+        ...core, primaryContactName, followUpContactNames,
+        ...(moduleName === "Sharing Property" ? { ownershipAllocationSummary, ownershipAllocationTotal: ownershipAllocationTotal.toFixed(2) + "%" } : {}),
+        ...definedFields, ...extraFields
+      };
     });
     const columns = [
       { key: "id", label: "Record ID" },
@@ -229,6 +252,10 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       { key: "areaUnit", label: "Area unit" },
       { key: "dimensions", label: "Dimensions" },
       { key: "ratePerUnit", label: "Rate per unit" },
+      ...(moduleName === "Sharing Property" ? [
+        { key: "ownershipAllocationSummary", label: "Ownership allocation · named owners and shares" },
+        { key: "ownershipAllocationTotal", label: "Ownership allocation total" }
+      ] : []),
       ...fields.map(field => ({ key: field.label, label: field.label }))
     ];
     const additional = Array.from(new Set(rows.flatMap(row => Object.keys(row)
@@ -263,6 +290,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
           record.targetDeadline?"Target deadline: "+record.targetDeadline:"",
           record.nextAction?"Next action: "+record.nextAction:"",
           ...fields.filter(field=>String(record.moduleData?.[field.key]||"").trim()).map(field=>field.label+": "+formatField(field,String(record.moduleData[field.key]))),
+          ...(record.module === "Sharing Property" ? ["Ownership allocation: " + shareAllocationsFor(record).map(row => (contactsById.get(row.contactId)?.name || "Unresolved contact") + " " + row.sharePercent + "%").join("; ")] : []),
           record.notes?"Notes: "+record.notes:""
         ].filter(Boolean).join("\n")
       };
@@ -313,6 +341,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <button className={view==="pipeline"?"active":""} onClick={()=>setView("pipeline")} role="tab" aria-selected={view==="pipeline"}><Activity size={15}/> Pipeline</button>
         <button className={view==="analytics"?"active":""} onClick={()=>setView("analytics")} role="tab" aria-selected={view==="analytics"}><TrendingUp size={15}/> Analytics</button>
         <button className={view==="data"?"active":""} onClick={()=>setView("data")} role="tab" aria-selected={view==="data"}><ShieldCheck size={15}/> Data health</button>
+        {isSharingProperty && <button className={view==="ownership"?"active":""} onClick={()=>setView("ownership")} role="tab" aria-selected={view==="ownership"}><Users size={15}/> Share register</button>}
       </div>
       <label className="ax-module-search"><Search size={15}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={"Search " + moduleName.toLowerCase() + " records"} /></label>
       <div className="ax-module-filter"><ListFilter size={14}/><select aria-label="Filter by status" value={filter} onChange={event=>setFilter(event.target.value)}><option>All</option>{statuses.map(status=><option key={status}>{status}</option>)}</select></div>
@@ -322,7 +351,33 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       {stageCounts.slice(0,6).map((item,index)=><button key={item.status} className={filter===item.status?"selected":""} onClick={()=>setFilter(filter===item.status?"All":item.status)}><i className={"ax-stage-dot ax-stage-"+(index+1)}/><span>{item.status}</span><strong>{item.count}</strong></button>)}
     </div>}
     {filtered.length===0 && view!=="analytics" ? <div className="ax-module-empty"><div className="ax-empty-orbit"><ClipboardList size={26}/></div><h3>{records.length ? "No records match these filters" : "This workspace is ready for its first record"}</h3><p>{records.length ? "Clear the search or change the status filter to see other records." : "Start with one record. AXIVESTRA will surface the fields, stakeholders and follow-ups that need attention."}</p><div><button className="ax-action-primary" onClick={records.length ? ()=>{setFilter("All");setQuery("");} : onAdd}>{records.length ? "Clear filters" : "Create first record"}</button></div></div>
-    : view==="analytics" ? <div className="ax-module-analytics">
+    : view==="ownership" && isSharingProperty ? <section className="ax-share-register" aria-label="Property ownership register">
+       <div className="ax-share-register-heading">
+         <div><span className="ax-kicker"><Users size={13}/> PROPERTY OWNERSHIP REGISTER</span><h3>Owners and share positions</h3><p>Each property is checked independently. Percentages are not added across different properties.</p></div>
+         <button type="button" className="ax-action-primary" onClick={onAdd}><Plus size={14}/> Add property share</button>
+       </div>
+       <div className="ax-share-register-summary">
+         <article><span>PROPERTIES IN VIEW</span><strong>{ownershipRegisterRows.length}</strong><small>Filtered property-sharing records</small></article>
+         <article><span>COMPLETE SHARE SPLITS</span><strong>{ownershipCompleteCount}</strong><small>Linked owners add to 100%</small></article>
+         <article><span>UNIQUE LINKED OWNERS</span><strong>{ownershipUniqueOwners}</strong><small>Across the visible properties</small></article>
+         <article className={ownershipNeedsReview ? "needs-review" : "review-clear"}><span>NEEDS REVIEW</span><strong>{ownershipNeedsReview}</strong><small>Missing, unresolved or non-100% splits</small></article>
+       </div>
+       <div className="ax-share-register-note"><ShieldCheck size={16}/><p>Use the allocation as a recorded or proposed share position, not as a legal opinion. Verify the registered instrument, encumbrances, mutation/khata and local stamp-duty treatment with your conveyancing professional.</p></div>
+       <div className="ax-share-register-table-wrap"><table className="ax-share-register-table">
+         <thead><tr><th>Property / asset</th><th>Arrangement</th><th>Owners and share split</th><th>Transfer status</th><th>Deed / registration</th><th>Allocation check</th><th>Action</th></tr></thead>
+         <tbody>{ownershipRegisterRows.map(({record,allocations,total,complete}) => <tr key={record.id}>
+           <td><strong>{record.title}</strong><small>{record.location || "Location not entered"}{record.surveyNumber ? " · " + record.surveyNumber : ""}</small></td>
+           <td>{record.moduleData?.sharingArrangement || record.moduleData?.ownershipArrangement || record.moduleData?.transferType || "Not recorded"}</td>
+           <td>{allocations.length ? <div className="ax-share-register-owners">{allocations.map(row=><span key={row.contactId}><strong>{row.ownerName}</strong><b>{row.sharePercent}%</b></span>)}</div> : <span className="ax-share-register-muted">No owner allocation recorded</span>}</td>
+           <td>{record.moduleData?.transferStatus || record.status || "Not recorded"}</td>
+           <td>{record.moduleData?.deedNumber || "Deed not recorded"}<small>{record.moduleData?.registrationDate || "Registration date not recorded"}</small></td>
+           <td><span className={"ax-share-register-state " + (complete ? "complete" : "incomplete")}>{complete ? "100% allocated" : total.toFixed(2) + "% · review"}</span></td>
+           <td><button type="button" className="ax-share-register-edit" onClick={()=>onEdit(record)} aria-label={"Edit ownership record for " + record.title}><Pencil size={14}/> Edit</button></td>
+         </tr>)}</tbody>
+       </table></div>
+       <p className="ax-share-register-foot">The register reflects information saved in AXIVESTRA. It does not independently verify title, beneficial ownership, deed validity or lender consent.</p>
+     </section>
+     : view==="analytics" ? <div className="ax-module-analytics">
       <div className="ax-module-analytics-head"><div><span className="ax-kicker"><TrendingUp size={13}/> MODULE ANALYTICS</span><h3>{moduleMetric==="status"?"Record distribution":moduleMetric==="value"?"Value / exposure by status":"Follow-up coverage"}</h3><p>Derived only from saved {moduleName.toLowerCase()} records. Select a status in the chart to filter the workbench.</p></div>
         <div className="ax-module-chart-types" role="group" aria-label="Module chart type">
           <button className={moduleChartType==="donut"?"active":""} onClick={()=>setModuleChartType("donut")} aria-label="Donut chart" title="Donut chart"><PieChart size={15}/></button>
@@ -371,6 +426,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <div className="ax-record-topline"><span className="ax-record-type">{moduleName}</span><span className={"ax-status-chip "+(CLOSED.has(String(record.status).toLowerCase())?"closed":"open")}>{record.status}</span></div>
         <h3>{record.title}</h3><p className="ax-record-location">{record.location || "Location / collateral not entered"}</p>
         <strong className="ax-record-value">{currency(numericINR(record.value))}</strong>
+        {record.module==="Sharing Property" && <div className="ax-card-ownership-preview"><span>OWNERSHIP</span>{shareAllocationsFor(record).length ? shareAllocationsFor(record).slice(0,3).map(row=><span className="ax-card-ownership-owner" key={row.contactId}>{contactsById.get(row.contactId)?.name || "Unresolved contact"} <b>{row.sharePercent}%</b></span>) : <small>Share split not recorded</small>}</div>}
         <div className="ax-record-progress"><span className="ax-progress-track"><i style={{width:(dataFields.length?presentFields(record)/dataFields.length*100:0)+"%"}}/></span><span>{presentFields(record)}/{dataFields.length} field groups</span></div>
         <div className="ax-record-next"><CalendarClock size={14}/><span>{record.nextAction || (record.nextFollowUpDate ? "Next follow-up " + dateLabel(record.nextFollowUpDate) : "No next action captured")}</span></div>
         <div className="ax-record-related-activity" aria-label="Connected workspace activity">
