@@ -31,7 +31,7 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await sliders.nth(1).fill("180");
   const speedDuration=await page.locator("html").evaluate(el=>getComputedStyle(el).getPropertyValue("--ax-motion-duration").trim());
   expect(speedDuration).toBe("100ms");
-  const duration=page.getByLabel("Preview duration");
+  const duration=page.getByRole("slider",{name:"Preview duration"});
   await duration.fill("450");
   await expect(duration).toHaveValue("450");
   await page.getByLabel("Preview easing").selectOption("ease-out");
