@@ -1,0 +1,67 @@
+import {useEffect,useRef,useState} from "react";
+import type {CSSProperties,ReactNode,MouseEvent} from "react";
+
+const PRINCIPLES=[
+ ["Rolling Numbers","Animate only real, changing metrics; the demo counter is isolated from business data."],
+ ["Staggering","Reveal related items in a short, ordered sequence."],
+ ["Exaggeration","Use a stronger but brief cue for an important action, never for routine navigation."],
+ ["Shared Element Transitions","Carry a selected item between compact and detail views when the browser supports View Transitions."],
+ ["Origin Awareness","Anchor an interaction cue to the actual pointer or keyboard activation origin."],
+ ["Morph","Change a control between clearly related states while preserving its identity."],
+ ["Scroll Snap","Keep horizontal collections aligned at meaningful item boundaries."],
+ ["Squash and Stretch","Give a pressed control subtle tactile feedback without distorting its text or data."],
+ ["Rubber Banding","Use bounded overscroll feedback; retain native platform scrolling and avoid trapping gestures."],
+ ["Labor Illusion","Show real workflow stages and completed work; never invent percentages or artificial delays."],
+ ["Doherty Threshold","Measure the immediate action response and provide fast feedback before longer work continues."],
+ ["Anticipation","Preview the consequence of a consequential action before it is committed."],
+ ["Skeleton Screens","Use content-shaped placeholders only while real content is loading."],
+ ["Fitts's Law","Keep primary interactive targets comfortably large and easy to reach."],
+ ["Von Restorff Effect","Give one primary action a clear visual distinction without competing accents."],
+ ["Change Blindness","Show explicit before/after or changed-field feedback when records update."],
+ ["Interruptible Motion","Allow a user to reverse or retarget an in-progress visual state."],
+ ["Peak-End Rule","Finish workflows with a clear outcome, next step and recovery path."],
+ ["Fling","Use native momentum scrolling for touch collections, with keyboard and button alternatives."]
+] as const;
+
+function PrincipleCard({index,name,description,children}:{index:number;name:string;description:string;children:ReactNode}){
+ return <article className="ax-principle-card"><div className="ax-principle-meta"><span>{String(index+1).padStart(2,"0")}</span><strong>{name}</strong></div><p>{description}</p><div className="ax-principle-demo">{children}</div></article>;
+}
+
+export default function UXPrinciplesLab({reducedMotion}:{reducedMotion:boolean}){
+ const [count,setCount]=useState(1284),[stagger,setStagger]=useState(0),[emphasis,setEmphasis]=useState(false),[shared,setShared]=useState(false);
+ const [origin,setOrigin]=useState({x:50,y:50}),[morphed,setMorphed]=useState(false),[snap,setSnap]=useState(0),[pressed,setPressed]=useState(false);
+ const [bounded,setBounded]=useState(false),[stage,setStage]=useState(0),[latency,setLatency]=useState<number|null>(null),[preview,setPreview]=useState(false);
+ const [loading,setLoading]=useState(false),[highlight,setHighlight]=useState(false),[changed,setChanged]=useState(false),[interrupt,setInterrupt]=useState(35),[complete,setComplete]=useState(false);
+ const scrollRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(reducedMotion||!stagger)return;const id=window.setTimeout(()=>setStagger(0),1100);return()=>window.clearTimeout(id);},[stagger,reducedMotion]);
+ const startProgress=()=>{setStage(0);let n=0;const step=()=>{n+=1;setStage(n);if(n<3)window.setTimeout(step,350);};step();};
+ const measure=()=>{const start=performance.now();setLatency(Math.max(0,Math.round(performance.now()-start)));};
+ const revealLoading=()=>{setLoading(true);window.setTimeout(()=>setLoading(false),650);};
+ const moveOrigin=(event:MouseEvent<HTMLButtonElement>)=>{const r=event.currentTarget.getBoundingClientRect();setOrigin({x:Math.round((event.clientX-r.left)/r.width*100),y:Math.round((event.clientY-r.top)/r.height*100)});};
+ const sharedChange=()=>{const doc=document as Document&{startViewTransition?:(cb:()=>void)=>unknown};if(!reducedMotion&&doc.startViewTransition)doc.startViewTransition(()=>setShared(v=>!v));else setShared(v=>!v);};
+ return <section className="ax-principles-lab" aria-label="Nineteen UX principles interactive implementation lab">
+  <header className="ax-principles-head"><div><span className="section-kicker">INTERACTION ENGINE · QA LAB</span><h3>19 UX principles</h3><p>Each principle has an interactive, keyboard-operable example. Product workflows use the same rules only where they improve clarity or task completion.</p></div><span className="ax-principles-count">19 / 19 demos</span></header>
+  <div className="ax-principles-grid">
+   <PrincipleCard index={0} name={PRINCIPLES[0][0]} description={PRINCIPLES[0][1]}><strong className="ax-principle-number" aria-live="polite">{count.toLocaleString("en-IN")}</strong><button onClick={()=>setCount(v=>v+1)}>Increase sample counter</button><small>Demo-only value · not a live AXIVESTRA metric</small></PrincipleCard>
+   <PrincipleCard index={1} name={PRINCIPLES[1][0]} description={PRINCIPLES[1][1]}><button onClick={()=>setStagger(v=>v+1)}>Replay sequence</button><div className={"ax-stagger-row "+(stagger?"play":"")}>{["Records","Relationships","Tasks","Signals"].map((x,i)=><span key={x} style={{"--stagger":i} as CSSProperties}>{x}</span>)}</div></PrincipleCard>
+   <PrincipleCard index={2} name={PRINCIPLES[2][0]} description={PRINCIPLES[2][1]}><button className={emphasis?"ax-emphasis-active":""} onClick={()=>setEmphasis(v=>!v)} aria-pressed={emphasis}>Toggle priority emphasis</button><small>{emphasis?"Priority state highlighted":"Neutral state"}</small></PrincipleCard>
+   <PrincipleCard index={3} name={PRINCIPLES[3][0]} description={PRINCIPLES[3][1]}><button onClick={sharedChange}>Open / close detail</button><div className={"ax-shared-demo "+(shared?"expanded":"")}><span>AX</span><strong>{shared?"Asset detail":"Asset row"}</strong></div><small>View Transition API with instant fallback</small></PrincipleCard>
+   <PrincipleCard index={4} name={PRINCIPLES[4][0]} description={PRINCIPLES[4][1]}><button className="ax-origin-demo" onClick={moveOrigin} style={{"--origin-x":origin.x+"%","--origin-y":origin.y+"%"} as CSSProperties}>Tap / click to set origin</button><small>Origin: {origin.x}% × {origin.y}%</small></PrincipleCard>
+   <PrincipleCard index={5} name={PRINCIPLES[5][0]} description={PRINCIPLES[5][1]}><button onClick={()=>setMorphed(v=>!v)} aria-expanded={morphed}>{morphed?"Collapse":"Expand"} related details</button><div className={"ax-morph-demo "+(morphed?"open":"")}><span>Asset identity</span>{morphed&&<small>Owner · status · next action</small>}</div></PrincipleCard>
+   <PrincipleCard index={6} name={PRINCIPLES[6][0]} description={PRINCIPLES[6][1]}><div className="ax-snap-demo" ref={scrollRef} tabIndex={0} aria-label="Scroll-snap examples">{["Overview","Documents","Activity","Approvals"].map((x,i)=><span key={x} className={snap===i?"selected":""}>{x}</span>)}</div><div className="ax-inline-actions"><button onClick={()=>{const n=Math.max(0,snap-1);setSnap(n);scrollRef.current?.children[n]?.scrollIntoView({block:"nearest",inline:"start"});}}>Previous</button><button onClick={()=>{const n=Math.min(3,snap+1);setSnap(n);scrollRef.current?.children[n]?.scrollIntoView({block:"nearest",inline:"start"});}}>Next</button></div></PrincipleCard>
+   <PrincipleCard index={7} name={PRINCIPLES[7][0]} description={PRINCIPLES[7][1]}><button className={"ax-squash-demo "+(pressed?"pressed":"")} onPointerDown={()=>setPressed(true)} onPointerUp={()=>setPressed(false)} onPointerLeave={()=>setPressed(false)} onBlur={()=>setPressed(false)}>Press feedback</button><small>Subtle scale only; text remains undistorted</small></PrincipleCard>
+   <PrincipleCard index={8} name={PRINCIPLES[8][0]} description={PRINCIPLES[8][1]}><div className={"ax-bounded-demo "+(bounded?"bounce":"")}><span>Bounded panel</span><button onClick={()=>setBounded(v=>!v)}>Show boundary feedback</button></div><small>Native scroll remains available</small></PrincipleCard>
+   <PrincipleCard index={9} name={PRINCIPLES[9][0]} description={PRINCIPLES[9][1]}><button onClick={startProgress}>Run real staged demo</button><div className="ax-stage-track" aria-label={"Demo stage "+stage+" of 3"}>{[1,2,3].map(n=><span key={n} className={stage>=n?"done":""}>{stage>n?"✓":n}</span>)}</div><small>{stage===3?"All demo stages complete":stage?"Stage "+stage+" of 3":"Idle"}</small></PrincipleCard>
+   <PrincipleCard index={10} name={PRINCIPLES[10][0]} description={PRINCIPLES[10][1]}><button onClick={measure}>Measure immediate response</button><small>{latency===null?"Not measured":"Measured event response: "+latency+" ms"}</small></PrincipleCard>
+   <PrincipleCard index={11} name={PRINCIPLES[11][0]} description={PRINCIPLES[11][1]}><button onClick={()=>setPreview(v=>!v)}>{preview?"Hide":"Preview"} consequence</button><div className="ax-anticipation-demo">{preview?"This action will mark the record for review.":"No change will be made until you confirm."}</div></PrincipleCard>
+   <PrincipleCard index={12} name={PRINCIPLES[12][0]} description={PRINCIPLES[12][1]}><button onClick={revealLoading} disabled={loading}>Load sample content</button>{loading?<div className="ax-skeleton-demo"><i/><i/><i/></div>:<small>Sample content ready</small>}</PrincipleCard>
+   <PrincipleCard index={13} name={PRINCIPLES[13][0]} description={PRINCIPLES[13][1]}><button className="ax-fitts-demo">44px minimum target</button><small>Keyboard focus and pointer operation</small></PrincipleCard>
+   <PrincipleCard index={14} name={PRINCIPLES[14][0]} description={PRINCIPLES[14][1]}><button className={highlight?"":"ax-unique-action"} onClick={()=>setHighlight(v=>!v)} aria-pressed={!highlight}>{highlight?"Reset":"Primary action"}</button><small>One standout action; supporting controls stay neutral</small></PrincipleCard>
+   <PrincipleCard index={15} name={PRINCIPLES[15][0]} description={PRINCIPLES[15][1]}><button onClick={()=>setChanged(v=>!v)}>Change sample record</button><div className="ax-change-demo"><span>Status</span><strong>{changed?"In review":"Draft"}</strong><small aria-live="polite">{changed?"Changed just now · previous: Draft":"No recent changes"}</small></div></PrincipleCard>
+   <PrincipleCard index={16} name={PRINCIPLES[16][0]} description={PRINCIPLES[16][1]}><label className="ax-interrupt-control">Transition position <input type="range" min="0" max="100" value={interrupt} onChange={e=>setInterrupt(Number(e.target.value))}/></label><div className="ax-interrupt-track"><i style={{left:interrupt+"%"}}/></div><small>Retarget at any time · {interrupt}%</small></PrincipleCard>
+   <PrincipleCard index={17} name={PRINCIPLES[17][0]} description={PRINCIPLES[17][1]}><button onClick={()=>setComplete(v=>!v)}>{complete?"Reset outcome":"Complete demo task"}</button><div className="ax-completion-demo" role="status">{complete?"Completed · next step: review the saved result.":"Task not yet completed."}</div></PrincipleCard>
+   <PrincipleCard index={18} name={PRINCIPLES[18][0]} description={PRINCIPLES[18][1]}><div className="ax-fling-demo" tabIndex={0} aria-label="Touch-scroll cards with native momentum">{["One","Two","Three","Four","Five"].map(x=><span key={x}>{x}</span>)}</div><small>Native touch momentum · scroll-snap · keyboard scroll</small></PrincipleCard>
+  </div>
+  <p className="ax-principles-foot">Reduced motion: decorative transitions are removed; all actions remain available without animation. Demo-only timings do not represent live workflow performance.</p>
+ </section>;
+}
