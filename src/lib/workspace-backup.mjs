@@ -42,6 +42,14 @@ function validateCollection(key, value) {
   return value;
 }
 
+function importValue(value, fallback = "") {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map(item => isRecord(item) ? JSON.stringify(item) : String(item ?? "")).join(", ");
+  try { return JSON.stringify(value); } catch { return fallback; }
+}
+
 function normalizeGenericCollection(key, value) {
   if (!Array.isArray(value)) {
     throw new Error("Imported collection '" + key + "' must be an array.");
@@ -50,13 +58,72 @@ function normalizeGenericCollection(key, value) {
     if (!isRecord(raw)) {
       throw new Error("Imported collection '" + key + "' contains an invalid record at row " + (index + 1) + ".");
     }
-    const idValue = raw.id ?? raw.uuid ?? raw.recordId ?? raw.record_id ?? raw._id;
+    const idValue = raw.id ?? raw.uuid ?? raw.recordId ?? raw.record_id ?? raw._id ?? raw.key;
     const id = idValue === undefined || idValue === null || String(idValue).trim() === ""
       ? "import-" + key + "-" + Date.now().toString(36) + "-" + (index + 1)
       : String(idValue);
     if (key === "properties") {
-      const module = raw.module ?? raw.moduleName ?? raw.module_name ?? raw.workspace ?? raw.workspaceName ?? raw.workspace_name;
-      return { ...raw, id, module: String(module || "Unassigned"), moduleData: isRecord(raw.moduleData) ? raw.moduleData : isRecord(raw.module_data) ? raw.module_data : {} };
+      const module = raw.module ?? raw.moduleName ?? raw.module_name ?? raw.workspace ?? raw.workspaceName ?? raw.workspace_name ?? raw.moduleType ?? raw.module_type ?? raw.recordType ?? raw.record_type;
+      const rawModuleData = raw.moduleData ?? raw.module_data ?? raw.customFields ?? raw.custom_fields ?? raw.fields;
+      const moduleData = isRecord(rawModuleData)
+        ? Object.fromEntries(Object.entries(rawModuleData).map(([field, fieldValue]) => [field, importValue(fieldValue)]))
+        : {};
+      const title = raw.title ?? raw.recordTitle ?? raw.record_title ?? raw.name ?? raw.propertyName ?? raw.property_name ?? raw.assetName ?? raw.asset_name ?? raw.caseTitle ?? raw.case_title ?? raw.companyName ?? raw.company_name ?? raw.projectName ?? raw.project_name;
+      return {
+        ...raw,
+        id,
+        title: importValue(title, "Imported record " + (index + 1)),
+        module: importValue(module, "Unassigned"),
+        location: importValue(raw.location ?? raw.address ?? raw.siteAddress ?? raw.site_address),
+        value: importValue(raw.value ?? raw.amount ?? raw.amountINR ?? raw.amount_inr ?? raw.price ?? raw.valuation),
+        status: importValue(raw.status ?? raw.stage ?? raw.state),
+        contact: importValue(raw.contact ?? raw.contactName ?? raw.contact_name ?? raw.counterparty),
+        targetDeadline: importValue(raw.targetDeadline ?? raw.target_deadline ?? raw.dueDate ?? raw.due_date),
+        nextFollowUpDate: importValue(raw.nextFollowUpDate ?? raw.next_follow_up_date ?? raw.followUpDate ?? raw.follow_up_date),
+        nextAction: importValue(raw.nextAction ?? raw.next_action ?? raw.action),
+        notes: importValue(raw.notes ?? raw.description ?? raw.details),
+        createdAt: importValue(raw.createdAt ?? raw.created_at ?? raw.createdOn ?? raw.created_on, new Date().toISOString()),
+        surveyNumber: importValue(raw.surveyNumber ?? raw.survey_number ?? raw.referenceNumber ?? raw.reference_number),
+        ownershipDetails: importValue(raw.ownershipDetails ?? raw.ownership_details ?? raw.ownerDetails ?? raw.owner_details),
+        areaValue: importValue(raw.areaValue ?? raw.area_value ?? raw.area ?? raw.extent),
+        areaUnit: importValue(raw.areaUnit ?? raw.area_unit ?? raw.unit),
+        dimensions: importValue(raw.dimensions ?? raw.dimension),
+        ratePerUnit: importValue(raw.ratePerUnit ?? raw.rate_per_unit ?? raw.rate),
+        moduleData
+      };
+    }
+    if (key === "contacts") {
+      const fullName = [raw.firstName ?? raw.first_name, raw.lastName ?? raw.last_name].filter(Boolean).join(" ");
+      return {
+        ...raw, id,
+        name: importValue(raw.name ?? raw.fullName ?? raw.full_name ?? raw.contactName ?? raw.contact_name, fullName || "Imported contact " + (index + 1)),
+        phone: importValue(raw.phone ?? raw.mobile ?? raw.mobileNumber ?? raw.mobile_number),
+        role: importValue(raw.role ?? raw.type ?? raw.category),
+        notes: importValue(raw.notes ?? raw.description)
+      };
+    }
+    if (key === "tasks") {
+      return {
+        ...raw, id,
+        title: importValue(raw.title ?? raw.name ?? raw.taskName ?? raw.task_name ?? raw.description, "Imported task " + (index + 1)),
+        date: importValue(raw.date ?? raw.dueDate ?? raw.due_date),
+        time: importValue(raw.time),
+        type: importValue(raw.type ?? raw.category, "Task"),
+        property: importValue(raw.property ?? raw.propertyName ?? raw.property_name),
+        notes: importValue(raw.notes),
+        done: raw.done === true || raw.completed === true
+      };
+    }
+    if (key === "financials") {
+      return {
+        ...raw, id,
+        type: importValue(raw.type ?? raw.transactionType ?? raw.transaction_type ?? raw.category),
+        amount: importValue(raw.amount ?? raw.value ?? raw.amountINR ?? raw.amount_inr),
+        date: importValue(raw.date ?? raw.transactionDate ?? raw.transaction_date),
+        party: importValue(raw.party ?? raw.counterparty ?? raw.contactName ?? raw.contact_name),
+        reference: importValue(raw.reference ?? raw.referenceNumber ?? raw.reference_number),
+        notes: importValue(raw.notes ?? raw.description)
+      };
     }
     return { ...raw, id };
   });
