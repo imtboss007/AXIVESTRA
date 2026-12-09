@@ -1814,7 +1814,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           if (!window.confirm(
             "AXIVESTRA found " + incomingTotal + " records across " + present.length + " data groups" +
             (hasPreferences ? " plus UI preferences" : "") + ".\n\n" +
-            details + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Collections missing from the file remain unchanged. Document entries contain metadata only; restore original file bytes using the separate Document Vault backup. Export a backup first. Continue?"
+            details + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Blank/default placeholder values do not erase existing details. Collections missing from the file remain unchanged. Document entries contain metadata only; restore original file bytes using the separate Document Vault backup. Export a backup first. Continue?"
           )) return;
 
           if (collections.properties) setProperties(current => mergeRecordsById(current, collections.properties as unknown as PropertyRecord[]));
@@ -3024,12 +3024,44 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   );
 }
 
+function isImportObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function mergeImportedObject(previous: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> {
+  const result = { ...previous };
+  for (const [key, value] of Object.entries(incoming)) {
+    const oldValue = previous[key];
+    if (value === null || value === undefined || value === "") continue;
+    if (key === "createdAt" && oldValue) continue;
+    if (key === "module" && value === "Unassigned" && oldValue) continue;
+    if (key === "sizeBytes" && value === 0 && typeof oldValue === "number" && oldValue > 0) continue;
+    if (typeof value === "string" && /^Imported (record|contact|task|document) \d+$/i.test(value) && oldValue) continue;
+    if (Array.isArray(value)) {
+      if (value.length === 0 && Array.isArray(oldValue) && oldValue.length > 0) continue;
+      result[key] = value;
+      continue;
+    }
+    if (isImportObject(value)) {
+      const oldObject = isImportObject(oldValue) ? oldValue : {};
+      if (!Object.keys(value).length && Object.keys(oldObject).length) continue;
+      result[key] = mergeImportedObject(oldObject, value);
+      continue;
+    }
+    result[key] = value;
+  }
+  return result;
+}
+
 function mergeRecordsById<T extends { id: string }>(existing: T[], incoming: T[]): T[] {
   const merged = new Map(existing.map(record => [String(record.id), record]));
   for (const record of incoming) {
     const id = String(record.id || "").trim();
     if (!id) continue;
-    merged.set(id, { ...(merged.get(id) || {} as T), ...record });
+    const previous = merged.get(id);
+    merged.set(id, previous
+      ? mergeImportedObject(previous as Record<string, unknown>, record as Record<string, unknown>) as T
+      : record);
   }
   return Array.from(merged.values());
 }
