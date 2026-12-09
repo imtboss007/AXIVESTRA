@@ -1,19 +1,42 @@
-# Repository Verification Report — 7 December 2026
+# Repository Verification Report — 9 December 2026
 
-## Verified methodology
-For explicit GitHub URLs and clearly resolved project names, GitHub repository metadata was checked for canonical identity, archived state, latest push timestamp and root licence metadata. Exact-name searches were used for UI component and skill names without supplied URLs. Ambiguous names were not guessed.
+## Recovered inventory
 
-## Notable verified sources
-- Virtualisation: Veyra (MIT), EmberbirdOS (Apache-2.0), Vectras VM (GPL-2.0), QubeVM (GPL-3.0), VirtualBox (GPL-3.0 repository metadata), Android Emulator Container Scripts (Apache-2.0), Waydroid (GPL-3.0).
-- Agents/protocols: OpenHands (MIT), LangGraph (MIT), Nx (MIT), AG-UI (MIT), Ruflo (MIT), gstack (MIT per previous source screen), OpenProspector (MIT), Vercel JSON Render (Apache-2.0).
-- Frontend: xyflow (MIT), React Three Fiber/Drei (MIT), React Hook Form (MIT), Zod (MIT), React Grid Layout (MIT), TanStack Table/Virtual (MIT), ECharts (Apache-2.0), Dexie (Apache-2.0), Supabase (Apache-2.0).
-- Testing/operations: Playwright (Apache-2.0), Vitest (MIT), Temporal (MIT), Spectral (Apache-2.0), Backstage (Apache-2.0), Turborepo (MIT).
-- Crawling/search: Crawlee (Apache-2.0), Scrapy (BSD-3-Clause), Crawl4AI (Apache-2.0), Scrapling (BSD-3-Clause), ScrapeGraphAI (MIT), Browser Use (MIT), SearXNG (AGPL-3.0), OpenSERP (MIT).
-- Lead/finance: KeeLead and OpenProspector (MIT); Reacher (MIT); OpenSanctions repository code (MIT); OpenBB no root SPDX metadata.
-- UI collections: Magic UI, SmoothUI, Cult UI, Origin UI candidate, Motion Primitives, shadcn/ui, Radix, Mantine and DaisyUI were identified; Skiper UI and Animmaster lacked root license metadata; React Bits reported NOASSERTION.
+The project Library contains two prior audit artefacts:
 
-## Exact-path failures / uncertainty
-The exact user-supplied repository paths for BlissOS, Android-x86, PowerSync, Aceternity UI, AnyCrawl and several other entries did not resolve in the checks. A generic GitHub search result was not substituted unless it clearly matched the named project. Several product names (Unlumen, Hallmark, SwarmVault, Locus, Medi Gen AI, DataForge and others) remain ambiguous.
+- `AXIVESTRA_Technology_Repository_Audit.xlsx`: 104 repository/tool candidates + 7 commercial/service products = 111 unique supplied entries; 9 items marked as retained in the 21 November feature-branch baseline.
+- `AXIVESTRA_Technology_Ecosystem_Audit.md`: a 365-line selection assessment covering current AXIVESTRA product boundaries, technology compatibility, licence/data rights, ambiguous products, architecture and delivery gates.
 
-## Reuse conclusion
-Do not bulk-install. Existing AXIVESTRA already uses React/Vite, Lucide, CSS, ECharts-related analytics, custom graph/network logic, Playwright acceptance, Dexie/local-first persistence and Supabase. Phase 21 uses those native foundations. No source was cloned or installed.
+The current master prompt adds VoiceStudio and HyperFrames. Hallmark already appears in the recovered workbook. The reconciled register therefore contains 106 repository/tool candidates plus 7 service products = 113 entries. The approximate 123-repository reference is not substantiated by a separately recovered 123-row source file; 17 repository/tool entries remain to be identified or recovered. The attached prompt exposes 216 unique technique/technology/showcase terms after exact textual deduplication, not a 400+ reference catalogue.
+
+## Current AXIVESTRA baseline — live main branch
+
+- Repository: https://github.com/imtboss007/AXIVESTRA
+- Current main baseline for this continuation: `4de95e6b5c992734ba3cb8aac95118eae59fb5b5`
+- Package version: `1.1.14`
+- Application stack from current `package.json`: React 18.3.1, Vite 6.0.5, Electron 34, Capacitor 6, Dexie 4.0.8, Supabase JS 2.118.0, Lucide React and date-fns.
+- Build workflows use Node 22; Android packaging uses Java 17.
+- Tests: root Node-based regression chain and Playwright 1.56.1 browser acceptance.
+- Live web app documented by the repository: https://axivestra.pages.dev (Cloudflare Pages; this source verification does not establish which commit is currently served).
+
+The 21 November workbook's feature-branch dependency list must not be read as the current `main` dependency list. The present main manifest does **not** declare AG-UI, CopilotKit, A2UI, Vercel AI SDK, LangGraph, ECharts, TanStack Table/Virtual, React Hook Form, Zod, GSAP, Three.js, React Three Fiber, Drei or a crawler framework. They remain candidates or earlier feature-branch findings until present in the actual target branch.
+
+## Additional repositories verified 9 December 2026
+
+- VoiceStudio: https://github.com/VoiceStudio-Labs/VoiceStudio — AGPL-3.0-only; a local-first voice/audio product, not a frontend library.
+- HyperFrames: https://github.com/heygen-com/hyperframes — Apache-2.0; HTML/CSS/JS-to-video rendering framework/CLI, Node 22.19+ and FFmpeg.
+- Hallmark: https://github.com/Nutlope/hallmark — MIT; AI coding-assistant design skill, not a component runtime.
+
+README, root licence and relevant project manifests were inspected for those three. This is not a full transitive-code, dataset, model, asset or hosted-service audit.
+
+## Verification boundaries
+
+- Public repository identity does not grant permission to reuse data, models, fonts, media or third-party website content.
+- Root SPDX metadata is not sufficient for mixed-license monorepos, model weights, image libraries, premium components or hosted services.
+- No third-party repository was cloned, installed, executed or copied into AXIVESTRA by this continuation.
+- The 400+ source collection has not been supplied as 400 discrete records in the recovered files. See `UI_UX_INTELLIGENCE_CATALOG.md` for the explicitly recovered 216-term catalogue and the exact source-count boundary.
+- Production deployment and live data-provider configuration must be verified independently from CI.
+
+## Open source and identity gaps
+
+The exact identities/licences that remain ambiguous or blocked are recorded in `MASTER_SOURCE_REGISTER.md`. Names such as Open Hunter, Locus, DataForge, Bricks, Medi Gen AI and the commercial Scout product are not substituted with similarly named products.
