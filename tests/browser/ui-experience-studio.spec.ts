@@ -52,6 +52,17 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await page.getByRole("button",{name:/VFX/}).click();
   await page.getByRole("button",{name:/Particle field/}).click();
   await expect(page.locator("canvas.axvfx-particles")).toBeVisible();
+  await page.getByRole("button",{name:/Generative force field/}).click();
+  await expect(page.locator("canvas.axvfx-generative-field")).toBeVisible();
+  await page.getByRole("button",{name:"Attract",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Attract",exact:true})).toHaveAttribute("aria-pressed","true");
+  await page.getByLabel("Field intensity").fill("80");
+  await expect(page.getByLabel("Field intensity")).toHaveValue("80");
+  await page.getByRole("button",{name:/Technique Library/}).click();
+  await expect(page.getByRole("heading",{name:/462 technique & reference entries/})).toBeVisible();
+  await page.getByRole("searchbox",{name:/Search the library/}).fill("Particle morph");
+  await expect(page.locator(".ax-technique-card")).toHaveCount(1);
+  await expect(page.locator(".ax-technique-card")).toContainText("RESEARCH CANDIDATE");
   await page.getByRole("button",{name:/Reset/}).click();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","night-marine");
   await expect(page.locator("html")).toHaveAttribute("data-ax-reduced-motion","false");
