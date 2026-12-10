@@ -27,6 +27,39 @@ function PrincipleCard({index,name,description,children}:{index:number;name:stri
  return <article className="ax-principle-card"><div className="ax-principle-meta"><span>{String(index+1).padStart(2,"0")}</span><strong>{name}</strong></div><p>{description}</p><div className="ax-principle-demo">{children}</div></article>;
 }
 
+
+function NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
+ const [pattern,setPattern]=useState("morph");
+ const [drawer,setDrawer]=useState(false);
+ const [search,setSearch]=useState(false);
+ const [active,setActive]=useState("Overview");
+ const [collapsed,setCollapsed]=useState(false);
+ const [pushed,setPushed]=useState(false);
+ const items=["Overview","Properties","Documents","Activity","Approvals"];
+ const choices=[
+  ["morph","Top morphing navigation"],["bottom","Bottom morphing navigation"],["layered","Layered drawer"],["right","Right-side drawer"],["serif","Serif side drawer"],["push","Push-down drawer"],["pill","Floating pill"],["search","Bottom search"],["minimal","Minimal top morph"],["page","Page-drop navigation"]
+ ];
+ return <section className="ax-navigation-lab" aria-label="Navigation pattern interaction lab">
+  <header className="ax-principles-head"><div><span className="section-kicker">NAVIGATION SYSTEM · INTERACTION LAB</span><h3>Navigation that feels intentional</h3><p>Ten selectable navigation patterns based on the supplied visual references. These are isolated, working prototypes—not a claim that every pattern is deployed across production routes.</p></div><span className="ax-principles-count">10 patterns</span></header>
+  <div className="ax-nav-lab-layout">
+   <nav className="ax-nav-pattern-picker" aria-label="Choose navigation pattern">{choices.map(([id,label])=><button key={id} className={pattern===id?"active":""} onClick={()=>{setPattern(id);setDrawer(false);setSearch(false);setPushed(false);}} aria-pressed={pattern===id}>{label}</button>)}</nav>
+   <div className={"ax-nav-stage "+(reducedMotion?"reduce":"")} data-pattern={pattern}>
+    <div className={"ax-nav-preview-page "+(pushed?"pushed":"")+(collapsed?" collapsed":"")}>
+     <div className="ax-nav-preview-top"><strong>AXIVESTRA</strong><button onClick={()=>setCollapsed(v=>!v)} aria-label="Toggle compact navigation">☰</button></div>
+     <div className="ax-nav-preview-content"><span className="section-kicker">WORKSPACE</span><h4>{active}</h4><p>Contextual navigation keeps the current workspace visible while the destination changes.</p><div className="ax-nav-preview-metrics"><span>Portfolio</span><span>Records</span><span>Activity</span></div></div>
+     {pattern==="morph"||pattern==="minimal"?<div className="ax-nav-topbar">{items.slice(0,4).map(x=><button key={x} className={active===x?"selected":""} onClick={()=>setActive(x)}>{x}</button>)}</div>:null}
+     {pattern==="bottom"?<div className="ax-nav-bottom">{items.slice(0,4).map((x,i)=><button key={x} className={active===x?"selected":""} onClick={()=>setActive(x)}><span>{["⌂","▦","▤","◷"][i]}</span>{x}</button>)}</div>:null}
+     {pattern==="pill"?<div className="ax-nav-floating">{items.slice(0,3).map(x=><button key={x} className={active===x?"selected":""} onClick={()=>setActive(x)}>{x}</button>)}</div>:null}
+     {pattern==="search"?<div className="ax-nav-searchbar"><input aria-label="Search navigation" placeholder="Search workspace" value={search?"Properties":""} readOnly/><button onClick={()=>setSearch(v=>!v)}>{search?"Close":"Search"}</button></div>:null}
+    </div>
+    {["layered","right","serif","push","page"].includes(pattern)?<><button className="ax-nav-open" onClick={()=>{setDrawer(v=>!v);setPushed(pattern==="push"?!pushed:false);}}>{drawer?"Close navigation":"Open navigation"}</button><div className={"ax-nav-drawer "+pattern+(drawer?" open":"")}><div><strong>{pattern==="serif"?"Workspace": "Navigate"}</strong><button onClick={()=>{setDrawer(false);setPushed(false);}}>×</button></div>{items.map(x=><button key={x} className={active===x?"selected":""} onClick={()=>{setActive(x);setDrawer(false);setPushed(false);}}>{x}<span>↗</span></button>)}</div></>:null}
+    {pattern==="search"?<button className="ax-nav-search-trigger" onClick={()=>setSearch(v=>!v)}>{search?"Hide":"Open"} bottom search</button>:null}
+   </div>
+  </div>
+  <p className="ax-principles-foot">Keyboard-operable controls · reduced-motion-safe transitions · no route or business data is changed by this prototype.</p>
+ </section>;
+}
+
 export default function UXPrinciplesLab({reducedMotion}:{reducedMotion:boolean}){
  const [count,setCount]=useState(1284),[stagger,setStagger]=useState(0),[emphasis,setEmphasis]=useState(false),[shared,setShared]=useState(false);
  const [origin,setOrigin]=useState({x:50,y:50}),[morphed,setMorphed]=useState(false),[snap,setSnap]=useState(0),[pressed,setPressed]=useState(false);
@@ -62,6 +95,7 @@ export default function UXPrinciplesLab({reducedMotion}:{reducedMotion:boolean})
    <PrincipleCard index={17} name={PRINCIPLES[17][0]} description={PRINCIPLES[17][1]}><button onClick={()=>setComplete(v=>!v)}>{complete?"Reset outcome":"Complete demo task"}</button><div className="ax-completion-demo" role="status">{complete?"Completed · next step: review the saved result.":"Task not yet completed."}</div></PrincipleCard>
    <PrincipleCard index={18} name={PRINCIPLES[18][0]} description={PRINCIPLES[18][1]}><div className="ax-fling-demo" tabIndex={0} aria-label="Touch-scroll cards with native momentum">{["One","Two","Three","Four","Five"].map(x=><span key={x}>{x}</span>)}</div><small>Native touch momentum · scroll-snap · keyboard scroll</small></PrincipleCard>
   </div>
+  <NavigationPatternsLab reducedMotion={reducedMotion}/>
   <p className="ax-principles-foot">Reduced motion: decorative transitions are removed; all actions remain available without animation. Demo-only timings do not represent live workflow performance.</p>
  </section>;
 }
