@@ -83,5 +83,238 @@
 @media(max-width:900px){.ax-share-register-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.ax-share-register-heading{display:grid}.ax-share-register-heading>.ax-action-primary{width:100%}.ax-share-register-summary{gap:7px}.ax-share-register-summary article{padding:10px}.ax-share-register-summary article>strong{font-size:19px}}
 @media(hover:none){:root[data-ax-theme] .module-card:hover,:root[data-ax-theme] .ax-module-record-card:hover{transform:none;box-shadow:none}}
-:root[data-ax-reduced-motion="true"] *,:root[data-ax-reduced-motion="true"] *::before,:root[data-ax-reduced-motion="true"] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:root[data-ax-reduced-motion="true"] .ax-modern-shell .module-card,
+:root[data-ax-reduced-motion="true"] .ax-modern-shell .ax-module-record-card,
+:root[data-ax-reduced-motion="true"] .ax-modern-shell .nav-item,
+:root[data-ax-reduced-motion="true"] .ax-modern-shell .primary-button,
+:root[data-ax-reduced-motion="true"] .ax-modern-shell .secondary-button,
+:root[data-ax-reduced-motion="true"] .ax-sharing-skeleton i,
+:root[data-ax-reduced-motion="true"] ::view-transition-old(axivestra-workspace),
+:root[data-ax-reduced-motion="true"] ::view-transition-new(axivestra-workspace){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+  .ax-modern-shell .module-card,.ax-modern-shell .ax-module-record-card,
+  .ax-modern-shell .nav-item,.ax-modern-shell .primary-button,.ax-modern-shell .secondary-button,
+  .ax-modern-shell .ax-action-primary,.ax-modern-shell .ax-action-ghost,
+  .ax-sharing-skeleton i,::view-transition-old(axivestra-workspace),
+  ::view-transition-new(axivestra-workspace){animation:none!important;transition:none!important}
+  .ax-modern-shell .ax-stage-strip,.ax-modern-shell .ax-kanban{scroll-behavior:auto!important}
+}
+
+
+/* Cross-route AXIVESTRA visual system. Existing theme tokens remain the single source of truth. */
+:root[data-ax-theme] .ax-modern-shell{
+  --ax-modern-bg:var(--ax-ui-bg);
+  --ax-modern-surface:var(--ax-ui-surface);
+  --ax-modern-raised:color-mix(in srgb,var(--ax-ui-surface) 86%,var(--ax-ui-bg));
+  --ax-modern-line:var(--ax-ui-border);
+  --ax-modern-text:var(--ax-ui-text);
+  --ax-modern-muted:var(--ax-ui-muted);
+  --ax-modern-jade:var(--ax-ui-accent);
+  color:var(--ax-ui-text)!important;
+  background:var(--ax-ui-bg)!important;
+}
+:root[data-ax-theme] .ax-modern-shell::before{opacity:.035}
+:root[data-ax-theme] .ax-modern-shell .sidebar{
+  background:var(--ax-ui-sidebar)!important;
+  border-color:var(--ax-ui-border)!important;
+  box-shadow:8px 0 26px color-mix(in srgb,var(--ax-ui-text) 7%,transparent);
+}
+:root[data-ax-theme] .ax-modern-shell .brand strong{color:var(--ax-ui-sidebarText);text-shadow:none}
+:root[data-ax-theme] .ax-modern-shell .brand span,
+:root[data-ax-theme] .ax-modern-shell .workspace-label,
+:root[data-ax-theme] .ax-modern-shell .profile-text span{color:var(--ax-ui-sidebarText);opacity:.76}
+:root[data-ax-theme] .ax-modern-shell .topbar{
+  background:color-mix(in srgb,var(--ax-ui-surface) 94%,transparent)!important;
+  border-color:var(--ax-ui-border)!important;
+  box-shadow:0 5px 22px color-mix(in srgb,var(--ax-ui-text) 5%,transparent);
+  backdrop-filter:blur(14px) saturate(120%);
+  -webkit-backdrop-filter:blur(14px) saturate(120%);
+}
+:root[data-ax-theme] .ax-modern-shell .breadcrumb{color:var(--ax-ui-muted)}
+:root[data-ax-theme] .ax-modern-shell .breadcrumb strong,
+:root[data-ax-theme] .ax-modern-shell h1,
+:root[data-ax-theme] .ax-modern-shell h2,
+:root[data-ax-theme] .ax-modern-shell h3{color:var(--ax-ui-text);text-shadow:none}
+:root[data-ax-theme] .ax-modern-shell .subtitle,
+:root[data-ax-theme] .ax-modern-shell .section-heading p,
+:root[data-ax-theme] .ax-modern-shell .panel-heading p{color:var(--ax-ui-muted)}
+:root[data-ax-theme] .ax-modern-shell .nav-item{
+  color:var(--ax-ui-sidebarText);
+  border-color:transparent;
+  transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease;
+}
+:root[data-ax-theme] .ax-modern-shell .nav-item:hover{
+  color:var(--ax-ui-sidebarText);
+  background:color-mix(in srgb,var(--ax-ui-accent) 13%,var(--ax-ui-sidebar));
+  border-color:color-mix(in srgb,var(--ax-ui-accent) 28%,transparent);
+  transform:none;
+}
+:root[data-ax-theme] .ax-modern-shell .nav-item.active{
+  color:var(--ax-ui-text)!important;
+  background:var(--ax-ui-accentSoft)!important;
+  border-color:color-mix(in srgb,var(--ax-ui-accent) 30%,var(--ax-ui-border));
+  box-shadow:inset 3px 0 0 var(--ax-ui-accent);
+}
+:root[data-ax-theme] .ax-modern-shell .search-box,
+:root[data-ax-theme] .ax-modern-shell .icon-button,
+:root[data-ax-theme] .ax-modern-shell .company-session{
+  background:var(--ax-ui-surface);
+  border-color:var(--ax-ui-border);
+  color:var(--ax-ui-text);
+}
+:root[data-ax-theme] .ax-modern-shell .search-box input{color:var(--ax-ui-text)}
+:root[data-ax-theme] .ax-modern-shell .search-box input::placeholder{color:var(--ax-ui-muted)}
+:root[data-ax-theme] .ax-modern-shell .institutional-banner,
+:root[data-ax-theme] .ax-modern-shell .control-strip,
+:root[data-ax-theme] .ax-modern-shell .panel-card,
+:root[data-ax-theme] .ax-modern-shell .data-panel,
+:root[data-ax-theme] .ax-modern-shell .stat-card,
+:root[data-ax-theme] .ax-modern-shell .settings-card,
+:root[data-ax-theme] .ax-modern-shell .module-card,
+:root[data-ax-theme] .ax-modern-shell .form-card,
+:root[data-ax-theme] .ax-modern-shell .ax-module-kpi,
+:root[data-ax-theme] .ax-modern-shell .ax-module-hero,
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card,
+:root[data-ax-theme] .ax-modern-shell .ax-module-controlbar,
+:root[data-ax-theme] .ax-modern-shell .ax-module-analytics,
+:root[data-ax-theme] .ax-modern-shell .ax-share-register-summary article,
+:root[data-ax-theme] .ax-modern-shell .ax-sharing-center .sharing-card{
+  background:var(--ax-ui-surface)!important;
+  border-color:var(--ax-ui-border)!important;
+  color:var(--ax-ui-text);
+  box-shadow:0 8px 26px color-mix(in srgb,var(--ax-ui-text) 5%,transparent);
+}
+:root[data-ax-theme] .ax-modern-shell .ax-module-hero{
+  background:radial-gradient(ellipse at 86% 0%,color-mix(in srgb,var(--ax-ui-accent) 10%,transparent),transparent 44%),var(--ax-ui-surface)!important;
+}
+:root[data-ax-theme] .ax-modern-shell .ax-module-hero h2,
+:root[data-ax-theme] .ax-modern-shell .ax-module-kpi>strong,
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card h3,
+:root[data-ax-theme] .ax-modern-shell .ax-record-value,
+:root[data-ax-theme] .ax-modern-shell .stat-card strong{color:var(--ax-ui-text)}
+:root[data-ax-theme] .ax-modern-shell .ax-module-kpi>span,
+:root[data-ax-theme] .ax-modern-shell .ax-module-kpi>small,
+:root[data-ax-theme] .ax-modern-shell .ax-record-location,
+:root[data-ax-theme] .ax-modern-shell .ax-record-progress span,
+:root[data-ax-theme] .ax-modern-shell .ax-record-next,
+:root[data-ax-theme] .ax-modern-shell .stat-card small{color:var(--ax-ui-muted)}
+:root[data-ax-theme] .ax-modern-shell .ax-module-view-switch,
+:root[data-ax-theme] .ax-modern-shell .ax-module-search,
+:root[data-ax-theme] .ax-modern-shell .ax-module-filter,
+:root[data-ax-theme] .ax-modern-shell .ax-stage-strip button,
+:root[data-ax-theme] .ax-modern-shell .ax-record-expanded,
+:root[data-ax-theme] .ax-modern-shell .ax-record-table-wrap{
+  background:var(--ax-ui-bg);
+  border-color:var(--ax-ui-border);
+  color:var(--ax-ui-text);
+}
+:root[data-ax-theme] .ax-modern-shell .ax-module-view-switch button,
+:root[data-ax-theme] .ax-modern-shell .ax-stage-strip button,
+:root[data-ax-theme] .ax-modern-shell .ax-module-search input,
+:root[data-ax-theme] .ax-modern-shell .ax-module-filter select{color:var(--ax-ui-text)}
+:root[data-ax-theme] .ax-modern-shell .ax-module-view-switch button.active,
+:root[data-ax-theme] .ax-modern-shell .ax-stage-strip button.selected{
+  background:var(--ax-ui-accentSoft);
+  color:var(--ax-ui-text);
+  box-shadow:inset 0 0 0 1px var(--ax-ui-border);
+}
+:root[data-ax-theme] .ax-modern-shell .ax-record-table th{background:var(--ax-ui-bg);color:var(--ax-ui-muted);border-color:var(--ax-ui-border)}
+:root[data-ax-theme] .ax-modern-shell .ax-record-table td{color:var(--ax-ui-text);border-color:var(--ax-ui-border)}
+:root[data-ax-theme] .ax-modern-shell .ax-record-table td>strong{color:var(--ax-ui-text)}
+:root[data-ax-theme] .ax-modern-shell .ax-record-actions button,
+:root[data-ax-theme] .ax-modern-shell .ax-record-quick-actions button,
+:root[data-ax-theme] .ax-modern-shell .ax-row-actions button{
+  color:var(--ax-ui-text);background:var(--ax-ui-bg);border-color:var(--ax-ui-border);
+}
+:root[data-ax-theme] .ax-modern-shell .ax-record-actions button:hover,
+:root[data-ax-theme] .ax-modern-shell .ax-record-quick-actions button:hover,
+:root[data-ax-theme] .ax-modern-shell .ax-row-actions button:hover{
+  color:var(--ax-ui-text);background:var(--ax-ui-accentSoft);border-color:var(--ax-ui-accent);
+}
+:root[data-ax-theme] .ax-modern-shell .module-record-form input:not([type=checkbox]),
+:root[data-ax-theme] .ax-modern-shell .module-record-form select,
+:root[data-ax-theme] .ax-modern-shell .module-record-form textarea,
+:root[data-ax-theme] .ax-modern-shell .ax-sharing-center input,
+:root[data-ax-theme] .ax-modern-shell .ax-sharing-center select{
+  background:var(--ax-ui-surface);color:var(--ax-ui-text);border-color:var(--ax-ui-border);
+}
+:root[data-ax-theme] .ax-modern-shell .module-record-form input::placeholder,
+:root[data-ax-theme] .ax-modern-shell .module-record-form textarea::placeholder{color:var(--ax-ui-muted)}
+:root[data-ax-theme] .ax-modern-shell .primary-button,
+:root[data-ax-theme] .ax-modern-shell .ax-action-primary{box-shadow:0 5px 16px color-mix(in srgb,var(--ax-ui-accent) 20%,transparent)}
+:root[data-ax-theme] .ax-modern-shell .primary-button:hover:not(:disabled),
+:root[data-ax-theme] .ax-modern-shell .ax-action-primary:hover:not(:disabled){filter:brightness(1.05)}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card{
+  animation:axRiseIn 300ms ease both;
+  transition:transform 160ms ease,border-color 160ms ease,box-shadow 160ms ease;
+}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:nth-child(2){animation-delay:24ms}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:nth-child(3){animation-delay:48ms}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:nth-child(4){animation-delay:72ms}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:nth-child(5){animation-delay:96ms}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:nth-child(6){animation-delay:120ms}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:nth-child(7){animation-delay:144ms}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:nth-child(8){animation-delay:168ms}
+:root[data-ax-theme] .ax-modern-shell .ax-module-record-card:hover{
+  transform:translateY(-2px);
+  border-color:var(--ax-ui-accent);
+  box-shadow:0 12px 28px color-mix(in srgb,var(--ax-ui-text) 8%,transparent);
+}
+.ax-modern-shell .ax-stage-strip,.ax-modern-shell .ax-kanban{
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity;
+}
+.ax-modern-shell .ax-stage-strip button,.ax-modern-shell .ax-kanban-column{scroll-snap-align:start}
+.ax-modern-shell .nav-item,.ax-modern-shell .primary-button,.ax-modern-shell .secondary-button,
+.ax-modern-shell .ax-action-primary,.ax-modern-shell .ax-action-ghost,.ax-modern-shell .icon-button{
+  position:relative;overflow:hidden;isolation:isolate;min-height:44px;
+}
+.ax-modern-shell .icon-button,.ax-modern-shell .ax-action-ghost{min-width:44px}
+.ax-modern-shell .nav-item::after,.ax-modern-shell .primary-button::after,
+.ax-modern-shell .secondary-button::after,.ax-modern-shell .ax-action-primary::after,
+.ax-modern-shell .ax-action-ghost::after,.ax-modern-shell .icon-button::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(70px circle at var(--ax-origin-x,50%) var(--ax-origin-y,50%),rgba(255,255,255,.2),transparent 100%);
+  transition:opacity 130ms ease;
+}
+.ax-modern-shell .nav-item:active,.ax-modern-shell .primary-button:active:not(:disabled),
+.ax-modern-shell .secondary-button:active:not(:disabled),.ax-modern-shell .ax-action-primary:active:not(:disabled),
+.ax-modern-shell .ax-action-ghost:active:not(:disabled),.ax-modern-shell .icon-button:active{transform:scale(.985)}
+.ax-modern-shell .nav-item:active::after,.ax-modern-shell .primary-button:active::after,
+.ax-modern-shell .secondary-button:active::after,.ax-modern-shell .ax-action-primary:active::after,
+.ax-modern-shell .ax-action-ghost:active::after,.ax-modern-shell .icon-button:active::after{opacity:1}
+.ax-modern-shell .content{view-transition-name:axivestra-workspace}
+::view-transition-old(axivestra-workspace){animation:ax-workspace-out 100ms ease both}
+::view-transition-new(axivestra-workspace){animation:ax-workspace-in 160ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes ax-workspace-out{to{opacity:0;transform:translateY(-3px)}}
+@keyframes ax-workspace-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.ax-sharing-skeleton{display:grid;gap:12px;padding:4px 0}
+.ax-sharing-skeleton-label{font-size:10px;color:var(--ax-ui-muted)}
+.ax-sharing-skeleton-row{display:grid;grid-template-columns:38px minmax(0,1fr) 72px;align-items:center;gap:12px;padding:10px;border:1px solid var(--ax-ui-border);border-radius:9px}
+.ax-sharing-skeleton-row>i,.ax-sharing-skeleton-row b,.ax-sharing-skeleton-row small,.ax-sharing-skeleton-row em{
+  display:block;border-radius:6px;
+  background:linear-gradient(90deg,var(--ax-ui-border),var(--ax-ui-accentSoft),var(--ax-ui-border));
+  background-size:200% 100%;animation:ax-sharing-shimmer 1.15s linear infinite;
+}
+.ax-sharing-skeleton-row>i{width:34px;height:34px;border-radius:50%}
+.ax-sharing-skeleton-row b{width:min(220px,70%);height:10px}
+.ax-sharing-skeleton-row small{width:min(340px,90%);height:8px;margin-top:7px}
+.ax-sharing-skeleton-row em{width:66px;height:22px}
+@keyframes ax-sharing-shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){
+ .ax-modern-shell .content{view-transition-name:none}
+ .ax-modern-shell .ax-module-record-card{animation:none!important;transition:none!important}
+ .ax-modern-shell .nav-item,.ax-modern-shell .primary-button,.ax-modern-shell .secondary-button,
+ .ax-modern-shell .ax-action-primary,.ax-modern-shell .ax-action-ghost,.ax-modern-shell .icon-button{transition:none!important}
+ .ax-modern-shell .nav-item:active,.ax-modern-shell .primary-button:active,.ax-modern-shell .secondary-button:active,
+ .ax-modern-shell .ax-action-primary:active,.ax-modern-shell .ax-action-ghost:active,.ax-modern-shell .icon-button:active{transform:none}
+ .ax-modern-shell .nav-item::after,.ax-modern-shell .primary-button::after,.ax-modern-shell .secondary-button::after,
+ .ax-modern-shell .ax-action-primary::after,.ax-modern-shell .ax-action-ghost::after,.ax-modern-shell .icon-button::after{display:none}
+ .ax-sharing-skeleton-row>i,.ax-sharing-skeleton-row b,.ax-sharing-skeleton-row small,.ax-sharing-skeleton-row em{animation:none}
+}
+@media(max-width:720px){
+ :root[data-ax-theme] .ax-modern-shell .content{padding-block:18px calc(22px + env(safe-area-inset-bottom,0px))}
+ :root[data-ax-theme] .ax-modern-shell .welcome-row{align-items:flex-start}
+ :root[data-ax-theme] .ax-modern-shell .ax-module-record-card{padding:14px}
+}
