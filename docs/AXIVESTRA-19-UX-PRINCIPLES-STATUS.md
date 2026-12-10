@@ -1,48 +1,50 @@
 # AXIVESTRA — 19 UX and Motion Principles Status
 
-**Review date:** 9 December 2026  
-**Application baseline reviewed:** main 4de95e6b5c992734ba3cb8aac95118eae59fb5b5.  
-**Current implementation branch:** PR #130 · 19-principle lab added in commit `3268341` and integrated in `3c88979`.
+**Review date:** 10 December 2026  
+**Application baseline:** main `4de95e6b5c992734ba3cb8aac95118eae59fb5b5`.  
+**Implementation branch:** PR #130, continuing on `fix/axivestra-data-portability-contrast`.  
+**Scope:** the table below records evidence-backed production use, not a claim of universal rollout.
 
 ## Status definitions
 
-- **FOUNDATION EXISTS** — supporting infrastructure exists only within the stated scope; do not infer app-wide rollout.
-- **NOT IMPLEMENTED** — inspected specification/code explicitly excludes the capability.
-- **NOT VERIFIED** — inspected evidence does not establish a complete implementation; route-by-route audit remains open.\n- **LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED** — a working interactive example exists in the Studio, but the relevant live workflows and device acceptance remain open.
+- **IMPLEMENTED** — the interaction is present in the named production surface and has an accessible fallback.
+- **PARTIAL** — a real production use exists, but route-wide or device-level acceptance remains open.
+- **LAB ONLY** — an interactive Studio example exists; no verified production workflow use is claimed.
+- **NOT IMPLEMENTED** — no production use is currently established.
 
-| # | Principle | Evidence / intended AXIVESTRA use | Status |
+| # | Principle | Verified production use | Status |
 |---:|---|---|---|
-| 1 | Rolling Numbers | Studio preview figures are static synthetic values; record-derived counter animation contract not established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 2 | Staggering | No shared sequence timing/retarget contract in reviewed Studio. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 3 | Exaggeration | Intensity preference exists, but not a documented feedback design rule across app flows. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 4 | Shared Element Transitions | Main motion spec says FLIP/shared-element transitions and global route manager are absent. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 5 | Origin Awareness | No shared origin geometry contract established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 6 | Morph | No state/shape morph primitive or tested use in the inspected Studio scope. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 7 | Scroll Snap | No workflow-specific scroll-snap implementation established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 8 | Squash and Stretch | No tested use; must never distort financial/legal data. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 9 | Rubber Banding | No physics/elastic overscroll system. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 10 | Labor Illusion | No real staged progress model across async workflows established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 11 | Doherty Threshold | No instrumented critical-action latency budgets captured. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 12 | Anticipation | No reusable pre-action cue and test established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 13 | Skeleton Screens | No central shape-accurate skeleton system/test established. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 14 | Fitts's Law | Studio buttons/selects now have 44px minimum block targets, theme tiles/toggles enlarged, and mobile Playwright checks visible button bounds; full app not covered. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 15 | Von Restorff Effect | Theme accent tokens exist; no per-workflow hierarchy rule/audit. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 16 | Change Blindness | Important record edit/sync/conflict state feedback not assessed end-to-end. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 17 | Interruptible Motion | Studio now has configurable, replayable CSS transform/opacity preview; no retargetable FLIP/global route motion engine. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 18 | Peak-End Rule | No task completion/recovery journey review documented. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
-| 19 | Fling | No velocity-based interaction or physical-device tests; motion spec explicitly excludes it. | LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED |
+| 1 | Rolling Numbers | Dashboard counters animate from real record-derived numeric values with DOM refs and requestAnimationFrame. | PARTIAL — dashboard counts |
+| 2 | Staggering | First eight actual module-record cards enter in a short bounded sequence. | PARTIAL — targeted lists |
+| 3 | Exaggeration | Theme accent separates primary actions; high-risk attention states retain distinct emphasis. | PARTIAL — per-route hierarchy audit remains |
+| 4 | Shared Element Transitions | Workspace navigation uses native View Transitions with a direct state-update fallback. | PARTIAL — workspace routes, not every record/detail transition |
+| 5 | Origin Awareness | Selected key controls capture pointer origin for a local interaction highlight. | IMPLEMENTED — selected key controls |
+| 6 | Morph | Stateful tabs and native route transitions bridge related workspace views. | PARTIAL — no universal morph primitive |
+| 7 | Scroll Snap | Stage strips and kanban columns snap to useful horizontal positions. | IMPLEMENTED — those collections |
+| 8 | Squash and Stretch | Key controls use restrained press-scale feedback without distorting business data. | IMPLEMENTED — selected key controls |
+| 9 | Rubber Banding | Horizontal collections preserve native platform scrolling and contained overscroll. | IMPLEMENTED — native scrolling |
+| 10 | Labor Illusion | Company membership loading shows a truthful content-shaped skeleton only while its real fetch is pending. | PARTIAL — other async workflows remain |
+| 11 | Doherty Threshold | Immediate press/focus feedback is present; end-to-end latency budgets are not yet instrumented. | PARTIAL |
+| 12 | Anticipation | Destructive and invitation-revocation actions preview consequences through confirmation. | PARTIAL — consequential-flow review remains |
+| 13 | Skeleton Screens | Company member roster has a real loading skeleton with an accessible loading status. | PARTIAL — other async surfaces remain |
+| 14 | Fitts's Law | Shared key controls use a 44px minimum target. | PARTIAL — 17-route and physical-device bounds audit remains |
+| 15 | Von Restorff Effect | Primary actions use the selected theme accent; attention states are separated from neutral data. | PARTIAL — per-route hierarchy review remains |
+| 16 | Change Blindness | App notices and sharing success/error states use polite live announcements. | IMPLEMENTED — those status surfaces |
+| 17 | Interruptible Motion | Native route/state transitions do not lock input and have reduced-motion bypasses. | PARTIAL — interruption tests remain |
+| 18 | Peak-End Rule | Completion and blocked-action notices communicate outcomes; next-step/recovery copy still needs review. | PARTIAL |
+| 19 | Fling | Stage strips and kanban preserve native touch momentum with button/keyboard alternatives. | IMPLEMENTED — those collections |
 
 ## Current configurable preview foundation
 
 The Studio has controls for duration (150–900 ms), easing, direction, trigger, enable/disable and global speed/intensity. Speed maps inversely to duration: 50% = 360ms, 100% = 180ms, 180% = 100ms. OS/in-app reduced motion suppresses non-essential animation. This is a preview system, not evidence that all principles are complete.
 
-## Next implementation priorities
+## Remaining production acceptance work
 
-1. Extend the 44px target-size audit to all 17 workspace routes.
-2. Implement truthful loading/skeleton states for actual async record/source operations.
-3. Instrument search/save/sync latency, then optimise measured bottlenecks.
-4. Improve edit/sync/conflict/approval confirmation and recovery feedback.
-5. Only then add record-derived counters/stagger transitions; defer physics/shared-element/fling until a specific screen justifies them.
+1. Finish the 44px target-size audit across all 17 workspace routes and test at real mobile widths.
+2. Add truthful skeletons only to actual pending async record/source operations.
+3. Instrument search, save and sync latency before changing their behaviour.
+4. Review record edit, sync conflict, approval and destructive-action recovery copy.
+5. Add record-derived transitions only where they improve task clarity; do not animate financial or legal values decoratively.
 
 
 ## Interactive implementation checkpoint — 9 December 2026
@@ -87,3 +89,10 @@ The current PR adds selected production uses of the 19 principles to the actual 
 | 19 | Fling | Stage strips and kanban preserve native touch momentum with alternative controls. | IMPLEMENTED for those collections |
 
 The reduced-motion policy is intentionally scoped to non-essential motion. Focus, validation, status and state feedback remain visible; no blanket global transition kill is used.
+
+
+## Technique library and generative VFX increment — 10 December 2026
+
+The UI Experience Studio now has a searchable in-app browser for all 462 rows parsed from `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md`. Entries retain their category, intended value, method/repository fit, licence/quality gate and source-declared decision status. The bank is intentionally mixed: techniques, patterns, styles, architecture, AI and validation references. A catalogue row is not a shipped feature.
+
+The VFX Studio adds an original Canvas2D generative force field with noise-flow, pointer attract, repel and orbit modes. Quality is capped at 24/44/68 particles, device-pixel ratio is capped, animation pauses when hidden/off-screen, cleanup disconnects observers/cancels frames, and OS/in-app reduced motion leaves a static composition. This is a lightweight procedural particle effect, not a WebGL/WebGPU shader or 3D scene.
