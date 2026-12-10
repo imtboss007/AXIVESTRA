@@ -267,7 +267,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
      <article><strong>VoiceStudio</strong><span>AGPL-3.0 · separate local tool</span><p>Voice creation, dubbing and transcription are an adjacent workflow. Keep it outside the AXIVESTRA runtime; evaluate AGPL and model/voice rights before any distribution.</p><a href="https://github.com/debpalash/VoiceStudio" target="_blank" rel="noreferrer">Current source repository ↗</a></article>
     </div>
    </section>
-  </section>
+  </section>}
   {tab==="map"&&<div className="ax-capability-grid">
    <article><Palette/><strong>Design token engine</strong><p>26 local theme presets and global CSS semantic tokens.</p><b>Implemented</b></article>
    <article><Activity/><strong>Motion preferences</strong><p>Intensity, speed, configurable preview duration, easing, direction and trigger.</p><b>Implemented</b></article>
