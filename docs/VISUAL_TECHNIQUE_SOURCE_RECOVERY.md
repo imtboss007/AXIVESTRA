@@ -316,3 +316,20 @@ These are style presets, not visual effects. Use coherent presets only where the
 14. Export and print
 
 These are data visualisation methods and technologies, not the 114 UI/motion/VFX source items. The 19 UX principles are a separate set and are not included in any of these counts.
+
+
+## 7. Additional user-supplied visual references — 10 December 2026
+
+The latest AXIVESTRA continuation message adds selected reference screenshots. Treat them as additional design inputs to the existing catalogue, not as replacements for it.
+
+| User reference | Visible source concepts | AXIVESTRA treatment |
+|---|---|---|
+| Image 3 | Morphing navigation, top morph, layered/right drawers, bottom morph, serif drawer, diagonal full-screen, minimal top morph, page-drop and push-down navigation | Added a selectable navigation-pattern lab in the existing UI Experience Studio. The prototypes are isolated from production route state. |
+| Image 4 | Repeats the 10 navigation-pattern concepts in a second visual presentation | Deduplicated against Image 3; retained as corroborating visual direction, not ten additional unique techniques. |
+| Image 5 | Action spiral, dynamic hand/cursor reveal, infinite gallery, zero gravity, 3D environment, dust hologram | Added six opt-in lightweight prototypes to the existing Studio. CSS previews are not represented as production WebGL/3D or a full particle engine. |
+| Image 6 | Pulse to confirm, expand same element, crossfade icons with blur, rubber band past edge, mask reveals, staged focus, Fitts's Law, Hick's Law and Doherty threshold | Cross-map to the existing 19-principle lab and interaction catalogue. Any production use must preserve instant feedback, reduced-motion alternatives, keyboard/touch operation and truthful progress. |
+| Image 8 | Shrinking-on-scroll navigation, floating pill, grow-into-menu, swipe between tabs, animated icons, bottom search, push-over drawer, hold shortcuts, collapsing title and swipe-back | Add as navigation interaction candidates; only the shared subset is represented in the new prototypes. Native browser/platform back and swipe behaviour must not be trapped or overridden. |
+
+**Image accounting:** Images 3 and 4 overlap substantially; Image 8 adds distinct mobile navigation patterns. Do not count repeated presentations as unique techniques. The user also refers to two earlier images containing a 400+ technique collection. The current recovered catalogue remains 462 exact-name-deduplicated mixed creative-engineering references; the standalone original 400+ image/source pack itself is not present in the currently attached eight images. Keep this distinction explicit until that original pack is recovered.
+
+**Implementation boundary:** The new Studio prototypes demonstrate interaction patterns and creative effects in a controlled showcase. They do not establish route-wide production adoption, actual WebGL rendering, native mobile gesture integration or full-device acceptance. Those require separate implementation and tests against the real application navigation and supported devices.
