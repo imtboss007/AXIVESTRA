@@ -8,6 +8,9 @@
 - User can replay an entry transition.
 - `prefers-reduced-motion: reduce` and explicit reduce-motion selection disable non-essential animation.
 - Canvas particle preview pauses on explicit or OS reduced motion.
+- Generative Canvas2D force field supports noise flow, pointer attraction, pointer repulsion and orbit modes.
+- Particle field scales to 24 / 44 / 68 particles by the selected quality tier, caps device-pixel ratio, pauses off-screen/background work, and disconnects observers/cancels animation frames on cleanup.
+- Technique Library tab parses all 462 source-derived rows from the checked Markdown reference bank and supports search, category/status filtering and progressive rendering.
 
 ## Not implemented
 Velocity-based springs, drag inertia, gesture velocity, FLIP/shared-element transitions, physics simulations, global route transition manager and motion timeline editor. No GSAP or Motion dependency is installed.
@@ -40,3 +43,10 @@ The existing Studio now includes a dedicated tab with interactive examples for a
 The examples are deliberately isolated from live financial/property records. Sample counters and simulated loading/progress are labelled as demonstrations. Production use must bind counters and progress to actual data and operations; the lab does not claim to measure full workflow latency or physical-device fling behaviour.
 
 Acceptance is covered by `tests/browser/ui-experience-studio.spec.ts`; verify the run against the exact commit before claiming the new examples passed.
+
+
+## Generative field and source library increment — 10 December 2026
+
+The VFX tab now contains an original, interactive Canvas2D field effect. It implements four behaviours (noise flow, attract, repel, orbit) and a tunable intensity control. The pointer field is local to the preview. Its render loop is visibility-aware and bounded by quality and DPR caps; explicit or OS reduced motion renders a static composition. It does not add a Three.js/WebGL runtime or copy a third-party shader.
+
+A Technique Library tab provides search and category/decision-status filters over the 462 source-derived entries in `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md`. Those entries are mixed references, not 462 individually implemented product features. A public-repository panel records which sources are selective patterns, separate production tools or excluded from runtime reuse by licence/stack constraints.
