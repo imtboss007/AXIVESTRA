@@ -16,6 +16,6 @@ assert.match(effect, /prefers-reduced-motion/);
 assert.match(effect, /IntersectionObserver/);
 assert.match(styles, /ax-dashboard-summary-effect/);
 assert.match(notices, /MIT \+ Commons Clause/);
-assert.match(notices, /You may use this Software[\s\S]*as part of an application, website, or product/);
+assert.match(notices, /to use, copy, modify, merge, publish, and distribute the Software \*\*as part of an application, website, or product\*\*/);
 
 console.log("React Bits Spotlight integration contract passed.");
