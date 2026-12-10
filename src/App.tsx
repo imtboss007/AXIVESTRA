@@ -2659,18 +2659,18 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
           {active === "Overview" && !rangeSearch && <>
             <AxivestraSpotlight enabled={!experienceSettings.reducedMotion} className="ax-dashboard-summary-effect">
-<section className="ax-dashboard-summary" aria-label="Portfolio summary">
-              <div className="ax-dashboard-summary__main">
-                <span className="section-kicker">PORTFOLIO VALUE / EXPOSURE</span>
-                <strong>{formatIndianCompactAmount(portfolioValue)}</strong>
-                <small>Sum of entered record values; not a net asset valuation.</small>
-              </div>
-              <div className="ax-dashboard-summary__meta">
-                <span><b>Workspace</b>{company ? "Company cloud" : personalUserId ? "Personal cloud" : "Local-only"}</span>
-                <span><b>As of</b>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
-              </div>
-            </section>
-            </AxivestraSpotlight>
+  <section className="ax-dashboard-summary" aria-label="Portfolio summary">
+                <div className="ax-dashboard-summary__main">
+                  <span className="section-kicker">PORTFOLIO VALUE / EXPOSURE</span>
+                  <strong>{formatIndianCompactAmount(portfolioValue)}</strong>
+                  <small>Sum of entered record values; not a net asset valuation.</small>
+                </div>
+                <div className="ax-dashboard-summary__meta">
+                  <span><b>Workspace</b>{company ? "Company cloud" : personalUserId ? "Personal cloud" : "Local-only"}</span>
+                  <span><b>As of</b>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
+                </div>
+              </section>
+              </AxivestraSpotlight>
             <div className="stats-grid institutional-stats">
               <Stat label="Active records" value={activeRecordCount} icon={<LandPlot size={18}/>} />
               <Stat label="Startup pipeline" value={startupCount} icon={<Rocket size={18}/>} />
