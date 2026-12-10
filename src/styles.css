@@ -6287,3 +6287,17 @@ h2,h3{color:#e5f2fc}
     display: none !important;
   }
 }
+
+
+/* React Bits hover sheen on selected AXIVESTRA primary actions. */
+.ax-modern-shell .ax-primary-action-glare {
+  width: fit-content;
+  height: fit-content;
+  border-radius: 9px;
+}
+.ax-modern-shell .ax-primary-action-glare > .primary-button,
+.ax-modern-shell .ax-primary-action-glare > .hero-button {
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+}

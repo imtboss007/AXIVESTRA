@@ -35,3 +35,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## React Bits — GlareHover
+
+Copyright (c) 2026 David Haz.
+
+The AXIVESTRA integration also includes an adapted copy of the React Bits `GlareHover` TypeScript component and CSS, from the same `DavidHDev/react-bits` source revision recorded above. It is covered by the same MIT + Commons Clause License Condition v1.0 reproduced in this notice. The component is used only as part of AXIVESTRA's application UI; the component itself is not sold or redistributed as a standalone library.

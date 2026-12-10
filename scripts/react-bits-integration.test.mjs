@@ -4,11 +4,17 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const app = read("../src/App.tsx");
 const wrapper = read("../src/AxivestraSpotlight.tsx");
+const glareAdapter = read("../src/AxivestraGlare.tsx");
+const glareEffect = read("../src/components/effects/GlareHover.tsx");
 const effect = read("../src/components/effects/SpotlightCard.tsx");
 const styles = read("../src/styles.css");
 const notices = read("../THIRD_PARTY_NOTICES.md");
 
 assert.match(app, /<AxivestraSpotlight enabled=\{!experienceSettings\.reducedMotion\} className="ax-dashboard-summary-effect">/);
+assert.equal((app.match(/<AxivestraGlare enabled=\{!experienceSettings\.reducedMotion\} className="ax-primary-action-glare">/g) || []).length, 2);
+assert.match(glareAdapter, /if \(!enabled\) return children;/);
+assert.match(glareAdapter, /mode="hover"/);
+assert.match(glareEffect, /prefers-reduced-motion/);
 assert.match(wrapper, /if \(!enabled\) return <div className=\{className\}>\{children\}<\/div>/);
 assert.match(wrapper, /proximity=\{0\}/);
 assert.match(wrapper, /ambient=\{false\}/);

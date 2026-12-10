@@ -17,3 +17,6 @@ The upstream source is licensed under MIT + Commons Clause. The complete licence
 
 ## Scope and verification
 This is one production integration from the larger React Bits source bank, not a claim that all React Bits components or all AXIVESTRA techniques have been implemented. The integration contract is covered by `scripts/react-bits-integration.test.mjs`; the repository's full test/build/browser workflows remain the final verification gate.
+
+## Additional primary-action treatment
+The React Bits `GlareHover-TS-CSS` registry component is used on the global primary action and the AXIVESTRA Shift "Add shift action" button. It is hover-triggered, one-shot, uses a restrained brass sheen, adds no dependencies, and is bypassed when the in-app reduced-motion setting is enabled. The source also suppresses its motion under the operating-system reduced-motion preference.
