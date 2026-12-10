@@ -13,4 +13,12 @@ assert.ok(component.includes("startViewTransition"),"Shared-element transition f
 assert.ok(component.includes("requestAnimationFrame"),"Doherty feedback measurement must include browser paint frames");
 assert.ok(component.includes("aria-live"),"Dynamic status/counter feedback must be announced");
 assert.ok(styles.includes("scroll-snap-type"),"Native snap/fling interaction must be present");
-console.log("AXIVESTRA 19-principle source contract passed.");
+
+assert.ok(studio.includes("parseTechniqueLibrary(techniqueCatalogueMarkdown)"),"Studio must load the recovered source-derived catalogue rather than duplicating a shortened list");
+assert.ok(studio.includes('const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"techniques"|"map">'),"Technique library must be reachable from the Studio");
+assert.ok(studio.includes("filteredTechniques.slice(0,techniqueLimit)"),"The technique library must progressively render filtered entries");
+assert.ok(studio.includes('["flow-field","Generative force field"'),"Generative field effect must be selectable");
+assert.ok(studio.includes('mode==="attract"')&&studio.includes('mode==="repel"')&&studio.includes('mode==="orbit"'),"Canvas2D field must implement attract, repel and orbit modes");
+assert.ok(studio.includes("new IntersectionObserver")&&studio.includes("new ResizeObserver")&&studio.includes("cancelAnimationFrame"),"Generative field must pause off-screen, resize safely and clean up");
+assert.ok(styles.includes(".ax-technique-grid")&&styles.includes(".ax-field-mode-grid")&&styles.includes(".axvfx-generative-field"),"Technique explorer and generative field must have responsive presentation styles");
+console.log("AXIVESTRA 19-principle and creative-studio source contract passed.");
