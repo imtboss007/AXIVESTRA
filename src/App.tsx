@@ -1828,7 +1828,26 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     window.setTimeout(() => { if (input.isConnected) input.remove(); }, 120000);
   };
 
-  const go = (section: Section) => { setActive(section); setMobileMenu(false); setNotice(""); if (section !== "WhatsApp Automation") setWhatsAppPrefill(null); };
+  const go = (section: Section) => {
+    const applyNavigation = () => {
+      setActive(section);
+      setMobileMenu(false);
+      setNotice("");
+      if (section !== "WhatsApp Automation") setWhatsAppPrefill(null);
+    };
+    if (section === active) { applyNavigation(); return; }
+    const prefersReducedMotion = experienceSettings.reducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const transitionDocument = document as Document & {
+      startViewTransition?: (callback: () => void) => unknown;
+    };
+    if (prefersReducedMotion || !transitionDocument.startViewTransition) {
+      applyNavigation();
+      return;
+    }
+    try { transitionDocument.startViewTransition(applyNavigation); }
+    catch { applyNavigation(); }
+  };
   const addCustomModule = () => {
     if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
     setEditingCustomModule(null);
@@ -2456,6 +2475,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   return (
     <main
       className={company?.role === "read_only" ? "app-shell ax-modern-shell workspace-readonly" : "app-shell ax-modern-shell"}
+      onPointerDownCapture={event => {
+        if (experienceSettings.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const target = event.target instanceof Element
+          ? event.target.closest(".nav-item,.primary-button,.secondary-button,.ax-action-primary,.ax-action-ghost,.icon-button")
+          : null;
+        if (!(target instanceof HTMLElement)) return;
+        const rect = target.getBoundingClientRect();
+        target.style.setProperty("--ax-origin-x", Math.max(0, Math.min(rect.width, event.clientX - rect.left)) + "px");
+        target.style.setProperty("--ax-origin-y", Math.max(0, Math.min(rect.height, event.clientY - rect.top)) + "px");
+      }}
       onClickCapture={event => {
         if (!company) return;
         const target = event.target instanceof Element ? event.target : null;
@@ -2513,7 +2542,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore all 17 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
             <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button></div>
-          {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
+          {notice && <div className="notice" role="status" aria-live="polite"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
           {rangeSearches.length > 0 && <section className="ax-property-range-results" aria-live="polite">
             <div className="ax-property-range-results__head">
               <div>
@@ -3110,7 +3139,41 @@ function RelationshipHub({properties,contacts,tasks,financials,today,onEditPrope
   </section>;
 }
 
-function Stat({label,value,icon}:{label:string;value:number|string;icon:ReactNode}) { return <div className="stat-card"><span>{icon}</span><div><strong>{value}</strong><small>{label}</small></div></div>; }
+function Stat({label,value,icon}:{label:string;value:number|string;icon:ReactNode}) {
+  const valueRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const element = valueRef.current;
+    if (!element) return;
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      element.textContent = String(value);
+      delete element.dataset.current;
+      return;
+    }
+    const target = value;
+    const current = Number(element.dataset.current ?? 0);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const format = (number: number) => new Intl.NumberFormat("en-IN").format(number);
+    if (reduced || !Number.isFinite(current) || current === target) {
+      element.textContent = format(target);
+      element.dataset.current = String(target);
+      return;
+    }
+    const started = performance.now();
+    const duration = 360;
+    let frame = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const next = Math.round(current + (target - current) * eased);
+      element.textContent = format(next);
+      element.dataset.current = String(next);
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <div className="stat-card"><span>{icon}</span><div><strong><span ref={valueRef}>{typeof value === "number" ? "0" : value}</span></strong><small>{label}</small></div></div>;
+}
 function Empty({icon,title,text,action,onClick}:{icon:ReactNode;title:string;text:string;action:string;onClick:()=>void}) { return <div className="empty-state"><div className="empty-icon">{icon}</div><strong>{title}</strong><p>{text}</p><button className="secondary-button" onClick={onClick}><Plus size={15}/>{action}</button></div>; }
 function TaskList({tasks,toggle,remove,edit,onWhatsApp}:{tasks:TaskRecord[];toggle:(id:string)=>void;remove:(id:string)=>void;edit?:(task:TaskRecord)=>void;onWhatsApp?:(contactId?:string,propertyId?:string,taskId?:string,taskTitle?:string)=>void}) {
   return <div className="task-list">{tasks.map(t=><article className={`task-row ${t.done?"task-done":""}`} key={t.id}><button className="task-check" onClick={()=>toggle(t.id)} aria-label={t.done?"Mark incomplete":"Mark complete"}><CircleCheck size={20}/></button><div className="task-details"><strong>{t.title}</strong><p><CalendarDays size={14}/>{t.date} <span>•</span> {t.time} <span>•</span> {t.type}</p>{t.property&&<small>Deal: {t.property}</small>}{t.contactName&&<small>Contact: {t.contactName}</small>}{t.notes&&<small>{t.notes}</small>}</div>{edit && <button className="edit-button" onClick={()=>edit(t)} aria-label={`Edit ${t.title}`}><Pencil size={15}/></button>}{onWhatsApp && t.contactId && <button className="edit-button" onClick={()=>onWhatsApp(t.contactId,t.propertyId,t.id,t.title)} aria-label={`Schedule WhatsApp for ${t.title}`} title="Schedule WhatsApp"><MessageCircle size={15}/></button>}<button className="delete-button" onClick={()=>remove(t.id)} aria-label="Delete task"><Trash2 size={15}/></button></article>)}</div>;

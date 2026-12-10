@@ -264,7 +264,10 @@ export default function SharingCenter({
 
       <article className="sharing-card sharing-members-card">
         <div className="sharing-card-title"><Users size={18}/><div><h3>People with workspace access</h3><p>Membership is scoped to this company; it does not change anyone's personal workspace.</p></div></div>
-        {loading ? <p className="sharing-muted">Loading current access…</p> : activeMembers.length ? <div className="sharing-member-list">
+        {loading ? <div className="ax-sharing-skeleton" role="status" aria-label="Loading company members">
+          <span className="ax-sharing-skeleton-label">Loading current access…</span>
+          {[0,1,2].map(item=><div className="ax-sharing-skeleton-row" key={item}><i/><span><b/><small/></span><em/></div>)}
+        </div> : activeMembers.length ? <div className="sharing-member-list">
           {activeMembers.map(member => <div className="sharing-member-row" key={member.user_id}>
             <div className="sharing-member-avatar">{member.role === "owner" ? "O" : member.role === "admin" ? "A" : member.role === "manager" ? "M" : member.role === "read_only" ? "R" : "S"}</div>
             <div className="sharing-member-main"><strong>{member.user_id === userId ? "You" : "Account " + member.user_id.slice(0, 8) + "…"}</strong><small>{roleHelp[member.role]} · added {dateLabel(member.created_at)}</small></div>
