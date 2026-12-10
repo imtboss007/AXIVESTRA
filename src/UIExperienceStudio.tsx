@@ -163,7 +163,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
   </nav>
   {tab==="presets"&&<div className="ax-studio-layout">
    <section className="ax-studio-controls">
-    <div className="ax-studio-title"><div><strong>Signature visual direction</strong><small>Four curated styles first; open the full library when you need it</small></div><span>{UI_THEME_PRESETS.length} styles</span></div>
+    <div className="ax-studio-title"><div><strong>Signature visual direction</strong><small>All 26 visual styles are visible; switch to the four curated defaults when preferred</small></div><span>{UI_THEME_PRESETS.length} styles</span></div>
     <div className="ax-theme-grid">{displayedThemes.map(t=><button type="button" key={t.id} className={"ax-theme-choice "+(settings.themeId===t.id?"selected":"")} aria-pressed={settings.themeId===t.id} onClick={()=>update({themeId:t.id})}>
      <span className="ax-theme-swatches" style={{background:t.tokens.bg}}><i style={{background:t.tokens.sidebar}}/><i style={{background:t.tokens.accent}}/><i style={{background:t.tokens.surface}}/><i style={{background:t.id==="night-marine"?"#b99a68":t.tokens.text}}/></span>
      <strong>{t.name}</strong><small>{t.category}</small>{settings.themeId===t.id&&<Check size={14}/>}
