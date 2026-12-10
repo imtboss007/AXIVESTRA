@@ -60,6 +60,25 @@ function NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
  </section>;
 }
 
+
+function CreativeEffectsLab({reducedMotion}:{reducedMotion:boolean}){
+ const [spiral,setSpiral]=useState(false),[float,setFloat]=useState(false),[tilt,setTilt]=useState(false),[dust,setDust]=useState(false);
+ const [pointer,setPointer]=useState({x:50,y:50});
+ const gallery=useRef<HTMLDivElement>(null);
+ return <section className="ax-creative-effects-lab" aria-label="Creative effects prototypes">
+  <header className="ax-principles-head"><div><span className="section-kicker">CREATIVE ENGINEERING · EFFECTS LAB</span><h3>Selective visual effects</h3><p>Six references translated into lightweight, optional prototypes. Heavy 3D and GPU effects are not simulated as production capabilities.</p></div><span className="ax-principles-count">6 prototypes</span></header>
+  <div className="ax-effects-grid">
+   <article><strong>Action spiral</strong><button className={"ax-effect-spiral "+(spiral?"active":"")} onClick={()=>setSpiral(v=>!v)} aria-pressed={spiral}><i>↗</i><span>{spiral?"Reset":"Activate"}</span></button><small>Short CSS orbit cue; reduced-motion fallback is static.</small></article>
+   <article><strong>Dynamic hand / cursor reveal</strong><div className="ax-effect-reveal" onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();setPointer({x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100});}} style={{"--px":pointer.x+"%","--py":pointer.y+"%"} as CSSProperties}><span>Move pointer / touch</span></div><small>Pointer-origin spotlight; no pointer tracking outside this preview.</small></article>
+   <article><strong>Infinite gallery</strong><div className="ax-effect-gallery" ref={gallery} tabIndex={0} aria-label="Horizontally scrollable visual gallery">{["Overview","Signals","Portfolio","Documents","Network","Activity"].map((x,i)=><span key={x}><b>0{i+1}</b>{x}</span>)}</div><small>Native horizontal scroll and keyboard navigation.</small></article>
+   <article><strong>Zero gravity</strong><button className={"ax-effect-float "+(float?"active":"")} onClick={()=>setFloat(v=>!v)} aria-pressed={float}>{["Records","Signals","Assets"].map(x=><i key={x}>{x}</i>)}</button><small>Opt-in floating motion; no movement when reduced motion is enabled.</small></article>
+   <article><strong>3D environment</strong><button className={"ax-effect-3d "+(tilt?"active":"")} onClick={()=>setTilt(v=>!v)} aria-pressed={tilt}><span>AXIVESTRA</span><small>Spatial preview</small></button><small>CSS perspective card only; not a WebGL renderer.</small></article>
+   <article><strong>Dust hologram</strong><button className={"ax-effect-hologram "+(dust?"active":"")} onClick={()=>setDust(v=>!v)} aria-pressed={dust}><span>INTELLIGENCE</span><i/><i/><i/></button><small>Decorative CSS particle treatment; disabled by default.</small></article>
+  </div>
+  {reducedMotion&&<p className="ax-principles-foot">Reduced-motion preference is active: all effects remain static or use immediate state changes.</p>}
+ </section>;
+}
+
 export default function UXPrinciplesLab({reducedMotion}:{reducedMotion:boolean}){
  const [count,setCount]=useState(1284),[stagger,setStagger]=useState(0),[emphasis,setEmphasis]=useState(false),[shared,setShared]=useState(false);
  const [origin,setOrigin]=useState({x:50,y:50}),[morphed,setMorphed]=useState(false),[snap,setSnap]=useState(0),[pressed,setPressed]=useState(false);
@@ -96,6 +115,7 @@ export default function UXPrinciplesLab({reducedMotion}:{reducedMotion:boolean})
    <PrincipleCard index={18} name={PRINCIPLES[18][0]} description={PRINCIPLES[18][1]}><div className="ax-fling-demo" tabIndex={0} aria-label="Touch-scroll cards with native momentum">{["One","Two","Three","Four","Five"].map(x=><span key={x}>{x}</span>)}</div><small>Native touch momentum · scroll-snap · keyboard scroll</small></PrincipleCard>
   </div>
   <NavigationPatternsLab reducedMotion={reducedMotion}/>
+  <CreativeEffectsLab reducedMotion={reducedMotion}/>
   <p className="ax-principles-foot">Reduced motion: decorative transitions are removed; all actions remain available without animation. Demo-only timings do not represent live workflow performance.</p>
  </section>;
 }
