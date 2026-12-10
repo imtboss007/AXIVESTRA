@@ -60,7 +60,7 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await expect(page.getByLabel("Field intensity")).toHaveValue("80");
   await page.getByRole("button",{name:/Technique Library/}).click();
   await expect(page.getByRole("heading",{name:/462 technique & reference entries/})).toBeVisible();
-  await page.getByRole("searchbox",{name:/Search the library/}).fill("Particle morph");
+  await page.getByRole("searchbox",{name:/Search the library/}).fill("Particle morphing");
   await expect(page.locator(".ax-technique-card")).toHaveCount(1);
   await expect(page.locator(".ax-technique-card")).toContainText("RESEARCH CANDIDATE");
   await page.getByRole("button",{name:/Reset/}).click();
