@@ -1,6 +1,6 @@
 # AXIVESTRA UI / UX / Motion / VFX
 
-Phase 21 adds 26 selectable visual presets, semantic CSS design tokens, local-only device preferences, motion speed/intensity controls, a reduced-motion toggle, VFX preview modules (bloom, film grain, holographic sweep, scanlines, liquid-glass styling and bounded Canvas2D particles), responsive preview cards and a capability-status map.
+Phase 21 adds 26 selectable visual presets, semantic CSS design tokens, local-only device preferences, motion speed/intensity controls, a reduced-motion toggle, VFX preview modules (bloom, film grain, holographic sweep, scanlines, liquid-glass styling, linked particles and an interactive Canvas2D generative field), responsive preview cards and a capability-status map.
 
 This uses the existing React 18/Vite/CSS/Canvas2D/Lucide stack and adds no dependency. Settings are stored at `axivestra.ui-experience.v1` in localStorage and do not enter business-record collections or cloud sync.
 
@@ -17,3 +17,21 @@ The current implementation and the 19 requested UX/motion principles are tracked
 Studio buttons and selects now have 44 CSS-pixel minimum block targets; theme tiles use a larger hit area; motion range controls and toggle labels have expanded targets; focus-visible outlines are explicit. The motion panel provides working duration, easing, direction, trigger and enable/disable controls in addition to global intensity/speed and reduced-motion preferences. The mobile browser test checks visible Studio button bounds and horizontal overflow.
 
 This is a Studio-level implementation. It is not a claim that every AXIVESTRA route meets target-size guidelines or that the complete set of 19 principles has shipped.
+
+
+## Technique browser and generative VFX — 10 December 2026
+
+The Studio adds a **Technique Library** tab that reads all 462 rows from the source catalogue and makes them searchable by technique name, intended value, method/repository fit, quality gate, category and decision status. This is a mixed reference bank, not a tally of completed features. Progressive rendering limits the initial DOM to the first 36 matches.
+
+The VFX tab adds an original Canvas2D **Generative Force Field** with four behaviours: noise flow, pointer attraction, pointer repulsion and orbit. Field intensity is adjustable. Quality profiles cap the field at 24, 44 or 68 particles; device-pixel ratio is capped; the animation loop pauses while off-screen or the document is hidden; observers and frames are cleaned up on unmount. Reduced motion produces a static render. It does not add WebGL, WebGPU, a 3D model renderer or a new runtime dependency.
+
+### Public open-source source selection
+
+- [React Bits](https://github.com/DavidHDev/react-bits): existing selected SpotlightCard and GlareHover adaptations are used on the dashboard summary and key primary actions. Its MIT + Commons Clause terms prohibit redistributing the components themselves; see `THIRD_PARTY_NOTICES.md`.
+- [Magic UI](https://github.com/magicuidesign/magicui): MIT copy-paste patterns; upstream is a pnpm/Tailwind component registry, so individual patterns are screened rather than importing the full stack.
+- [Motion Primitives](https://github.com/ibelick/motion-primitives): MIT patterns built on Motion and Tailwind; retained as a reference, not a reason to introduce a second styling/runtime stack.
+- [HyperFrames](https://github.com/heygen-com/hyperframes): Apache-2.0 deterministic HTML/CSS-to-video tooling, reserved for a separate, explicitly invoked video-production workflow.
+- [Hallmark](https://github.com/Nutlope/hallmark): MIT design/audit skill, used as a developer-time review reference rather than an automatic replacement of the established AXIVESTRA product language.
+- [VoiceStudio](https://github.com/debpalash/VoiceStudio): AGPL-3.0 voice tool; it remains a separate local application and is not embedded into AXIVESTRA.
+
+No dependency, cloud model, API credential, paid service or hosted rendering provider is added by this increment.
