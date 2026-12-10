@@ -58,3 +58,32 @@ This is a demonstrator and implementation contract, not a claim that every produ
 - The remaining principles have interactive state/feedback examples in the lab. Their adoption in all relevant production workflows remains a route-by-route task.
 
 **Acceptance gate:** the new desktop and mobile Playwright tests must pass on the exact PR #130 head before this lab is called verified. Do not relabel the earlier 19 rows as universally implemented until workflow-level acceptance is complete.
+
+
+## Production workflow integration checkpoint — 10 December 2026
+
+The current PR adds selected production uses of the 19 principles to the actual AXIVESTRA application. This is a scoped implementation, not a claim that every principle is complete on every route.
+
+| # | Principle | Current production use | Status |
+|---:|---|---|---|
+| 1 | Rolling Numbers | Dashboard counts animate from real record-derived values using a DOM ref and requestAnimationFrame. | PARTIAL — dashboard counts only |
+| 2 | Staggering | The first eight real module-record cards enter in a short ordered sequence. | PARTIAL — targeted lists |
+| 3 | Exaggeration | The selected theme accent identifies primary actions; existing high-risk attention states remain distinct. | PARTIAL — route-level hierarchy review remains |
+| 4 | Shared Element Transitions | Workspace navigation uses native View Transitions with a direct fallback. | PARTIAL — route-level, not every record/detail transition |
+| 5 | Origin Awareness | Key controls record pointer position and show a restrained local interaction highlight. | IMPLEMENTED for selected key controls |
+| 6 | Morph | Existing stateful tabs and native route transitions bridge related workspace views. | PARTIAL — no universal morph primitive |
+| 7 | Scroll Snap | Stage strips and kanban columns snap to useful horizontal positions. | IMPLEMENTED for those collections |
+| 8 | Squash and Stretch | Subtle press-scale feedback is applied to key controls. | IMPLEMENTED; suppressed under reduced motion |
+| 9 | Rubber Banding | Horizontal collections use native platform scrolling and contained overscroll. | IMPLEMENTED through native scrolling |
+| 10 | Labor Illusion | Company membership loading uses truthful content-shaped skeletons only while the real fetch is pending. | PARTIAL — other async workflows remain |
+| 11 | Doherty Threshold | Immediate press/focus feedback exists; end-to-end latency telemetry is not yet instrumented. | PARTIAL |
+| 12 | Anticipation | Existing confirmations preview consequences before destructive and invitation-revocation actions. | PARTIAL — all consequential flows still need review |
+| 13 | Skeleton Screens | Company member roster has an actual loading skeleton and accessible status. | PARTIAL — not all async surfaces |
+| 14 | Fitts's Law | Shared key controls use a 44px minimum target. | PARTIAL — route and physical-device bounds audit remains |
+| 15 | Von Restorff Effect | Primary actions use the theme accent; attention states are separated from neutral data. | PARTIAL — per-route review remains |
+| 16 | Change Blindness | App notices are polite live regions; sharing success/error feedback is announced. | IMPLEMENTED on these status surfaces |
+| 17 | Interruptible Motion | Native route/state transitions do not lock input and have reduced-motion bypasses. | PARTIAL — interruption tests remain |
+| 18 | Peak-End Rule | Existing completion/blocked-action notices communicate outcomes; next-step copy review remains. | PARTIAL |
+| 19 | Fling | Stage strips and kanban preserve native touch momentum with alternative controls. | IMPLEMENTED for those collections |
+
+The reduced-motion policy is intentionally scoped to non-essential motion. Focus, validation, status and state feedback remain visible; no blanket global transition kill is used.
