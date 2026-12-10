@@ -114,7 +114,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
  const [techniqueLimit,setTechniqueLimit]=useState(36);
  const fieldPointer=useRef({x:.5,y:.5,active:false});
  const [replay,setReplay]=useState(0);
- const [showAllThemes,setShowAllThemes]=useState(false);
+ const [showAllThemes,setShowAllThemes]=useState(true);
  const [previewDuration,setPreviewDuration]=useState(420);
  const [previewEasing,setPreviewEasing]=useState("cubic-bezier(0.2,0.8,0.2,1)");
  const [previewDirection,setPreviewDirection]=useState<PreviewDirection>("left");
