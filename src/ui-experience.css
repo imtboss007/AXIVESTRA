@@ -359,6 +359,5 @@
 .ax-nav-searchbar input{flex:1;min-width:0;border:0;background:transparent;color:var(--ax-ui-text);padding:8px}
 .ax-nav-searchbar button{border:0;border-radius:8px;padding:8px 12px;background:var(--ax-ui-accent);color:#fff}
 .ax-nav-search-trigger{left:15px;right:auto}
-.ax-nav-stage.reduce *,@media (prefers-reduced-motion:reduce){.ax-nav-stage *{transition:none!important;animation:none!important}}
 @media(max-width:760px){.ax-nav-lab-layout{grid-template-columns:1fr}.ax-nav-pattern-picker{display:flex;overflow-x:auto;gap:6px;padding-bottom:5px;scroll-snap-type:x mandatory}.ax-nav-pattern-picker button{flex:0 0 auto;scroll-snap-align:start}.ax-nav-stage{min-height:370px}.ax-navigation-lab{padding:14px}}
 @media(prefers-reduced-motion:reduce){.ax-nav-stage *{transition:none!important;animation:none!important}}
