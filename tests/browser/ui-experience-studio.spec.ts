@@ -16,8 +16,6 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await expect(page.locator("body")).toHaveCSS("background-color","rgb(11, 20, 32)");
   await expect(page.locator(".ax-theme-choice").first().locator(".ax-theme-swatches i")).toHaveCount(4);
   await page.getByRole("button",{name:/Show curated styles/}).click();
-  await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
-  await page.getByRole("button",{name:/Show curated styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
   await page.getByRole("button",{name:/Explore all 26 styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
@@ -77,6 +75,8 @@ test("mobile: studio collapses responsively and controls remain usable",async({p
   await page.setViewportSize({width:390,height:844});
   await openStudio(page);
   await expect(page.locator(".ax-studio-layout")).toBeVisible();
+  await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
+  await page.getByRole("button",{name:/Show curated styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
   await page.getByRole("button",{name:/Explore all 26 styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
