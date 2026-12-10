@@ -58,8 +58,8 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await expect(page.locator("canvas.axvfx-generative-field")).toBeVisible();
   await page.getByRole("button",{name:"Attract",exact:true}).click();
   await expect(page.getByRole("button",{name:"Attract",exact:true})).toHaveAttribute("aria-pressed","true");
-  await page.getByLabel("Field intensity").fill("80");
-  await expect(page.getByLabel("Field intensity")).toHaveValue("80");
+  await page.getByRole("slider",{name:"Field intensity"}).fill("80");
+  await expect(page.getByRole("slider",{name:"Field intensity"})).toHaveValue("80");
   await page.getByRole("button",{name:/Technique Library/}).click();
   await expect(page.getByRole("heading",{name:/462 technique & reference entries/})).toBeVisible();
   await page.getByRole("searchbox",{name:/Search the library/}).fill("Particle morphing");
