@@ -6301,3 +6301,30 @@ h2,h3{color:#e5f2fc}
   z-index: 1;
   min-height: 44px;
 }
+
+
+/* Mobile Fitts baseline: keep every primary control comfortably tappable without inflating dense desktop tables. */
+@media (pointer: coarse) {
+  .ax-modern-shell button,
+  .ax-modern-shell [role="button"],
+  .ax-modern-shell select,
+  .ax-modern-shell summary,
+  .ax-modern-shell input:not([type="hidden"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+    min-height: 44px;
+  }
+  .ax-modern-shell input[type="checkbox"],
+  .ax-modern-shell input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 20px;
+  }
+  .ax-modern-shell button:focus-visible,
+  .ax-modern-shell [role="button"]:focus-visible,
+  .ax-modern-shell select:focus-visible,
+  .ax-modern-shell summary:focus-visible,
+  .ax-modern-shell input:focus-visible {
+    outline: 3px solid var(--ax-ui-accent, #287669);
+    outline-offset: 2px;
+  }
+}

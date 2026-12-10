@@ -22,7 +22,8 @@ const checks = [
   ["theme tokens cascade to the shell, workbench, forms and sharing surfaces", css.includes(":root[data-ax-theme] .ax-modern-shell") && css.includes(".ax-modern-shell .module-record-form input") && css.includes(".ax-modern-shell .ax-sharing-center .sharing-card")],
   ["native workspace view transition styles include reduced-motion behavior", css.includes("view-transition-name:axivestra-workspace") && css.includes("view-transition-name:none")],
   ["sharing skeleton has content-shaped rows and reduced-motion fallback", css.includes(".ax-sharing-skeleton-row") && css.includes(".ax-sharing-skeleton-row>i") && css.includes(".ax-sharing-skeleton-row>i,.ax-sharing-skeleton-row b")],
-  ["production UX contract test is included in npm test", packageJson.scripts.test.includes("node scripts/ux-production-principles.test.mjs")]
+  ["production UX contract test is included in npm test", packageJson.scripts.test.includes("node scripts/ux-production-principles.test.mjs")],
+  ["coarse-pointer production controls meet a 44px touch baseline with visible focus", fs.readFileSync("src/styles.css", "utf8").includes("@media (pointer: coarse)") && fs.readFileSync("src/styles.css", "utf8").includes("min-height: 44px") && fs.readFileSync("src/styles.css", "utf8").includes("outline: 3px solid var(--ax-ui-accent") ]
 ];
 
 for (const [label, passed] of checks) {
