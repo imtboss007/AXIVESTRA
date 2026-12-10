@@ -6250,3 +6250,40 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-dashboard-disclosure>summary { align-items:flex-start; flex-wrap:wrap; }
   .ax-modern-shell .ax-dashboard-disclosure>summary small { flex:1 0 100%; padding-right:24px; }
 }
+
+
+/* React Bits SpotlightCard — restrained AXIVESTRA dashboard integration. */
+.ax-modern-shell .ax-dashboard-summary-effect,
+.ax-modern-shell .ax-dashboard-summary-effect.spotlight-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-dashboard-summary-effect > .ax-dashboard-summary {
+  position: relative;
+  z-index: 0;
+  margin: 0;
+}
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__light {
+  filter: blur(5px);
+}
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__grain {
+  display: none;
+}
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__border {
+  background: color-mix(in srgb, var(--ax-ui-brass, #b99a68) 38%, transparent);
+}
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__edge {
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__light,
+  .ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__edge {
+    display: none !important;
+  }
+}

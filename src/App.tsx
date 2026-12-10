@@ -39,6 +39,7 @@ import {
   BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus, Share2
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
+import AxivestraSpotlight from "./AxivestraSpotlight";
 import SharingCenter from "./SharingCenter";
 import { loadUIExperienceSettings, normalizeUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
 
@@ -2657,7 +2658,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           {active === "UI Experience Studio" && <UIExperienceStudio settings={experienceSettings} onChange={setExperienceSettings} />}
 
           {active === "Overview" && !rangeSearch && <>
-            <section className="ax-dashboard-summary" aria-label="Portfolio summary">
+            <AxivestraSpotlight enabled={!experienceSettings.reducedMotion} className="ax-dashboard-summary-effect">
+<section className="ax-dashboard-summary" aria-label="Portfolio summary">
               <div className="ax-dashboard-summary__main">
                 <span className="section-kicker">PORTFOLIO VALUE / EXPOSURE</span>
                 <strong>{formatIndianCompactAmount(portfolioValue)}</strong>
@@ -2668,6 +2670,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <span><b>As of</b>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
               </div>
             </section>
+            </AxivestraSpotlight>
             <div className="stats-grid institutional-stats">
               <Stat label="Active records" value={activeRecordCount} icon={<LandPlot size={18}/>} />
               <Stat label="Startup pipeline" value={startupCount} icon={<Rocket size={18}/>} />
