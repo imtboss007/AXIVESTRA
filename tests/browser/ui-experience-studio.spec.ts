@@ -60,6 +60,17 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await expect(page.getByRole("button",{name:"Attract",exact:true})).toHaveAttribute("aria-pressed","true");
   await page.getByRole("slider",{name:"Field intensity"}).fill("80");
   await expect(page.getByRole("slider",{name:"Field intensity"})).toHaveValue("80");
+  await page.getByRole("button",{name:/Particle morph/}).click();
+  const morphCanvas=page.locator("canvas.axvfx-particle-morph");
+  await expect(morphCanvas).toBeVisible();
+  const morphControls=page.getByRole("group",{name:"Particle morph target"});
+  await morphControls.getByRole("button",{name:"Grid",exact:true}).click();
+  await expect(morphCanvas).toHaveAttribute("data-shape","grid");
+  await expect(morphCanvas).toHaveAttribute("data-reduced-motion","true");
+  await expect(morphControls.getByRole("button",{name:"Grid",exact:true})).toHaveAttribute("aria-pressed","true");
+  await morphControls.getByRole("button",{name:"Wave",exact:true}).click();
+  await expect(morphCanvas).toHaveAttribute("data-shape","wave");
+
   await page.getByRole("button",{name:/Reference Register/}).click();
   await expect(page.getByRole("heading",{name:/462 mixed source references/})).toBeVisible();
   await page.getByRole("searchbox",{name:/Search the library/}).fill("Particle morphing");
