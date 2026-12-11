@@ -11,9 +11,11 @@
 | `Pasted text(20261209-035556).txt` | Duplicate copy of the AXIVESTRA master prompt | Deduplicate; do not count it as another source. |
 | `Pasted text(20261209-044752).txt` | Separate AXIMACH creative-engineering prompt | A separate product. Generic creative-engineering ideas may be reference material, but do not transfer AXIMACH manufacturing workflows, product modules, data models or branding into AXIVESTRA. |
 
-The accessible prompts do not include the separate original 400-row technique spreadsheet/image pack described by the 400+ requirement. Do not claim that absent attachment has been recovered.
+**Critical source distinction — these are two different collections.** The original 400+ UI/UX/VFX/motion technique collection supplied by the user is a separate source set. It is not the 462-entry catalogue below, is not represented by it, and must never be replaced by it, merged into it, or counted as the same inventory. The original 400+ source file/list is not currently available in the accessible source material; its entries must be recovered from the user's original source before they can be transcribed or verified. Do not fabricate or infer the missing entries.
 
-## 2. What the current 462-entry file actually contains
+The 462-entry catalogue is a separate collection derived from the recovered creative-engineering prompts. Keep both collections independently named, stored, counted, cited and status-tracked.
+
+## 2. Separate collection B — what the current 462-entry reference file actually contains
 
 `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md` contains **462 exact-name-deduplicated source-derived references**. It is a mixed creative-engineering reference bank, not 462 pure visual effects and not 462 implemented capabilities.
 
@@ -42,7 +44,11 @@ The accessible prompts do not include the separate original 400-row technique sp
 
 Therefore the number 462 must never be presented as “462 visual effects implemented” or as a verified 400-item visual-technique set. The catalogue's per-entry category and decision model remains authoritative.
 
-## 3. AXIVESTRA prompt visual source baseline
+## 3. Collection A — original 400+ UI/UX/VFX/motion technique source (separate and pending recovery)
+
+The original 400+ collection is a user-supplied source distinct from the 462-entry mixed reference catalogue. Preserve its original order, wording, groupings, URLs, images and numbering when recovered. Do not deduplicate it against the 462 list. If exact duplicates occur within the original source itself, retain the original rows and record any normalized duplicate analysis separately; never delete source rows. Until the original source is accessible, record its status as **SOURCE NOT YET RECOVERED — NOT TRANSCRIBED — NOT VERIFIED**. Do not substitute prompt-derived bullets or GitHub discoveries for the missing source list.
+
+## 4. AXIVESTRA prompt visual source baseline
 
 The AXIVESTRA prompt's named examples are spread across separate source sections, not delivered as one numbered 400-item list. In the recovered prompt's principal UI/motion and motion-graphics/VFX sections there are 114 bullet-list mentions before deduplication. The adjacent design-style section gives 25 style presets, and the visualisation section gives 23 methods/tools/forms. These are different kinds of entries and must not be added together and relabelled as visual effects.
 
@@ -62,7 +68,7 @@ The AXIVESTRA prompt's named examples are spread across separate source sections
 
 The above are source categories and examples, not a replacement list. Use the 462-entry file for exact item names, then select only entries with a real AXIVESTRA user benefit.
 
-## 4. Separate 19 UX principles
+## 5. Separate 19 UX principles
 
 The 19 principles remain their own mandatory set and their own status matrix in `docs/AXIVESTRA-19-UX-PRINCIPLES-STATUS.md`. Do not add them to the 462 reference count or treat one lab card as proof of production-wide adoption:
 1. Rolling Numbers
@@ -87,13 +93,13 @@ The 19 principles remain their own mandatory set and their own status matrix in 
 
 The source status is still **LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED**. The core AXIVESTRA dashboard should remain calm, readable and fast; do not add gratuitous hero animation or apply motion principles indiscriminately.
 
-## 5. Repository sources are a fourth, separate register
+## 6. Repository sources are a fifth, separate register
 
 Repositories and tools stay in `docs/MASTER_SOURCE_REGISTER.md`, with licences/compatibility in their existing matrices. A technique reference is not necessarily a repository; a repository is not automatically an approved runtime dependency; a style preset is not a visual technique; the 19 UX principles are not part of the 462 total.
 
 Current recovered source baseline: **106 repository/tool candidates + 7 service products**. The approximate 123-repository/tool target still has **17 repository/tool source entries unrecovered**. No unknown names are invented to fill that gap.
 
-## 6. Required status mapping
+## 7. Required status mapping
 
 For each catalogue row, record the correct type, source prompt and section, user benefit, suitable screen/workflow, implementation method, existing capability, best compatible repository (if any), licence, performance cost, responsive behaviour, accessibility/reduced-motion alternative, decision and evidence.
 

@@ -1,8 +1,8 @@
-# AXIVESTRA — 400+ Technique & Reference Catalogue
+# AXIVESTRA — 462 Mixed Creative-Engineering Reference Catalogue
 
-**Source-derived inventory, 9 December 2026.** This catalogue consolidates distinct terms found in the two user-supplied creative-engineering master prompts: the AXIVESTRA prompt (UI/UX, motion, VFX, styles, visualisation, AI, responsive, performance, accessibility and architecture sections) and the shared creative-engineering technique prompt. It preserves source terminology and deduplicates exact case-insensitive names. It does not claim that every item is installed or suitable for every AXIVESTRA screen.
+**Source-derived inventory, 9 December 2026.** This separate mixed catalogue consolidates distinct terms found in the two user-supplied creative-engineering master prompts: the AXIVESTRA prompt (UI/UX, motion, VFX, styles, visualisation, AI, responsive, performance, accessibility and architecture sections) and the shared creative-engineering technique prompt. It preserves source terminology and deduplicates exact case-insensitive names. It does not claim that every item is installed or suitable for every AXIVESTRA screen.
 
-**Unique source-derived entries: 462.** The entries include techniques, interaction patterns, visual styles, data-visualisation forms, technology references, architecture concepts and showcase categories. They are intentionally labelled as a mixed technique/reference bank rather than 400 individually validated implementations.
+**Unique source-derived entries: 462. This is not the user's separate original 400+ technique collection.** The entries include techniques, interaction patterns, visual styles, data-visualisation forms, technology references, architecture concepts and showcase categories. They are intentionally labelled as a mixed technique/reference bank. They must not be substituted for, merged with, or counted as the separate original 400+ UI/UX/VFX/motion technique collection.
 
 ## Per-entry decision model
 
