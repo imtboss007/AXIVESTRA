@@ -51,7 +51,7 @@ export function OverviewCommandDeck({ properties, financials, tasks, today, onOp
       </section>
       <section className="ax-insight-card ax-insight-card--distribution">
         <div className="ax-insight-card-head"><div><span>WORKSPACE DISTRIBUTION</span><h3>Where records sit</h3><p>Top five workspaces by saved record count.</p></div><BriefcaseBusiness size={19}/></div>
-        {workspaces.length ? <div className="ax-workspace-distribution">{workspaces.map((row, index) => <button type="button" key={row.name} onClick={() => onOpenWorkspace(row.name)} aria-label={"Open " + row.name + ", " + row.count + " records"}>
+        {workspaces.length ? <div className="ax-workspace-distribution">{workspaces.map(row => <button type="button" key={row.name} onClick={() => onOpenWorkspace(row.name)} aria-label={"Open " + row.name + ", " + row.count + " records"}>
           <span className="ax-workspace-distribution__name">{row.name}</span><span className="ax-workspace-distribution__track"><i style={{ width: ratio(row.count, maxWorkspace) + "%" }}/></span><strong>{row.count}</strong>
         </button>)}</div> : <div className="ax-insight-empty"><BriefcaseBusiness size={19}/><strong>No saved records yet</strong><span>Workspace concentration will appear as records are added.</span></div>}
         <div className="ax-insight-card-foot"><span>{properties.length.toLocaleString("en-IN")} total records</span><span>{workspaces.length} active workspace(s) shown</span></div>
