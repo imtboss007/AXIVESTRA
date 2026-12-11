@@ -155,7 +155,7 @@ test("desktop: six creative-reference effects work and respect in-app reduced mo
 
 
 
-test("desktop: all ten navigation patterns expose working destinations and search",async({page},testInfo)=>{
+test("desktop: all twelve navigation patterns expose working destinations and search",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="desktop-chromium","Desktop navigation interaction path.");
   await openStudio(page);
   await page.getByRole("button",{name:/19 Principles/}).click();
@@ -227,14 +227,14 @@ test("desktop: all ten navigation patterns expose working destinations and searc
   await expect(lab.locator(".ax-nav-searchbar")).toBeHidden();
 });
 
-test("mobile: all ten navigation patterns remain touch-sized and searchable",async({page},testInfo)=>{
+test("mobile: all twelve navigation patterns remain touch-sized and searchable",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="mobile-chromium","Mobile navigation interaction path.");
   await page.setViewportSize({width:390,height:844});
   await openStudio(page);
   await page.getByRole("button",{name:/19 Principles/}).click();
   const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
   const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
-  await expect(picker.getByRole("button")).toHaveCount(10);
+  await expect(picker.getByRole("button")).toHaveCount(12);
   const heights=await picker.getByRole("button").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
   expect(heights.every(height=>height>=44)).toBeTruthy();
 
