@@ -6544,3 +6544,131 @@ h2,h3{color:#e5f2fc}
  .ax-sharing-property-card,.ax-sharing-primary{transition:none!important;animation:none!important}
  .ax-sharing-property-card:hover,.ax-sharing-primary:hover{transform:none}
 }
+
+/* Source-driven workspace insight panels: responsive bento hierarchy and calm, data-first motion. */
+.ax-modern-shell .ax-insight-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:20px 0 13px}
+.ax-modern-shell .ax-insight-heading h2{font:800 18px/1.25 "Manrope",sans-serif;color:var(--ax-ui-text,#193345);letter-spacing:-.35px;margin:5px 0}
+.ax-modern-shell .ax-insight-heading p{font-size:11px;line-height:1.65;color:var(--ax-ui-muted,#6c7f8d);margin:0;max-width:680px}
+.ax-modern-shell .ax-insight-heading>svg{color:var(--ax-ui-accent,#237c79);flex:0 0 auto}
+.ax-modern-shell .ax-insight-open-link,.ax-modern-shell .ax-insight-text-action{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--ax-ui-accent,#237c79);font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.ax-modern-shell .ax-overview-command-deck{margin:19px 0 6px}
+.ax-modern-shell .ax-overview-command-deck>.ax-insight-heading{margin-top:0}
+.ax-modern-shell .ax-overview-deck-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.95fr) minmax(220px,.9fr);gap:12px;align-items:stretch}
+.ax-modern-shell .ax-insight-card{min-width:0;padding:17px;border:1px solid var(--ax-ui-border,#dce5e9);border-radius:13px;background:var(--ax-ui-surface,#fff);box-shadow:0 4px 14px #173b4a08;position:relative;overflow:hidden}
+.ax-modern-shell .ax-insight-card:after{content:"";position:absolute;width:125px;height:125px;right:-76px;top:-78px;border:1px solid #267c792e;border-radius:50%;box-shadow:0 0 0 14px #267c790a,0 0 0 28px #267c7906;pointer-events:none}
+.ax-modern-shell .ax-insight-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ax-modern-shell .ax-insight-card-head>svg{color:var(--ax-ui-accent,#237c79);flex:0 0 auto}
+.ax-modern-shell .ax-insight-card-head span{font-size:8px;font-weight:900;letter-spacing:1.25px;color:var(--ax-ui-accent,#237c79)}
+.ax-modern-shell .ax-insight-card-head h3{font:800 14px "Manrope",sans-serif;color:var(--ax-ui-text,#203746);margin:5px 0}
+.ax-modern-shell .ax-insight-card-head p{font-size:10px;line-height:1.5;color:var(--ax-ui-muted,#748794);margin:0}
+.ax-modern-shell .ax-cashflow-chart{height:120px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;align-items:end;margin:17px 0 9px}
+.ax-modern-shell .ax-cashflow-month{height:100%;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;padding:6px 3px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ax-ui-muted,#71838f);cursor:pointer}
+.ax-modern-shell .ax-cashflow-month:hover,.ax-modern-shell .ax-cashflow-month.is-selected{background:var(--ax-ui-accentSoft,#e8f4f2);border-color:var(--ax-ui-border,#d5e4e4);color:var(--ax-ui-text,#203746)}
+.ax-modern-shell .ax-cashflow-bars{height:86px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;border-bottom:1px solid var(--ax-ui-border,#dce4e8)}
+.ax-modern-shell .ax-cashflow-bars i,.ax-modern-shell .ax-financial-monthly-bars i{width:min(15px,36%);min-height:3px;border-radius:4px 4px 1px 1px;transition:height .22s ease}
+.ax-modern-shell .ax-cashflow-in{display:block;background:linear-gradient(180deg,#51c7ad,#188d80)}
+.ax-modern-shell .ax-cashflow-out{display:block;background:linear-gradient(180deg,#e7ab68,#b96751)}
+.ax-modern-shell .ax-cashflow-month-label{font-size:9px;font-weight:750}
+.ax-modern-shell .ax-cashflow-legend,.ax-modern-shell .ax-financial-flow-legend{display:flex;align-items:center;gap:14px;color:var(--ax-ui-muted,#6f818d);font-size:9px}
+.ax-modern-shell .ax-cashflow-legend span,.ax-modern-shell .ax-financial-flow-legend span{display:inline-flex;align-items:center;gap:6px}
+.ax-modern-shell .ax-cashflow-legend i,.ax-modern-shell .ax-financial-flow-legend i{display:inline-block;width:8px;height:8px;border-radius:3px}
+.ax-modern-shell .ax-cashflow-readout,.ax-modern-shell .ax-financial-month-readout{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;padding:11px;border:1px solid var(--ax-ui-border,#dce5e9);border-radius:9px;background:#f6faf9}
+.ax-modern-shell .ax-cashflow-readout>div,.ax-modern-shell .ax-financial-month-readout>div{min-width:0}
+.ax-modern-shell .ax-cashflow-readout small,.ax-modern-shell .ax-financial-month-readout small,.ax-modern-shell .ax-cashflow-readout span,.ax-modern-shell .ax-financial-month-readout span{display:block;color:var(--ax-ui-muted,#72838f);font-size:9px;line-height:1.5}
+.ax-modern-shell .ax-cashflow-readout strong,.ax-modern-shell .ax-financial-month-readout strong{display:block;color:var(--ax-ui-text,#193746);font:800 14px "Manrope",sans-serif;margin:3px 0;overflow-wrap:anywhere}
+.ax-modern-shell .ax-insight-text-action{margin-top:12px;padding:0}
+.ax-modern-shell .ax-workspace-distribution{display:grid;gap:13px;margin:18px 0}
+.ax-modern-shell .ax-workspace-distribution button{display:grid;grid-template-columns:minmax(0,1fr) 27px;gap:6px 10px;align-items:center;text-align:left;border:0;padding:0;background:transparent;cursor:pointer;color:var(--ax-ui-text,#253c4b)}
+.ax-modern-shell .ax-workspace-distribution__name{font-size:10px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-modern-shell .ax-workspace-distribution button>strong{grid-column:2;grid-row:1/3;font:800 13px "Manrope",sans-serif;text-align:right}
+.ax-modern-shell .ax-workspace-distribution__track{height:7px;border-radius:10px;background:var(--ax-ui-border,#e4ebee);overflow:hidden}
+.ax-modern-shell .ax-workspace-distribution__track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--ax-ui-accent,#237c79),#62c2ac);transition:width .28s ease}
+.ax-modern-shell .ax-workspace-distribution button:hover .ax-workspace-distribution__name{color:var(--ax-ui-accent,#237c79)}
+.ax-modern-shell .ax-insight-card-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding-top:11px;border-top:1px solid var(--ax-ui-border,#e2e9ec);color:var(--ax-ui-muted,#7b8b96);font-size:9px}
+.ax-modern-shell .ax-execution-pulse{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:20px 0 15px}
+.ax-modern-shell .ax-execution-pulse button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:11px 9px;border:1px solid var(--ax-ui-border,#e1e8eb);border-radius:9px;background:var(--ax-ui-surface,#fff);cursor:pointer;text-align:left}
+.ax-modern-shell .ax-execution-pulse button:hover{border-color:var(--ax-ui-accent,#237c79);transform:translateY(-1px)}
+.ax-modern-shell .ax-execution-pulse strong{font:800 22px "Manrope",sans-serif;color:var(--ax-ui-text,#173344)}
+.ax-modern-shell .ax-execution-pulse small{font-size:9px;color:var(--ax-ui-muted,#72828d)}
+.ax-modern-shell .ax-execution-pulse__signal{width:7px;height:7px;border-radius:50%;background:#b7c3cb}
+.ax-modern-shell .signal-overdue{background:#d66c62;box-shadow:0 0 0 4px #d66c621a}
+.ax-modern-shell .signal-today{background:#d29a4c;box-shadow:0 0 0 4px #d29a4c1a}
+.ax-modern-shell .signal-upcoming{background:#4b9d91;box-shadow:0 0 0 4px #4b9d911a}
+.ax-modern-shell .ax-insight-empty{min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;color:var(--ax-ui-muted,#748793);padding:15px 0}
+.ax-modern-shell .ax-insight-empty>svg{color:var(--ax-ui-accent,#237c79)}
+.ax-modern-shell .ax-insight-empty strong{font-size:11px;color:var(--ax-ui-text,#2a4351)}
+.ax-modern-shell .ax-insight-empty span{font-size:10px;line-height:1.6;max-width:300px}
+.ax-modern-shell .ax-contacts-insight,.ax-modern-shell .ax-financial-flow{margin:16px 0 20px;padding:18px;border:1px solid var(--ax-ui-border,#dce5e9);border-radius:14px;background:var(--ax-ui-surface,#fff);box-shadow:0 5px 16px #173b4a08}
+.ax-modern-shell .ax-contacts-insight>.ax-insight-heading,.ax-modern-shell .ax-financial-flow>.ax-insight-heading{margin-top:0}
+.ax-modern-shell .ax-contact-snapshot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.ax-modern-shell .ax-contact-snapshot-grid>article{min-width:0;padding:12px;border:1px solid var(--ax-ui-border,#e1e8eb);border-radius:9px;background:var(--ax-ui-surface,#fff)}
+.ax-modern-shell .ax-contact-snapshot-grid span{display:block;font-size:8px;letter-spacing:1px;font-weight:900;color:var(--ax-ui-muted,#748793)}
+.ax-modern-shell .ax-contact-snapshot-grid strong{display:block;font:800 21px "Manrope",sans-serif;color:var(--ax-ui-text,#18394a);margin:5px 0}
+.ax-modern-shell .ax-contact-snapshot-grid small{display:block;color:var(--ax-ui-muted,#748793);font-size:9px;line-height:1.5}
+.ax-modern-shell .ax-contact-snapshot-lower{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:17px}
+.ax-modern-shell .ax-insight-subhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.ax-modern-shell .ax-insight-subhead h3{font:800 12px "Manrope",sans-serif;color:var(--ax-ui-text,#213d4c);margin:0}
+.ax-modern-shell .ax-insight-subhead small{font-size:9px;color:var(--ax-ui-muted,#768792)}
+.ax-modern-shell .ax-role-distribution{display:grid;gap:8px}
+.ax-modern-shell .ax-role-distribution button{display:grid;grid-template-columns:minmax(70px,.8fr) minmax(80px,1.5fr) 22px;align-items:center;gap:8px;padding:3px 0;text-align:left;background:transparent;border:0;cursor:pointer;color:var(--ax-ui-text,#263e4b)}
+.ax-modern-shell .ax-role-distribution button>span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-modern-shell .ax-role-distribution button>i{height:7px;border-radius:10px;background:var(--ax-ui-border,#e4ebee);overflow:hidden}
+.ax-modern-shell .ax-role-distribution button>i>b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--ax-ui-accent,#237c79),#62c2ac)}
+.ax-modern-shell .ax-role-distribution button>strong{font-size:10px;text-align:right}
+.ax-modern-shell .ax-contact-network-list{display:grid;gap:8px}
+.ax-modern-shell .ax-contact-network-list article{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--ax-ui-border,#edf1f3)}
+.ax-modern-shell .ax-contact-network-avatar{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:9px;background:var(--ax-ui-accentSoft,#e6f3f0);color:var(--ax-ui-accent,#237c79);font-size:12px;font-weight:850}
+.ax-modern-shell .ax-contact-network-list article>div{flex:1;min-width:0}
+.ax-modern-shell .ax-contact-network-list article strong,.ax-modern-shell .ax-contact-network-list article small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-modern-shell .ax-contact-network-list article strong{font-size:10px;color:var(--ax-ui-text,#233b49)}
+.ax-modern-shell .ax-contact-network-list article small{margin-top:3px;font-size:9px;color:var(--ax-ui-muted,#778894)}
+.ax-modern-shell .ax-contact-network-list article>b{font:800 12px "Manrope",sans-serif;color:var(--ax-ui-accent,#237c79)}
+.ax-modern-shell .ax-insight-muted{color:var(--ax-ui-muted,#758691);font-size:10px}
+.ax-modern-shell .ax-financial-flow-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 13px}
+.ax-modern-shell .ax-financial-flow-toggles{display:flex;gap:5px;padding:4px;border:1px solid var(--ax-ui-border,#dce4e8);border-radius:9px;background:var(--ax-ui-surface,#fff)}
+.ax-modern-shell .ax-financial-flow-toggles button{min-height:34px;padding:7px 10px;border:0;border-radius:6px;background:transparent;color:var(--ax-ui-muted,#71838f);font-size:10px;font-weight:800;cursor:pointer}
+.ax-modern-shell .ax-financial-flow-toggles button.active{background:var(--ax-ui-accentSoft,#e5f2ef);color:var(--ax-ui-accent,#237c79)}
+.ax-modern-shell .ax-financial-monthly{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;min-height:155px;padding:12px;border:1px solid var(--ax-ui-border,#e0e7eb);border-radius:10px;background:var(--ax-ui-surface,#fff)}
+.ax-modern-shell .ax-financial-monthly>button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0;padding:7px 3px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer;color:var(--ax-ui-muted,#71838f)}
+.ax-modern-shell .ax-financial-monthly>button.active,.ax-modern-shell .ax-financial-monthly>button:hover{border-color:var(--ax-ui-border,#d8e4e6);background:var(--ax-ui-accentSoft,#e8f4f2);color:var(--ax-ui-text,#263e4b)}
+.ax-modern-shell .ax-financial-monthly-bars{width:100%;height:96px;display:flex;align-items:flex-end;justify-content:center;gap:5px;border-bottom:1px solid var(--ax-ui-border,#e0e7eb)}
+.ax-modern-shell .ax-financial-monthly>button>strong{font-size:10px}
+.ax-modern-shell .ax-financial-monthly>button>small{font-size:9px}
+.ax-modern-shell .ax-financial-type-list{display:grid;gap:10px;padding:12px;border:1px solid var(--ax-ui-border,#e0e7eb);border-radius:10px;background:var(--ax-ui-surface,#fff)}
+.ax-modern-shell .ax-financial-type-list article{display:grid;grid-template-columns:minmax(90px,1fr) minmax(80px,1.5fr) minmax(70px,.8fr);align-items:center;gap:10px}
+.ax-modern-shell .ax-financial-type-list article>div{min-width:0}
+.ax-modern-shell .ax-financial-type-list article strong,.ax-modern-shell .ax-financial-type-list article small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-modern-shell .ax-financial-type-list article strong{font-size:10px;color:var(--ax-ui-text,#243d4a)}
+.ax-modern-shell .ax-financial-type-list article small{font-size:8px;color:var(--ax-ui-muted,#788994);margin-top:3px}
+.ax-modern-shell .ax-financial-type-list article>b{text-align:right;font-size:10px;color:var(--ax-ui-text,#243d4a)}
+.ax-modern-shell .ax-financial-type-track{height:7px;border-radius:10px;overflow:hidden;background:var(--ax-ui-border,#e5ecef)}
+.ax-modern-shell .ax-financial-type-track i{display:block;height:100%;border-radius:inherit;background:var(--ax-ui-accent,#237c79)}
+.ax-modern-shell .ax-financial-type-track.outflow i{background:#c17a61}
+.ax-modern-shell .ax-financial-type-track.unclassified i{background:#9aa6ad}
+.ax-modern-shell .ax-financial-month-readout{margin-top:12px}
+.ax-modern-shell .ax-financial-flow-foot{display:flex;flex-direction:column;gap:5px;margin-top:12px;color:var(--ax-ui-muted,#748590);font-size:9px}
+.ax-modern-shell .ax-financial-flow-foot small{line-height:1.5;font-size:9px}
+.ax-modern-shell .ax-role-distribution button:focus-visible,.ax-modern-shell .ax-cashflow-month:focus-visible,.ax-modern-shell .ax-workspace-distribution button:focus-visible,.ax-modern-shell .ax-execution-pulse button:focus-visible,.ax-modern-shell .ax-financial-monthly>button:focus-visible,.ax-modern-shell .ax-financial-flow-toggles button:focus-visible{outline:3px solid var(--ax-ui-accent,#237c79);outline-offset:2px}
+@media(max-width:1120px){
+ .ax-modern-shell .ax-overview-deck-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ax-modern-shell .ax-insight-card--cashflow{grid-column:span 2}
+}
+@media(max-width:760px){
+ .ax-modern-shell .ax-insight-heading{align-items:flex-start}
+ .ax-modern-shell .ax-insight-open-link{font-size:10px}
+ .ax-modern-shell .ax-overview-deck-grid{grid-template-columns:minmax(0,1fr)}
+ .ax-modern-shell .ax-insight-card--cashflow{grid-column:auto}
+ .ax-modern-shell .ax-contact-snapshot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ax-modern-shell .ax-contact-snapshot-lower{grid-template-columns:minmax(0,1fr)}
+ .ax-modern-shell .ax-insight-subhead{align-items:flex-start;flex-direction:column}
+ .ax-modern-shell .ax-financial-flow-head{align-items:flex-start;flex-direction:column}
+ .ax-modern-shell .ax-financial-monthly{gap:4px;padding:7px}
+ .ax-modern-shell .ax-financial-monthly-bars{height:78px}
+ .ax-modern-shell .ax-cashflow-readout,.ax-modern-shell .ax-financial-month-readout{grid-template-columns:minmax(0,1fr)}
+ .ax-modern-shell .ax-financial-type-list article{grid-template-columns:minmax(75px,1fr) minmax(55px,1fr);gap:7px}
+ .ax-modern-shell .ax-financial-type-list article>.ax-financial-type-track{grid-column:1 / -1;grid-row:2}
+}
+@media(prefers-reduced-motion:reduce){
+ .ax-modern-shell .ax-cashflow-bars i,.ax-modern-shell .ax-financial-monthly-bars i,.ax-modern-shell .ax-workspace-distribution__track i{transition:none}
+ .ax-modern-shell .ax-execution-pulse button:hover{transform:none}
+}

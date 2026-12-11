@@ -142,3 +142,17 @@ The dedicated view applies source techniques to the actual property-sharing work
 - Responsive owner cards, keyboard-visible focus, reduced-motion-safe interactions and the existing add/edit/delete/follow-up/task/WhatsApp actions.
 
 **Boundary:** the workspace displays the user's saved information; it does not independently verify title, beneficial ownership, deed validity, encumbrances, stamp duty, lender consent or registration.
+
+
+## Production workspace intelligence increment — 11 December 2026
+
+A further source-driven production slice adds live, domain-specific insight panels to Overview, Contacts and Financials. This increment reuses the current record collections and does not add persisted fields, database migrations, sample records or new runtime dependencies.
+
+| Workspace | Source-derived techniques / principles | Production implementation |
+|---|---|---|
+| Overview | Bento hierarchy, data visualisation, progressive disclosure, responsive grids, Fitts's Law, clear data provenance | A three-panel command deck shows six-month recorded inflow/outflow, top workspace record concentration and overdue / due-today / upcoming task pressure. Chart months and workspaces are directly selectable and navigate to their real records. |
+| Contacts | Relationship intelligence, role-based filtering, visual hierarchy, progressive disclosure, explicit relationship provenance | A contact snapshot shows saved profiles, connected/unlinked profiles, role distribution and most-connected profiles. Link counts are based only on saved contact IDs from property, task and financial records; names alone are not treated as relationships. Selecting a role applies that role to the existing directory filter. |
+| Financials | Time-series data visualisation, category breakdown, interactive drill-down, responsive layout and accessible controls | A new analysis panel switches between six-month recorded movement and transaction-type breakdown. Selecting a month updates the readout. Inflows/outflows use the existing recognised transaction categories; unrecognised types remain separately labelled and are not silently classified. |
+| Follow-up Registry | Status hierarchy, counted filters, timeline/calendar/person grouping and progressive disclosure | Existing production surface retained: live counts, Overdue/Today/Upcoming/Completed quick filters, person/timeline/calendar views, multi-field filtering and export. |
+
+The panels use CSS-only bars and responsive layout; they do not introduce WebGL, continuous particle motion, automatic playback or a new third-party dependency. Monetary values remain labelled as recorded transactions, not bank balances or forecasts. This increment is a scoped production application of selected source items, not completion of the entire 462-entry reference bank or all 19 principles.

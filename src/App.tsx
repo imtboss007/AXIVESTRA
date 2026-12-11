@@ -11,6 +11,7 @@ import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/l
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
 import PortfolioAnalytics from "./PortfolioAnalytics";
+import { OverviewCommandDeck, ContactsRelationshipSnapshot, FinancialsFlowPanel } from "./WorkspaceInsightPanels";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
 import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
@@ -2691,6 +2692,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <button className="control-metric" onClick={()=>go("Documents")}><span className="control-metric-icon violet"><FileText size={17}/></span><span><strong>{expiringDocumentCount}</strong><small>Documents expiring in 30 days</small></span><ArrowUpRight size={15}/></button>
               </div>
             </div>
+            <OverviewCommandDeck
+              properties={properties.map(item => ({ id: item.id, module: item.module, value: item.value }))}
+              financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
+              tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done }))}
+              today={today}
+              onOpenWorkspace={name => go(name)}
+            />
             <nav className="ax-dashboard-shortcuts" aria-label="Quick access">
               <button type="button" onClick={()=>go("All Properties")}>All records <ArrowUpRight size={14}/></button>
               <button type="button" onClick={()=>go("Contacts")}>Contacts <ArrowUpRight size={14}/></button>
@@ -2888,6 +2896,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           /> : null}
           {active === "Contacts" && <section className="data-panel"><div className="section-heading ax-contact-heading"><div><h2>Contacts</h2><p>{contacts.length} saved contacts · import, export and sync across devices</p></div><div className="ax-contact-actions"><input ref={contactImportInputRef} type="file" accept=".vcf,.csv,text/vcard,text/csv" className="ax-contact-file-input" onChange={event=>{const file=event.target.files?.[0];if(file)void importPortableContacts(file);}}/><button className="secondary-button" type="button" disabled={contactImportBusy} onClick={()=>contactImportInputRef.current?.click()}>{contactImportBusy?"Importing…":"Import contacts"}</button><button className="secondary-button" type="button" disabled={!contacts.length} onClick={exportPortableContacts}>Export .vcf</button><button className="primary-button" onClick={()=>openContactForm()}><Plus size={16}/> Add contact</button></div></div>
             <div className="ax-contact-transfer-note"><strong>Use on phone or PC</strong><span>Import a .vcf address-book export from your phone, or a .csv contacts file from your PC. Export .vcf to move AXIVESTRA contacts to either device. With the same AXIVESTRA account, company cloud sync carries app changes both ways; personal device pairing syncs when a PC companion is connected.</span></div>
+            <ContactsRelationshipSnapshot
+              contacts={contacts.map(item => ({ id: item.id, name: item.name, role: item.role, roles: item.roles, customRoles: item.customRoles }))}
+              properties={properties.map(item => ({ id: item.id, module: item.module, value: item.value, primaryContactId: item.primaryContactId, moduleData: item.moduleData }))}
+              tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, contactId: item.contactId, followUpContactIds: item.followUpContactIds }))}
+              financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date, contactId: item.contactId }))}
+              onFilterRole={role => setContactRoleFilters(current => current.includes(role) ? current.filter(value => value !== role) : [...current, role])}
+            />
             {contacts.length ? <>
               <div className="ax-contact-filter-panel">
                 <div className="ax-contact-filter-topline"><div><strong>Find contacts by role and profile</strong><small>{filteredContacts.length} of {contacts.length} contacts shown{activeContactFilterCount ? ` · ${activeContactFilterCount} filters active` : ""}</small></div>
@@ -2985,6 +3000,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
           {active === "Financials" && <section className="data-panel">
             <div className="section-heading"><div><h2>Financial intelligence</h2><p>{financials.length} recorded transactions · amounts in INR</p></div><div className="finance-actions"><button className="secondary-button" onClick={()=>{const rows=[["Date","Type","Property","Amount INR","Party","Reference","Notes"],...financials.map(item=>[item.date,item.type,item.property,item.amount,item.party,item.reference,item.notes])];const csv=rows.map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(",")).join("\n");const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));link.download=`estateflow-financials-${today}.csv`;link.click();URL.revokeObjectURL(link.href);}}>Export CSV</button><button className="primary-button" onClick={()=>openFinancialForm()}><Plus size={16}/> Add transaction</button></div></div>
+            <FinancialsFlowPanel financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date, contactId: item.contactId }))} today={today} />
             <div className="finance-summary"><div><span>Tracked inflows</span><strong>{formatIndianCompactAmount(totalInflow)}</strong></div><div><span>Tracked outflows</span><strong>{formatIndianCompactAmount(totalOutflow)}</strong></div><div><span>Net recorded movement</span><strong>{formatIndianCompactAmount(totalInflow-totalOutflow)}</strong></div></div>
             <p className="finance-footnote">Totals are category-based summaries of records entered here, not verified bank balances or accounting advice. Review transaction types and source documents before relying on settlement figures.</p>
             {financials.length ? <div className="record-list">{[...financials].sort((a,b)=>b.date.localeCompare(a.date)).map(item=><article className="record-card" key={item.id}><div className="record-symbol"><Calculator size={20}/></div><div className="record-main"><h3>{item.type} · {formatIndianCompactAmount(item.amount||0)}</h3><p>{item.date}{item.property ? <><span>•</span>{item.property}</> : null}</p>{item.party&&<small>Party: {item.party}</small>}{item.reference&&<small>Reference: {item.reference}</small>}{item.notes&&<small>{item.notes}</small>}</div><div className="record-side"><button className="edit-button" onClick={()=>openFinancialForm(item)} aria-label={`Edit ${item.type} transaction`}><Pencil size={15}/></button><button className="delete-button" onClick={()=>deleteFinancial(item.id)} aria-label="Delete financial transaction"><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<Calculator size={22}/>} title="No financial transactions yet" text="Record advances, purchase/sale values, loans, repayments, interest, receipts, brokerage, expenses and settlements." action="Add transaction" onClick={()=>openFinancialForm()}/>}
