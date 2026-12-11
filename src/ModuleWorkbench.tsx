@@ -100,6 +100,8 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   const [view, setView] = useState<"overview" | "table" | "pipeline" | "analytics" | "data" | "ownership">("overview");
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"default" | "title" | "value-desc" | "follow-up">("default");
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [expanded, setExpanded] = useState<string[]>([]);
   const [inspectedRecord,setInspectedRecord] = useState<ModuleRecord|null>(null);
   const [showAllFields, setShowAllFields] = useState(false);
@@ -113,14 +115,33 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   const contactsById = useMemo(() => new Map<string, Contact>(contacts.map(contact => [contact.id, contact] as const)), [contacts]);
   const sortedContacts = useMemo(() => [...contacts].sort((a,b) => a.name.localeCompare(b.name)), [contacts]);
 
-  const filtered = useMemo(() => records.filter(record => {
-    const text = [record.title, record.location, record.status, record.contact, record.nextAction, record.notes, ...Object.values(record.moduleData || {})].join(" ").toLowerCase();
-    return (filter === "All" || record.status === filter || (filter === "Follow-up set" && Boolean(record.nextFollowUpDate)) || (filter === "No follow-up" && !record.nextFollowUpDate)) && text.includes(query.toLowerCase());
-  }), [records, filter, query]);
+  const needsAttention = (record: ModuleRecord) => !record.location || !record.value || (fields.length > 0 && fields.some(field => !String(record.moduleData?.[field.key] || "").trim()));
+  const filtered = useMemo(() => {
+    const search = query.trim().toLocaleLowerCase();
+    const matching = records.filter(record => {
+      const text = [record.title, record.location, record.status, record.contact, record.nextAction, record.notes, ...Object.values(record.moduleData || {})].join(" ").toLocaleLowerCase();
+      const matchesFilter = filter === "All" ||
+        record.status === filter ||
+        (filter === "Follow-up set" && Boolean(record.nextFollowUpDate)) ||
+        (filter === "No follow-up" && !record.nextFollowUpDate) ||
+        (filter === "Needs attention" && needsAttention(record));
+      return matchesFilter && (!search || text.includes(search));
+    });
+    if (sortBy === "title") return [...matching].sort((a,b) => a.title.localeCompare(b.title));
+    if (sortBy === "value-desc") return [...matching].sort((a,b) => numericINR(b.value) - numericINR(a.value));
+    if (sortBy === "follow-up") return [...matching].sort((a,b) => {
+      const left = a.nextFollowUpDate || "9999-12-31";
+      const right = b.nextFollowUpDate || "9999-12-31";
+      return left.localeCompare(right);
+    });
+    return matching;
+  }, [records, filter, query, fields, sortBy]);
   const totalValue = records.reduce((sum, row) => sum + (numericINR(row.value)), 0);
   const active = records.filter(row => !CLOSED.has(String(row.status).toLowerCase())).length;
   const followups = records.filter(row => row.nextFollowUpDate).length;
-  const missingData = records.filter(row => !row.location || !row.value || (fields.length > 0 && fields.some(field => !String(row.moduleData?.[field.key] || "").trim()))).length;
+  const missingData = records.filter(needsAttention).length;
+  const followUpMissingCount = records.filter(row => !row.nextFollowUpDate).length;
+  const clearRecordView = () => { setFilter("All"); setQuery(""); setSortBy("default"); };
   const statuses = Array.from(new Set(records.map(row => row.status || "Unspecified")));
   const stageCounts = statuses.map(status => ({ status, count: records.filter(row => row.status === status).length })).sort((a,b) => b.count-a.count);
   const coreDataFields: ModuleField[] = [
@@ -343,8 +364,29 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <button className={view==="data"?"active":""} onClick={()=>setView("data")} role="tab" aria-selected={view==="data"}><ShieldCheck size={15}/> Data health</button>
         {isSharingProperty && <button className={view==="ownership"?"active":""} onClick={()=>setView("ownership")} role="tab" aria-selected={view==="ownership"}><Users size={15}/> Share register</button>}
       </div>
-      <label className="ax-module-search"><Search size={15}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={"Search " + moduleName.toLowerCase() + " records"} /></label>
-      <div className="ax-module-filter"><ListFilter size={14}/><select aria-label="Filter by status" value={filter} onChange={event=>setFilter(event.target.value)}><option>All</option>{statuses.map(status=><option key={status}>{status}</option>)}</select></div>
+      <label className="ax-module-search"><Search size={15}/><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={"Search " + moduleName.toLowerCase() + " records"} aria-label={"Search " + moduleName + " records"} />{query && <button type="button" className="ax-module-search-clear" onClick={()=>setQuery("")} aria-label="Clear record search">×</button>}</label>
+      <div className="ax-module-filter"><ListFilter size={14}/><select aria-label="Filter by status" value={filter==="Follow-up set"||filter==="No follow-up"||filter==="Needs attention"?"All":filter} onChange={event=>setFilter(event.target.value)}><option>All</option>{statuses.map(status=><option key={status}>{status}</option>)}</select></div>
+    </div>
+    <div className="ax-module-workbench-tools">
+      <div className="ax-module-quick-filters" role="group" aria-label="Quick record filters">
+        <button type="button" className={filter==="All"?"selected":""} aria-pressed={filter==="All"} onClick={()=>setFilter("All")}>All <b>{records.length}</b></button>
+        <button type="button" className={filter==="Follow-up set"?"selected":""} aria-pressed={filter==="Follow-up set"} onClick={()=>setFilter("Follow-up set")}>Follow-up set <b>{followups}</b></button>
+        <button type="button" className={filter==="No follow-up"?"selected":""} aria-pressed={filter==="No follow-up"} onClick={()=>setFilter("No follow-up")}>No follow-up <b>{followUpMissingCount}</b></button>
+        <button type="button" className={filter==="Needs attention"?"selected":""} aria-pressed={filter==="Needs attention"} onClick={()=>setFilter("Needs attention")}>Needs attention <b>{missingData}</b></button>
+      </div>
+      <div className="ax-module-result-tools">
+        <label className="ax-module-sort">Sort
+          <select value={sortBy} onChange={event=>setSortBy(event.target.value as typeof sortBy)} aria-label="Sort records">
+            <option value="default">Default order</option><option value="title">Name A–Z</option><option value="value-desc">Highest value</option><option value="follow-up">Next follow-up</option>
+          </select>
+        </label>
+        {view==="overview" && <div className="ax-module-density" role="group" aria-label="Card density">
+          <button type="button" className={density==="comfortable"?"selected":""} aria-pressed={density==="comfortable"} onClick={()=>setDensity("comfortable")}>Comfortable</button>
+          <button type="button" className={density==="compact"?"selected":""} aria-pressed={density==="compact"} onClick={()=>setDensity("compact")}>Compact</button>
+        </div>}
+        <span className="ax-module-result-count" aria-live="polite">{filtered.length} of {records.length} records</span>
+        {(filter!=="All"||query.trim()||sortBy!=="default") && <button type="button" className="ax-module-reset-view" onClick={clearRecordView}>Reset view</button>}
+      </div>
     </div>
     {records.length > 0 && <div className="ax-stage-strip">
       <button className={filter==="All"?"selected":""} onClick={()=>setFilter("All")}><span>All records</span><strong>{records.length}</strong></button>
@@ -409,7 +451,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       <div className="ax-data-health-head"><div><span className="ax-kicker"><ShieldCheck size={13}/> RECORD COMPLETENESS AUDIT</span><h3>Fields that keep deals moving</h3><p>Use this review to spot gaps before follow-up, negotiation, disbursal or registration.</p></div><label className="ax-inline-check"><input type="checkbox" checked={showAllFields} onChange={event=>setShowAllFields(event.target.checked)}/> Show empty fields too</label></div>
       {filtered.map(record=>{const completeness=presentFields(record);return <article className="ax-health-record" key={record.id}><div className="ax-health-record-head"><div><h4>{record.title}</h4><small>{record.status} · {completeness} of {dataFields.length} field groups populated</small></div><div className="ax-health-progress"><i style={{width:(dataFields.length?completeness/dataFields.length*100:0)+"%"}}/></div><div className="ax-health-actions"><button className="ax-row-action-text" onClick={()=>onAddFollowUp(record,linkedContacts(record)[0])}><Plus size={13}/> Follow-up</button><button className="ax-row-action-text" onClick={()=>onEdit(record)}><Pencil size={13}/> Edit</button></div></div><div className="ax-field-audit-grid">{dataFields.filter(field=>showAllFields||getFieldValue(record,field.key).trim()).map(field=><div className={getFieldValue(record,field.key).trim()?"present":"missing"} key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(record,field.key).trim()||"Not captured yet")}</strong>{!getFieldValue(record,field.key).trim()&&<small><ArrowDownRight size={12}/> Needs attention</small>}</div>)}</div></article>})}
     </div>
-    : <div className="ax-module-record-grid">{filtered.map(record=>{
+    : <div className={"ax-module-record-grid "+(density==="compact"?"is-compact":"")}>{filtered.map(record=>{
       const linked=linkedContacts(record);
       const followUpIds=followUpContactIds(record);
       const followUpPeople=followUpIds.map(id=>contactsById.get(id)).filter((person): person is Contact => Boolean(person));

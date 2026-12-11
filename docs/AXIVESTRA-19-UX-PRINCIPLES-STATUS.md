@@ -96,3 +96,20 @@ The reduced-motion policy is intentionally scoped to non-essential motion. Focus
 The UI Experience Studio now has a searchable in-app browser for all 462 rows parsed from `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md`. Entries retain their category, intended value, method/repository fit, licence/quality gate and source-declared decision status. The bank is intentionally mixed: techniques, patterns, styles, architecture, AI and validation references. A catalogue row is not a shipped feature.
 
 The VFX Studio adds an original Canvas2D generative force field with noise-flow, pointer attract, repel and orbit modes. Quality is capped at 24/44/68 particles, device-pixel ratio is capped, animation pauses when hidden/off-screen, cleanup disconnects observers/cancels frames, and OS/in-app reduced motion leaves a static composition. This is a lightweight procedural particle effect, not a WebGL/WebGPU shader or 3D scene.
+
+
+## Source-derived production technique application — 11 December 2026
+
+The Module Workbench now uses a first production slice of named reference-bank techniques rather than only showing them in the Experience Studio:
+
+| Source technique / pattern | Production implementation | Scope |
+|---|---|---|
+| Recognition over recall / quick filter chips | Counted All, Follow-up set, No follow-up and Needs attention chips | All module workbenches |
+| Contextual filtering / contextual empty states | Needs-attention filter reuses the same real record-completeness rule shown by the data-health KPI | All module workbenches |
+| Search feedback | Accessible labelled search with clear action and live result count | All module workbenches |
+| Sorting and scan hierarchy | Default, name, highest value and next-follow-up sort modes | All module workbenches |
+| Progressive density / responsive grids | Comfortable and compact card layouts while retaining every record action | Card view |
+| Fitts's Law and focus visibility | Clear keyboard focus and touch-friendly filter controls | Module workbench controls |
+| Interruptible / reduced-motion behaviour | Filter/control transitions and card entry animation are suppressed for reduced-motion preference | Module workbench controls |
+
+This is a real production increment, not a claim that all catalogue entries or all 19 principles have been completed. The 462-entry catalogue remains a mixed reference bank and is not represented as 462 shipped features. VFX and motion techniques remain selective: only effects that support the workflow and meet performance, accessibility and licensing gates should ship in data-heavy business screens.
