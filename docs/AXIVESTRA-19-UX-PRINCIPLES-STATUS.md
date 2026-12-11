@@ -123,3 +123,8 @@ The catalogue's exact **Magnetic buttons where suitable** reference is now appli
 ## Source-derived holographic record cards — 11 December 2026
 
 The exact catalogue entry **Holographic cards** is now used on the real Module Workbench record cards. Pointer position controls a low-opacity two-tone reflected light and a shallow 4-degree maximum tilt. The effect is limited to fine-pointer desktops with reduced motion disabled; touch and reduced-motion layouts remain flat and unchanged. The underlying record content, action buttons and data remain fully readable and interactable.
+
+
+## Source-derived FLIP expansion — 11 December 2026
+
+The AXIVESTRA master prompt's exact motion technique **FLIP animations** is now used when record cards expand or collapse. The workbench captures card bounds before the state change, measures the new layout on the next frame, and animates the inverse translation/scale back to identity. It operates only on visible record cards, falls back to the immediate state change under reduced motion, and introduces no external dependency.

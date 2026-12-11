@@ -194,7 +194,34 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   const ownershipCompleteCount = ownershipRegisterRows.filter(row => row.complete).length;
   const ownershipNeedsReview = ownershipRegisterRows.length - ownershipCompleteCount;
   const expandedHas = (id: string) => expanded.includes(id);
-  const toggleExpanded = (id: string) => setExpanded(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
+  const toggleExpanded = (id: string) => {
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const cards = !reducedMotion
+      ? Array.from(document.querySelectorAll<HTMLElement>(".ax-module-record-card[data-record-id]"))
+      : [];
+    const before = new Map(cards.map(card => [card.dataset.recordId || "", card.getBoundingClientRect()]));
+    setExpanded(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
+    if (!cards.length) return;
+    requestAnimationFrame(() => {
+      cards.forEach(card => {
+        const first = before.get(card.dataset.recordId || "");
+        if (!first || !card.isConnected) return;
+        const last = card.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        const sx = last.width ? first.width / last.width : 1;
+        const sy = last.height ? first.height / last.height : 1;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) return;
+        card.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+            { transform: "translate(0, 0) scale(1, 1)" }
+          ],
+          { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }
+        );
+      });
+    });
+  };
   const linkedGroups = (record:ModuleRecord,kind:"primary"|"follow") => {
     const key=kind==="primary"?"__primaryGroupIds":"__followUpGroupIds";
     return String(record.moduleData?.[key]||"").split(",").map(id=>id.trim()).filter(Boolean).map(id=>groups.find(group=>group.id===id||group.jid===id)?.name||id);
@@ -465,7 +492,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       const relatedApprovals=approvals.filter(item=>item.propertyId===record.id);
       const relatedPropertyIds=String(record.moduleData?.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
       const linkedAssets=relatedPropertyIds.map(id=>allProperties.find(item=>item.id===id)).filter((item): item is ModuleRecord => Boolean(item));
-      return <article className="ax-module-record-card" key={record.id}
+      return <article className="ax-module-record-card" key={record.id} data-record-id={record.id}
         onPointerMove={event=>{
           if(event.pointerType==="touch")return;
           const rect=event.currentTarget.getBoundingClientRect();

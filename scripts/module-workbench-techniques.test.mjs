@@ -14,7 +14,10 @@ const checks = [
   ["responsive filter layout and compact cards are styled", css.includes(".ax-module-workbench-tools") && css.includes(".ax-module-record-grid.is-compact") && css.includes("@media(max-width:760px)")],
   ["motion preference suppresses nonessential card transitions", css.includes("@media(prefers-reduced-motion:reduce)") && css.includes(".ax-module-quick-filters button,.ax-module-density button,.ax-module-reset-view,.ax-module-record-card{transition:none!important;animation:none!important}")],
   ["catalogue Holographic cards uses pointer position and bounded 4deg tilt on actual record cards", workbench.includes("onPointerMove={event=>") && workbench.includes("--ax-holo-tilt-y") && css.includes("Source technique: Holographic cards") && css.includes("rotateY(var(--ax-holo-tilt-y))")],
-  ["holographic card effect is restricted to fine-pointer, reduced-motion-safe desktops", css.includes("@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)") && css.includes("@media (max-width:760px), (prefers-reduced-motion:reduce)")]
+  ["holographic card effect is restricted to fine-pointer, reduced-motion-safe desktops", css.includes("@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)") && css.includes("@media (max-width:760px), (prefers-reduced-motion:reduce)")],
+  ["source FLIP animation measures record cards before and after expansion and animates their transform", workbench.includes("const before = new Map(cards.map(card => [card.dataset.recordId || \"\"") && workbench.includes("card.animate(") && workbench.includes('data-record-id={record.id}')],
+  ["FLIP animation is skipped under reduced motion", workbench.includes('window.matchMedia?.("(prefers-reduced-motion: reduce)")') && workbench.includes("if (!cards.length) return;")]
+
 
 ];
 
