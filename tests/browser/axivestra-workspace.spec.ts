@@ -260,6 +260,31 @@ test("desktop: all primary workspaces are reachable from navigation", async ({ p
 });
 
 
+
+test("mobile navigation exposes drawer state and restores focus on close",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile drawer accessibility checks.");
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  const toggle=page.getByRole("button",{name:"Open menu"});
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(toggle).toHaveAttribute("aria-controls","axivestra-primary-sidebar");
+  await toggle.click();
+  const sidebar=page.getByRole("complementary",{name:"Primary navigation"});
+  await expect(sidebar).toHaveClass(/sidebar-open/);
+  await expect(toggle).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");
+  await expect(sidebar).not.toHaveClass(/sidebar-open/);
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(toggle).toBeFocused();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded","true");
+  await sidebar.getByRole("button",{name:"Close menu"}).click();
+  await expect(sidebar).not.toHaveClass(/sidebar-open/);
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(toggle).toBeFocused();
+});
+
 test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch-sized",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="mobile-chromium","Mobile domain-route acceptance.");
   await page.setViewportSize({width:390,height:844});
