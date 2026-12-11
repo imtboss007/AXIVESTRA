@@ -259,6 +259,79 @@ test("desktop: all primary workspaces are reachable from navigation", async ({ p
   }
 });
 
+
+test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch-sized",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile domain-route acceptance.");
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await expect(page.getByRole("heading",{name:/Understand assets, capital and exposure/i})).toBeVisible();
+
+  const routes=[
+    {name:"Property Sale",directory:true},
+    {name:"Property Loans",directory:true},
+    {name:"JV / JDA / JD",directory:true},
+    {name:"SR Rate Settlement",directory:true},
+    {name:"Agricultural Land",directory:true},
+    {name:"Commercial Land",directory:true},
+    {name:"Property Sharing",navigation:true},
+    {name:"Startup",directory:true},
+    {name:"Equity",directory:true},
+    {name:"Unsecured Company Loan",directory:true},
+    {name:"Personal Loan",directory:true},
+    {name:"Housing Loan",directory:true},
+    {name:"House Purchase",directory:true},
+    {name:"Litigation",directory:true},
+    {name:"Fund & Portfolio Management",directory:true},
+    {name:"Investor Relations",directory:true},
+    {name:"Compliance & KYC",directory:true}
+  ];
+  const sidebar=page.locator(".sidebar");
+  const overflow=async()=>page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+  const openMenu=async()=>{
+    if(!(await sidebar.evaluate(el=>el.classList.contains("sidebar-open")))){
+      await page.getByRole("button",{name:"Open menu"}).click();
+      await expect(sidebar).toHaveClass(/sidebar-open/);
+    }
+  };
+
+  await openMenu();
+  const menuButton=page.getByRole("button",{name:"Open menu"});
+  const menuHeight=await menuButton.evaluate(el=>el.getBoundingClientRect().height);
+  expect(menuHeight).toBeGreaterThanOrEqual(44);
+  const primaryTargets=await page.locator(".nav-list .nav-item").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
+  expect(primaryTargets.length).toBeGreaterThan(0);
+  expect(primaryTargets.every(height=>height>=44)).toBeTruthy();
+  const directoryTargets=await page.locator(".ax-sidebar-module-list .ax-sidebar-module").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
+  expect(directoryTargets.length).toBeGreaterThan(0);
+  expect(directoryTargets.every(height=>height>=44)).toBeTruthy();
+  await page.getByRole("button",{name:"Close menu"}).click();
+  await expect(sidebar).not.toHaveClass(/sidebar-open/);
+
+  for(const route of routes){
+    await openMenu();
+    const target=route.navigation
+      ? page.locator(".nav-list").getByRole("button",{name:route.name,exact:true})
+      : page.getByTestId("module-directory-"+route.name);
+    await expect(target).toBeVisible();
+    await target.click();
+    await expect(page.getByRole("heading",{name:route.name==="Property Sharing"?"Property Sharing":new RegExp("^"+route.name.replace(/[.*+?^${}()|[\]\\]/g,"\\test("desktop: Explorer quick links open the linked operational views"")+"$"),level:1})).toBeVisible();
+    await expect(sidebar).not.toHaveClass(/sidebar-open/);
+    expect(await overflow()).toBeLessThanOrEqual(1);
+  }
+
+  await page.setViewportSize({width:360,height:800});
+  for(const name of ["Property Sale","Financials","Documents","Risk & Compliance","Property Sharing"]){
+    await openMenu();
+    const target=name==="Property Sharing"
+      ? page.locator(".nav-list").getByRole("button",{name:"Property Sharing",exact:true})
+      : page.getByTestId("module-directory-"+name);
+    await target.click();
+    const expected=name==="Property Sharing"?"Property Sharing":name;
+    await expect(page.getByRole("heading",{name:new RegExp("^"+expected+"$"),level:1})).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+  }
+});
+
 test("desktop: Explorer quick links open the linked operational views", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "Explorer shortcut checks run on desktop only.");
   await openExplorer(page);
