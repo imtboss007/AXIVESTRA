@@ -55,3 +55,19 @@ This is the durable governance record of the user's Universal UI / UX / VFX / Mo
 The programme is not complete until the supplied sources are status-tracked; useful technologies have licence and compatibility reviews; selected capabilities are actually implemented; coherent reusable design presets, motion/interaction systems and suitable VFX/3D capabilities exist; the showcase has real working examples; desktop/mobile/browser tests, accessibility and performance checks have run; existing functionality is preserved; no unapproved paid dependency is added; and no critical regression remains. Report only evidence-backed status.
 
 See MASTER_PROJECT_CONTINUITY_AND_IMPLEMENTATION_REGISTER.md for the live work ledger and VISUAL_TECHNIQUE_SOURCE_RECOVERY.md plus ORIGINAL_400_PLUS_TECHNIQUE_COLLECTION.md for collection separation and recovery status.
+
+## Supplemental nine foundational UX laws — separate collection
+
+The user supplied these nine laws on 11 December 2026 as an additional AXIVESTRA implementation and acceptance requirement:
+
+1. Jakob's Law
+2. Hick's Law
+3. Fitts's Law
+4. Von Restorff Effect
+5. Doherty Threshold
+6. Miller's Law
+7. Goal-gradient Effect
+8. Aesthetic-Usability Effect
+9. Peak-End Rule
+
+Keep this nine-law set separate from the independent 19 UX/motion-principle collection and the 400+ visual-technique / 462 mixed-reference inventories. Inspect the existing product and the current audit before adding UI or code. Do not duplicate a law that is already present; identify the actual workflow and scope, classify whether the evidence is a production feature, a partial foundation or a lab-only example, and add only the missing behaviour needed for a real user outcome. Do not treat visual resemblance or a static demonstration as proof of usability. Record unverified user-study, route, accessibility, latency and physical-device acceptance explicitly. See `AXIVESTRA-NINE-UX-LAWS-IMPLEMENTATION-AUDIT.md` for the current evidence-based status.

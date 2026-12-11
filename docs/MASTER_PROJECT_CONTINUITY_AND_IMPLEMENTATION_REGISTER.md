@@ -224,3 +224,13 @@ PR #130 remains open/draft and stacked on PR #129. No merge, deployment, remote 
 ### Operating rule
 
 Continue in the existing AXIVESTRA repository, use open-source/free-first compatible options, batch independent work where safe, and report inspected/verified/implemented files/tests/pass/fail/remaining. Do not ask the user to repeat the supplied inventory. Do not claim a capability is implemented merely because it appears in a prompt, catalogue, Studio demo or source repository. No merge or deployment without explicit approval.
+
+## 14. Supplemental nine foundational UX laws — user-confirmed 11 December 2026
+
+The user added a separate nine-law requirement: Jakob's Law, Hick's Law, Fitts's Law, Von Restorff Effect, Doherty Threshold, Miller's Law, Goal-gradient Effect, Aesthetic-Usability Effect and Peak-End Rule. These are **not** a replacement for or an extension of the 19 UX/motion principles, the original 400+ visual-technique collection or the 462 mixed-reference bank.
+
+- The current baseline audit is in `docs/AXIVESTRA-NINE-UX-LAWS-IMPLEMENTATION-AUDIT.md`.
+- Existing evidence is retained rather than duplicated: Hick's Law in counted module quick filters; Fitts's Law in selected 44px controls (partial); Von Restorff in primary-action/attention hierarchy (partial); Doherty in immediate feedback (partial); Peak-End in result/blocked notices (partial); Jakob/Miller foundations in navigation and dashboard grouping; Goal-gradient in real data-health completion; aesthetic-usability foundations in 26 theme presets.
+- No user study or full route/physical-device validation is claimed by this baseline. Further work must close the specific gaps in the audit, not add duplicate demonstration cards.
+- Keep the 19 principles at 19. Cross-reference overlapping laws in the supplemental audit without changing collection counts.
+

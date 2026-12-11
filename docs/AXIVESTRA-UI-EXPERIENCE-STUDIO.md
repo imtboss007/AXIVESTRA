@@ -21,7 +21,7 @@ This is a Studio-level implementation. It is not a claim that every AXIVESTRA ro
 
 ## Technique browser and generative VFX — 10 December 2026
 
-The Studio adds a **Technique Library** tab that reads all 462 rows from the source catalogue and makes them searchable by technique name, intended value, method/repository fit, quality gate, category and decision status. This is a mixed reference bank, not a tally of completed features. Progressive rendering limits the initial DOM to the first 36 matches.
+The Studio adds a **Reference Register** tab (the technique/reference library) that reads all 462 rows from the source catalogue and makes them searchable by technique name, intended value, method/repository fit, quality gate, category and decision status. This is a mixed reference bank, not a tally of completed features. Progressive rendering limits the initial DOM to the first 36 matches.
 
 The VFX tab adds an original Canvas2D **Generative Force Field** with four behaviours: noise flow, pointer attraction, pointer repulsion and orbit. Field intensity is adjustable. Quality profiles cap the field at 24, 44 or 68 particles; device-pixel ratio is capped; the animation loop pauses while off-screen or the document is hidden; observers and frames are cleaned up on unmount. Reduced motion produces a static render. It does not add WebGL, WebGPU, a 3D model renderer or a new runtime dependency.
 
