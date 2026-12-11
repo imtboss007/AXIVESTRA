@@ -158,7 +158,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <button type="button" className={tab==="motion"?"active":""} aria-pressed={tab==="motion"} onClick={()=>setTab("motion")}><Activity size={15}/> Motion</button>
    <button type="button" className={tab==="principles"?"active":""} aria-pressed={tab==="principles"} onClick={()=>setTab("principles")}><Activity size={15}/> 19 Principles</button>
    <button type="button" className={tab==="vfx"?"active":""} aria-pressed={tab==="vfx"} onClick={()=>setTab("vfx")}><Aperture size={15}/> VFX</button>
-   <button type="button" className={tab==="techniques"?"active":""} aria-pressed={tab==="techniques"} onClick={()=>setTab("techniques")}><Layers3 size={15}/> Technique Library</button>
+   <button type="button" className={tab==="techniques"?"active":""} aria-pressed={tab==="techniques"} onClick={()=>setTab("techniques")}><Layers3 size={15}/> Reference Register</button>
    <button type="button" className={tab==="map"?"active":""} aria-pressed={tab==="map"} onClick={()=>setTab("map")}><Layers3 size={15}/> Capabilities</button>
   </nav>
   {tab==="presets"&&<div className="ax-studio-layout">
@@ -240,8 +240,8 @@ export default function UIExperienceStudio({settings,onChange}:Props){
   </div>}
   {tab==="techniques"&&<section className="ax-technique-library" aria-label="Source-derived technique and reference library">
    <header className="ax-technique-library-head">
-    <div><span className="section-kicker">SOURCE REGISTER / CREATIVE ENGINEERING</span><h3>462 technique & reference entries</h3><p>This is the recovered mixed reference bank: interaction patterns, motion, VFX, visual styles, data visualisation, AI interfaces, accessibility, performance and architecture. A catalogue entry is not a claim that the feature is installed or shipped.</p></div>
-    <div className="ax-technique-library-count"><strong>{TECHNIQUE_ENTRIES.length}</strong><small>source-derived entries</small></div>
+    <div><span className="section-kicker">SOURCE REGISTER / CREATIVE ENGINEERING</span><h3>462 mixed source references</h3><p>This is a mixed source-derived reference bank—not a count of pure techniques. It combines interaction patterns, motion and VFX concepts, design styles, visualisation forms, AI and architecture references, validation requirements and showcase ideas. The exact source categories and counts are documented separately. Nothing here is claimed as shipped merely because it appears in the register.</p></div>
+    <div className="ax-technique-library-count"><strong>{TECHNIQUE_ENTRIES.length}</strong><small>mixed references · not implementations</small></div>
    </header>
    <div className="ax-technique-toolbar">
     <label className="ax-technique-search">Search the library<input type="search" value={techniqueQuery} onChange={event=>{setTechniqueQuery(event.target.value);setTechniqueLimit(36);}} placeholder="Search technique, benefit, method or source…"/></label>
@@ -255,7 +255,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
     <details><summary>Implementation and quality gates</summary><p><strong>Method / repository fit:</strong> {item.method}</p><p><strong>Licence / quality gate:</strong> {item.qualityGate}</p></details>
    </article>)}</div>
    {filteredTechniques.length>techniqueLimit&&<button type="button" className="ax-technique-load-more" onClick={()=>setTechniqueLimit(value=>Math.min(value+36,filteredTechniques.length))}>Show next {Math.min(36,filteredTechniques.length-techniqueLimit)} entries</button>}
-   <div className="ax-technique-source-note"><strong>Source-integrity rule</strong><p>The 462 entries are mixed references, not 462 visual effects or 462 implemented features. Each technique must pass product-fit, licence, performance, responsive, accessibility and evidence checks before it is adopted.</p></div>
+   <div className="ax-technique-source-note"><strong>Source-integrity rule</strong><p>462 is the total mixed-reference count, not the number of pure techniques, effects or shipped capabilities. Design styles, data/AI/architecture references, quality requirements and showcase categories remain distinct from implementable techniques. Each candidate must pass product-fit, licence, performance, responsive, accessibility and evidence checks before adoption.</p></div>
    <section className="ax-open-source-pack" aria-label="Verified open-source creative engineering sources">
     <header><span className="section-kicker">PUBLIC REPOSITORIES / SELECTIVE REUSE</span><h3>Open-source acceleration pack</h3><p>These are source projects, not wholesale dependencies. Existing AXIVESTRA components and data contracts stay in place.</p></header>
     <div className="ax-open-source-grid">
