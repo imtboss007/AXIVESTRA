@@ -128,3 +128,17 @@ The exact catalogue entry **Holographic cards** is now used on the real Module W
 ## Source-derived FLIP expansion — 11 December 2026
 
 The AXIVESTRA master prompt's exact motion technique **FLIP animations** is now used when record cards expand or collapse. The workbench captures card bounds before the state change, measures the new layout on the next frame, and animates the inverse translation/scale back to identity. It operates only on visible record cards, falls back to the immediate state change under reduced motion, and introduces no external dependency.
+
+
+## Dedicated Property Sharing workspace — 11 December 2026
+
+Property Sharing has been promoted from the generic module-workbench renderer to a dedicated first-class workspace route and primary navigation destination. It continues to read and write the existing `Sharing Property` records and saved `__shareAllocations` contact references; no new table, record format or ownership arithmetic was introduced.
+
+The dedicated view applies source techniques to the actual property-sharing workflow:
+- Bento-style KPI and register layout for property records, 100% allocation status, allocation review and mortgage/loan linkage.
+- Donut allocation visualisation and a property-by-property owner position ledger; percentages remain tied to their source property and are never summed across unrelated properties.
+- Transfer-stage timeline/filtering for proposed, terms agreed, due diligence, draft deed, registration, mutation, completed, disputed and cancelled states.
+- Recognition-over-recall filter chips, status/search filters, sorting and progressive disclosure of deed, transfer, mortgage, loan and settlement details.
+- Responsive owner cards, keyboard-visible focus, reduced-motion-safe interactions and the existing add/edit/delete/follow-up/task/WhatsApp actions.
+
+**Boundary:** the workspace displays the user's saved information; it does not independently verify title, beneficial ownership, deed validity, encumbrances, stamp duty, lender consent or registration.
