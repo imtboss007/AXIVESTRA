@@ -104,7 +104,7 @@ The Module Workbench now uses a first production slice of named reference-bank t
 
 | Source technique / pattern | Production implementation | Scope |
 |---|---|---|
-| Recognition over recall / quick filter chips | Counted All, Follow-up set, No follow-up and Needs attention chips | All module workbenches |
+| Visual hierarchy, Progressive disclosure and Hick's Law | Counted quick filters reduce repeated navigation through status options; clear result counts and sorting expose the next useful choice | All module workbenches |
 | Contextual filtering / contextual empty states | Needs-attention filter reuses the same real record-completeness rule shown by the data-health KPI | All module workbenches |
 | Search feedback | Accessible labelled search with clear action and live result count | All module workbenches |
 | Sorting and scan hierarchy | Default, name, highest value and next-follow-up sort modes | All module workbenches |
@@ -113,3 +113,8 @@ The Module Workbench now uses a first production slice of named reference-bank t
 | Interruptible / reduced-motion behaviour | Filter/control transitions and card entry animation are suppressed for reduced-motion preference | Module workbench controls |
 
 This is a real production increment, not a claim that all catalogue entries or all 19 principles have been completed. The 462-entry catalogue remains a mixed reference bank and is not represented as 462 shipped features. VFX and motion techniques remain selective: only effects that support the workflow and meet performance, accessibility and licensing gates should ship in data-heavy business screens.
+
+
+## Source-derived magnetic interaction — 11 December 2026
+
+The catalogue's exact **Magnetic buttons where suitable** reference is now applied to the two high-intent Create/Add record actions in the Module Workbench. The adapted React Bits Magnet implementation uses a restrained 5px offset and low tilt, and activates only for fine-pointer devices when reduced motion is not requested. Touch devices and reduced-motion users receive the unchanged native button. This effect is deliberately not attached to every button or data row.

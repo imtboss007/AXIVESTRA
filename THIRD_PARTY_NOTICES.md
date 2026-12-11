@@ -41,3 +41,10 @@ SOFTWARE.
 Copyright (c) 2026 David Haz.
 
 The AXIVESTRA integration also includes an adapted copy of the React Bits `GlareHover` TypeScript component and CSS, from the same `DavidHDev/react-bits` source revision recorded above. It is covered by the same MIT + Commons Clause License Condition v1.0 reproduced in this notice. The component is used only as part of AXIVESTRA's application UI; the component itself is not sold or redistributed as a standalone library.
+
+
+## React Bits — Magnet
+
+Copyright (c) 2026 David Haz.
+
+The AXIVESTRA integration includes an adapted TypeScript implementation of the React Bits `Magnet` component from `DavidHDev/react-bits` at commit `c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3`, path `src/ts-default/Animations/Magnet/Magnet.tsx`. It is covered by the MIT + Commons Clause License Condition v1.0 reproduced above. AXIVESTRA uses it only as part of the application and does not sell or distribute the component as a standalone library.

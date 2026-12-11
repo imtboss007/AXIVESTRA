@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } from "./lib/indian-amount.mjs";
 import { downloadIntelligencePdf, downloadIntelligencePptx, downloadExcelWorkbook } from "./lib/report-export.mjs";
 import { parseFollowUps } from "./lib/follow-ups";
+import AxivestraMagnet from "./AxivestraMagnet";
 import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
 
 type ModuleRecord = {
@@ -331,7 +332,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <span className="ax-kicker"><Sparkles size={13}/> MODULE INTELLIGENCE · {String(records.length).padStart(2,"0")} RECORDS</span>
         <h2>{moduleName}</h2><p>{description}</p>
         <div className="ax-module-hero-actions">
-          <button className="ax-action-primary" onClick={onAdd}><Plus size={15}/> Create record</button>
+          <AxivestraMagnet className="ax-module-magnet-cta"><button className="ax-action-primary" onClick={onAdd}><Plus size={15}/> Create record</button></AxivestraMagnet>
           <button className="ax-action-ghost" onClick={()=>setView("data")}><ClipboardList size={15}/> Data completeness</button>
           {onEditModule && <button className="ax-action-ghost" onClick={onEditModule}><Pencil size={15}/> Configure workspace</button>}
           {onDeleteModule && <button className="ax-action-ghost ax-custom-module-delete" onClick={onDeleteModule}><Trash2 size={15}/> Delete empty workspace</button>}
@@ -499,6 +500,6 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <div className="ax-record-quick-actions"><button onClick={()=>onSchedule(record,followUpPeople[0]||linked[0])}><CalendarClock size={13}/>Follow-up</button>{linked.length ? linked.map(contact=><button key={contact.id} onClick={()=>onWhatsApp(contact.id,record.id)}><MessageCircle size={13}/>Message {contact.name.split(" ")[0]}</button>) : <button onClick={()=>onWhatsApp(undefined,record.id)}><MessageCircle size={13}/>WhatsApp</button>}<button onClick={()=>toggleExpanded(record.id)}><ArrowUpRight size={13}/> {expandedRow?"Collapse":"Open record"}</button></div>
       </article>;
     })}</div>}
-    <div className="ax-module-footer"><span><CheckCircle2 size={14}/> Live module view · {filtered.length} shown of {records.length} saved records</span><button onClick={onAdd}><Plus size={15}/> Add another {moduleName.toLowerCase()} record</button></div>
+    <div className="ax-module-footer"><span><CheckCircle2 size={14}/> Live module view · {filtered.length} shown of {records.length} saved records</span><AxivestraMagnet className="ax-module-magnet-cta"><button onClick={onAdd}><Plus size={15}/> Add another {moduleName.toLowerCase()} record</button></AxivestraMagnet></div>
   </section>;
 }
