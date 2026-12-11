@@ -12,6 +12,7 @@ const checks=[
  ["the generic ModuleWorkbench excludes the Property Sharing route",app.includes('(modules.some(m=>m.name===active) && active !== "Sharing Property")')],
  ["the dedicated workspace reuses the saved allocation JSON and contact references",workspace.includes('__shareAllocations')&&workspace.includes('contacts.find(contact=>contact.id===row.contactId)')],
  ["owner allocation integrity is checked per property against 100 percent",workspace.includes('Math.abs(total-100)<=0.0001')&&workspace.includes('Each share is checked against its own property record')],
+ ["blank share percentages are not treated as valid zero-percent positions",workspace.includes("row.sharePercent.trim().length>0")],
  ["deed, mortgage, encumbrance, loan and settlement fields are surfaced",["transferInstrument","deedNumber","mortgageType","encumbranceStatus","loanAmount","outstandingLoanAmount","settlementAmount","settlementStatus"].every(key=>workspace.includes(key))],
  ["filtering and sorting operate on saved property and owner data",workspace.includes('Allocation needs review')&&workspace.includes('Mortgage / loan linked')&&workspace.includes('Next follow-up')],
  ["workspace actions reuse existing edit, follow-up, schedule, WhatsApp and delete flows",workspace.includes("props.onEdit(record)")&&workspace.includes("props.onAddFollowUp(record,primaryContact)")&&workspace.includes("props.onSchedule(record,primaryContact)")&&workspace.includes("props.onWhatsApp(primaryContact.id,record.id)")&&workspace.includes("props.onDelete(record.id)")],

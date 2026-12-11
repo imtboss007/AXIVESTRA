@@ -41,7 +41,7 @@ function allocationsFor(record:PropertyRecord):Allocation[]{
 function allocationSummary(record:PropertyRecord,contacts:ContactRecord[]){
   const rows=allocationsFor(record).map(row=>({...row,owner:contacts.find(contact=>contact.id===row.contactId),percentage:Number(row.sharePercent)}));
   const total=rows.reduce((sum,row)=>sum+(Number.isFinite(row.percentage)?row.percentage:0),0);
-  const valid=rows.length>0&&rows.every(row=>Number.isFinite(row.percentage)&&row.percentage>=0&&row.percentage<=100&&Boolean(row.owner))&&Math.abs(total-100)<=0.0001;
+  const valid=rows.length>0&&rows.every(row=>row.sharePercent.trim().length>0&&Number.isFinite(row.percentage)&&row.percentage>=0&&row.percentage<=100&&Boolean(row.owner))&&Math.abs(total-100)<=0.0001;
   return {rows,total,valid};
 }
 function transferStatus(record:PropertyRecord){return clean(record.moduleData?.transferStatus)||clean(record.status)||"Unspecified";}
