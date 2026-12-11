@@ -375,6 +375,7 @@
 .ax-effect-spiral.active i{animation:ax-spiral .75s ease-in-out 2}
 @keyframes ax-spiral{0%{transform:rotate(0) scale(1)}50%{transform:rotate(540deg) scale(1.2)}100%{transform:rotate(1080deg) scale(1)}}
 .ax-effect-reveal{display:grid;place-items:center;background:radial-gradient(circle at var(--px,50%) var(--py,50%),#b99a6844 0 9%,transparent 38%),var(--ax-ui-surface);font-size:11px}
+.ax-effect-reveal:focus-visible{outline:2px solid var(--ax-ui-accent);outline-offset:3px}
 .ax-effect-gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px}
 .ax-effect-gallery span{flex:0 0 100px;display:grid;align-content:space-between;min-height:78px;padding:9px;border-radius:8px;background:var(--ax-ui-accentSoft);color:var(--ax-ui-accent);scroll-snap-align:start;font-size:11px;font-weight:700}
 .ax-effect-gallery b{font-size:10px;opacity:.6}
