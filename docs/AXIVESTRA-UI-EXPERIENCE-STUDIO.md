@@ -39,3 +39,9 @@ No dependency, cloud model, API credential, paid service or hosted rendering pro
 ## Particle morph preview — 11 December 2026
 
 The opt-in VFX module list now contains **Particle morph**. It transitions one deterministic Canvas2D particle set between four selectable forms: orbit, grid, wave and spiral. Particle count follows the Studio's existing low / balanced / high tiers (24 / 44 / 68). The selection controls are keyboard/touch operable; OS and in-app reduced-motion settings show the selected form without animation. Resize, visibility and document lifecycle cleanup are applied. This remains an isolated explanatory Studio preview, not a production data effect, GPU particle simulation or 3D model viewer.
+
+## Navigation reference patterns — 11 December 2026
+
+The Studio navigation showcase now contains twelve interactive pattern prototypes: the ten deduplicated concepts from Images 3/4 plus Floating pill and Bottom search as two additional Image 8 concepts. Bottom search filters the five sample destinations and returns a selected destination; drawer previews expose accessible open/close and current destination state. The picker and navigation targets use 44px minimum touch targets. Reduced-motion previews suppress navigation transitions.
+
+These remain isolated Studio prototypes, not replacements for AXIVESTRA's seventeen-workspace sidebar or production route navigation. The remaining Image 8 candidates (shrinking-on-scroll, grow-into-menu, swipe tabs, animated icons, push-over drawer, hold shortcuts, collapsing title and swipe-back) remain separately tracked. See AXIVESTRA-NAVIGATION-REFERENCE-AUDIT.md for the complete screenshot mapping, test scope and ten external website references.

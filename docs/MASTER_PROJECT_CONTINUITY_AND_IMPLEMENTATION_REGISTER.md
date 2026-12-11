@@ -242,3 +242,13 @@ The user added a separate nine-law requirement: Jakob's Law, Hick's Law, Fitts's
 - No new runtime package, GPU renderer, shader, cloud provider, schema or database migration was added.
 - Only the matching `Particle morphing` row in the generative/particle catalogue category is reclassified as EXISTING CAPABILITY. The original 400+ collection, 462 mixed-reference catalogue and 19 UX principles remain separate inventories.
 - Exact-head unit, production build, desktop/mobile Playwright and Windows/Android package checks are required before this slice is called validated. Do not infer browser success from the implementation alone.
+
+## 16. Navigation patterns and external website-reference audit — 11 December 2026
+
+- Added a selectable Studio prototype for all ten deduplicated Image 3/4 navigation concepts: Morphing, Top morph, Bottom morph, Layered drawer, Right drawer, Serif drawer, Diagonal full-screen, Push-down drawer, Minimal top morph and Page-drop navigation.
+- Added two distinct Image 8 prototypes: Floating pill and Bottom search. The remaining eight Image 8 mobile navigation concepts remain candidates, not completed work.
+- Bottom search is functional within the prototype: filtering, accessible result list, destination selection, Escape/close and mobile layout. Drawer open/close and selected state are exposed to assistive technology. Pattern-picker controls and sample navigation targets use at least 44 CSS-pixel minimum height.
+- Browser tests cover the twelve pattern choices, representative destination selection, bottom search, drawer state, mobile target size and horizontal overflow. At this checkpoint, exact-head stacked validation run #48825473751 is still running on code commit 1fde83191033a715ea2f05b903bacb18fe0400b8; only mark it passed after final GitHub evidence.
+- Added ten independently researched official website references and extracted lessons in AXIVESTRA-NAVIGATION-REFERENCE-AUDIT.md: Linear, Notion, Vercel, Slack, Figma, Webflow, HubSpot, Zapier, Raycast and Calendly. These are external research references, not user-supplied screenshot names and not copied components.
+- The Studio remains an isolated showcase. None of these navigation effects are thereby certified as production-wide navigation changes; Image 8's remaining concepts and physical-device testing remain open.
+

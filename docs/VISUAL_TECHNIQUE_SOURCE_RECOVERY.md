@@ -330,12 +330,66 @@ The latest AXIVESTRA continuation message adds selected reference screenshots. T
 
 | User reference | Visible source concepts | AXIVESTRA treatment |
 |---|---|---|
-| Image 3 | Morphing navigation, top morph, layered/right drawers, bottom morph, serif drawer, diagonal full-screen, minimal top morph, page-drop and push-down navigation | Added a selectable navigation-pattern lab in the existing UI Experience Studio. The prototypes are isolated from production route state. |
+| Image 3 | Morphing navigation, top morph, layered/right drawers, bottom morph, serif drawer, diagonal full-screen, minimal top morph, page-drop and push-down navigation | All ten source concepts now have selectable, isolated prototypes in the existing UI Experience Studio. The test inventory is documented in AXIVESTRA-NAVIGATION-REFERENCE-AUDIT.md; these prototypes do not change production route state. |
 | Image 4 | Repeats the 10 navigation-pattern concepts in a second visual presentation | Deduplicated against Image 3; retained as corroborating visual direction, not ten additional unique techniques. |
 | Image 5 | Action spiral, dynamic hand/cursor reveal, infinite gallery, zero gravity, 3D environment, dust hologram | Added six opt-in lightweight prototypes to the existing Studio. CSS previews are not represented as production WebGL/3D or a full particle engine. |
 | Image 6 | Pulse to confirm, expand same element, crossfade icons with blur, rubber band past edge, mask reveals, staged focus, Fitts's Law, Hick's Law and Doherty threshold | Cross-map to the existing 19-principle lab and interaction catalogue. Any production use must preserve instant feedback, reduced-motion alternatives, keyboard/touch operation and truthful progress. |
-| Image 8 | Shrinking-on-scroll navigation, floating pill, grow-into-menu, swipe between tabs, animated icons, bottom search, push-over drawer, hold shortcuts, collapsing title and swipe-back | Add as navigation interaction candidates; only the shared subset is represented in the new prototypes. Native browser/platform back and swipe behaviour must not be trapped or overridden. |
+| Image 8 | Shrinking-on-scroll navigation, floating pill, grow-into-menu, swipe between tabs, animated icons, bottom search, push-over drawer, hold shortcuts, collapsing title and swipe-back | Floating pill and bottom search are now additional isolated Studio prototypes. The other eight Image 8 concepts remain RESEARCH CANDIDATES; they are not counted as implemented. Native browser/platform back and swipe behaviour must not be trapped or overridden. |
 
 **Image accounting:** Images 3 and 4 overlap substantially; Image 8 adds distinct mobile navigation patterns. Do not count repeated presentations as unique techniques. The user also refers to two earlier images containing a 400+ technique collection. The current recovered catalogue remains 462 exact-name-deduplicated mixed creative-engineering references; the standalone original 400+ image/source pack itself is not present in the currently attached eight images. Keep this distinction explicit until that original pack is recovered.
 
-**Implementation boundary:** The new Studio prototypes demonstrate interaction patterns and creative effects in a controlled showcase. They do not establish route-wide production adoption, actual WebGL rendering, native mobile gesture integration or full-device acceptance. Those require separate implementation and tests against the real application navigation and supported devices.
+**Implementation boundary:** The Studio prototypes demonstrate interaction patterns in a controlled showcase. They do not establish route-wide production adoption, actual WebGL rendering, native mobile gesture integration or physical-device acceptance. The desktop/mobile acceptance tests exercise the prototype in Chromium emulation only. The Image 8 candidates listed above require their own design and implementation decisions before being promoted.
+
+## 8. Navigation pattern implementation and external reference research — 11 December 2026
+
+### User-supplied screenshot patterns
+
+The existing Experience Studio now contains twelve selectable navigation prototypes:
+
+| Source grouping | Pattern | Studio status |
+|---|---|---|
+| Image 3/4 | Morphing navigation | Implemented prototype |
+| Image 3/4 | Top morphing navigation | Implemented prototype |
+| Image 3/4 | Bottom morphing navigation | Implemented prototype |
+| Image 3/4 | Layered drawer | Implemented prototype |
+| Image 3/4 | Right-side drawer | Implemented prototype |
+| Image 3/4 | Serif side drawer | Implemented prototype |
+| Image 3/4 | Diagonal full-screen | Implemented prototype |
+| Image 3/4 | Push-down drawer | Implemented prototype |
+| Image 3/4 | Minimal top morph | Implemented prototype |
+| Image 3/4 | Page-drop navigation | Implemented prototype |
+| Image 8 | Floating pill | Implemented additional prototype |
+| Image 8 | Bottom search | Implemented additional prototype |
+
+Images 3 and 4 remain one deduplicated source set. Image 8 is a separate set: shrinking-on-scroll, grow-into-menu, swipe between tabs, animated icons, push-over drawer, hold shortcuts, collapsing title and swipe-back remain RESEARCH CANDIDATES. They are not included in the twelve-prototype count.
+
+The navigation showcase remains isolated from the application's production route state. It includes selectable destinations, accessible names and expanded/selected states, Escape-to-close behaviour, a searchable bottom navigation preview, 44 CSS-pixel minimum touch targets and reduced-motion handling. Its desktop/mobile browser tests were added on code commit 1fde83191033a715ea2f05b903bacb18fe0400b8; the exact-head stacked CI run was still in progress at the time of this update. Do not mark that browser suite passed until its GitHub run concludes successfully.
+
+### Ten external website references — independently researched
+
+These are external product references, not part of the user's screenshot inventory. Only public, official product/help sources were consulted; no third-party component code, design assets or runtime dependency was copied.
+
+| Product | Official reference | Navigation lesson to evaluate for AXIVESTRA |
+|---|---|---|
+| Linear | https://linear.app/docs/favorites | User-controlled favorites in the sidebar and command-menu access; keyboard route to favorite items. |
+| Notion | https://www.notion.com/help/navigate-with-the-sidebar | Nested sections, hideable/collapsible groups, reorderable pages and sidebar resizing. |
+| Vercel | https://vercel.com/changelog/dashboard-navigation-redesign-rollout | Resizable/hideable sidebar, consistent team/project navigation, common workflows prioritized and one-handed mobile bottom bar. Changelog date: 26 February 2026. |
+| Slack | https://slack.com/help/articles/201374536-Slack-keyboard-shortcuts | Keyboard-driven search, workspace switching, tab switching and sidebar resizing. |
+| Figma | https://help.figma.com/hc/en-us/articles/360039831974-Explore-the-navigation-bar-and-left-sidebar | Separate workflow navigation rail, contextual left/right panels and a minimize-all mode for more workspace canvas. |
+| Webflow | https://help.webflow.com/hc/en-us/articles/33961304628627-Navbar | Responsive menu button appears at tablet breakpoint and below; one menu structure serves desktop and narrow viewports. |
+| HubSpot | https://knowledge.hubspot.com/help-and-resources/a-guide-to-hubspots-navigation | Business-process grouping, global search and Quick Create; menu contents vary with subscription and user permission. |
+| Zapier | https://help.zapier.com/hc/en-us/articles/16722578092429-Use-the-editor-to-build-and-view-your-Zaps | Top controls, left activity/navigation panel, central workflow canvas, contextual right inspector and bottom quick-app search. |
+| Raycast | https://manual.raycast.com/search-bar | Search-first, fuzzy destination/action finding, keyboard navigation, favorites, aliases and ranked results. |
+| Calendly | https://calendly.com/help/meet-the-new-calendly | Refreshed navigation plus a separate profile/account menu for user-level actions and settings. Updated 5 October 2026. |
+
+### AXIVESTRA-specific design implications
+
+1. Retain a stable domain-oriented sidebar for the seventeen operating workspaces; use grouping and collapse to reduce visual noise rather than hiding core business destinations behind animated navigation.
+2. Evaluate favorites/recents and a global command/search surface as additive navigation layers. Do not make search the only route to legal, property, finance, task or compliance records.
+3. Consider the Vercel/Webflow mobile patterns only where the bottom navigation has a small, high-frequency destination set; do not duplicate all seventeen workspaces into a crowded bottom bar.
+4. Keep workspace identity, permissions and current team context visible. HubSpot's permission-dependent menu is a reminder that navigation visibility must not become an authorization mechanism.
+5. Keep context panels separate from the primary workspace route, borrowing the Figma/Zapier distinction between navigation, central work area and contextual inspector where it fits.
+6. Preserve keyboard navigation, Escape-to-close, screen-reader names, focus return, 44 CSS-pixel targets and reduced-motion behavior. Prototype pass is not proof of physical mobile-device acceptance.
+7. Evaluate favorites, keyboard command menu, collapsible group persistence and search as later production candidates only after route-level usability and access-control checks.
+
+No external reference above establishes a user requirement or authorizes copying proprietary implementation. The references are evidence for design evaluation, not a mandate to reproduce another product's visual language.

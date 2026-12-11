@@ -37,3 +37,12 @@
 - Added in-app and OS reduced-motion fallbacks, resize/visibility lifecycle cleanup and keyboard/touch-operable target selectors.
 - Added pure geometry regression tests to `npm test` and desktop browser acceptance for selection and reduced-motion behaviour.
 - No third-party runtime dependency, WebGL/WebGPU renderer, data schema or remote service was introduced.
+
+## Navigation pattern and reference audit — 11 December 2026
+
+- Expanded the existing UI Experience Studio navigation lab to twelve selectable patterns: ten deduplicated Image 3/4 concepts plus Floating pill and Bottom search from Image 8.
+- Added functional searchable bottom navigation results; accessible names, selected/expanded states, Escape-to-close and 44px minimum target sizes.
+- Added desktop/mobile Playwright acceptance for pattern selection, destination changes, drawer state, search and mobile overflow.
+- Added AXIVESTRA-NAVIGATION-REFERENCE-AUDIT.md with source-image boundaries, eight remaining Image 8 research candidates and ten independently researched official website references.
+- External references were used for design evaluation only. No external UI code, visual assets, paid service or runtime dependency was imported.
+- Exact-head CI: run #48825473751 was still in progress at the time of this changelog update; browser/packaging state must be confirmed from GitHub Actions before this change is called validated.
