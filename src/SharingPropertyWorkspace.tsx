@@ -194,7 +194,6 @@ export default function SharingPropertyWorkspace(props:Props){
             <button type="button" onClick={()=>props.onOpenSection?.("Financials")}><Wallet size={13}/>{moneyRows.length} transactions</button>
             <button type="button" onClick={()=>props.onOpenSection?.("Risk & Compliance")}><ShieldCheck size={13}/>{riskRows.length} risks</button>
             <button type="button" onClick={()=>props.onOpenSection?.("Approvals")}><ClipboardList size={13}/>{approvalRows.length} approvals</button>
-            <button type="button" onClick={()=>props.onOpenSection?.("Approvals")}><ClipboardList size={13}/>{approvalRows.length} approvals</button>
           </div>
           {expandedRow&&<div className="ax-sharing-detail-panel">
             <div><span>Registered deed value</span><strong>{formatMoney(data.registeredDeedValue)}</strong></div>
