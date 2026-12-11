@@ -247,7 +247,7 @@ test("desktop: all primary workspaces are reachable from navigation", async ({ p
   const nav = page.locator(".nav-list");
   const routes = [
     "Asset Intelligence", "Workspace Explorer", "Intelligence Hub", "AXIVESTRA Shift",
-    "All Properties", "Contacts", "Follow-up Registry", "Client & Deal Hub",
+    "All Properties", "Property Sharing", "Contacts", "Follow-up Registry", "Client & Deal Hub",
     "Financials", "Documents", "Schedule & Tasks", "Risk & Compliance",
     "Approvals", "WhatsApp Automation"
   ];
@@ -444,11 +444,20 @@ test("desktop and mobile: every module formats crores and opens table details, h
   test.setTimeout(240_000);
   const openSection=async(name:string)=>{
     if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
-    if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
+    if(name==="Sharing Property") await page.locator(".nav-list").getByRole("button",{name:"Property Sharing"}).click();
+    else if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
     else await page.locator(".nav-list").getByRole("button",{name:new RegExp("^"+name)}).click();
   };
   for(const module of expectedModules){
     await openSection(module);
+    if(module==="Sharing Property"){
+      const sharing=page.locator(".ax-sharing-workspace");
+      await expect(sharing).toBeVisible();
+      await expect(sharing.getByRole("heading",{name:"Shared assets and owner positions"})).toBeVisible();
+      await expect(sharing.locator(".ax-sharing-property-card")).toHaveCount(1);
+      await expect(sharing.locator(".ax-sharing-property-card")).toContainText("QA Sharing Property record");
+      continue;
+    }
     const workbench=page.locator(".ax-module-workbench");
     await expect(workbench).toBeVisible();
     await workbench.getByRole("tab",{name:/Table/}).click();
@@ -539,4 +548,75 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(page.getByText("QA appointment · Property Loans",{exact:true})).toHaveCount(0);
   await page.getByRole("button",{name:"Clear all filters"}).click();
   await expect(page.locator(".ax-followup-export__head span")).toContainText("17 entries");
+});
+
+
+test("desktop and mobile: Property Sharing is a dedicated first-class ownership workspace", async ({ page }) => {
+  const seed={
+    properties:[{
+      id:"qa-shared-property-01",title:"QA Co-owned Bengaluru Apartment",module:"Sharing Property",
+      location:"Bengaluru, Karnataka",value:"18000000",status:"Registered",contact:"QA Owner One",
+      primaryContactId:"qa-owner-one",targetDeadline:"2026-12-20",nextFollowUpDate:"2026-12-15",
+      nextAction:"Collect certified deed copy",notes:"Browser-only ownership workspace seed.",
+      createdAt:"2026-12-01T09:00:00.000Z",surveyNumber:"BBMP-PID-QA-01",ownershipDetails:"Co-owned apartment",
+      areaValue:"1200",areaUnit:"sq ft",dimensions:"30 x 40 ft",ratePerUnit:"15000",
+      moduleData:{
+        propertyType:"Apartment",sharingArrangement:"Co-ownership",sharingRatioPreset:"60:40",
+        transferInstrument:"Sale Deed",deedNumber:"QA/REG/2026/001",registrationDate:"2026-11-30",
+        transferStatus:"Registered",registeredDeedValue:"15000000",marketValue:"18000000",
+        mortgageType:"No mortgage",loanArrangement:"No loan",encumbranceStatus:"None identified",
+        settlementStatus:"Paid",settlementAmount:"200000",
+        __shareAllocations:JSON.stringify([
+          {contactId:"qa-owner-one",sharePercent:"60"},
+          {contactId:"qa-owner-two",sharePercent:"40"}
+        ]),
+        __contact_currentOwner:"qa-owner-one",__contact_incomingOwner:"qa-owner-two",
+        __contact_coOwner:"qa-owner-two",__contact_legalCounsel:"qa-lawyer"
+      }
+    }],
+    contacts:[
+      {id:"qa-owner-one",name:"QA Owner One",phone:"9000000001",role:"Current owner",notes:""},
+      {id:"qa-owner-two",name:"QA Owner Two",phone:"9000000002",role:"Incoming co-owner",notes:""},
+      {id:"qa-lawyer",name:"QA Conveyance Lawyer",phone:"9000000003",role:"Legal counsel",notes:""}
+    ]
+  };
+  await page.addInitScript(data=>{
+    localStorage.setItem("axivestra.workspaceMode","local");
+    localStorage.setItem("estateflow.properties",JSON.stringify(data.properties));
+    localStorage.setItem("estateflow.contacts",JSON.stringify(data.contacts));
+    localStorage.setItem("estateflow.tasks",JSON.stringify([]));
+  },seed);
+  await page.goto("/");
+  const mobile=(page.viewportSize()?.width||1440)<=720;
+  if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
+  await page.locator(".nav-list").getByRole("button",{name:"Property Sharing"}).click();
+  await expect(page.getByRole("heading",{name:"Property Sharing",level:1})).toBeVisible();
+  const workspace=page.locator(".ax-sharing-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".ax-sharing-property-card")).toHaveCount(1);
+  const card=workspace.locator(".ax-sharing-property-card").first();
+  await expect(card).toContainText("QA Co-owned Bengaluru Apartment");
+  await expect(card).toContainText("QA Owner One");
+  await expect(card).toContainText("QA Owner Two");
+  await expect(card).toContainText("60%");
+  await expect(card).toContainText("40%");
+  await expect(card).toContainText("Sale Deed");
+  await expect(card).toContainText("QA/REG/2026/001");
+  await expect(card.getByRole("img",{name:/100.00 percent/})).toBeVisible();
+  await expect(workspace.getByRole("heading",{name:"Owner-by-property register"})).toBeVisible();
+  await expect(workspace.locator(".ax-sharing-ledger-wrap")).toContainText("QA Owner One");
+  await workspace.getByRole("button",{name:/Allocation needs review/}).click();
+  await expect(workspace.locator(".ax-sharing-property-card")).toHaveCount(0);
+  await workspace.getByRole("button",{name:/All properties/}).click();
+  await expect(workspace.locator(".ax-sharing-property-card")).toHaveCount(1);
+  await card.getByRole("button",{name:"Inspect property"}).click();
+  await expect(card).toContainText("Registered deed value");
+  await expect(card).toContainText("Stamp duty & registration");
+  await card.getByRole("button",{name:"Edit ownership"}).click();
+  await expect(page.getByText("OWNERSHIP SHARE ALLOCATION")).toBeVisible();
+  await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  if(mobile){
+    const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
 });
