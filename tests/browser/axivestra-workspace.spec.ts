@@ -620,3 +620,43 @@ test("desktop and mobile: Property Sharing is a dedicated first-class ownership 
     expect(overflow).toBeLessThanOrEqual(1);
   }
 });
+
+
+test("Overview, Contacts, Financials and Follow-up Registry expose their domain-specific insight experiences", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  const overview = page.getByRole("region", { name: "Portfolio operating pulse" });
+  await expect(overview).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Portfolio command deck" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Six-month cashflow" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Where records sit" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Work requiring movement" })).toBeVisible();
+
+  const openWorkspace = async (name: string) => {
+    if ((page.viewportSize()?.width || 1440) <= 720) {
+      const menu = page.getByRole("button", { name: "Open menu" });
+      if (await menu.isVisible()) await menu.click();
+    }
+    await page.locator(".nav-list").getByRole("button", { name, exact: true }).click();
+  };
+
+  await openWorkspace("Contacts");
+  await expect(page.getByRole("region", { name: "Contact relationship intelligence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "People and saved connections" })).toBeVisible();
+
+  await openWorkspace("Financials");
+  const flow = page.getByRole("region", { name: "Recorded transaction flow" });
+  await expect(flow).toBeVisible();
+  await flow.getByRole("button", { name: "Transaction types" }).click();
+  await expect(flow.getByRole("button", { name: "Transaction types" })).toHaveAttribute("aria-pressed", "true");
+  await flow.getByRole("button", { name: "Monthly movement" }).click();
+  await expect(flow.getByRole("button", { name: "Monthly movement" })).toHaveAttribute("aria-pressed", "true");
+
+  await openWorkspace("Follow-up Registry");
+  await expect(page.getByRole("heading", { name: "Every commitment. Every person. One register." })).toBeVisible();
+  await page.getByRole("button", { name: "Timeline", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Follow-up timeline" })).toBeVisible();
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Follow-up calendar" })).toBeVisible();
+  await page.getByRole("button", { name: "Person", exact: true }).click();
+});
