@@ -6213,14 +6213,39 @@ h2,h3{color:#e5f2fc}
 .ax-modern-shell .ax-dashboard-summary__meta { display:flex; gap:22px; flex:0 0 auto; }
 .ax-modern-shell .ax-dashboard-summary__meta span { display:grid; gap:4px; color:var(--ax-ui-text,#20323d); font-size:12px; }
 .ax-modern-shell .ax-dashboard-summary__meta b { color:var(--ax-ui-muted,#667985); font-size:10px; font-weight:700; }
-.ax-modern-shell .ax-dashboard-shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin:15px 0 2px; }
-.ax-modern-shell .ax-dashboard-shortcuts button {
-  display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:8px 11px;
-  border:1px solid var(--ax-ui-border,#d9e2e8); border-radius:8px;
-  background:var(--ax-ui-surface,#fff); color:var(--ax-ui-text,#20323d);
-  font-size:12px; font-weight:700; cursor:pointer;
+.ax-modern-shell .ax-dashboard-quick-access {
+  min-width:0; margin:18px 0 3px; padding:15px 16px;
+  border:1px solid var(--ax-ui-border,#d9e2e8); border-radius:14px;
+  background:linear-gradient(135deg,var(--ax-ui-surface,#fff),var(--ax-ui-bg,#f5f8f8));
 }
-.ax-modern-shell .ax-dashboard-shortcuts button:hover { border-color:var(--ax-ui-accent,#287669); color:var(--ax-ui-accent,#287669); }
+.ax-modern-shell .ax-dashboard-quick-access__heading {
+  display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:12px;
+}
+.ax-modern-shell .ax-dashboard-quick-access__heading h2 {
+  margin:4px 0 0; color:var(--ax-ui-text,#20323d); font-size:14px; line-height:1.25; font-weight:850; letter-spacing:-.01em;
+}
+.ax-modern-shell .ax-dashboard-quick-access__heading p {
+  margin:0; color:var(--ax-ui-muted,#667985); font-size:10px; line-height:1.45; text-align:right;
+}
+.ax-modern-shell .ax-dashboard-shortcuts {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0;
+}
+.ax-modern-shell .ax-dashboard-shortcuts button {
+  display:grid; grid-template-columns:32px minmax(0,1fr) 15px; align-items:center; gap:9px;
+  min-width:0; min-height:44px; padding:7px 10px;
+  border:1px solid var(--ax-ui-border,#d9e2e8); border-radius:10px;
+  background:var(--ax-ui-surface,#fff); color:var(--ax-ui-text,#20323d);
+  font:inherit; font-size:11px; font-weight:750; line-height:1.35; text-align:left; cursor:pointer;
+  transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
+}
+.ax-modern-shell .ax-dashboard-shortcuts button:hover {
+  border-color:var(--ax-ui-accent,#287669); background:var(--ax-ui-accentSoft,#e8f4f2); transform:translateY(-1px);
+}
+.ax-modern-shell .ax-dashboard-shortcut-icon {
+  width:30px; height:30px; display:grid; place-items:center; border-radius:9px;
+  color:var(--ax-ui-accent,#287669); background:var(--ax-ui-accentSoft,#e8f4f2);
+}
+.ax-modern-shell .ax-dashboard-shortcuts button>svg:last-child { justify-self:end; color:var(--ax-ui-muted,#667985); }
 .ax-modern-shell .ax-dashboard-disclosure {
   margin-top:14px; border:1px solid var(--ax-ui-border,#d9e2e8);
   border-radius:11px; background:var(--ax-ui-surface,#fff); overflow:hidden;
@@ -6242,13 +6267,27 @@ h2,h3{color:#e5f2fc}
 .ax-modern-shell .ax-dashboard-disclosure:focus-within,
 .ax-modern-shell .ax-dashboard-disclosure>summary:focus-visible,
 .ax-modern-shell .ax-dashboard-shortcuts button:focus-visible { outline:3px solid var(--ax-ui-accent,#287669); outline-offset:2px; }
+.ax-modern-shell .ax-dashboard-quick-access:focus-within { border-color:var(--ax-ui-accent,#287669); }
+@media(max-width:1000px) {
+  .ax-modern-shell .ax-dashboard-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @media(max-width:720px) {
   .ax-modern-shell .ax-dashboard-summary { align-items:flex-start; flex-direction:column; gap:12px; padding:14px; }
   .ax-modern-shell .ax-dashboard-summary__meta { width:100%; justify-content:space-between; gap:12px; padding-top:10px; border-top:1px solid var(--ax-ui-border,#e3eaee); }
-  .ax-modern-shell .ax-dashboard-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
-  .ax-modern-shell .ax-dashboard-shortcuts button { justify-content:space-between; width:100%; min-height:44px; }
+  .ax-modern-shell .ax-dashboard-quick-access { padding:13px 12px; }
+  .ax-modern-shell .ax-dashboard-quick-access__heading { align-items:flex-start; flex-direction:column; gap:5px; }
+  .ax-modern-shell .ax-dashboard-quick-access__heading p { text-align:left; }
+  .ax-modern-shell .ax-dashboard-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .ax-modern-shell .ax-dashboard-shortcuts button { width:100%; }
   .ax-modern-shell .ax-dashboard-disclosure>summary { align-items:flex-start; flex-wrap:wrap; }
   .ax-modern-shell .ax-dashboard-disclosure>summary small { flex:1 0 100%; padding-right:24px; }
+}
+@media(max-width:380px) {
+  .ax-modern-shell .ax-dashboard-shortcuts { grid-template-columns:1fr; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ax-modern-shell .ax-dashboard-shortcuts button { transition:none; }
+  .ax-modern-shell .ax-dashboard-shortcuts button:hover { transform:none; }
 }
 
 

@@ -38,7 +38,7 @@
 - Modify: `tests/browser/axivestra-workspace.spec.ts`
 
 - [x] **Step 1: Add assertions** for a visible quick-access section, six existing icon-labelled destinations, 44px minimum height and mobile overflow.
-- [ ] **Step 2: Run the exact-head CI** and confirm the new assertions fail before the implementation is added.
+- [x] **Step 2: Run the exact-head CI** — the regression suite failed as expected on the new grouped-section contract before implementation.
 
 ### Task 2: Implement the dashboard section
 

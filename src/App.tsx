@@ -2699,14 +2699,20 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               today={today}
               onOpenWorkspace={name => go(name)}
             />
-            <nav className="ax-dashboard-shortcuts" aria-label="Quick access">
-              <button type="button" onClick={()=>go("All Properties")}>All records <ArrowUpRight size={14}/></button>
-              <button type="button" onClick={()=>go("Contacts")}>Contacts <ArrowUpRight size={14}/></button>
-              <button type="button" onClick={()=>go("Schedule & Tasks")}>Tasks & schedule <ArrowUpRight size={14}/></button>
-              <button type="button" onClick={()=>go("Financials")}>Financials <ArrowUpRight size={14}/></button>
-              <button type="button" onClick={()=>go("Documents")}>Documents <ArrowUpRight size={14}/></button>
-              <button type="button" onClick={()=>go("Sharing & Access")}>Sharing & access <ArrowUpRight size={14}/></button>
-            </nav>
+            <section className="ax-dashboard-quick-access" aria-label="Dashboard quick access">
+              <div className="ax-dashboard-quick-access__heading">
+                <div><span className="section-kicker">WORKSPACE SHORTCUTS</span><h2 id="ax-dashboard-quick-access-title">Quick access</h2></div>
+                <p>Jump straight to records and day-to-day work.</p>
+              </div>
+              <nav className="ax-dashboard-shortcuts" aria-label="Quick access">
+                <button type="button" onClick={()=>go("All Properties")}><span className="ax-dashboard-shortcut-icon"><LandPlot size={16} aria-hidden="true"/></span><span>All records</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Contacts")}><span className="ax-dashboard-shortcut-icon"><Users size={16} aria-hidden="true"/></span><span>Contacts</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Schedule & Tasks")}><span className="ax-dashboard-shortcut-icon"><CalendarClock size={16} aria-hidden="true"/></span><span>Tasks & schedule</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Financials")}><span className="ax-dashboard-shortcut-icon"><Calculator size={16} aria-hidden="true"/></span><span>Financials</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Documents")}><span className="ax-dashboard-shortcut-icon"><FileText size={16} aria-hidden="true"/></span><span>Documents</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Sharing & Access")}><span className="ax-dashboard-shortcut-icon"><Share2 size={16} aria-hidden="true"/></span><span>Sharing & access</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+              </nav>
+            </section>
             <details className="ax-dashboard-disclosure">
               <summary><span>Portfolio analytics</span><small>Charts and deeper portfolio insights</small></summary>
               <PortfolioAnalytics
