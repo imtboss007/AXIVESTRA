@@ -75,7 +75,7 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await expect(page.getByRole("heading",{name:/462 mixed source references/})).toBeVisible();
   await page.getByRole("searchbox",{name:/Search the library/}).fill("Particle morphing");
   await expect(page.locator(".ax-technique-card")).toHaveCount(1);
-  await expect(page.locator(".ax-technique-card")).toContainText("RESEARCH CANDIDATE");
+  await expect(page.locator(".ax-technique-card")).toContainText("EXISTING CAPABILITY");
   await page.getByRole("button",{name:/Reset/}).click();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","night-marine");
   await expect(page.locator("html")).toHaveAttribute("data-ax-reduced-motion","false");
@@ -105,6 +105,53 @@ test("mobile: studio collapses responsively and controls remain usable",async({p
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+
+
+
+test("desktop: six creative-reference effects work and respect in-app reduced motion",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="desktop-chromium","Desktop creative-effects interaction path.");
+  await openStudio(page);
+  await page.getByRole("button",{name:/19 Principles/}).click();
+  const effects=page.getByRole("region",{name:"Creative effects prototypes"});
+  await expect(effects.locator(".ax-effects-grid article")).toHaveCount(6);
+
+  const spiral=effects.locator(".ax-effect-spiral");
+  await spiral.click();
+  await expect(spiral).toHaveAttribute("aria-pressed","true");
+  await expect(spiral).toHaveClass(/active/);
+
+  const reveal=effects.locator(".ax-effect-reveal");
+  await reveal.focus();
+  const revealBefore=await reveal.evaluate(el=>Number.parseFloat(getComputedStyle(el).getPropertyValue("--px")));
+  await reveal.press("ArrowRight");
+  const revealAfter=await reveal.evaluate(el=>Number.parseFloat(getComputedStyle(el).getPropertyValue("--px")));
+  expect(revealAfter).toBeGreaterThan(revealBefore);
+
+  await expect(effects.locator(".ax-effect-gallery span")).toHaveCount(6);
+  const zeroGravity=effects.locator(".ax-effect-float");
+  await zeroGravity.click();
+  await expect(zeroGravity).toHaveAttribute("aria-pressed","true");
+  await expect(zeroGravity).toHaveClass(/active/);
+  const spatial=effects.locator(".ax-effect-3d");
+  await spatial.click();
+  await expect(spatial).toHaveAttribute("aria-pressed","true");
+  await expect(spatial).toHaveClass(/active/);
+  const hologram=effects.locator(".ax-effect-hologram");
+  await hologram.click();
+  await expect(hologram).toHaveAttribute("aria-pressed","true");
+  await expect(hologram).toHaveClass(/active/);
+
+  await page.getByRole("button",{name:/Motion/}).click();
+  await page.getByRole("checkbox",{name:/Reduce motion/}).check();
+  await page.getByRole("button",{name:/19 Principles/}).click();
+  const reducedEffects=page.getByRole("region",{name:"Creative effects prototypes"});
+  for (const selector of [".ax-effect-spiral",".ax-effect-float",".ax-effect-3d",".ax-effect-hologram"]) {
+    const control=reducedEffects.locator(selector);
+    await control.click();
+    await expect(control).toHaveAttribute("aria-pressed","true");
+    await expect(control).not.toHaveClass(/active/);
+  }
+});
 
 test("desktop: all 19 UX principles expose working interaction examples",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="desktop-chromium","Desktop interaction path.");
