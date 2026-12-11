@@ -660,3 +660,18 @@ test("Overview, Contacts, Financials and Follow-up Registry expose their domain-
   await expect(page.getByRole("heading", { name: "Follow-up calendar" })).toBeVisible();
   await page.getByRole("button", { name: "Person", exact: true }).click();
 });
+
+test("Overview quick access is grouped, responsive and touch-friendly", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  const section = page.getByRole("region", { name: "Dashboard quick access" });
+  await expect(section.getByRole("heading", { name: "Quick access" })).toBeVisible();
+  const shortcuts = section.getByRole("navigation", { name: "Quick access" });
+  await expect(shortcuts.getByRole("button")).toHaveCount(6);
+  const targetHeights = await shortcuts.getByRole("button").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
+  expect(targetHeights.every(height => height >= 44)).toBeTruthy();
+  if ((page.viewportSize()?.width || 1440) <= 720) {
+    const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+});
