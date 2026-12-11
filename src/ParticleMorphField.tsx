@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { UIExperienceSettings } from "./lib/ui-experience.mjs";
+export type { ParticleMorphShape } from "./lib/particle-morph.mjs";
 import {
   buildParticleMorphPoints, PARTICLE_MORPH_QUALITY_COUNTS,
   type ParticleMorphShape
