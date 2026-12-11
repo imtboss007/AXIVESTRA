@@ -399,6 +399,11 @@
 
 
 /* AXIVESTRA generative field: bounded Canvas2D particle motion, never a page-wide effect. */
+
+.ax-vfx-preview.ax-vfx-particle-morph{background:radial-gradient(ellipse at 50% 48%,#183f49 0%,#102333 58%,#081522 100%)}
+.ax-vfx-preview.ax-vfx-particle-morph::before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 50% 50%,#7de5df10,transparent 48%);pointer-events:none}
+.ax-vfx-preview .axvfx-particle-morph{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;pointer-events:none}
+
 .ax-vfx-preview.ax-vfx-flow-field{background:radial-gradient(ellipse at 50% 45%,#183b43 0%,#0d1a28 56%,#07111d 100%)}
 .ax-vfx-preview.ax-vfx-flow-field::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(135deg,transparent 35%,#ffffff08 50%,transparent 65%);pointer-events:none}
 .ax-vfx-preview .axvfx-generative-field{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;pointer-events:none}

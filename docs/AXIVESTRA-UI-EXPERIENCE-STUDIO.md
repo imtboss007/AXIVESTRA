@@ -35,3 +35,7 @@ The VFX tab adds an original Canvas2D **Generative Force Field** with four behav
 - [VoiceStudio](https://github.com/debpalash/VoiceStudio): AGPL-3.0 voice tool; it remains a separate local application and is not embedded into AXIVESTRA.
 
 No dependency, cloud model, API credential, paid service or hosted rendering provider is added by this increment.
+
+## Particle morph preview — 11 December 2026
+
+The opt-in VFX module list now contains **Particle morph**. It transitions one deterministic Canvas2D particle set between four selectable forms: orbit, grid, wave and spiral. Particle count follows the Studio's existing low / balanced / high tiers (24 / 44 / 68). The selection controls are keyboard/touch operable; OS and in-app reduced-motion settings show the selected form without animation. Resize, visibility and document lifecycle cleanup are applied. This remains an isolated explanatory Studio preview, not a production data effect, GPU particle simulation or 3D model viewer.

@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Sparkles,Waves} from "lucide-react";
 import {UI_THEME_PRESETS,type UIExperienceSettings} from "./lib/ui-experience.mjs";
 import UXPrinciplesLab from "./UXPrinciplesLab";
+import ParticleMorphField, {type ParticleMorphShape} from "./ParticleMorphField";
 import techniqueCatalogueMarkdown from "../docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md?raw";
 import "./ui-experience.css";
 
@@ -26,7 +27,8 @@ const TECHNIQUE_ENTRIES=parseTechniqueLibrary(techniqueCatalogueMarkdown);
 const TECHNIQUE_CATEGORIES=Array.from(new Set(TECHNIQUE_ENTRIES.map(item=>item.category)));
 const TECHNIQUE_STATUSES=Array.from(new Set(TECHNIQUE_ENTRIES.map(item=>item.status)));
 type FieldMode="flow"|"attract"|"repel"|"orbit";
-const EFFECTS=[["bloom","Bloom / glow","Soft light around highlights"],["grain","Film grain","Analog texture"],["hologram","Holographic","Iridescent sweep"],["scanlines","CRT scanlines","Display texture"],["liquid","Liquid glass","Layered translucent surface"],["particles","Particle field","Canvas2D linked particles"],["flow-field","Generative force field","Interactive particle attraction, repulsion and noise flow"]] as const;
+const EFFECTS=[["bloom","Bloom / glow","Soft light around highlights"],["grain","Film grain","Analog texture"],["hologram","Holographic","Iridescent sweep"],["scanlines","CRT scanlines","Display texture"],["liquid","Liquid glass","Layered translucent surface"],["particles","Particle field","Canvas2D linked particles"],["particle-morph","Particle morph","Canvas2D transitions between four particle forms"],["flow-field","Generative force field","Interactive particle attraction, repulsion and noise flow"]] as const;
+const PARTICLE_MORPH_TARGETS:readonly [ParticleMorphShape,string][]=[["orbit","Orbit"],["grid","Grid"],["wave","Wave"],["spiral","Spiral"]];
 
 function GenerativeField({quality,reducedMotion,mode,intensity,pointer}:{quality:UIExperienceSettings["vfxQuality"];reducedMotion:boolean;mode:FieldMode;intensity:number;pointer:{current:{x:number;y:number;active:boolean}}}){
  const ref=useRef<HTMLCanvasElement>(null);
@@ -108,6 +110,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
  const [effect,setEffect]=useState<string>("bloom");
  const [fieldMode,setFieldMode]=useState<FieldMode>("flow");
  const [fieldIntensity,setFieldIntensity]=useState(65);
+ const [morphShape,setMorphShape]=useState<ParticleMorphShape>("orbit");
  const [techniqueQuery,setTechniqueQuery]=useState("");
  const [techniqueCategory,setTechniqueCategory]=useState("all");
  const [techniqueStatus,setTechniqueStatus]=useState("all");
@@ -145,7 +148,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
  const triggerOnChange=()=>{if(previewTrigger==="change")replayMotion();};
  const reset=()=>{
   onChange({themeId:"night-marine",motionIntensity:55,motionSpeed:100,vfxQuality:"balanced",reducedMotion:false});
-  setEffect("bloom");setReplay(x=>x+1);setPreviewDuration(420);setPreviewEasing("cubic-bezier(0.2,0.8,0.2,1)");
+  setEffect("bloom");setFieldMode("flow");setFieldIntensity(65);setMorphShape("orbit");setReplay(x=>x+1);setPreviewDuration(420);setPreviewEasing("cubic-bezier(0.2,0.8,0.2,1)");
   setPreviewDirection("left");setPreviewTrigger("manual");setPreviewEnabled(true);
  };
  return <section className="data-panel ax-experience-studio" aria-label="UI, UX, motion and visual effects studio">
@@ -226,6 +229,11 @@ export default function UIExperienceStudio({settings,onChange}:Props){
      <label className="ax-range">Field intensity <output>{fieldIntensity}%</output><input aria-label="Field intensity" type="range" min="0" max="100" step="5" value={fieldIntensity} onChange={e=>setFieldIntensity(Number(e.target.value))}/></label>
      <small>Move the pointer over the preview to attract, repel or orbit particles. Touch and reduced-motion users retain the mode controls and a static field.</small>
     </div>}
+    {effect==="particle-morph"&&<div className="ax-field-controls" role="group" aria-label="Particle morph target">
+     <strong>Target form</strong>
+     <div className="ax-field-mode-grid">{PARTICLE_MORPH_TARGETS.map(([id,label])=><button type="button" key={id} aria-pressed={morphShape===id} className={morphShape===id?"selected":""} onClick={()=>setMorphShape(id)}>{label}</button>)}</div>
+     <small>Choose a form to morph the same particle set. Buttons work with keyboard and touch; reduced motion shows the selected form without animation.</small>
+    </div>}
     <label className="ax-range">Quality<select aria-label="VFX preview quality" value={settings.vfxQuality} onChange={e=>update({vfxQuality:e.target.value as UIExperienceSettings["vfxQuality"]})}><option value="low">Low · 24 particles</option><option value="balanced">Balanced · 44 particles</option><option value="high">High · 68 particles</option></select></label>
     <p className="ax-studio-note">Field render uses Canvas2D, bounded DPR, visibility pause and automatic cleanup. No third-party runtime or shader download.</p>
    </section>
@@ -233,9 +241,10 @@ export default function UIExperienceStudio({settings,onChange}:Props){
     <div className={"ax-vfx-preview ax-vfx-"+effect} onPointerMove={event=>{const rect=event.currentTarget.getBoundingClientRect();fieldPointer.current={x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height,active:true};}} onPointerLeave={()=>{fieldPointer.current={...fieldPointer.current,active:false};}}>
      {effect==="particles"&&<ParticleField quality={settings.vfxQuality} reducedMotion={settings.reducedMotion}/>} 
      {effect==="flow-field"&&<GenerativeField quality={settings.vfxQuality} reducedMotion={settings.reducedMotion} mode={fieldMode} intensity={fieldIntensity} pointer={fieldPointer}/>} 
-     <div className="ax-vfx-core"><span>AX</span><strong>{effect==="bloom"?"Luminous layer":effect==="grain"?"Analog texture":effect==="hologram"?"Iridescent material":effect==="scanlines"?"Display surface":effect==="flow-field"?"Generative particle field":"Refraction surface"}</strong><small>{effect==="flow-field"?"Pointer-driven Canvas2D · "+fieldMode:"Interactive effect study"}</small></div>
+     {effect==="particle-morph"&&<ParticleMorphField quality={settings.vfxQuality} reducedMotion={settings.reducedMotion} shape={morphShape}/>} 
+     <div className="ax-vfx-core"><span>AX</span><strong>{effect==="bloom"?"Luminous layer":effect==="grain"?"Analog texture":effect==="hologram"?"Iridescent material":effect==="scanlines"?"Display surface":effect==="flow-field"?"Generative particle field":effect==="particle-morph"?"Particle morph":"Refraction surface"}</strong><small>{effect==="flow-field"?"Pointer-driven Canvas2D · "+fieldMode:effect==="particle-morph"?"Canvas2D morph · "+morphShape:"Interactive effect study"}</small></div>
     </div>
-    <p className="ax-studio-note">{settings.reducedMotion?"Reduced motion is active: the field is rendered as a static composition.":"Pointer movement drives the selected field mode; the canvas pauses when off-screen or the document is hidden."} VFX remain isolated to the Studio and never obscure portfolio figures or legal data.</p>
+    <p className="ax-studio-note">{effect==="particle-morph"?(settings.reducedMotion?"Reduced motion is active: the selected particle form is rendered statically.":"Select Orbit, Grid, Wave or Spiral to morph the same particle set. The Canvas2D loop pauses off-screen or when the document is hidden."):(settings.reducedMotion?"Reduced motion is active: the field is rendered as a static composition.":"Pointer movement drives the selected field mode; the canvas pauses when off-screen or the document is hidden.")} VFX remain isolated to the Studio and never obscure portfolio figures or legal data.</p>
    </section>
   </div>}
   {tab==="techniques"&&<section className="ax-technique-library" aria-label="Source-derived technique and reference library">

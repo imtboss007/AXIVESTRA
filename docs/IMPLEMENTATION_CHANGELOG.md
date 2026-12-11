@@ -29,3 +29,11 @@
 - No third-party source code was cloned or copied.
 - No AI model/provider, paid service, new API key, production data, database schema, migration or live deployment was changed.
 - PR remains draft until corrected-head CI and review are complete.
+
+## Particle morph preview — 11 December 2026
+
+- Added an optional Canvas2D particle morph module to UI Experience Studio with Orbit, Grid, Wave and Spiral target forms.
+- Particle geometry is deterministic and bounded; existing Low / Balanced / High profiles cap the effect at 24 / 44 / 68 particles.
+- Added in-app and OS reduced-motion fallbacks, resize/visibility lifecycle cleanup and keyboard/touch-operable target selectors.
+- Added pure geometry regression tests to `npm test` and desktop browser acceptance for selection and reduced-motion behaviour.
+- No third-party runtime dependency, WebGL/WebGPU renderer, data schema or remote service was introduced.

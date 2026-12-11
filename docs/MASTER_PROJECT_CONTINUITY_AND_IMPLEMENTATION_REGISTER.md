@@ -234,3 +234,11 @@ The user added a separate nine-law requirement: Jakob's Law, Hick's Law, Fitts's
 - No user study or full route/physical-device validation is claimed by this baseline. Further work must close the specific gaps in the audit, not add duplicate demonstration cards.
 - Keep the 19 principles at 19. Cross-reference overlapping laws in the supplemental audit without changing collection counts.
 
+## 15. Particle morph VFX preview — 11 December 2026
+
+- Added an isolated Canvas2D Particle morph preview to the existing UI Experience Studio.
+- Four selectable targets: orbit, grid, wave and spiral. A deterministic geometry helper is kept separate from canvas rendering and covered by `scripts/particle-morph.test.mjs`.
+- Existing quality tiers cap the particle set at 24 / 44 / 68. Device-pixel ratio is capped; resize, intersection and document-visibility observers/animation frames are cleaned up; explicit and OS reduced motion renders a static target.
+- No new runtime package, GPU renderer, shader, cloud provider, schema or database migration was added.
+- Only the matching `Particle morphing` row in the generative/particle catalogue category is reclassified as EXISTING CAPABILITY. The original 400+ collection, 462 mixed-reference catalogue and 19 UX principles remain separate inventories.
+- Exact-head unit, production build, desktop/mobile Playwright and Windows/Android package checks are required before this slice is called validated. Do not infer browser success from the implementation alone.
