@@ -161,14 +161,16 @@ test("desktop: all ten navigation patterns expose working destinations and searc
   await page.getByRole("button",{name:/19 Principles/}).click();
   const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
   const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
-  await expect(picker.getByRole("button")).toHaveCount(10);
+  await expect(picker.getByRole("button")).toHaveCount(12);
 
   const patterns=[
-    ["morph","Top morphing navigation"],
+    ["morph","Morphing navigation"],
+    ["top","Top morphing navigation"],
     ["bottom","Bottom morphing navigation"],
     ["layered","Layered drawer"],
     ["right","Right-side drawer"],
     ["serif","Serif side drawer"],
+    ["diagonal","Diagonal full-screen"],
     ["push","Push-down drawer"],
     ["pill","Floating pill"],
     ["search","Bottom search"],
@@ -182,8 +184,13 @@ test("desktop: all ten navigation patterns expose working destinations and searc
     await expect(choice).toHaveAttribute("aria-pressed","true");
   }
 
-  for(const id of ["morph","minimal"]){
-    await picker.getByRole("button",{name:id==="morph"?"Top morphing navigation":"Minimal top morph",exact:true}).click();
+  await picker.getByRole("button",{name:"Morphing navigation",exact:true}).click();
+  await lab.locator(".ax-nav-morph-trigger").click();
+  await lab.locator(".ax-nav-morph-menu").getByRole("button",{name:"Documents",exact:true}).click();
+  await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+
+  for(const label of ["Top morphing navigation","Minimal top morph"]){
+    await picker.getByRole("button",{name:label,exact:true}).click();
     await lab.locator(".ax-nav-topbar").getByRole("button",{name:"Documents",exact:true}).click();
     await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
   }
@@ -191,9 +198,9 @@ test("desktop: all ten navigation patterns expose working destinations and searc
   await lab.locator(".ax-nav-bottom").getByRole("button",{name:"Documents",exact:true}).click();
   await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
 
-  for(const [id,label] of patterns.filter(([id])=>["layered","right","serif","push","page"].includes(id))){
+  for(const [id,label] of patterns.filter(([id])=>["layered","right","serif","diagonal","push","page"].includes(id))){
     await picker.getByRole("button",{name:label,exact:true}).click();
-    const open=lab.getByRole("button",{name:"Open navigation",exact:true});
+    const open=lab.locator(".ax-nav-open");
     await open.click();
     const drawer=lab.locator(".ax-nav-drawer");
     await expect(drawer).toHaveClass(/open/);

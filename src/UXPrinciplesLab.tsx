@@ -31,35 +31,59 @@ function PrincipleCard({index,name,description,children}:{index:number;name:stri
 function NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
  const [pattern,setPattern]=useState("morph");
  const [drawer,setDrawer]=useState(false);
- const [search,setSearch]=useState(false);
+ const [searchOpen,setSearchOpen]=useState(false);
+ const [searchQuery,setSearchQuery]=useState("");
  const [active,setActive]=useState("Overview");
- const [collapsed,setCollapsed]=useState(false);
+ const [collapsed,setCollapsed]=useState(true);
  const [pushed,setPushed]=useState(false);
  const items=["Overview","Properties","Documents","Activity","Approvals"];
  const choices=[
-  ["morph","Top morphing navigation"],["bottom","Bottom morphing navigation"],["layered","Layered drawer"],["right","Right-side drawer"],["serif","Serif side drawer"],["push","Push-down drawer"],["pill","Floating pill"],["search","Bottom search"],["minimal","Minimal top morph"],["page","Page-drop navigation"]
- ];
+  ["morph","Morphing navigation"],["top","Top morphing navigation"],["bottom","Bottom morphing navigation"],["layered","Layered drawer"],["right","Right-side drawer"],["serif","Serif side drawer"],["diagonal","Diagonal full-screen"],["push","Push-down drawer"],["pill","Floating pill"],["search","Bottom search"],["minimal","Minimal top morph"],["page","Page-drop navigation"]
+ ] as const;
+ const drawerPatterns=["layered","right","serif","diagonal","push","page"];
+ const searchResults=items.filter(item=>!searchQuery.trim()||item.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()));
+ const selectDestination=(item:string)=>{
+  setActive(item);setDrawer(false);setSearchOpen(false);setSearchQuery("");setPushed(false);
+ };
+ const selectPattern=(id:string)=>{
+  setPattern(id);setDrawer(false);setSearchOpen(false);setSearchQuery("");setPushed(false);setCollapsed(id==="morph");
+ };
  return <section className="ax-navigation-lab" aria-label="Navigation pattern interaction lab">
-  <header className="ax-principles-head"><div><span className="section-kicker">NAVIGATION SYSTEM · INTERACTION LAB</span><h3>Navigation that feels intentional</h3><p>Ten selectable navigation patterns based on the supplied visual references. These are isolated, working prototypes—not a claim that every pattern is deployed across production routes.</p></div><span className="ax-principles-count">10 patterns</span></header>
+  <header className="ax-principles-head"><div><span className="section-kicker">NAVIGATION SYSTEM · INTERACTION LAB</span><h3>Navigation that feels intentional</h3><p>Twelve selectable navigation patterns based on the supplied visual references. The original ten Image 3/4 concepts are retained alongside two additional Image 8 mobile candidates. These are isolated prototypes—not production route changes.</p></div><span className="ax-principles-count">12 patterns</span></header>
   <div className="ax-nav-lab-layout">
-   <nav className="ax-nav-pattern-picker" aria-label="Choose navigation pattern">{choices.map(([id,label])=><button key={id} className={pattern===id?"active":""} onClick={()=>{setPattern(id);setDrawer(false);setSearch(false);setPushed(false);}} aria-pressed={pattern===id}>{label}</button>)}</nav>
-   <div className={"ax-nav-stage "+(reducedMotion?"reduce":"")} data-pattern={pattern}>
+   <nav className="ax-nav-pattern-picker" aria-label="Choose navigation pattern">{choices.map(([id,label])=><button type="button" key={id} className={pattern===id?"active":""} onClick={()=>selectPattern(id)} aria-pressed={pattern===id}>{label}</button>)}</nav>
+   <div className={"ax-nav-stage "+(reducedMotion?"reduce":"")} data-pattern={pattern} onKeyDown={event=>{if(event.key==="Escape"){setDrawer(false);setSearchOpen(false);setPushed(false);setSearchQuery("");}}}>
     <div className={"ax-nav-preview-page "+(pushed?"pushed":"")+(collapsed?" collapsed":"")}>
-     <div className="ax-nav-preview-top"><strong>AXIVESTRA</strong><button onClick={()=>setCollapsed(v=>!v)} aria-label="Toggle compact navigation">☰</button></div>
+     <div className="ax-nav-preview-top"><strong>AXIVESTRA</strong><button type="button" onClick={()=>setCollapsed(v=>!v)} aria-label="Toggle compact navigation" aria-expanded={!collapsed} aria-pressed={collapsed}>☰</button></div>
      <div className="ax-nav-preview-content"><span className="section-kicker">WORKSPACE</span><h4>{active}</h4><p>Contextual navigation keeps the current workspace visible while the destination changes.</p><div className="ax-nav-preview-metrics"><span>Portfolio</span><span>Records</span><span>Activity</span></div></div>
-     {pattern==="morph"||pattern==="minimal"?<div className="ax-nav-topbar">{items.slice(0,4).map(x=><button key={x} className={active===x?"selected":""} onClick={()=>setActive(x)}>{x}</button>)}</div>:null}
-     {pattern==="bottom"?<div className="ax-nav-bottom">{items.slice(0,4).map((x,i)=><button key={x} className={active===x?"selected":""} onClick={()=>setActive(x)}><span>{["⌂","▦","▤","◷"][i]}</span>{x}</button>)}</div>:null}
-     {pattern==="pill"?<div className="ax-nav-floating">{items.slice(0,3).map(x=><button key={x} className={active===x?"selected":""} onClick={()=>setActive(x)}>{x}</button>)}</div>:null}
-     {pattern==="search"?<div className="ax-nav-searchbar"><input aria-label="Search navigation" placeholder="Search workspace" value={search?"Properties":""} readOnly/><button onClick={()=>setSearch(v=>!v)}>{search?"Close":"Search"}</button></div>:null}
+     {pattern==="morph"?<div className="ax-nav-morph">
+       <button type="button" className="ax-nav-morph-trigger" aria-expanded={!collapsed} onClick={()=>setCollapsed(v=>!v)}>{active}<span aria-hidden="true">⌄</span></button>
+       {!collapsed&&<nav className="ax-nav-morph-menu" aria-label="Morphing navigation destinations">{items.map(x=><button type="button" key={x} aria-label={x} aria-pressed={active===x} className={active===x?"selected":""} onClick={()=>{setActive(x);setCollapsed(true);}}>{x}</button>)}</nav>}
+      </div>:null}
+     {pattern==="top"||pattern==="minimal"?<nav className={"ax-nav-topbar "+(pattern==="minimal"?"minimal":"")} aria-label="Top navigation destinations">{items.slice(0,4).map(x=><button type="button" key={x} aria-label={x} aria-pressed={active===x} className={active===x?"selected":""} onClick={()=>setActive(x)}>{x}</button>)}</nav>:null}
+     {pattern==="bottom"?<nav className="ax-nav-bottom" aria-label="Bottom navigation destinations">{items.slice(0,4).map((x,i)=><button type="button" key={x} aria-label={x} aria-pressed={active===x} className={active===x?"selected":""} onClick={()=>setActive(x)}><span aria-hidden="true">{["⌂","▦","▤","◷"][i]}</span>{x}</button>)}</nav>:null}
+     {pattern==="pill"?<nav className="ax-nav-floating" aria-label="Floating navigation destinations">{items.slice(0,3).map(x=><button type="button" key={x} aria-label={x} aria-pressed={active===x} className={active===x?"selected":""} onClick={()=>setActive(x)}>{x}</button>)}</nav>:null}
+     {pattern==="search"&&searchOpen?<form id="ax-nav-searchbar" role="search" className="ax-nav-searchbar" aria-label="Bottom navigation search" onSubmit={event=>{event.preventDefault();if(searchResults[0])selectDestination(searchResults[0]);}}>
+       <input type="search" aria-label="Search destinations" placeholder="Search workspace…" autoFocus value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();setSearchOpen(false);setSearchQuery("");}}}/>
+       <button type="button" onClick={()=>{setSearchOpen(false);setSearchQuery("");}} aria-label="Close bottom search">Close</button>
+       <div className="ax-nav-search-results" role="listbox" aria-label="Navigation search results">
+        {searchResults.length?searchResults.map(item=><button type="button" role="option" aria-label={item} aria-selected={active===item} key={item} onClick={()=>selectDestination(item)}>{item}<span aria-hidden="true">↗</span></button>):<p role="status">No matching destinations</p>}
+       </div>
+      </form>:null}
     </div>
-    {["layered","right","serif","push","page"].includes(pattern)?<><button className="ax-nav-open" onClick={()=>{setDrawer(v=>!v);setPushed(pattern==="push"?!pushed:false);}}>{drawer?"Close navigation":"Open navigation"}</button><div className={"ax-nav-drawer "+pattern+(drawer?" open":"")}><div><strong>{pattern==="serif"?"Workspace": "Navigate"}</strong><button onClick={()=>{setDrawer(false);setPushed(false);}}>×</button></div>{items.map(x=><button key={x} className={active===x?"selected":""} onClick={()=>{setActive(x);setDrawer(false);setPushed(false);}}>{x}<span>↗</span></button>)}</div></>:null}
-    {pattern==="search"?<button className="ax-nav-search-trigger" onClick={()=>setSearch(v=>!v)}>{search?"Hide":"Open"} bottom search</button>:null}
+    {drawerPatterns.includes(pattern)?<>
+      <button type="button" className="ax-nav-open" onClick={()=>{setDrawer(v=>!v);setPushed(pattern==="push"?!drawer:false);}} aria-expanded={drawer} aria-controls="ax-nav-drawer-preview">{drawer?"Close navigation":"Open navigation"}</button>
+      <nav id="ax-nav-drawer-preview" aria-label="Drawer destinations" aria-hidden={!drawer} className={"ax-nav-drawer "+pattern+(drawer?" open":"")}>
+       <div><strong>{pattern==="serif"?"Workspace":"Navigate"}</strong><button type="button" onClick={()=>{setDrawer(false);setPushed(false);}} aria-label="Close navigation">×</button></div>
+       {items.map(x=><button type="button" key={x} aria-label={x} aria-current={active===x?"page":undefined} className={active===x?"selected":""} onClick={()=>selectDestination(x)}>{x}<span aria-hidden="true">↗</span></button>)}
+      </nav>
+     </>:null}
+    {pattern==="search"&&!searchOpen?<button type="button" className="ax-nav-search-trigger" aria-expanded={searchOpen} aria-controls="ax-nav-searchbar" onClick={()=>{setSearchOpen(true);setSearchQuery("");}}>Open bottom search</button>:null}
    </div>
   </div>
-  <p className="ax-principles-foot">Keyboard-operable controls · reduced-motion-safe transitions · no route or business data is changed by this prototype.</p>
+  <p className="ax-principles-foot">Keyboard-operable controls · reduced-motion-safe transitions · Escape closes temporary navigation · no route or business data is changed by this prototype.</p>
  </section>;
 }
-
 
 function CreativeEffectsLab({reducedMotion}:{reducedMotion:boolean}){
  const [spiral,setSpiral]=useState(false),[float,setFloat]=useState(false),[tilt,setTilt]=useState(false),[dust,setDust]=useState(false);
