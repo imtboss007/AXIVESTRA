@@ -3,6 +3,7 @@ import fs from "node:fs";
 
 const workbench = fs.readFileSync("src/ModuleWorkbench.tsx", "utf8");
 const css = fs.readFileSync("src/styles.css", "utf8");
+const workbench = fs.readFileSync("src/ModuleWorkbench.tsx", "utf8");
 
 const checks = [
   ["quick filters use real record counts for all, follow-up, no follow-up and data attention", workbench.includes('>All <b>{records.length}</b>') && workbench.includes('>Follow-up set <b>{followups}</b>') && workbench.includes('>No follow-up <b>{followUpMissingCount}</b>') && workbench.includes('>Needs attention <b>{missingData}</b>')],
@@ -12,7 +13,10 @@ const checks = [
   ["compact and comfortable card density are stateful controls", workbench.includes('setDensity("comfortable")') && workbench.includes('setDensity("compact")') && workbench.includes('density==="compact"?"is-compact"')],
   ["result count is announced politely", workbench.includes('className="ax-module-result-count" aria-live="polite"')],
   ["responsive filter layout and compact cards are styled", css.includes(".ax-module-workbench-tools") && css.includes(".ax-module-record-grid.is-compact") && css.includes("@media(max-width:760px)")),
-  ["motion preference suppresses nonessential card transitions", css.includes("@media(prefers-reduced-motion:reduce)") && css.includes(".ax-module-quick-filters button,.ax-module-density button,.ax-module-reset-view,.ax-module-record-card{transition:none!important;animation:none!important}")]
+  ["motion preference suppresses nonessential card transitions", css.includes("@media(prefers-reduced-motion:reduce)") && css.includes(".ax-module-quick-filters button,.ax-module-density button,.ax-module-reset-view,.ax-module-record-card{transition:none!important;animation:none!important}")],
+  ["catalogue Holographic cards uses pointer position and bounded 4deg tilt on actual record cards", workbench.includes("onPointerMove={event=>") && workbench.includes("--ax-holo-tilt-y") && css.includes("Source technique: Holographic cards") && css.includes("rotateY(var(--ax-holo-tilt-y))")],
+  ["holographic card effect is restricted to fine-pointer, reduced-motion-safe desktops", css.includes("@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)") && css.includes("@media (max-width:760px), (prefers-reduced-motion:reduce)")]
+
 ];
 
 for (const [label, passed] of checks) {

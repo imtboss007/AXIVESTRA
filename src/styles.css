@@ -6363,3 +6363,25 @@ h2,h3{color:#e5f2fc}
 @media(prefers-reduced-motion:reduce){
  .ax-module-quick-filters button,.ax-module-density button,.ax-module-reset-view,.ax-module-record-card{transition:none!important;animation:none!important}
 }
+
+
+/* Source technique: Holographic cards — subtle pointer-following light and shallow tilt for record scanning. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ .ax-module-record-card {
+   --ax-holo-x:50%;--ax-holo-y:50%;--ax-holo-tilt-x:0deg;--ax-holo-tilt-y:0deg;
+   transform-style:preserve-3d;
+ }
+ .ax-module-record-card:hover {
+   transform:perspective(900px) rotateX(var(--ax-holo-tilt-x)) rotateY(var(--ax-holo-tilt-y)) translateY(-3px);
+   border-color:#3c8196;
+   background:
+     radial-gradient(circle at var(--ax-holo-x) var(--ax-holo-y),rgba(80,224,226,.16),transparent 43%),
+     radial-gradient(circle at calc(100% - var(--ax-holo-x)) calc(100% - var(--ax-holo-y)),rgba(144,115,255,.10),transparent 52%),
+     linear-gradient(145deg,#10263a,#0b1c2b);
+   box-shadow:0 12px 28px #00000025,0 0 18px #38d8e40d,inset 0 1px 0 #ffffff12;
+ }
+}
+@media (max-width:760px), (prefers-reduced-motion:reduce) {
+ .ax-module-record-card { transform:none!important; }
+ .ax-module-record-card:hover { transform:none!important; }
+}

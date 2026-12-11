@@ -118,3 +118,8 @@ This is a real production increment, not a claim that all catalogue entries or a
 ## Source-derived magnetic interaction — 11 December 2026
 
 The catalogue's exact **Magnetic buttons where suitable** reference is now applied to the two high-intent Create/Add record actions in the Module Workbench. The adapted React Bits Magnet implementation uses a restrained 5px offset and low tilt, and activates only for fine-pointer devices when reduced motion is not requested. Touch devices and reduced-motion users receive the unchanged native button. This effect is deliberately not attached to every button or data row.
+
+
+## Source-derived holographic record cards — 11 December 2026
+
+The exact catalogue entry **Holographic cards** is now used on the real Module Workbench record cards. Pointer position controls a low-opacity two-tone reflected light and a shallow 4-degree maximum tilt. The effect is limited to fine-pointer desktops with reduced motion disabled; touch and reduced-motion layouts remain flat and unchanged. The underlying record content, action buttons and data remain fully readable and interactable.

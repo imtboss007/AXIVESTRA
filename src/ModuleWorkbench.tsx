@@ -465,7 +465,23 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       const relatedApprovals=approvals.filter(item=>item.propertyId===record.id);
       const relatedPropertyIds=String(record.moduleData?.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
       const linkedAssets=relatedPropertyIds.map(id=>allProperties.find(item=>item.id===id)).filter((item): item is ModuleRecord => Boolean(item));
-      return <article className="ax-module-record-card" key={record.id}>
+      return <article className="ax-module-record-card" key={record.id}
+        onPointerMove={event=>{
+          if(event.pointerType==="touch")return;
+          const rect=event.currentTarget.getBoundingClientRect();
+          const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width)));
+          const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/Math.max(1,rect.height)));
+          event.currentTarget.style.setProperty("--ax-holo-x",(x*100).toFixed(1)+"%");
+          event.currentTarget.style.setProperty("--ax-holo-y",(y*100).toFixed(1)+"%");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-x",((.5-y)*4).toFixed(2)+"deg");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-y",((x-.5)*4).toFixed(2)+"deg");
+        }}
+        onPointerLeave={event=>{
+          event.currentTarget.style.setProperty("--ax-holo-x","50%");
+          event.currentTarget.style.setProperty("--ax-holo-y","50%");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-x","0deg");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-y","0deg");
+        }}>
         <div className="ax-record-topline"><span className="ax-record-type">{moduleName}</span><span className={"ax-status-chip "+(CLOSED.has(String(record.status).toLowerCase())?"closed":"open")}>{record.status}</span></div>
         <h3>{record.title}</h3><p className="ax-record-location">{record.location || "Location / collateral not entered"}</p>
         <strong className="ax-record-value">{currency(numericINR(record.value))}</strong>
