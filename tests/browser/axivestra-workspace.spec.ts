@@ -304,7 +304,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   const directoryTargets=await page.locator(".ax-sidebar-module-list .ax-sidebar-module").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
   expect(directoryTargets.length).toBeGreaterThan(0);
   expect(directoryTargets.every(height=>height>=44)).toBeTruthy();
-  await page.getByRole("button",{name:"Close menu"}).click();
+  await page.locator(".mobile-close").click();
   await expect(sidebar).not.toHaveClass(/sidebar-open/);
 
   for(const route of routes){
@@ -314,7 +314,8 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
       : page.getByTestId("module-directory-"+route.name);
     await expect(target).toBeVisible();
     await target.click();
-    await expect(page.getByRole("heading",{name:route.name==="Property Sharing"?"Property Sharing":new RegExp("^"+route.name.replace(/[.*+?^${}()|[\]\\]/g,"\\test("desktop: Explorer quick links open the linked operational views"")+"$"),level:1})).toBeVisible();
+    const expected=route.name==="Property Sharing"?"Property Sharing":route.name;
+    await expect(page.getByRole("heading",{name:expected,exact:true,level:1})).toBeVisible();
     await expect(sidebar).not.toHaveClass(/sidebar-open/);
     expect(await overflow()).toBeLessThanOrEqual(1);
   }
@@ -322,8 +323,8 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   await page.setViewportSize({width:360,height:800});
   for(const name of ["Property Sale","Financials","Documents","Risk & Compliance","Property Sharing"]){
     await openMenu();
-    const target=name==="Property Sharing"
-      ? page.locator(".nav-list").getByRole("button",{name:"Property Sharing",exact:true})
+    const target=["Financials","Documents","Risk & Compliance","Property Sharing"].includes(name)
+      ? page.locator(".nav-list").getByRole("button",{name,exact:true})
       : page.getByTestId("module-directory-"+name);
     await target.click();
     const expected=name==="Property Sharing"?"Property Sharing":name;
