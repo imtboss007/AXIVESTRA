@@ -153,6 +153,102 @@ test("desktop: six creative-reference effects work and respect in-app reduced mo
   }
 });
 
+
+
+test("desktop: all ten navigation patterns expose working destinations and search",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="desktop-chromium","Desktop navigation interaction path.");
+  await openStudio(page);
+  await page.getByRole("button",{name:/19 Principles/}).click();
+  const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
+  const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
+  await expect(picker.getByRole("button")).toHaveCount(10);
+
+  const patterns=[
+    ["morph","Top morphing navigation"],
+    ["bottom","Bottom morphing navigation"],
+    ["layered","Layered drawer"],
+    ["right","Right-side drawer"],
+    ["serif","Serif side drawer"],
+    ["push","Push-down drawer"],
+    ["pill","Floating pill"],
+    ["search","Bottom search"],
+    ["minimal","Minimal top morph"],
+    ["page","Page-drop navigation"]
+  ];
+  for(const [id,label] of patterns){
+    const choice=picker.getByRole("button",{name:label,exact:true});
+    await choice.click();
+    await expect(lab.locator(".ax-nav-stage")).toHaveAttribute("data-pattern",id);
+    await expect(choice).toHaveAttribute("aria-pressed","true");
+  }
+
+  for(const id of ["morph","minimal"]){
+    await picker.getByRole("button",{name:id==="morph"?"Top morphing navigation":"Minimal top morph",exact:true}).click();
+    await lab.locator(".ax-nav-topbar").getByRole("button",{name:"Documents",exact:true}).click();
+    await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+  }
+  await picker.getByRole("button",{name:"Bottom morphing navigation",exact:true}).click();
+  await lab.locator(".ax-nav-bottom").getByRole("button",{name:"Documents",exact:true}).click();
+  await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+
+  for(const [id,label] of patterns.filter(([id])=>["layered","right","serif","push","page"].includes(id))){
+    await picker.getByRole("button",{name:label,exact:true}).click();
+    const open=lab.getByRole("button",{name:"Open navigation",exact:true});
+    await open.click();
+    const drawer=lab.locator(".ax-nav-drawer");
+    await expect(drawer).toHaveClass(/open/);
+    await expect(open).toHaveAttribute("aria-expanded","true");
+    await drawer.getByRole("button",{name:"Documents",exact:true}).click();
+    await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+    await expect(drawer).not.toHaveClass(/open/);
+    await expect(open).toHaveAttribute("aria-expanded","false");
+  }
+
+  await picker.getByRole("button",{name:"Floating pill",exact:true}).click();
+  await lab.locator(".ax-nav-floating").getByRole("button",{name:"Properties",exact:true}).click();
+  await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Properties");
+
+  await picker.getByRole("button",{name:"Bottom search",exact:true}).click();
+  await lab.getByRole("button",{name:"Open bottom search",exact:true}).click();
+  const search=lab.getByRole("searchbox",{name:"Search destinations"});
+  await search.fill("Doc");
+  const results=lab.getByRole("listbox",{name:"Navigation search results"});
+  await expect(results.getByRole("option")).toHaveCount(1);
+  await expect(results.getByRole("option",{name:"Documents"})).toBeVisible();
+  await results.getByRole("option",{name:"Documents"}).click();
+  await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+  await expect(lab.locator(".ax-nav-searchbar")).toBeHidden();
+});
+
+test("mobile: all ten navigation patterns remain touch-sized and searchable",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile navigation interaction path.");
+  await page.setViewportSize({width:390,height:844});
+  await openStudio(page);
+  await page.getByRole("button",{name:/19 Principles/}).click();
+  const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
+  const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
+  await expect(picker.getByRole("button")).toHaveCount(10);
+  const heights=await picker.getByRole("button").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
+  expect(heights.every(height=>height>=44)).toBeTruthy();
+
+  await picker.getByRole("button",{name:"Page-drop navigation",exact:true}).click();
+  await lab.getByRole("button",{name:"Open navigation",exact:true}).click();
+  const drawer=lab.locator(".ax-nav-drawer");
+  await expect(drawer).toHaveClass(/open/);
+  await drawer.getByRole("button",{name:"Documents",exact:true}).click();
+  await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+
+  await picker.getByRole("button",{name:"Bottom search",exact:true}).click();
+  await lab.getByRole("button",{name:"Open bottom search",exact:true}).click();
+  await lab.getByRole("searchbox",{name:"Search destinations"}).fill("Pro");
+  const results=lab.getByRole("listbox",{name:"Navigation search results"});
+  await expect(results.getByRole("option",{name:"Properties"})).toBeVisible();
+  await results.getByRole("option",{name:"Properties"}).click();
+  await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Properties");
+  const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test("desktop: all 19 UX principles expose working interaction examples",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="desktop-chromium","Desktop interaction path.");
   await openStudio(page);
