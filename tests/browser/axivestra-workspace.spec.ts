@@ -928,6 +928,12 @@ test("desktop and mobile: Settings jump navigation exposes data, device and audi
   await expect(page.getByRole("button",{name:"Export all modules to Excel"})).toBeVisible();
   await expect(page.getByRole("button",{name:"Export full workspace JSON"})).toBeVisible();
   await expect(page.getByRole("button",{name:"Import / merge JSON"})).toBeVisible();
+  await expect(page.locator(".ax-settings-metric")).toHaveCount(11);
+  await expect(page.getByRole("heading",{name:"Excel reporting & workspace backup"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Import & merge workspace"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Document file vault"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Export document vault"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Import document vault"})).toBeVisible();
   await deviceLink.click();
   await expect(page.locator("#settings-device")).toBeInViewport();
   await auditLink.click();

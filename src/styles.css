@@ -6748,3 +6748,82 @@ h2,h3{color:#e5f2fc}
 @media (prefers-reduced-motion: reduce) {
   .ax-modern-shell .ax-settings-jumps a { transition: none; }
 }
+
+
+/* Settings information architecture: separate data health from each action family. */
+.ax-modern-shell .ax-settings-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 9px;
+  margin: 14px 0 18px;
+}
+.ax-modern-shell .ax-settings-metric {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--ax-ui-border, #dce5e8);
+  border-radius: 10px;
+  background: var(--ax-ui-surface, #102536);
+}
+.ax-modern-shell .ax-settings-metric span {
+  color: var(--ax-ui-muted, #8caabd);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.ax-modern-shell .ax-settings-metric strong {
+  color: var(--ax-ui-text, #e8f2f7);
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.ax-modern-shell .ax-settings-action-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.ax-modern-shell .ax-settings-action-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ax-ui-border, #dce5e8);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ax-ui-surface, #102536) 92%, var(--ax-ui-accentSoft, #16394b));
+}
+.ax-modern-shell .ax-settings-action-group h4 {
+  margin: 0;
+  color: var(--ax-ui-text, #e8f2f7);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ax-modern-shell .ax-settings-action-group p {
+  flex: 1;
+  margin: 0;
+  color: var(--ax-ui-muted, #8caabd);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.ax-modern-shell .ax-settings-action-group .settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+.ax-modern-shell .ax-settings-action-group .settings-actions button {
+  margin: 0;
+}
+@media (max-width: 980px) {
+  .ax-modern-shell .ax-settings-action-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .ax-modern-shell .ax-settings-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ax-modern-shell .ax-settings-action-groups { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-settings-action-group { transition: none; }
+}
