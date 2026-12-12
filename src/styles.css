@@ -6827,3 +6827,63 @@ h2,h3{color:#e5f2fc}
 @media (prefers-reduced-motion: reduce) {
   .ax-modern-shell .ax-settings-action-group { transition: none; }
 }
+
+
+/* Readability pass informed by the live Settings and Property Sharing screenshots. */
+.ax-modern-shell .ax-settings-jumps a {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.ax-modern-shell .ax-settings-metric span { font-size: 12px; }
+.ax-modern-shell .ax-settings-metric strong { font-size: 21px; }
+.ax-modern-shell .ax-settings-action-group h4 { font-size: 14px; }
+.ax-modern-shell .ax-settings-action-group p {
+  color: var(--ax-ui-muted, #a9bdca);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.ax-modern-shell .ax-settings-action-group .settings-actions button {
+  min-height: 42px;
+  font-size: 12px;
+}
+.ax-modern-shell .settings-grid > .settings-card > h3 { font-size: 16px; }
+.ax-modern-shell .settings-grid > .settings-card > p { font-size: 13px; line-height: 1.7; }
+.ax-modern-shell .ax-sharing-kicker { font-size: 10px; }
+.ax-modern-shell .ax-sharing-hero p { font-size: 13px; line-height: 1.75; color: #b1c8d8; }
+.ax-modern-shell .ax-sharing-hero-tags span { font-size: 10px; }
+.ax-modern-shell .ax-sharing-kpi > span { font-size: 9px; color: #a5c3d4; }
+.ax-modern-shell .ax-sharing-kpi > small { font-size: 11px; color: #a5bdce; }
+.ax-modern-shell .ax-sharing-section-head > div > span { font-size: 9px; }
+.ax-modern-shell .ax-sharing-section-head h3 { font-size: 18px; }
+.ax-modern-shell .ax-sharing-section-head p { font-size: 11px; color: #a3bbce; }
+.ax-modern-shell .ax-sharing-section-head > small,
+.ax-modern-shell .ax-sharing-section-head > span { font-size: 10px; }
+.ax-modern-shell .ax-sharing-stage-number { font-size: 9px; }
+.ax-modern-shell .ax-sharing-stage-row strong { font-size: 10px; }
+.ax-modern-shell .ax-sharing-controls > label { min-height: 44px; }
+.ax-modern-shell .ax-sharing-search input,
+.ax-modern-shell .ax-sharing-controls select { font-size: 12px; }
+.ax-modern-shell .ax-sharing-search input::placeholder { color: #9ab3c5; }
+.ax-modern-shell .ax-sharing-filter-chips button { min-height: 42px; font-size: 10px; }
+.ax-modern-shell .ax-sharing-card-top > small { font-size: 10px; color: #a3bbce; }
+.ax-modern-shell .ax-sharing-property-type,
+.ax-modern-shell .ax-sharing-transfer-status { font-size: 9px; }
+.ax-modern-shell .ax-sharing-property-heading h4 { font-size: 16px; }
+.ax-modern-shell .ax-sharing-property-heading p { font-size: 10px; color: #a5bfd0; }
+.ax-modern-shell .ax-sharing-owner-row > div strong { font-size: 10px; }
+.ax-modern-shell .ax-sharing-owner-row > div small { font-size: 9px; color: #9ab4c6; }
+.ax-modern-shell .ax-sharing-owner-row > b { font-size: 11px; }
+.ax-modern-shell .ax-sharing-instrument > div > span { font-size: 8px; color: #9ab9cd; }
+.ax-modern-shell .ax-sharing-instrument > div > strong { font-size: 10px; }
+.ax-modern-shell .ax-sharing-instrument > div > small { font-size: 9px; color: #9ab4c6; }
+.ax-modern-shell .ax-sharing-card-activity button,
+.ax-modern-shell .ax-sharing-card-actions button { min-height: 40px; font-size: 10px; }
+.ax-modern-shell .ax-sharing-empty p,
+.ax-modern-shell .ax-sharing-ledger-empty { font-size: 11px; color: #a4bdd0; }
+@media (max-width: 480px) {
+  .ax-modern-shell .ax-sharing-kpi > span { font-size: 8.5px; }
+  .ax-modern-shell .ax-sharing-kpi > small { font-size: 10px; }
+  .ax-modern-shell .ax-sharing-section-head h3 { font-size: 16px; }
+  .ax-modern-shell .ax-sharing-property-heading p { font-size: 10px; }
+}

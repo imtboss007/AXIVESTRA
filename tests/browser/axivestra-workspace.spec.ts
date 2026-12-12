@@ -362,7 +362,8 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
 
   for(const route of routes){
     await openMenu();
-    const target=page.getByTestId("module-directory-"+route.name);
+    const moduleId=route.name==="Property Sharing"?"Sharing Property":route.name;
+    const target=page.getByTestId("module-directory-"+moduleId);
     await expect(target).toBeVisible();
     await target.click();
     const expected=route.name==="Property Sharing"?"Property Sharing":route.name;
@@ -376,7 +377,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
     await openMenu();
     const target=["Financials","Documents","Risk & Compliance"].includes(name)
       ? page.locator(".nav-list").getByRole("button",{name,exact:true})
-      : page.getByTestId("module-directory-"+name);
+      : page.getByTestId("module-directory-"+(name==="Property Sharing"?"Sharing Property":name));
     await target.click();
     const expected=name==="Property Sharing"?"Property Sharing":name;
     await expect(page.getByRole("heading",{name:new RegExp("^"+expected+"$"),level:1})).toBeVisible();
