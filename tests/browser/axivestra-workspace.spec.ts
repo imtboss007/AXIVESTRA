@@ -269,11 +269,15 @@ test("mobile navigation exposes drawer state and restores focus on close",async(
   await expect(toggle).toHaveAttribute("aria-expanded","false");
   await expect(toggle).toHaveAttribute("aria-controls","axivestra-primary-sidebar");
   await toggle.click();
-  const sidebar=page.getByRole("complementary",{name:"Primary navigation"});
+  const sidebar=page.locator("#axivestra-primary-sidebar");
+  await expect(sidebar).toHaveAttribute("role","complementary");
+  await expect(sidebar).toHaveAttribute("aria-label","Primary navigation");
   await expect(sidebar).toHaveClass(/sidebar-open/);
+  await expect(page.getByRole("complementary",{name:"Primary navigation"})).toHaveCount(1);
   await expect(toggle).toHaveAttribute("aria-expanded","true");
   await page.keyboard.press("Escape");
   await expect(sidebar).not.toHaveClass(/sidebar-open/);
+  await expect(sidebar).toHaveAttribute("aria-hidden","true");
   await expect(toggle).toHaveAttribute("aria-expanded","false");
   await expect(toggle).toBeFocused();
 
@@ -281,6 +285,7 @@ test("mobile navigation exposes drawer state and restores focus on close",async(
   await expect(toggle).toHaveAttribute("aria-expanded","true");
   await page.keyboard.press("Escape");
   await expect(sidebar).not.toHaveClass(/sidebar-open/);
+  await expect(sidebar).toHaveAttribute("aria-hidden","true");
   await expect(toggle).toHaveAttribute("aria-expanded","false");
   await expect(toggle).toBeFocused();
 });
