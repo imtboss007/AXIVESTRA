@@ -843,10 +843,15 @@ test("Overview quick access is grouped, responsive and touch-friendly", async ({
 test("desktop and mobile: JSON import merges a legacy module record and persists it after reload", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("axivestra.workspaceMode","local");
-    localStorage.setItem("estateflow.properties",JSON.stringify([]));
-    localStorage.setItem("estateflow.contacts",JSON.stringify([]));
-    localStorage.setItem("estateflow.whatsappGroups",JSON.stringify([]));
-    localStorage.setItem("estateflow.tasks",JSON.stringify([]));
+    // Playwright init scripts run on every navigation, including page.reload().
+    // Seed an empty test workspace once; never wipe the imported record on reload.
+    if (!localStorage.getItem("axivestra.qa-json-import-seeded")) {
+      localStorage.setItem("estateflow.properties",JSON.stringify([]));
+      localStorage.setItem("estateflow.contacts",JSON.stringify([]));
+      localStorage.setItem("estateflow.whatsappGroups",JSON.stringify([]));
+      localStorage.setItem("estateflow.tasks",JSON.stringify([]));
+      localStorage.setItem("axivestra.qa-json-import-seeded","1");
+    }
   });
   await page.goto("/");
   const mobile=(page.viewportSize()?.width||1440)<=720;
