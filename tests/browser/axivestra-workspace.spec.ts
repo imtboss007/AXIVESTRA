@@ -1,6 +1,27 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+
+function readStoredZipEntries(filePath: string): Map<string, string> {
+  const bytes = readFileSync(filePath);
+  const entries = new Map<string, string>();
+  let offset = 0;
+  while (offset + 30 <= bytes.length && bytes.readUInt32LE(offset) === 0x04034b50) {
+    const compression = bytes.readUInt16LE(offset + 8);
+    if (compression !== 0) throw new Error("Unexpected compressed entry in AXIVESTRA XLSX export.");
+    const size = bytes.readUInt32LE(offset + 18);
+    const nameLength = bytes.readUInt16LE(offset + 26);
+    const extraLength = bytes.readUInt16LE(offset + 28);
+    const nameStart = offset + 30;
+    const dataStart = nameStart + nameLength + extraLength;
+    const name = bytes.toString("utf8", nameStart, nameStart + nameLength);
+    entries.set(name, bytes.subarray(dataStart, dataStart + size).toString("utf8"));
+    offset = dataStart + size;
+  }
+  if (!entries.size) throw new Error("The downloaded XLSX did not contain readable ZIP entries.");
+  return entries;
+}
+
 const expectedModules = [
   "Property Sale",
   "Property Loans",
@@ -516,8 +537,27 @@ test("desktop and mobile: all report views independently include or omit contact
 
 
 test("desktop and mobile: every module formats crores and opens table details, hub dates and linked follow-ups", async ({ page }) => {
+  const legacyModuleLabels: Record<string,string> = {
+    "Property Sale":"Property Sales",
+    "Property Loans":"Loan Against Property",
+    "JV / JDA / JD":"Joint Development Agreement",
+    "SR Rate Settlement":"SR Rate",
+    "Agricultural Land":"Agri Land",
+    "Commercial Land":"Commercial Property",
+    "Sharing Property":"Co-owned Property",
+    "Startup":"Startup Funding",
+    "Equity":"Equity Investment",
+    "Unsecured Company Loan":"Company Loan",
+    "Personal Loan":"Personal Loans",
+    "Housing Loan":"Home Loan",
+    "House Purchase":"Home Purchase",
+    "Litigation":"Court Case",
+    "Fund & Portfolio Management":"Portfolio Management",
+    "Investor Relations":"Investor Services",
+    "Compliance & KYC":"KYC"
+  };
   const seededProperties = expectedModules.map((module,index)=>({
-    id:"qa-module-"+(index+1),title:"QA "+module+" record",module,location:"Bengaluru",
+    id:"qa-module-"+(index+1),title:"QA "+module+" record",module:legacyModuleLabels[module],location:"Bengaluru",
     value:"40000000",status:"Active",contact:"QA Primary Contact",primaryContactId:"qa-primary",
     createdAt:"2026-11-13T09:00:00.000Z",targetDeadline:"2026-12-01",nextFollowUpDate:"2026-11-14",
     nextAction:"Confirm next step for "+module,notes:"QA-only record for automated browser coverage.",
@@ -599,6 +639,25 @@ test("desktop and mobile: every module formats crores and opens table details, h
       await page.getByRole("button",{name:"Cancel",exact:true}).click();
     }
   }
+  // Export the complete register and verify every one of the 17 module worksheets contains its source record.
+  if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+  await page.locator(".sidebar-bottom").getByRole("button",{name:"Settings"}).click();
+  const excelDownloadPromise=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Export all modules to Excel"}).click();
+  const excelDownload=await excelDownloadPromise;
+  expect(excelDownload.suggestedFilename()).toMatch(/\.xlsx$/i);
+  const excelPath=await excelDownload.path();
+  if(!excelPath) throw new Error("The browser did not provide the generated Excel workbook.");
+  const workbookEntries=readStoredZipEntries(excelPath);
+  const workbookXml=workbookEntries.get("xl/workbook.xml")||"";
+  for(let index=0;index<expectedModules.length;index++){
+    const module=expectedModules[index];
+    expect(workbookXml).toContain('name="'+module+'"');
+    const worksheet=workbookEntries.get("xl/worksheets/sheet"+(index+1)+".xml")||"";
+    expect(worksheet).toContain("QA "+module+" record");
+  }
+  await expect(page.getByRole("status")).toContainText("Excel workbook export started");
+
   await openSection("Intelligence Hub");
   const dateButton=page.getByTestId("hub-date-open-qa-module-1");
   await expect(dateButton).toBeVisible();
@@ -778,4 +837,63 @@ test("Overview quick access is grouped, responsive and touch-friendly", async ({
     const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   }
+});
+
+test("desktop and mobile: JSON import merges a legacy module record and persists it after reload", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("axivestra.workspaceMode","local");
+    localStorage.setItem("estateflow.properties",JSON.stringify([]));
+    localStorage.setItem("estateflow.contacts",JSON.stringify([]));
+    localStorage.setItem("estateflow.whatsappGroups",JSON.stringify([]));
+    localStorage.setItem("estateflow.tasks",JSON.stringify([]));
+  });
+  await page.goto("/");
+  const mobile=(page.viewportSize()?.width||1440)<=720;
+  const openSettings=async()=>{
+    if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+    await page.locator(".sidebar-bottom").getByRole("button",{name:"Settings"}).click();
+  };
+  const openHousingLoan=async()=>{
+    if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+    await page.getByTestId("module-directory-Housing Loan").click();
+  };
+  await openSettings();
+  page.on("dialog",async dialog=>{
+    if(dialog.type()==="confirm") await dialog.accept();
+    else await dialog.dismiss();
+  });
+  const chooserPromise=page.waitForEvent("filechooser");
+  await page.getByRole("button",{name:"Import / merge JSON"}).click();
+  const chooser=await chooserPromise;
+  const backup={
+    format:"AXIVESTRA_WORKSPACE_BACKUP",
+    schemaVersion:4,
+    exportedAt:"2026-12-12T00:00:00.000Z",
+    collections:{
+      properties:[{
+        id:"qa-json-home-loan",title:"Imported JSON Home Loan record",module:"Home Loan",
+        location:"Bengaluru",value:"12500000",status:"Active",contact:"QA importer",
+        createdAt:"2026-12-12T00:00:00.000Z",surveyNumber:"QA-HL-01",
+        ownershipDetails:"QA import fixture",areaValue:"1200",areaUnit:"sq ft",
+        dimensions:"",ratePerUnit:"",notes:"Imported through the Settings JSON workflow",moduleData:{}
+      }],
+      contacts:[],whatsappGroups:[],tasks:[],financials:[],riskRecords:[],
+      approvalRequests:[],auditEvents:[],customModules:[],capitalIntelligence:[],documents:[]
+    },
+    preferences:{}
+  };
+  await chooser.setFiles({
+    name:"axivestra-legacy-module-import.json",
+    mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify(backup))
+  });
+  await expect(page.getByRole("status")).toContainText("Imported 1 records across");
+  await openHousingLoan();
+  const workbench=page.locator(".ax-module-workbench");
+  await expect(workbench).toBeVisible();
+  await expect(workbench).toContainText("Imported JSON Home Loan record");
+  await expect(workbench).toContainText("1"); 
+  await page.reload();
+  await openHousingLoan();
+  await expect(page.locator(".ax-module-workbench")).toContainText("Imported JSON Home Loan record");
 });
