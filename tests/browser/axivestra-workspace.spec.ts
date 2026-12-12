@@ -941,3 +941,50 @@ test("desktop and mobile: Settings jump navigation exposes data, device and audi
   await expect(page.locator("#settings-audit")).toBeInViewport();
   await expect(page.getByRole("button",{name:"Export audit log"})).toBeVisible();
 });
+
+ 
+test("desktop and mobile: ten supplied visual concepts have working previews and controls", async ({ page }) => {
+  await page.goto("/");
+  const mobile=(page.viewportSize()?.width||1440)<=720;
+  if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+  await page.locator(".nav-list").getByRole("button",{name:"UI Experience Studio",exact:true}).click();
+  await page.getByRole("button",{name:"Visual concepts",exact:true}).click();
+  const selector=page.getByRole("navigation",{name:"Visual experiment selector"});
+  await expect(selector.getByRole("button")).toHaveCount(10);
+  const open=async(name:string)=>{
+    await selector.getByRole("button",{name:new RegExp(name,"i")}).click();
+    await expect(page.getByRole("heading",{name,level:4})).toBeVisible();
+  };
+  await open("Particle scatter");
+  await expect(page.locator(".ax-cc-particle-canvas")).toBeVisible();
+  await expect(page.getByRole("slider",{name:"Particle point density"})).toBeVisible();
+  await open("Blueprint reveal");
+  await expect(page.getByRole("slider",{name:"Blueprint to finished building reveal"})).toBeVisible();
+  await open("Gravity page");
+  await page.getByRole("button",{name:"Apply gravity"}).click();
+  await expect(page.locator(".ax-cc-gravity-sheet")).toHaveClass(/dropped/);
+  await page.getByRole("button",{name:"Restore preview"}).click();
+  await open("Exploded view");
+  await expect(page.locator(".ax-cc-explode-scroll")).toBeVisible();
+  await page.locator(".ax-cc-explode-scroll").evaluate(el=>{el.scrollTop=120;el.dispatchEvent(new Event("scroll"));});
+  await expect(page.locator(".ax-cc-scroll-instruction")).toContainText("%");
+  await open("Jelly scroll");
+  await page.getByRole("button",{name:"Bend cards"}).click();
+  await expect(page.locator(".ax-cc-jelly-strip")).toHaveClass(/squish/);
+  await open("Page road");
+  await page.getByRole("button",{name:"Drive through preview"}).click();
+  await expect(page.locator(".ax-cc-road-scene")).toHaveClass(/driving/);
+  await open("Flavor spin");
+  await page.locator(".ax-cc-flavour-scroll").evaluate(el=>{el.scrollLeft=el.clientWidth;el.dispatchEvent(new Event("scroll"));});
+  await expect(page.locator(".ax-cc-flavour-stage")).toHaveAttribute("data-flavour","berry");
+  await open("Photo tunnel");
+  await page.getByRole("button",{name:"Move through gallery"}).click();
+  await expect(page.locator(".ax-cc-tunnel")).toHaveClass(/advancing/);
+  await open("Spiral gallery");
+  await page.getByRole("button",{name:"Rotate spiral"}).click();
+  await expect(page.locator(".ax-cc-spiral")).toHaveClass(/rotating/);
+  await open("Letter portal");
+  await page.getByRole("slider",{name:"Letter portal scroll progress"}).fill("80");
+  await expect(page.locator(".ax-cc-portal-copy")).toContainText("80%");
+  await page.getByRole("button",{name:"Reset experiments"}).click();
+});

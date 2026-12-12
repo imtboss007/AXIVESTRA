@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const component=readFileSync(new URL("../src/CreativeConceptsLab.tsx",import.meta.url),"utf8");
+const studio=readFileSync(new URL("../src/UIExperienceStudio.tsx",import.meta.url),"utf8");
+const styles=readFileSync(new URL("../src/creative-concepts-lab.css",import.meta.url),"utf8");
+const names=["particle-scatter","blueprint-reveal","gravity-page","exploded-view","jelly-scroll","page-road","flavor-spin","photo-tunnel","spiral-gallery","letter-portal"];
+for(const name of names)assert.ok(component.includes('id:"'+name+'"'),"Missing supplied concept: "+name);
+assert.equal((component.match(/\{active==="[a-z-]+"&&/g)||[]).length,10,"Each concept needs its own preview.");
+assert.ok(component.includes("Math.min(density,width<520?9000:24000)"),"Point-cloud rendering must be viewport capped.");
+assert.ok(component.includes("90,000-dot statue"),"Source quantity must remain a reference, not a claimed render count.");
+assert.ok(component.includes("reducedMotion"),"Reduced motion must be supported.");
+assert.ok(component.includes("onScroll={handleExplodeScroll}")&&component.includes("onScroll={handleFlavourScroll}"),"Scroll-linked studies must respond to actual scroll events.");
+assert.ok(component.includes("tabIndex={0}")&&component.includes("aria-label"),"Interactive regions require accessible labels and keyboard access.");
+assert.ok(studio.includes('tab==="concepts"')&&studio.includes("CreativeConceptsLab"),"The lab must be integrated into the Studio.");
+assert.ok(styles.includes("@media(max-width:700px)")&&styles.includes("@media(prefers-reduced-motion:reduce)"),"Mobile and reduced-motion styles are required.");
+console.log("AXIVESTRA supplied visual-concept contract passed: 10 prototypes.");

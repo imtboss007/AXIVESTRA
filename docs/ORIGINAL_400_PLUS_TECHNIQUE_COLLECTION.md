@@ -1,31 +1,34 @@
-# AXIVESTRA — Original 400+ UI/UX/VFX/Motion Technique Collection
+# AXIVESTRA — Creative Engineering Reference Interpretation
 
-**Collection identity:** A — user-supplied original technique source  
-**Status:** SOURCE NOT YET RECOVERED — NOT TRANSCRIBED — NOT VERIFIED  
-**Last checked:** 11 December 2026
+**Updated:** 12 December 2026
 
-## Non-negotiable separation
+The user clarified that the earlier 400+ reference expresses interest in broad creative-engineering intelligence. It is **not** a mandatory minimum, implementation target, or requirement to recover or fabricate a 400-row list.
 
-This is a distinct collection from `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md`, which contains 462 mixed creative-engineering references. The two collections are not interchangeable and must never be merged or represented as the same list.
+Use evidence-first discovery: inspect the application, supplied repositories and documentation; distinguish capabilities, techniques, tools, design styles, principles and references; deduplicate genuine capabilities; choose product-relevant improvements; and record actual implementation and test evidence. No artificial minimum is permitted in code, tests, documentation or release criteria.
 
-## Recovery rules
+The existing docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md is retained for compatibility. Its 462 unique rows are a mixed source-derived reference snapshot, not 462 pure techniques or shipped features. Tests should verify that file's own row count and uniqueness, not enforce a target.
 
-1. Recover the exact original source file/list from the user's earlier supplied materials.
-2. Preserve original wording, order, numbering, category headings, links, image references and any annotations.
-3. Do not invent missing entries or reconstruct the list from general knowledge.
-4. Do not substitute the 462 mixed-reference catalogue, the 114 prompt bullet mentions, the 19 UX principles, or newly discovered GitHub projects.
-5. Keep original source rows intact. If duplicate analysis is useful, report duplicates separately without deleting source entries.
-6. For each original entry, later record classification, source evidence, candidate implementation, relevant AXIVESTRA screen, compatibility, licence, performance, accessibility, responsive behaviour, test evidence and implementation status.
-7. Only mark an item implemented after actual code exists and its relevant tests pass.
+## Ten concepts supplied with V7
 
-## Independent collection register
+1. Particle scatter — statue made from 90,000 dots.
+2. Blueprint reveal — blueprint transforms into finished architecture.
+3. Gravity page — page falls when clicked.
+4. Exploded view — product components separate on scroll.
+5. Jelly scroll — cards deform elastically.
+6. Page road — 3D driving experience through a webpage.
+7. Flavor spin — bottle, label and colours change on scroll.
+8. Photo tunnel — fly through a photo collection.
+9. Spiral gallery — photos wrap around a rotating spiral.
+10. Letter portal — scroll through a large letter.
 
-| Collection | Identity | Count | Source status | Storage |
-|---|---|---:|---|---|
-| A | Original user-supplied UI/UX/VFX/motion technique collection | 400+ (user-stated; exact row count pending source recovery) | SOURCE NOT YET RECOVERED | This register; exact source file pending |
-| B | Mixed creative-engineering reference catalogue | 462 | Existing catalogue; source-derived mixed references | `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md` |
-| C | UX and motion principles | 19 | Separately documented | `docs/AXIVESTRA-19-UX-PRINCIPLES-STATUS.md` |
+These are user-supplied ideas, not verified external implementations. Their AXIVESTRA prototype scope and limitations are documented in docs/CREATIVE_CONCEPTS_SOURCE_AUDIT.md.
 
-## Implementation policy
+## Status terms
 
-The original 400+ collection is a primary input to the UI/UX/VFX implementation programme. Process it independently and systematically when its source is available. The existence of collection B does not satisfy collection A's recovery, evaluation or implementation requirements.
+- SOURCE IDEA — supplied by the user; no code implied.
+- PROTOTYPE IMPLEMENTED — interactive preview exists in the Experience Studio.
+- PRODUCTION INTEGRATION — used in a real AXIVESTRA workflow beyond the lab.
+- TESTED — relevant validation passed on an identified commit.
+- DEFERRED / NOT IMPLEMENTED — no current product integration.
+
+A prototype must not be described as a production effect, 3D model viewer, WebGL scene or scanned asset unless the code actually provides it.
