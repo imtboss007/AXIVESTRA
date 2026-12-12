@@ -652,9 +652,9 @@ test("desktop and mobile: every module formats crores and opens table details, h
   const workbookXml=workbookEntries.get("xl/workbook.xml")||"";
   for(let index=0;index<expectedModules.length;index++){
     const module=expectedModules[index];
-    expect(workbookXml).toContain('name="'+module+'"');
+    expect(workbookXml).toContain('name="'+module.replaceAll("&","&amp;")+'"');
     const worksheet=workbookEntries.get("xl/worksheets/sheet"+(index+1)+".xml")||"";
-    expect(worksheet).toContain("QA "+module+" record");
+    expect(worksheet).toContain(("QA "+module+" record").replaceAll("&","&amp;"));
   }
   await expect(page.getByRole("status")).toContainText("Excel workbook export started");
 
