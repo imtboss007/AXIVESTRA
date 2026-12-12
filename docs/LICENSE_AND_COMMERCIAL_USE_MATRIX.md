@@ -64,3 +64,19 @@ No third-party source was cloned, installed or copied in this implementation inc
 - Obtain legal review for AGPL/network-use, Commons Clause or additional commercial terms.
 - Review source website/API terms, privacy, rate limits, robots policy and jurisdiction before ingestion.
 - Human review is required before externally sourced or inferred information drives legal, financial, KYC or outreach decisions.
+
+ 
+## Browser automation source licences — 9 December 2026
+
+| Source | Repository licence | Commercial/self-host note | AXIVESTRA decision |
+|---|---|---|---|
+| Playwright | Apache-2.0 | Permissive OSS browser testing | Retain existing dev dependency |
+| Browser Use | MIT | Permissive Python agent code; model, browser-cloud, proxy and external data terms remain independent | Optional local/self-host tool |
+| OpenHands | MIT | Permissive developer-agent code; runtime/backend/model services are separate | Developer tooling |
+| Playwright MCP | Apache-2.0 | Permissive MCP wrapper; requires compatible MCP client | Optional |
+| agent-browser | Apache-2.0 | Permissive CLI/MCP; local browser avoids hosted automation provider | Optional |
+| Steel Browser | Apache-2.0 | Self-hostable code; README warns default local ports 3000/9223 have no authentication; Steel Cloud separate | Optional; secure network boundary required |
+| Stagehand | MIT | SDK permissive; hosted Browserbase MCP requires account/API key; local browser still requires an LLM provider/model | Optional |
+| Skyvern | AGPL-3.0 | Copyleft/network-service implications require legal review before proprietary embedding or hosted integration | Keep separate pending legal review |
+
+No external browser service, model provider, paid proxy, hosted session or third-party agent was activated by this evaluation. A permissive code licence does not grant rights to websites, logged-in accounts, scraped data, model weights or hosted services.

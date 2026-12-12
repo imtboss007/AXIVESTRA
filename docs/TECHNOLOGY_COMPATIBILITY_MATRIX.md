@@ -59,3 +59,20 @@
 ## Decision rule
 
 Do not install from a list. Require a real AXIVESTRA screen/workflow gap, compatible runtime, exact licence and asset terms, data/security review, mobile fallback, focused test and owner-approved PR. No new app dependency is introduced by the current motion-preview increment.
+
+ 
+## Free browser automation alternatives — 9 December 2026
+
+| Technology | Verified licence | Capabilities | Cost / runtime boundary | Decision |
+|---|---|---|---|---|
+| GitHub Actions standard hosted runners | GitHub platform policy | Public-repo Linux/Windows CI; existing workflow also creates Android APK | Standard hosted runners for public repositories are documented as free and unlimited; larger runners and some storage/billing terms differ | USE NOW for AXIVESTRA CI |
+| Playwright | Apache-2.0 | Deterministic Chromium/Firefox/WebKit browser tests; already present as devDependency | GitHub runner provides browser/test environment; no external agent/API required | RETAIN |
+| Browser Use | MIT | Python AI browser agent over persistent REPL/CDP; local or hosted LLM paths | Local path avoids hosted browser plan; model compute/provider is separate | OPTIONAL agent tool |
+| OpenHands | MIT | Self-hosted engineering agent and automation control centre | Needs local/Docker/VM host and agent backend; no paid OpenHands Cloud required for self-host | DEVELOPER TOOLING ONLY |
+| Microsoft Playwright MCP | Apache-2.0 | Browser MCP server using accessibility snapshots, not screenshot-only actions | Needs Node.js 20+ and an MCP client/agent | OPTIONAL |
+| Vercel agent-browser | Apache-2.0 | Rust CLI + MCP, persistent CDP browser daemon, accessibility snapshot/ref actions | Local Chrome path; source build requires current Node/Rust toolchain | OPTIONAL; preferred compact AI-browser CLI |
+| Steel Browser | Apache-2.0 | Self-hosted browser API, session persistence, Playwright connection and debugging UI | Docker/self-host required; public cloud is separate; default browser/debug ports have no auth | DEFER until shared sessions required |
+| Stagehand | MIT | Playwright + natural-language observe/act/extract and structured extraction | Local browser path; LLM model/provider is still required; Browserbase hosting optional | RESEARCH CANDIDATE |
+| Skyvern | AGPL-3.0 | Self-hostable end-to-end browser workflow automation | Requires additional services and model/provider setup; copyleft/network-use review | ISOLATED TOOL ONLY pending legal review |
+
+The existing AXIVESTRA workflow `axivestra-stacked-validation.yml` now runs on `fix/axivestra-*` pushes and `docs/axivestra-*` PR targets. Do not add another test framework or browser service while this workflow covers build, Playwright, EXE and APK outputs.

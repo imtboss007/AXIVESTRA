@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const catalogue=readFileSync(new URL("../docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md",import.meta.url),"utf8");
+const rows=[...catalogue.matchAll(/^\|\s*\d+\s*\|\s*([^|]+)\|/gm)].map(m=>m[1].trim());
+const normalized=rows.map(x=>x.toLocaleLowerCase("en"));
+assert.ok(rows.length>=400,"Expected 400+ source-derived catalogue entries");
+assert.equal(new Set(normalized).size,rows.length,"Catalogue entries must be exact-name deduplicated case-insensitively");
+assert.ok(catalogue.includes("Unique source-derived entries: "+rows.length),"Documented count must match the extracted table rows");
+const studio=readFileSync(new URL("../src/UIExperienceStudio.tsx",import.meta.url),"utf8");
+assert.ok(studio.includes("462 mixed source references"),"Studio must label the 462 total as mixed references");
+assert.ok(studio.includes("Reference Register"),"Studio must not label the mixed bank as a pure technique library");
+assert.ok(!studio.includes("462 technique & reference entries"),"Studio must not imply 462 techniques");
+const inspiration=readFileSync(new URL("../docs/SCREENSHOT_DERIVED_NAVIGATION_AND_VFX_REFERENCES.md",import.meta.url),"utf8");
+for(const item of ["Morphing navigation","Layered drawer","Bottom morphing navigation","Dust hologram","Graphic Hunters","Griflan"]) assert.ok(inspiration.includes(item),"Missing screenshot-derived reference: "+item);
+console.log("AXIVESTRA technique catalogue contract passed: "+rows.length+" unique entries.");

@@ -1,6 +1,27 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+
+function readStoredZipEntries(filePath: string): Map<string, string> {
+  const bytes = readFileSync(filePath);
+  const entries = new Map<string, string>();
+  let offset = 0;
+  while (offset + 30 <= bytes.length && bytes.readUInt32LE(offset) === 0x04034b50) {
+    const compression = bytes.readUInt16LE(offset + 8);
+    if (compression !== 0) throw new Error("Unexpected compressed entry in AXIVESTRA XLSX export.");
+    const size = bytes.readUInt32LE(offset + 18);
+    const nameLength = bytes.readUInt16LE(offset + 26);
+    const extraLength = bytes.readUInt16LE(offset + 28);
+    const nameStart = offset + 30;
+    const dataStart = nameStart + nameLength + extraLength;
+    const name = bytes.toString("utf8", nameStart, nameStart + nameLength);
+    entries.set(name, bytes.subarray(dataStart, dataStart + size).toString("utf8"));
+    offset = dataStart + size;
+  }
+  if (!entries.size) throw new Error("The downloaded XLSX did not contain readable ZIP entries.");
+  return entries;
+}
+
 const expectedModules = [
   "Property Sale",
   "Property Loans",
@@ -247,7 +268,7 @@ test("desktop: all primary workspaces are reachable from navigation", async ({ p
   const nav = page.locator(".nav-list");
   const routes = [
     "Asset Intelligence", "Workspace Explorer", "Intelligence Hub", "AXIVESTRA Shift",
-    "All Properties", "Contacts", "Follow-up Registry", "Client & Deal Hub",
+    "All Properties", "Property Sharing", "Contacts", "Follow-up Registry", "Client & Deal Hub",
     "Financials", "Documents", "Schedule & Tasks", "Risk & Compliance",
     "Approvals", "WhatsApp Automation"
   ];
@@ -256,6 +277,110 @@ test("desktop: all primary workspaces are reachable from navigation", async ({ p
     const expectedHeading = route === "Asset Intelligence" ? /Understand assets, capital and exposure/i : new RegExp("^" + route + "$");
     await expect(page.getByRole("heading", { name: expectedHeading }).first()).toBeVisible();
     await expect(nav.getByRole("button", { name: new RegExp("^" + route) })).toHaveClass(/active/);
+  }
+});
+
+
+
+test("mobile navigation exposes drawer state and restores focus on close",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile drawer accessibility checks.");
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  const toggle=page.getByRole("button",{name:"Open menu"});
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(toggle).toHaveAttribute("aria-controls","axivestra-primary-sidebar");
+  await toggle.click();
+  const sidebar=page.locator("#axivestra-primary-sidebar");
+  await expect(sidebar).toHaveAttribute("role","complementary");
+  await expect(sidebar).toHaveAttribute("aria-label","Primary navigation");
+  await expect(sidebar).toHaveClass(/sidebar-open/);
+  await expect(page.getByRole("complementary",{name:"Primary navigation"})).toHaveCount(1);
+  await expect(toggle).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");
+  await expect(sidebar).not.toHaveClass(/sidebar-open/);
+  await expect(sidebar).toHaveAttribute("aria-hidden","true");
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(toggle).toBeFocused();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");
+  await expect(sidebar).not.toHaveClass(/sidebar-open/);
+  await expect(sidebar).toHaveAttribute("aria-hidden","true");
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(toggle).toBeFocused();
+});
+
+test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch-sized",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile domain-route acceptance.");
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await expect(page.getByRole("heading",{name:/Understand assets, capital and exposure/i})).toBeVisible();
+
+  const routes=[
+    {name:"Property Sale",directory:true},
+    {name:"Property Loans",directory:true},
+    {name:"JV / JDA / JD",directory:true},
+    {name:"SR Rate Settlement",directory:true},
+    {name:"Agricultural Land",directory:true},
+    {name:"Commercial Land",directory:true},
+    {name:"Property Sharing",navigation:true},
+    {name:"Startup",directory:true},
+    {name:"Equity",directory:true},
+    {name:"Unsecured Company Loan",directory:true},
+    {name:"Personal Loan",directory:true},
+    {name:"Housing Loan",directory:true},
+    {name:"House Purchase",directory:true},
+    {name:"Litigation",directory:true},
+    {name:"Fund & Portfolio Management",directory:true},
+    {name:"Investor Relations",directory:true},
+    {name:"Compliance & KYC",directory:true}
+  ];
+  const sidebar=page.locator(".sidebar");
+  const overflow=async()=>page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+  const openMenu=async()=>{
+    if(!(await sidebar.evaluate(el=>el.classList.contains("sidebar-open")))){
+      await page.getByRole("button",{name:"Open menu"}).click();
+      await expect(sidebar).toHaveClass(/sidebar-open/);
+    }
+  };
+
+  await openMenu();
+  const menuButton=page.getByRole("button",{name:"Open menu"});
+  const menuHeight=await menuButton.evaluate(el=>el.getBoundingClientRect().height);
+  expect(menuHeight).toBeGreaterThanOrEqual(44);
+  const primaryTargets=await page.locator(".nav-list .nav-item").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
+  expect(primaryTargets.length).toBeGreaterThan(0);
+  expect(primaryTargets.every(height=>height>=44)).toBeTruthy();
+  const directoryTargets=await page.locator(".ax-sidebar-module-list .ax-sidebar-module").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
+  expect(directoryTargets.length).toBeGreaterThan(0);
+  expect(directoryTargets.every(height=>height>=44)).toBeTruthy();
+  await page.keyboard.press("Escape");
+  await expect(sidebar).not.toHaveClass(/sidebar-open/);
+
+  for(const route of routes){
+    await openMenu();
+    const target=route.navigation
+      ? page.locator(".nav-list").getByRole("button",{name:route.name,exact:true})
+      : page.getByTestId("module-directory-"+route.name);
+    await expect(target).toBeVisible();
+    await target.click();
+    const expected=route.name==="Property Sharing"?"Property Sharing":route.name;
+    await expect(page.getByRole("heading",{name:expected,exact:true,level:1})).toBeVisible();
+    await expect(sidebar).not.toHaveClass(/sidebar-open/);
+    expect(await overflow()).toBeLessThanOrEqual(1);
+  }
+
+  await page.setViewportSize({width:360,height:800});
+  for(const name of ["Property Sale","Financials","Documents","Risk & Compliance","Property Sharing"]){
+    await openMenu();
+    const target=["Financials","Documents","Risk & Compliance","Property Sharing"].includes(name)
+      ? page.locator(".nav-list").getByRole("button",{name,exact:true})
+      : page.getByTestId("module-directory-"+name);
+    await target.click();
+    const expected=name==="Property Sharing"?"Property Sharing":name;
+    await expect(page.getByRole("heading",{name:new RegExp("^"+expected+"$"),level:1})).toBeVisible();
+    expect(await overflow()).toBeLessThanOrEqual(1);
   }
 });
 
@@ -412,8 +537,27 @@ test("desktop and mobile: all report views independently include or omit contact
 
 
 test("desktop and mobile: every module formats crores and opens table details, hub dates and linked follow-ups", async ({ page }) => {
+  const legacyModuleLabels: Record<string,string> = {
+    "Property Sale":"Property Sales",
+    "Property Loans":"Loan Against Property",
+    "JV / JDA / JD":"Joint Development Agreement",
+    "SR Rate Settlement":"SR Rate",
+    "Agricultural Land":"Agri Land",
+    "Commercial Land":"Commercial Property",
+    "Sharing Property":"Co-owned Property",
+    "Startup":"Startup Funding",
+    "Equity":"Equity Investment",
+    "Unsecured Company Loan":"Company Loan",
+    "Personal Loan":"Personal Loans",
+    "Housing Loan":"Home Loan",
+    "House Purchase":"Home Purchase",
+    "Litigation":"Court Case",
+    "Fund & Portfolio Management":"Portfolio Management",
+    "Investor Relations":"Investor Services",
+    "Compliance & KYC":"KYC"
+  };
   const seededProperties = expectedModules.map((module,index)=>({
-    id:"qa-module-"+(index+1),title:"QA "+module+" record",module,location:"Bengaluru",
+    id:"qa-module-"+(index+1),title:"QA "+module+" record",module:legacyModuleLabels[module],location:"Bengaluru",
     value:"40000000",status:"Active",contact:"QA Primary Contact",primaryContactId:"qa-primary",
     createdAt:"2026-11-13T09:00:00.000Z",targetDeadline:"2026-12-01",nextFollowUpDate:"2026-11-14",
     nextAction:"Confirm next step for "+module,notes:"QA-only record for automated browser coverage.",
@@ -444,11 +588,20 @@ test("desktop and mobile: every module formats crores and opens table details, h
   test.setTimeout(240_000);
   const openSection=async(name:string)=>{
     if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
-    if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
+    if(name==="Sharing Property") await page.locator(".nav-list").getByRole("button",{name:"Property Sharing"}).click();
+    else if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
     else await page.locator(".nav-list").getByRole("button",{name:new RegExp("^"+name)}).click();
   };
   for(const module of expectedModules){
     await openSection(module);
+    if(module==="Sharing Property"){
+      const sharing=page.locator(".ax-sharing-workspace");
+      await expect(sharing).toBeVisible();
+      await expect(sharing.getByRole("heading",{name:"Shared assets and owner positions"})).toBeVisible();
+      await expect(sharing.locator(".ax-sharing-property-card")).toHaveCount(1);
+      await expect(sharing.locator(".ax-sharing-property-card")).toContainText("QA Sharing Property record");
+      continue;
+    }
     const workbench=page.locator(".ax-module-workbench");
     await expect(workbench).toBeVisible();
     await workbench.getByRole("tab",{name:/Table/}).click();
@@ -486,6 +639,26 @@ test("desktop and mobile: every module formats crores and opens table details, h
       await page.getByRole("button",{name:"Cancel",exact:true}).click();
     }
   }
+  // Export the complete register and verify every one of the 17 module worksheets contains its source record.
+  if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+  await page.locator(".sidebar-bottom").getByRole("button",{name:"Settings"}).click();
+  const excelDownloadPromise=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Export all modules to Excel"}).click();
+  const excelDownload=await excelDownloadPromise;
+  expect(excelDownload.suggestedFilename()).toMatch(/\.xlsx$/i);
+  const excelPath=await excelDownload.path();
+  if(!excelPath) throw new Error("The browser did not provide the generated Excel workbook.");
+  const workbookEntries=readStoredZipEntries(excelPath);
+  const workbookXml=workbookEntries.get("xl/workbook.xml")||"";
+  for(let index=0;index<expectedModules.length;index++){
+    const module=expectedModules[index];
+    const excelSafeSheetName=module.split("").map(character=>"\\/?*[]:".includes(character)?" ":character).join("").trim().slice(0,31);
+    expect(workbookXml).toContain('name="'+excelSafeSheetName.replaceAll("&","&amp;")+'"');
+    const worksheet=workbookEntries.get("xl/worksheets/sheet"+(index+1)+".xml")||"";
+    expect(worksheet).toContain(("QA "+module+" record").replaceAll("&","&amp;"));
+  }
+  await expect(page.getByRole("status")).toContainText("Excel workbook export started");
+
   await openSection("Intelligence Hub");
   const dateButton=page.getByTestId("hub-date-open-qa-module-1");
   await expect(dateButton).toBeVisible();
@@ -539,4 +712,225 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(page.getByText("QA appointment · Property Loans",{exact:true})).toHaveCount(0);
   await page.getByRole("button",{name:"Clear all filters"}).click();
   await expect(page.locator(".ax-followup-export__head span")).toContainText("17 entries");
+});
+
+
+test("desktop and mobile: Property Sharing is a dedicated first-class ownership workspace", async ({ page }) => {
+  const seed={
+    properties:[{
+      id:"qa-shared-property-01",title:"QA Co-owned Bengaluru Apartment",module:"Sharing Property",
+      location:"Bengaluru, Karnataka",value:"18000000",status:"Registered",contact:"QA Owner One",
+      primaryContactId:"qa-owner-one",targetDeadline:"2026-12-20",nextFollowUpDate:"2026-12-15",
+      nextAction:"Collect certified deed copy",notes:"Browser-only ownership workspace seed.",
+      createdAt:"2026-12-01T09:00:00.000Z",surveyNumber:"BBMP-PID-QA-01",ownershipDetails:"Co-owned apartment",
+      areaValue:"1200",areaUnit:"sq ft",dimensions:"30 x 40 ft",ratePerUnit:"15000",
+      moduleData:{
+        propertyType:"Apartment",sharingArrangement:"Co-ownership",sharingRatioPreset:"60:40",
+        transferInstrument:"Sale Deed",deedNumber:"QA/REG/2026/001",registrationDate:"2026-11-30",
+        transferStatus:"Registered",registeredDeedValue:"15000000",marketValue:"18000000",
+        mortgageType:"No mortgage",loanArrangement:"No loan",encumbranceStatus:"None identified",
+        settlementStatus:"Paid",settlementAmount:"200000",
+        __shareAllocations:JSON.stringify([
+          {contactId:"qa-owner-one",sharePercent:"60"},
+          {contactId:"qa-owner-two",sharePercent:"40"}
+        ]),
+        __contact_currentOwner:"qa-owner-one",__contact_incomingOwner:"qa-owner-two",
+        __contact_coOwner:"qa-owner-two",__contact_legalCounsel:"qa-lawyer"
+      }
+    }],
+    contacts:[
+      {id:"qa-owner-one",name:"QA Owner One",phone:"9000000001",role:"Current owner",notes:""},
+      {id:"qa-owner-two",name:"QA Owner Two",phone:"9000000002",role:"Incoming co-owner",notes:""},
+      {id:"qa-lawyer",name:"QA Conveyance Lawyer",phone:"9000000003",role:"Legal counsel",notes:""}
+    ]
+  };
+  await page.addInitScript(data=>{
+    localStorage.setItem("axivestra.workspaceMode","local");
+    localStorage.setItem("estateflow.properties",JSON.stringify(data.properties));
+    localStorage.setItem("estateflow.contacts",JSON.stringify(data.contacts));
+    localStorage.setItem("estateflow.tasks",JSON.stringify([]));
+  },seed);
+  await page.goto("/");
+  const mobile=(page.viewportSize()?.width||1440)<=720;
+  if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
+  await page.locator(".nav-list").getByRole("button",{name:"Property Sharing"}).click();
+  await expect(page.getByRole("heading",{name:"Property Sharing",level:1})).toBeVisible();
+  const workspace=page.locator(".ax-sharing-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".ax-sharing-property-card")).toHaveCount(1);
+  const card=workspace.locator(".ax-sharing-property-card").first();
+  await expect(card).toContainText("QA Co-owned Bengaluru Apartment");
+  await expect(card).toContainText("QA Owner One");
+  await expect(card).toContainText("QA Owner Two");
+  await expect(card).toContainText("60%");
+  await expect(card).toContainText("40%");
+  await expect(card).toContainText("Sale Deed");
+  await expect(card).toContainText("QA/REG/2026/001");
+  await expect(card.getByRole("img",{name:/100.00 percent/})).toBeVisible();
+  await expect(workspace.getByRole("heading",{name:"Owner-by-property register"})).toBeVisible();
+  await expect(workspace.locator(".ax-sharing-ledger-wrap")).toContainText("QA Owner One");
+  await workspace.getByRole("button",{name:/Allocation needs review/}).click();
+  await expect(workspace.locator(".ax-sharing-property-card")).toHaveCount(0);
+  await workspace.getByRole("button",{name:/All properties/}).click();
+  await expect(workspace.locator(".ax-sharing-property-card")).toHaveCount(1);
+  await card.getByRole("button",{name:"Inspect property"}).click();
+  await expect(card).toContainText("Registered deed value");
+  await expect(card).toContainText("Stamp duty & registration");
+  await card.getByRole("button",{name:"Edit ownership"}).click();
+  await expect(page.getByText("OWNERSHIP SHARE ALLOCATION")).toBeVisible();
+  await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  if(mobile){
+    const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+});
+
+
+test("Overview, Contacts, Financials and Follow-up Registry expose their domain-specific insight experiences", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  const overview = page.getByRole("region", { name: "Portfolio operating pulse" });
+  await expect(overview).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Portfolio command deck" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Six-month cashflow" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Where records sit" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Work requiring movement" })).toBeVisible();
+
+  const openWorkspace = async (name: string) => {
+    if ((page.viewportSize()?.width || 1440) <= 720) {
+      const menu = page.getByRole("button", { name: "Open menu" });
+      if (await menu.isVisible()) await menu.click();
+    }
+    await page.locator(".nav-list").getByRole("button", { name, exact: true }).click();
+  };
+
+  await openWorkspace("Contacts");
+  await expect(page.getByRole("region", { name: "Contact relationship intelligence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "People and saved connections" })).toBeVisible();
+
+  await openWorkspace("Financials");
+  const flow = page.getByRole("region", { name: "Recorded transaction flow" });
+  await expect(flow).toBeVisible();
+  await flow.getByRole("button", { name: "Transaction types" }).click();
+  await expect(flow.getByRole("button", { name: "Transaction types" })).toHaveAttribute("aria-pressed", "true");
+  await flow.getByRole("button", { name: "Monthly movement" }).click();
+  await expect(flow.getByRole("button", { name: "Monthly movement" })).toHaveAttribute("aria-pressed", "true");
+
+  await openWorkspace("Follow-up Registry");
+  await expect(page.getByRole("heading", { name: "Every commitment. Every person. One register." })).toBeVisible();
+  await page.getByRole("button", { name: "Timeline", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Follow-up timeline" })).toBeVisible();
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Follow-up calendar" })).toBeVisible();
+  await page.getByRole("button", { name: "Person", exact: true }).click();
+});
+
+test("Overview quick access is grouped, responsive and touch-friendly", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  const section = page.getByRole("region", { name: "Dashboard quick access" });
+  await expect(section.getByRole("heading", { name: "Quick access" })).toBeVisible();
+  const shortcuts = section.getByRole("navigation", { name: "Quick access" });
+  await expect(shortcuts.getByRole("button")).toHaveCount(6);
+  const targetHeights = await shortcuts.getByRole("button").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
+  expect(targetHeights.every(height => height >= 44)).toBeTruthy();
+  if ((page.viewportSize()?.width || 1440) <= 720) {
+    const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+});
+
+test("desktop and mobile: JSON import merges a legacy module record and persists it after reload", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("axivestra.workspaceMode","local");
+    // Playwright init scripts run on every navigation, including page.reload().
+    // Seed an empty test workspace once; never wipe the imported record on reload.
+    if (!localStorage.getItem("axivestra.qa-json-import-seeded")) {
+      localStorage.setItem("estateflow.properties",JSON.stringify([]));
+      localStorage.setItem("estateflow.contacts",JSON.stringify([]));
+      localStorage.setItem("estateflow.whatsappGroups",JSON.stringify([]));
+      localStorage.setItem("estateflow.tasks",JSON.stringify([]));
+      localStorage.setItem("axivestra.qa-json-import-seeded","1");
+    }
+  });
+  await page.goto("/");
+  const mobile=(page.viewportSize()?.width||1440)<=720;
+  const openSettings=async()=>{
+    if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+    await page.locator(".sidebar-bottom").getByRole("button",{name:"Settings"}).click();
+  };
+  const openHousingLoan=async()=>{
+    if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+    await page.getByTestId("module-directory-Housing Loan").click();
+  };
+  await openSettings();
+  page.on("dialog",async dialog=>{
+    if(dialog.type()==="confirm") await dialog.accept();
+    else await dialog.dismiss();
+  });
+  const chooserPromise=page.waitForEvent("filechooser");
+  await page.getByRole("button",{name:"Import / merge JSON"}).click();
+  const chooser=await chooserPromise;
+  const backup={
+    format:"AXIVESTRA_WORKSPACE_BACKUP",
+    schemaVersion:4,
+    exportedAt:"2026-12-12T00:00:00.000Z",
+    collections:{
+      properties:[{
+        id:"qa-json-home-loan",title:"Imported JSON Home Loan record",module:"Home Loan",
+        location:"Bengaluru",value:"12500000",status:"Active",contact:"QA importer",
+        createdAt:"2026-12-12T00:00:00.000Z",surveyNumber:"QA-HL-01",
+        ownershipDetails:"QA import fixture",areaValue:"1200",areaUnit:"sq ft",
+        dimensions:"",ratePerUnit:"",notes:"Imported through the Settings JSON workflow",moduleData:{}
+      }],
+      contacts:[],whatsappGroups:[],tasks:[],financials:[],riskRecords:[],
+      approvalRequests:[],auditEvents:[],customModules:[],capitalIntelligence:[],documents:[]
+    },
+    preferences:{}
+  };
+  await chooser.setFiles({
+    name:"axivestra-legacy-module-import.json",
+    mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify(backup))
+  });
+  await expect(page.getByRole("status")).toContainText("Imported 1 records across");
+  await expect.poll(() => page.evaluate(() => {
+    const rows=JSON.parse(localStorage.getItem("estateflow.properties") || "[]");
+    return rows.some((row: { id?: string }) => row.id === "qa-json-home-loan");
+  })).toBe(true);
+  await openHousingLoan();
+  const workbench=page.locator(".ax-module-workbench");
+  await expect(workbench).toBeVisible();
+  await expect(workbench).toContainText("Imported JSON Home Loan record");
+  await expect(workbench).toContainText("1"); 
+  await page.reload();
+  await openHousingLoan();
+  await expect(page.locator(".ax-module-workbench")).toContainText("Imported JSON Home Loan record");
+});
+
+
+
+test("desktop and mobile: Settings jump navigation exposes data, device and audit controls", async ({ page }) => {
+  await page.goto("/");
+  const mobile=(page.viewportSize()?.width||1440)<=720;
+  if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+  await page.locator(".sidebar-bottom").getByRole("button",{name:"Settings"}).click();
+  const nav=page.getByRole("navigation",{name:"Settings sections"});
+  await expect(nav).toBeVisible();
+  const dataLink=nav.getByRole("link",{name:"Records & backups"});
+  const deviceLink=nav.getByRole("link",{name:"Device & WhatsApp"});
+  const auditLink=nav.getByRole("link",{name:"Audit history"});
+  await expect(dataLink).toHaveAttribute("href","#settings-data");
+  await expect(deviceLink).toHaveAttribute("href","#settings-device");
+  await expect(auditLink).toHaveAttribute("href","#settings-audit");
+  await dataLink.click();
+  await expect(page.locator("#settings-data")).toBeInViewport();
+  await expect(page.getByRole("button",{name:"Export all modules to Excel"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Export full workspace JSON"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Import / merge JSON"})).toBeVisible();
+  await deviceLink.click();
+  await expect(page.locator("#settings-device")).toBeInViewport();
+  await auditLink.click();
+  await expect(page.locator("#settings-audit")).toBeInViewport();
+  await expect(page.getByRole("button",{name:"Export audit log"})).toBeVisible();
 });

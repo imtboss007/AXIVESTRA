@@ -271,3 +271,57 @@ The workbook also identifies material restrictions that remain in force: React B
 Phase 21 selected the native React/CSS/Canvas2D path already compatible with AXIVESTRA. It introduces no third-party runtime dependencies. The existence of the repositories above does not authorise cloning, copying, installing, deploying, scraping, using their datasets or activating a hosted provider. Only sources with an exact identity, appropriate licence/terms, compatibility tests and an approved use case may move from the register into an implementation PR.
 
 **Audit limit:** the repository existence/root licence metadata was checked for the canonical entries noted above. This is not a full code audit of every project, package, nested directory, model, dataset, hosted service, or third-party website. All rows marked NEEDS IDENTIFICATION, NEEDS LICENSE REVIEW or NOT FOUND remain open work.
+ 
+
+## N. Free browser automation alternatives — 9 December 2026
+
+This is a **supplemental tooling comparison**, not a replacement for the historical 123-source inventory and not a way to count missing original sources as recovered. The original-source reconciliation remains 106 repository/tool candidates + 7 service products; the 17 originally referenced source entries remain unidentified.
+
+| Source | Canonical repository | Verified licence | Evidence-based scope | AXIVESTRA decision |
+|---|---|---|---|---|
+| Playwright | [microsoft/playwright](https://github.com/microsoft/playwright) | Apache-2.0 | Existing project browser-test dependency; drives Chromium, Firefox and WebKit from one automation API. | RETAIN; use for deterministic browser acceptance and CI. |
+| Browser Use | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | Python browser agent using a persistent REPL and Chrome DevTools Protocol; README describes local LLM or hosted model/browser paths. | USER-SUPPLIED SOURCE; optional local agent tool. Cloud service is not required for local use but compute/model costs remain external. |
+| OpenHands | [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) | MIT | Self-hosted coding-agent/control centre with local, Docker, VM or cloud backends and automation support. | USER-SUPPLIED SOURCE; developer tooling, not AXIVESTRA app runtime. |
+| Playwright MCP | [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) | Apache-2.0 | MCP server exposes browser automation via structured accessibility snapshots; requires an MCP client/agent to decide actions. | SUPPLEMENTAL; optional agent bridge; no need for the AXIVESTRA test suite. |
+| agent-browser | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) | Apache-2.0 | Rust CLI and MCP server; persistent browser daemon, accessibility-tree snapshots and ref-based actions. | SUPPLEMENTAL; strongest lean CLI option for coding-agent web tasks; local browser path avoids hosted browser subscription. |
+| Steel Browser | [steel-dev/steel-browser](https://github.com/steel-dev/steel-browser) | Apache-2.0 | Self-hosted browser API with session/cookie/local-storage persistence and Playwright/Puppeteer/Selenium connection; commands API is experimental. | SUPPLEMENTAL; defer until multi-session browser infrastructure is a real requirement. Secure ports 3000/9223; upstream README says defaults have no authentication. |
+| Stagehand | [browserbase/stagehand](https://github.com/browserbase/stagehand) | MIT | Playwright-based act/observe/extract SDK; local browser support plus optional hosted Browserbase MCP. | SUPPLEMENTAL; evaluate only when natural-language actions add value; model inference still needs a local model or configured provider. |
+| Skyvern | [skyvern-ai/skyvern](https://github.com/skyvern-ai/skyvern) | AGPL-3.0 | Self-hostable browser workflow automation using page structure and vision/LLM workflow techniques. | SUPPLEMENTAL; technically capable but operationally heavy and copyleft-sensitive; keep separate pending legal review. |
+
+### Selection
+
+For this repository's Windows/Android release and browser QA, the preferred stack is **GitHub Actions + existing Playwright**. For future AI-driven web interaction, use the user's existing Browser Use/OpenHands sources first, or the Apache-2.0 agent-browser / Playwright MCP local toolchain. Steel is infrastructure, not an agent; Stagehand and Skyvern introduce model and/or operational dependencies.
+
+No paid hosted browser, proxy or AI inference service was enabled. This supplement does not alter the unresolved 17 original-source gap.
+
+
+## O. Supplemental GitHub source candidates — 12 December 2026
+
+This section adds **17 independently verified GitHub repository candidates** that were not in the earlier source register. Repository identity, non-archived status and GitHub root licence metadata were checked on 12 December 2026. These are additional candidates selected to strengthen 3D, interaction, visualisation, component QA, API testing and accessibility. They are **not asserted to be the exact names of the 17 entries missing from the supplied original source list**; those original names remain unidentified until the original list or workbook is available. The previous baseline was 106 repository/tool candidates plus seven commercial/service products. Adding these 17 supplemental candidates brings the expanded register to 123 repository/tool candidates, while the seven service products remain separately classified.
+
+| Source | Canonical repository | GitHub root licence metadata | Scope reviewed | AXIVESTRA disposition |
+|---|---|---|---|---|
+| Three.js | [mrdoob/three.js](https://github.com/mrdoob/three.js) | MIT | JavaScript 3D library; use only for a real spatial or asset-inspection workflow. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Auto Animate | [formkit/auto-animate](https://github.com/formkit/auto-animate) | MIT | Zero-config DOM animation; compare with the existing CSS and FLIP implementation before use. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| dnd-kit | [clauderic/dnd-kit](https://github.com/clauderic/dnd-kit) | MIT | Drag-and-drop toolkit; candidate for reorderable boards with keyboard and touch acceptance. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Nivo | [plouc/nivo](https://github.com/plouc/nivo) | MIT | React data visualisation; compare with the existing dashboard charts before adding a package. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| visx | [airbnb/visx](https://github.com/airbnb/visx) | MIT | Low-level React visualisation components; reference for custom chart patterns. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Storybook | [storybookjs/storybook](https://github.com/storybookjs/storybook) | MIT | Isolated component workshop and visual documentation; developer QA only. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| React Testing Library | [testing-library/react-testing-library](https://github.com/testing-library/react-testing-library) | MIT | User-centric React component test utilities; use only where existing tests leave a gap. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Mock Service Worker | [mswjs/msw](https://github.com/mswjs/msw) | MIT | API mocking for deterministic cloud-sync and invitation-flow tests. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| axe-core | [dequelabs/axe-core](https://github.com/dequelabs/axe-core) | MPL-2.0 | Automated accessibility engine; retain manual keyboard and contrast checks. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Mermaid | [mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) | MIT | Text-driven diagrams for technical documentation. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Floating UI | [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) | MIT | Positioning engine for floating controls when native CSS is insufficient. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| React Spectrum | [adobe/react-spectrum](https://github.com/adobe/react-spectrum) | Apache-2.0 | Adaptive accessible UI libraries; reference only, not a wholesale design-system replacement. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| React Virtuoso | [petyosi/react-virtuoso](https://github.com/petyosi/react-virtuoso) | NOASSERTION — licence review required | Virtual lists and tables; do not ship until the upstream licence is confirmed. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Tiptap | [ueberdosis/tiptap](https://github.com/ueberdosis/tiptap) | MIT | Headless rich-text editing candidate for future structured notes or documents. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| MUI | [mui/material-ui](https://github.com/mui/material-ui) | MIT | Comprehensive React component library; reference only due to design-system overlap. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| PrimeReact | [primefaces/primereact](https://github.com/primefaces/primereact) | MIT | Broad React component library; reference only, no runtime addition approved. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Ant Design | [ant-design/ant-design](https://github.com/ant-design/ant-design) | MIT | Enterprise React design system; reference only, no wholesale UI replacement. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+
+### Count and adoption boundaries
+
+- The 123 count is 106 earlier candidates plus 17 supplemental candidates. The seven commercial/service products are not counted as repositories.
+- The exact 17 original source names remain an open identification gap; this register does not invent them or claim exact-source recovery.
+- Root licence metadata is not a complete review of nested packages, copied assets, fonts, models, datasets, SaaS terms or redistribution rights. React Virtuoso is **NOASSERTION** and is not approved for reuse until its authoritative licence is confirmed.
+- No third-party code was copied and no package was added to `package.json`. Prefer the existing React, CSS, SVG, Canvas2D, browser APIs and Playwright unless a measured workflow gap justifies a particular library.

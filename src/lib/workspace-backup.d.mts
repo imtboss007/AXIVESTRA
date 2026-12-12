@@ -9,15 +9,29 @@ export type WorkspaceBackupCollections = {
   approvalRequests: BackupRecord[];
   auditEvents: BackupRecord[];
   customModules: BackupRecord[];
+  capitalIntelligence: BackupRecord[];
+  documents: BackupRecord[];
 };
-export type ParsedWorkspaceBackup = Partial<WorkspaceBackupCollections> & Pick<WorkspaceBackupCollections, "properties" | "contacts" | "tasks">;
+export type ParsedWorkspaceBackup = Partial<WorkspaceBackupCollections> & {
+  preferences?: Record<string, unknown>;
+};
 export const WORKSPACE_BACKUP_FORMAT: "AXIVESTRA_WORKSPACE_BACKUP";
-export const WORKSPACE_BACKUP_VERSION: 2;
+export const WORKSPACE_BACKUP_VERSION: 4;
 export const WORKSPACE_BACKUP_KEYS: readonly string[];
-export function createWorkspaceBackup(collections: Record<string, unknown[]>, exportedAt?: string): {
+export function createWorkspaceBackup(
+  collections: Record<string, unknown>,
+  exportedAt?: string
+): {
   format: "AXIVESTRA_WORKSPACE_BACKUP";
-  schemaVersion: 2;
+  schemaVersion: 4;
   exportedAt: string;
   collections: WorkspaceBackupCollections;
+  preferences: Record<string, unknown>;
 };
 export function parseWorkspaceBackup(value: unknown): ParsedWorkspaceBackup;
+
+export function mergeWorkspaceRecords<T extends { id: string }>(existing: T[], incoming: T[]): T[];
+
+export function normalizeWorkspaceModuleName(value: unknown): string;
+export function normalizeWorkspaceModuleRecords<T extends object>(records: T[]): T[];
+export function groupWorkspaceRecordsByModule<T extends object>(records: T[]): Map<string, T[]>;

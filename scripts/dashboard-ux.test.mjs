@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const app = fs.readFileSync("src/App.tsx", "utf8");
+const css = fs.readFileSync("src/styles.css", "utf8");
+const overviewStart = app.indexOf('{active === "Overview" && !rangeSearch && <>');
+const overviewEnd = app.indexOf('{active === "Intelligence Hub"', overviewStart);
+assert.ok(overviewStart >= 0 && overviewEnd > overviewStart, "Overview route must exist as an independent section");
+const overview = app.slice(overviewStart, overviewEnd);
+
+assert.ok(overview.includes("ax-dashboard-summary"), "Overview must use the compact portfolio summary instead of a decorative hero");
+assert.ok(!overview.includes('className="institutional-banner"'), "Overview must not use the oversized animated hero banner");
+assert.ok(overview.includes('aria-label="Quick access"'), "Overview must expose clear quick navigation");
+for (const target of ["All Properties", "Contacts", "Schedule & Tasks", "Financials", "Documents", "Sharing & Access"]) {
+  assert.ok(overview.includes('go("' + target + '")'), "Missing quick access destination: " + target);
+}
+assert.ok(overview.includes("<PortfolioAnalytics"), "Portfolio analytics must remain available");
+assert.ok(overview.includes("<details className=\"ax-dashboard-disclosure\">"), "Secondary dashboard content must use native progressive disclosure");
+assert.ok(overview.includes("Browse all {modules.length} workspaces"), "All existing workspaces must remain accessible");
+assert.ok(overview.includes("upcomingTasks") && overview.includes("approvalRequests"), "Upcoming work and approval queue must remain on the overview");
+assert.ok(css.includes(".ax-dashboard-summary") && css.includes(".ax-dashboard-shortcuts") && css.includes(".ax-dashboard-disclosure"), "Dashboard compact UI styling must exist");
+assert.ok(/@media\s*\(max-width:\s*720px\)[\s\S]*?\.ax-dashboard-shortcuts/.test(css), "Quick access must have a mobile layout");
+assert.ok(!/\.ax-dashboard-summary[\s\S]{0,1200}animation\s*:/.test(css), "Compact dashboard must not introduce decorative animation");
+
+assert.ok(overview.includes('className="ax-dashboard-quick-access"'), "Quick access must be a visibly grouped dashboard section");
+assert.ok(overview.includes('id="ax-dashboard-quick-access-title"'), "Quick access must have a visible heading");
+for (const icon of ["LandPlot", "Users", "CalendarClock", "Calculator", "FileText", "Share2"]) {
+  assert.ok(overview.includes("<" + icon), "Quick access must use a recognisable icon for " + icon);
+}
+const quickAccessButtons = css.match(/\.ax-modern-shell \.ax-dashboard-shortcuts button\s*\{([^}]+)\}/);
+assert.ok(quickAccessButtons && /min-height:\s*44px/.test(quickAccessButtons[1]), "Dashboard quick-access controls must meet 44px minimum height on desktop and mobile");
+assert.ok(css.includes(".ax-modern-shell .ax-dashboard-quick-access"), "Quick access must have its own layout and visual hierarchy");
+
+
+console.log("AXIVESTRA compact dashboard UX contract passed.");

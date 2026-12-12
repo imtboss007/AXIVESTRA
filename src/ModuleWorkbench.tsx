@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } from "./lib/indian-amount.mjs";
-import { downloadIntelligencePdf, downloadIntelligencePptx } from "./lib/report-export.mjs";
+import { downloadIntelligencePdf, downloadIntelligencePptx, downloadExcelWorkbook } from "./lib/report-export.mjs";
 import { parseFollowUps } from "./lib/follow-ups";
+import AxivestraMagnet from "./AxivestraMagnet";
 import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
 
 type ModuleRecord = {
@@ -97,9 +98,11 @@ function ModuleAnalyticsChart({ items, total, type, metric, onSelect }: {
 }
 
 export default function ModuleWorkbench({ moduleName, description, records, fields, contacts, groups, documents, tasks, financials, risks, approvals, allProperties, onOpenSection, onEditModule, onDeleteModule, onAdd, onEdit, onDelete, onSchedule, onWhatsApp, onUpdateFollowUpContacts, onAddFollowUp }: Props) {
-  const [view, setView] = useState<"overview" | "table" | "pipeline" | "analytics" | "data">("overview");
+  const [view, setView] = useState<"overview" | "table" | "pipeline" | "analytics" | "data" | "ownership">("overview");
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"default" | "title" | "value-desc" | "follow-up">("default");
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [expanded, setExpanded] = useState<string[]>([]);
   const [inspectedRecord,setInspectedRecord] = useState<ModuleRecord|null>(null);
   const [showAllFields, setShowAllFields] = useState(false);
@@ -113,14 +116,33 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   const contactsById = useMemo(() => new Map<string, Contact>(contacts.map(contact => [contact.id, contact] as const)), [contacts]);
   const sortedContacts = useMemo(() => [...contacts].sort((a,b) => a.name.localeCompare(b.name)), [contacts]);
 
-  const filtered = useMemo(() => records.filter(record => {
-    const text = [record.title, record.location, record.status, record.contact, record.nextAction, record.notes, ...Object.values(record.moduleData || {})].join(" ").toLowerCase();
-    return (filter === "All" || record.status === filter || (filter === "Follow-up set" && Boolean(record.nextFollowUpDate)) || (filter === "No follow-up" && !record.nextFollowUpDate)) && text.includes(query.toLowerCase());
-  }), [records, filter, query]);
+  const needsAttention = (record: ModuleRecord) => !record.location || !record.value || (fields.length > 0 && fields.some(field => !String(record.moduleData?.[field.key] || "").trim()));
+  const filtered = useMemo(() => {
+    const search = query.trim().toLocaleLowerCase();
+    const matching = records.filter(record => {
+      const text = [record.title, record.location, record.status, record.contact, record.nextAction, record.notes, ...Object.values(record.moduleData || {})].join(" ").toLocaleLowerCase();
+      const matchesFilter = filter === "All" ||
+        record.status === filter ||
+        (filter === "Follow-up set" && Boolean(record.nextFollowUpDate)) ||
+        (filter === "No follow-up" && !record.nextFollowUpDate) ||
+        (filter === "Needs attention" && needsAttention(record));
+      return matchesFilter && (!search || text.includes(search));
+    });
+    if (sortBy === "title") return [...matching].sort((a,b) => a.title.localeCompare(b.title));
+    if (sortBy === "value-desc") return [...matching].sort((a,b) => numericINR(b.value) - numericINR(a.value));
+    if (sortBy === "follow-up") return [...matching].sort((a,b) => {
+      const left = a.nextFollowUpDate || "9999-12-31";
+      const right = b.nextFollowUpDate || "9999-12-31";
+      return left.localeCompare(right);
+    });
+    return matching;
+  }, [records, filter, query, fields, sortBy]);
   const totalValue = records.reduce((sum, row) => sum + (numericINR(row.value)), 0);
   const active = records.filter(row => !CLOSED.has(String(row.status).toLowerCase())).length;
   const followups = records.filter(row => row.nextFollowUpDate).length;
-  const missingData = records.filter(row => !row.location || !row.value || (fields.length > 0 && fields.some(field => !String(row.moduleData?.[field.key] || "").trim()))).length;
+  const missingData = records.filter(needsAttention).length;
+  const followUpMissingCount = records.filter(row => !row.nextFollowUpDate).length;
+  const clearRecordView = () => { setFilter("All"); setQuery(""); setSortBy("default"); };
   const statuses = Array.from(new Set(records.map(row => row.status || "Unspecified")));
   const stageCounts = statuses.map(status => ({ status, count: records.filter(row => row.status === status).length })).sort((a,b) => b.count-a.count);
   const coreDataFields: ModuleField[] = [
@@ -155,8 +177,51 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
     return Array.from(groups.values()).sort((a,b)=>b.value-a.value);
   })();
   const moduleChartTotal = moduleChartData.reduce((sum,item)=>sum+item.value,0);
+  const isSharingProperty = moduleName === "Sharing Property";
+  const ownershipRegisterRows = useMemo(() => filtered.map(record => {
+    const allocations = shareAllocationsFor(record).map(row => ({
+      ...row,
+      ownerName: contactsById.get(row.contactId)?.name || "Unresolved contact",
+      percentage: Number(row.sharePercent)
+    }));
+    const total = allocations.reduce((sum, row) => sum + (Number.isFinite(row.percentage) ? row.percentage : 0), 0);
+    const complete = allocations.length > 0 &&
+      allocations.every(row => Number.isFinite(row.percentage) && row.percentage >= 0 && row.percentage <= 100 && contactsById.has(row.contactId)) &&
+      Math.abs(total - 100) <= 0.0001;
+    return { record, allocations, total, complete };
+  }), [filtered, contactsById]);
+  const ownershipUniqueOwners = new Set(ownershipRegisterRows.flatMap(row => row.allocations.map(item => item.contactId))).size;
+  const ownershipCompleteCount = ownershipRegisterRows.filter(row => row.complete).length;
+  const ownershipNeedsReview = ownershipRegisterRows.length - ownershipCompleteCount;
   const expandedHas = (id: string) => expanded.includes(id);
-  const toggleExpanded = (id: string) => setExpanded(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
+  const toggleExpanded = (id: string) => {
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const cards = !reducedMotion
+      ? Array.from(document.querySelectorAll<HTMLElement>(".ax-module-record-card[data-record-id]"))
+      : [];
+    const before = new Map(cards.map(card => [card.dataset.recordId || "", card.getBoundingClientRect()]));
+    setExpanded(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
+    if (!cards.length) return;
+    requestAnimationFrame(() => {
+      cards.forEach(card => {
+        const first = before.get(card.dataset.recordId || "");
+        if (!first || !card.isConnected) return;
+        const last = card.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        const sx = last.width ? first.width / last.width : 1;
+        const sy = last.height ? first.height / last.height : 1;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) return;
+        card.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+            { transform: "translate(0, 0) scale(1, 1)" }
+          ],
+          { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }
+        );
+      });
+    });
+  };
   const linkedGroups = (record:ModuleRecord,kind:"primary"|"follow") => {
     const key=kind==="primary"?"__primaryGroupIds":"__followUpGroupIds";
     return String(record.moduleData?.[key]||"").split(",").map(id=>id.trim()).filter(Boolean).map(id=>groups.find(group=>group.id===id||group.jid===id)?.name||id);
@@ -191,6 +256,67 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       : value;
   };
 
+  const exportModuleExcel = () => {
+    const rows = filtered.map(record => {
+      const { moduleData = {}, ...core } = record;
+      const primaryContactName = record.primaryContactId
+        ? contactsById.get(record.primaryContactId)?.name || ""
+        : record.contact || "";
+      const followUpContactNames = followUpContactIds(record)
+        .map(id => contactsById.get(id)?.name || "")
+        .filter(Boolean).join(", ");
+      const definedFields = Object.fromEntries(fields.map(field => [
+        field.label,
+        String(moduleData[field.key] ?? "")
+      ]));
+      const extraFields = Object.fromEntries(Object.entries(moduleData)
+        .filter(([key]) => !key.startsWith("__") && !fields.some(field => field.key === key))
+        .map(([key, value]) => ["Additional: " + key, value]));
+      const shareRows = shareAllocationsFor(record);
+      const ownershipAllocationSummary = shareRows.map(row => (contactsById.get(row.contactId)?.name || "Unresolved contact") + " (" + row.sharePercent + "%)").join("; ");
+      const ownershipAllocationTotal = shareRows.reduce((sum, row) => sum + (Number.isFinite(Number(row.sharePercent)) ? Number(row.sharePercent) : 0), 0);
+      return {
+        ...core, primaryContactName, followUpContactNames,
+        ...(moduleName === "Sharing Property" ? { ownershipAllocationSummary, ownershipAllocationTotal: ownershipAllocationTotal.toFixed(2) + "%" } : {}),
+        ...definedFields, ...extraFields
+      };
+    });
+    const columns = [
+      { key: "id", label: "Record ID" },
+      { key: "title", label: "Record title" },
+      { key: "module", label: "Module" },
+      { key: "location", label: "Location" },
+      { key: "value", label: "Value / exposure (INR)" },
+      { key: "status", label: "Status" },
+      { key: "contact", label: "Contact" },
+      { key: "primaryContactName", label: "Primary contact" },
+      { key: "followUpContactNames", label: "Follow-up contacts" },
+      { key: "targetDeadline", label: "Target deadline" },
+      { key: "nextFollowUpDate", label: "Next follow-up" },
+      { key: "nextAction", label: "Next action" },
+      { key: "notes", label: "Notes" },
+      { key: "surveyNumber", label: "Survey / reference number" },
+      { key: "ownershipDetails", label: "Ownership details" },
+      { key: "areaValue", label: "Area" },
+      { key: "areaUnit", label: "Area unit" },
+      { key: "dimensions", label: "Dimensions" },
+      { key: "ratePerUnit", label: "Rate per unit" },
+      ...(moduleName === "Sharing Property" ? [
+        { key: "ownershipAllocationSummary", label: "Ownership allocation · named owners and shares" },
+        { key: "ownershipAllocationTotal", label: "Ownership allocation total" }
+      ] : []),
+      ...fields.map(field => ({ key: field.label, label: field.label }))
+    ];
+    const additional = Array.from(new Set(rows.flatMap(row => Object.keys(row)
+      .filter(key => key.startsWith("Additional: ")))))
+      .map(key => ({ key, label: key.replace(/^Additional: /, "") }));
+    downloadExcelWorkbook(moduleName, [{
+      name: moduleName,
+      columns: [...columns, ...additional],
+      rows
+    }]);
+  };
+
   const exportModule = (kind:"pdf"|"pptx") => {
     const rows=filtered.map(record=>{
       const primary=record.primaryContactId?contactsById.get(record.primaryContactId)?.name||"":record.contact||"";
@@ -213,6 +339,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
           record.targetDeadline?"Target deadline: "+record.targetDeadline:"",
           record.nextAction?"Next action: "+record.nextAction:"",
           ...fields.filter(field=>String(record.moduleData?.[field.key]||"").trim()).map(field=>field.label+": "+formatField(field,String(record.moduleData[field.key]))),
+          ...(record.module === "Sharing Property" ? ["Ownership allocation: " + shareAllocationsFor(record).map(row => (contactsById.get(row.contactId)?.name || "Unresolved contact") + " " + row.sharePercent + "%").join("; ")] : []),
           record.notes?"Notes: "+record.notes:""
         ].filter(Boolean).join("\n")
       };
@@ -232,7 +359,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <span className="ax-kicker"><Sparkles size={13}/> MODULE INTELLIGENCE · {String(records.length).padStart(2,"0")} RECORDS</span>
         <h2>{moduleName}</h2><p>{description}</p>
         <div className="ax-module-hero-actions">
-          <button className="ax-action-primary" onClick={onAdd}><Plus size={15}/> Create record</button>
+          <AxivestraMagnet className="ax-module-magnet-cta"><button className="ax-action-primary" onClick={onAdd}><Plus size={15}/> Create record</button></AxivestraMagnet>
           <button className="ax-action-ghost" onClick={()=>setView("data")}><ClipboardList size={15}/> Data completeness</button>
           {onEditModule && <button className="ax-action-ghost" onClick={onEditModule}><Pencil size={15}/> Configure workspace</button>}
           {onDeleteModule && <button className="ax-action-ghost ax-custom-module-delete" onClick={onDeleteModule}><Trash2 size={15}/> Delete empty workspace</button>}
@@ -245,6 +372,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
           <label><input type="checkbox" checked={includeFollowGroup} onChange={event=>setIncludeFollowGroup(event.target.checked)}/> Follow-up groups</label>
           <button type="button" className="ax-action-ghost" disabled={!filtered.length} onClick={()=>exportModule("pdf")}><FileDown size={14}/> PDF</button>
           <button type="button" className="ax-action-ghost" disabled={!filtered.length} onClick={()=>exportModule("pptx")}><Download size={14}/> PPT</button>
+          <button type="button" className="ax-action-ghost" onClick={exportModuleExcel}><Table2 size={14}/> Excel</button>
         </div>
       </div>
       <div className="ax-module-hero-mark" aria-hidden="true"><Activity size={76}/><span>AX//{String(records.length).padStart(2,"0")}</span></div>
@@ -262,16 +390,64 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <button className={view==="pipeline"?"active":""} onClick={()=>setView("pipeline")} role="tab" aria-selected={view==="pipeline"}><Activity size={15}/> Pipeline</button>
         <button className={view==="analytics"?"active":""} onClick={()=>setView("analytics")} role="tab" aria-selected={view==="analytics"}><TrendingUp size={15}/> Analytics</button>
         <button className={view==="data"?"active":""} onClick={()=>setView("data")} role="tab" aria-selected={view==="data"}><ShieldCheck size={15}/> Data health</button>
+        {isSharingProperty && <button className={view==="ownership"?"active":""} onClick={()=>setView("ownership")} role="tab" aria-selected={view==="ownership"}><Users size={15}/> Share register</button>}
       </div>
-      <label className="ax-module-search"><Search size={15}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={"Search " + moduleName.toLowerCase() + " records"} /></label>
-      <div className="ax-module-filter"><ListFilter size={14}/><select aria-label="Filter by status" value={filter} onChange={event=>setFilter(event.target.value)}><option>All</option>{statuses.map(status=><option key={status}>{status}</option>)}</select></div>
+      <label className="ax-module-search"><Search size={15}/><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={"Search " + moduleName.toLowerCase() + " records"} aria-label={"Search " + moduleName + " records"} />{query && <button type="button" className="ax-module-search-clear" onClick={()=>setQuery("")} aria-label="Clear record search">×</button>}</label>
+      <div className="ax-module-filter"><ListFilter size={14}/><select aria-label="Filter by status" value={filter==="Follow-up set"||filter==="No follow-up"||filter==="Needs attention"?"All":filter} onChange={event=>setFilter(event.target.value)}><option>All</option>{statuses.map(status=><option key={status}>{status}</option>)}</select></div>
+    </div>
+    <div className="ax-module-workbench-tools">
+      <div className="ax-module-quick-filters" role="group" aria-label="Quick record filters">
+        <button type="button" className={filter==="All"?"selected":""} aria-pressed={filter==="All"} onClick={()=>setFilter("All")}>All <b>{records.length}</b></button>
+        <button type="button" className={filter==="Follow-up set"?"selected":""} aria-pressed={filter==="Follow-up set"} onClick={()=>setFilter("Follow-up set")}>Follow-up set <b>{followups}</b></button>
+        <button type="button" className={filter==="No follow-up"?"selected":""} aria-pressed={filter==="No follow-up"} onClick={()=>setFilter("No follow-up")}>No follow-up <b>{followUpMissingCount}</b></button>
+        <button type="button" className={filter==="Needs attention"?"selected":""} aria-pressed={filter==="Needs attention"} onClick={()=>setFilter("Needs attention")}>Needs attention <b>{missingData}</b></button>
+      </div>
+      <div className="ax-module-result-tools">
+        <label className="ax-module-sort">Sort
+          <select value={sortBy} onChange={event=>setSortBy(event.target.value as typeof sortBy)} aria-label="Sort records">
+            <option value="default">Default order</option><option value="title">Name A–Z</option><option value="value-desc">Highest value</option><option value="follow-up">Next follow-up</option>
+          </select>
+        </label>
+        {view==="overview" && <div className="ax-module-density" role="group" aria-label="Card density">
+          <button type="button" className={density==="comfortable"?"selected":""} aria-pressed={density==="comfortable"} onClick={()=>setDensity("comfortable")}>Comfortable</button>
+          <button type="button" className={density==="compact"?"selected":""} aria-pressed={density==="compact"} onClick={()=>setDensity("compact")}>Compact</button>
+        </div>}
+        <span className="ax-module-result-count" aria-live="polite">{filtered.length} of {records.length} records</span>
+        {(filter!=="All"||query.trim()||sortBy!=="default") && <button type="button" className="ax-module-reset-view" onClick={clearRecordView}>Reset view</button>}
+      </div>
     </div>
     {records.length > 0 && <div className="ax-stage-strip">
       <button className={filter==="All"?"selected":""} onClick={()=>setFilter("All")}><span>All records</span><strong>{records.length}</strong></button>
       {stageCounts.slice(0,6).map((item,index)=><button key={item.status} className={filter===item.status?"selected":""} onClick={()=>setFilter(filter===item.status?"All":item.status)}><i className={"ax-stage-dot ax-stage-"+(index+1)}/><span>{item.status}</span><strong>{item.count}</strong></button>)}
     </div>}
     {filtered.length===0 && view!=="analytics" ? <div className="ax-module-empty"><div className="ax-empty-orbit"><ClipboardList size={26}/></div><h3>{records.length ? "No records match these filters" : "This workspace is ready for its first record"}</h3><p>{records.length ? "Clear the search or change the status filter to see other records." : "Start with one record. AXIVESTRA will surface the fields, stakeholders and follow-ups that need attention."}</p><div><button className="ax-action-primary" onClick={records.length ? ()=>{setFilter("All");setQuery("");} : onAdd}>{records.length ? "Clear filters" : "Create first record"}</button></div></div>
-    : view==="analytics" ? <div className="ax-module-analytics">
+    : view==="ownership" && isSharingProperty ? <section className="ax-share-register" aria-label="Property ownership register">
+       <div className="ax-share-register-heading">
+         <div><span className="ax-kicker"><Users size={13}/> PROPERTY OWNERSHIP REGISTER</span><h3>Owners and share positions</h3><p>Each property is checked independently. Percentages are not added across different properties.</p></div>
+         <button type="button" className="ax-action-primary" onClick={onAdd}><Plus size={14}/> Add property share</button>
+       </div>
+       <div className="ax-share-register-summary">
+         <article><span>PROPERTIES IN VIEW</span><strong>{ownershipRegisterRows.length}</strong><small>Filtered property-sharing records</small></article>
+         <article><span>COMPLETE SHARE SPLITS</span><strong>{ownershipCompleteCount}</strong><small>Linked owners add to 100%</small></article>
+         <article><span>UNIQUE LINKED OWNERS</span><strong>{ownershipUniqueOwners}</strong><small>Across the visible properties</small></article>
+         <article className={ownershipNeedsReview ? "needs-review" : "review-clear"}><span>NEEDS REVIEW</span><strong>{ownershipNeedsReview}</strong><small>Missing, unresolved or non-100% splits</small></article>
+       </div>
+       <div className="ax-share-register-note"><ShieldCheck size={16}/><p>Use the allocation as a recorded or proposed share position, not as a legal opinion. Verify the registered instrument, encumbrances, mutation/khata and local stamp-duty treatment with your conveyancing professional.</p></div>
+       <div className="ax-share-register-table-wrap"><table className="ax-share-register-table">
+         <thead><tr><th>Property / asset</th><th>Arrangement</th><th>Owners and share split</th><th>Transfer status</th><th>Deed / registration</th><th>Allocation check</th><th>Action</th></tr></thead>
+         <tbody>{ownershipRegisterRows.map(({record,allocations,total,complete}) => <tr key={record.id}>
+           <td><strong>{record.title}</strong><small>{record.location || "Location not entered"}{record.surveyNumber ? " · " + record.surveyNumber : ""}</small></td>
+           <td>{record.moduleData?.sharingArrangement || record.moduleData?.ownershipArrangement || record.moduleData?.transferType || "Not recorded"}</td>
+           <td>{allocations.length ? <div className="ax-share-register-owners">{allocations.map(row=><span key={row.contactId}><strong>{row.ownerName}</strong><b>{row.sharePercent}%</b></span>)}</div> : <span className="ax-share-register-muted">No owner allocation recorded</span>}</td>
+           <td>{record.moduleData?.transferStatus || record.status || "Not recorded"}</td>
+           <td>{record.moduleData?.deedNumber || "Deed not recorded"}<small>{record.moduleData?.registrationDate || "Registration date not recorded"}</small></td>
+           <td><span className={"ax-share-register-state " + (complete ? "complete" : "incomplete")}>{complete ? "100% allocated" : "Needs review · " + total.toFixed(2) + "%"}</span></td>
+           <td><button type="button" className="ax-share-register-edit" onClick={()=>onEdit(record)} aria-label={"Edit ownership record for " + record.title}><Pencil size={14}/> Edit</button></td>
+         </tr>)}</tbody>
+       </table></div>
+       <p className="ax-share-register-foot">The register reflects information saved in AXIVESTRA. It does not independently verify title, beneficial ownership, deed validity or lender consent.</p>
+     </section>
+     : view==="analytics" ? <div className="ax-module-analytics">
       <div className="ax-module-analytics-head"><div><span className="ax-kicker"><TrendingUp size={13}/> MODULE ANALYTICS</span><h3>{moduleMetric==="status"?"Record distribution":moduleMetric==="value"?"Value / exposure by status":"Follow-up coverage"}</h3><p>Derived only from saved {moduleName.toLowerCase()} records. Select a status in the chart to filter the workbench.</p></div>
         <div className="ax-module-chart-types" role="group" aria-label="Module chart type">
           <button className={moduleChartType==="donut"?"active":""} onClick={()=>setModuleChartType("donut")} aria-label="Donut chart" title="Donut chart"><PieChart size={15}/></button>
@@ -303,7 +479,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       <div className="ax-data-health-head"><div><span className="ax-kicker"><ShieldCheck size={13}/> RECORD COMPLETENESS AUDIT</span><h3>Fields that keep deals moving</h3><p>Use this review to spot gaps before follow-up, negotiation, disbursal or registration.</p></div><label className="ax-inline-check"><input type="checkbox" checked={showAllFields} onChange={event=>setShowAllFields(event.target.checked)}/> Show empty fields too</label></div>
       {filtered.map(record=>{const completeness=presentFields(record);return <article className="ax-health-record" key={record.id}><div className="ax-health-record-head"><div><h4>{record.title}</h4><small>{record.status} · {completeness} of {dataFields.length} field groups populated</small></div><div className="ax-health-progress"><i style={{width:(dataFields.length?completeness/dataFields.length*100:0)+"%"}}/></div><div className="ax-health-actions"><button className="ax-row-action-text" onClick={()=>onAddFollowUp(record,linkedContacts(record)[0])}><Plus size={13}/> Follow-up</button><button className="ax-row-action-text" onClick={()=>onEdit(record)}><Pencil size={13}/> Edit</button></div></div><div className="ax-field-audit-grid">{dataFields.filter(field=>showAllFields||getFieldValue(record,field.key).trim()).map(field=><div className={getFieldValue(record,field.key).trim()?"present":"missing"} key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(record,field.key).trim()||"Not captured yet")}</strong>{!getFieldValue(record,field.key).trim()&&<small><ArrowDownRight size={12}/> Needs attention</small>}</div>)}</div></article>})}
     </div>
-    : <div className="ax-module-record-grid">{filtered.map(record=>{
+    : <div className={"ax-module-record-grid "+(density==="compact"?"is-compact":"")}>{filtered.map(record=>{
       const linked=linkedContacts(record);
       const followUpIds=followUpContactIds(record);
       const followUpPeople=followUpIds.map(id=>contactsById.get(id)).filter((person): person is Contact => Boolean(person));
@@ -316,10 +492,27 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       const relatedApprovals=approvals.filter(item=>item.propertyId===record.id);
       const relatedPropertyIds=String(record.moduleData?.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
       const linkedAssets=relatedPropertyIds.map(id=>allProperties.find(item=>item.id===id)).filter((item): item is ModuleRecord => Boolean(item));
-      return <article className="ax-module-record-card" key={record.id}>
+      return <article className="ax-module-record-card" key={record.id} data-record-id={record.id}
+        onPointerMove={event=>{
+          if(event.pointerType==="touch")return;
+          const rect=event.currentTarget.getBoundingClientRect();
+          const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width)));
+          const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/Math.max(1,rect.height)));
+          event.currentTarget.style.setProperty("--ax-holo-x",(x*100).toFixed(1)+"%");
+          event.currentTarget.style.setProperty("--ax-holo-y",(y*100).toFixed(1)+"%");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-x",((.5-y)*4).toFixed(2)+"deg");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-y",((x-.5)*4).toFixed(2)+"deg");
+        }}
+        onPointerLeave={event=>{
+          event.currentTarget.style.setProperty("--ax-holo-x","50%");
+          event.currentTarget.style.setProperty("--ax-holo-y","50%");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-x","0deg");
+          event.currentTarget.style.setProperty("--ax-holo-tilt-y","0deg");
+        }}>
         <div className="ax-record-topline"><span className="ax-record-type">{moduleName}</span><span className={"ax-status-chip "+(CLOSED.has(String(record.status).toLowerCase())?"closed":"open")}>{record.status}</span></div>
         <h3>{record.title}</h3><p className="ax-record-location">{record.location || "Location / collateral not entered"}</p>
         <strong className="ax-record-value">{currency(numericINR(record.value))}</strong>
+        {record.module==="Sharing Property" && <div className="ax-card-ownership-preview"><span>OWNERSHIP</span>{shareAllocationsFor(record).length ? shareAllocationsFor(record).slice(0,3).map(row=><span className="ax-card-ownership-owner" key={row.contactId}>{contactsById.get(row.contactId)?.name || "Unresolved contact"} <b>{row.sharePercent}%</b></span>) : <small>Share split not recorded</small>}</div>}
         <div className="ax-record-progress"><span className="ax-progress-track"><i style={{width:(dataFields.length?presentFields(record)/dataFields.length*100:0)+"%"}}/></span><span>{presentFields(record)}/{dataFields.length} field groups</span></div>
         <div className="ax-record-next"><CalendarClock size={14}/><span>{record.nextAction || (record.nextFollowUpDate ? "Next follow-up " + dateLabel(record.nextFollowUpDate) : "No next action captured")}</span></div>
         <div className="ax-record-related-activity" aria-label="Connected workspace activity">
@@ -350,6 +543,6 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
         <div className="ax-record-quick-actions"><button onClick={()=>onSchedule(record,followUpPeople[0]||linked[0])}><CalendarClock size={13}/>Follow-up</button>{linked.length ? linked.map(contact=><button key={contact.id} onClick={()=>onWhatsApp(contact.id,record.id)}><MessageCircle size={13}/>Message {contact.name.split(" ")[0]}</button>) : <button onClick={()=>onWhatsApp(undefined,record.id)}><MessageCircle size={13}/>WhatsApp</button>}<button onClick={()=>toggleExpanded(record.id)}><ArrowUpRight size={13}/> {expandedRow?"Collapse":"Open record"}</button></div>
       </article>;
     })}</div>}
-    <div className="ax-module-footer"><span><CheckCircle2 size={14}/> Live module view · {filtered.length} shown of {records.length} saved records</span><button onClick={onAdd}><Plus size={15}/> Add another {moduleName.toLowerCase()} record</button></div>
+    <div className="ax-module-footer"><span><CheckCircle2 size={14}/> Live module view · {filtered.length} shown of {records.length} saved records</span><AxivestraMagnet className="ax-module-magnet-cta"><button onClick={onAdd}><Plus size={15}/> Add another {moduleName.toLowerCase()} record</button></AxivestraMagnet></div>
   </section>;
 }
