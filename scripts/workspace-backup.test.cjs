@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 
 (async () => {
-  const { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords } = await import("../src/lib/workspace-backup.mjs");
+  const { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords, normalizeWorkspaceModuleRecords, groupWorkspaceRecordsByModule } = await import("../src/lib/workspace-backup.mjs");
   const make = id => ({ id, title: id });
   const collections = {
     properties: [make("p1")], contacts: [make("c1")], whatsappGroups: [make("g1")],
@@ -102,6 +102,24 @@ const assert = require("node:assert/strict");
     "Litigation": { records: [{ id: "case-1", title: "Title suit" }] }
   } });
   assert.deepEqual(grouped.properties.map(row => row.module), ["Property Sale", "Litigation"], "module-grouped JSON becomes workspace records");
+
+  const savedLegacyRows = [
+    { id: "stored-home", module: "Home Loan" },
+    { id: "stored-agri", module: "Agri Land" },
+    { id: "stored-jda", module: "Joint Development Agreement" },
+    { id: "stored-legal", module: "Court Case" },
+    { id: "stored-fund", module: "Portfolio Management" },
+    { id: "stored-custom", module: "Special Investments Desk" }
+  ];
+  const normalizedSavedRows = normalizeWorkspaceModuleRecords(savedLegacyRows);
+  assert.deepEqual(normalizedSavedRows.map(row => row.module), [
+    "Housing Loan", "Agricultural Land", "JV / JDA / JD", "Litigation",
+    "Fund & Portfolio Management", "Special Investments Desk"
+  ], "legacy local/cloud labels normalize to current workspace names while custom names remain intact");
+  assert.equal(savedLegacyRows[0].module, "Home Loan", "normalization does not mutate persisted input rows");
+  const byModule = groupWorkspaceRecordsByModule(normalizedSavedRows);
+  assert.equal(byModule.get("Housing Loan").length, 1, "legacy labels are indexed under the canonical workspace");
+  assert.equal(byModule.get("Special Investments Desk").length, 1, "unknown custom workspaces keep their exact names");
 
   const generic = parseWorkspaceBackup({ records: [{ title: "No source ID", module: "Equity" }] });
   assert.equal(generic.properties[0].module, "Equity", "generic records keep module identity");

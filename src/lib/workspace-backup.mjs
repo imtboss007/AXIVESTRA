@@ -56,6 +56,36 @@ function normalizeModuleName(value) {
   return CANONICAL_MODULE_ALIASES.get(moduleKey(raw)) || raw;
 }
 
+/** Canonicalise legacy workspace labels without changing unknown custom-module names. */
+export function normalizeWorkspaceModuleName(value) {
+  return normalizeModuleName(value);
+}
+
+/** Normalize existing local, imported or cloud records at the data boundary. */
+export function normalizeWorkspaceModuleRecords(records) {
+  if (!Array.isArray(records)) throw new Error("Workspace module records must be an array.");
+  return records.map(row => {
+    if (!isRecord(row)) return row;
+    const sourceModule = row.module ?? row.moduleName ?? row.module_name ?? row.workspace ?? row.workspaceName ?? row.workspace_name;
+    const module = normalizeModuleName(sourceModule);
+    return row.module === module ? row : { ...row, module };
+  });
+}
+
+/** Build a single indexed view for workspace counters, explorers and exports. */
+export function groupWorkspaceRecordsByModule(records) {
+  const grouped = new Map();
+  if (!Array.isArray(records)) return grouped;
+  for (const row of records) {
+    if (!isRecord(row)) continue;
+    const module = normalizeModuleName(row.module ?? row.moduleName ?? row.module_name ?? row.workspace ?? row.workspaceName ?? row.workspace_name);
+    const bucket = grouped.get(module);
+    if (bucket) bucket.push(row);
+    else grouped.set(module, [row]);
+  }
+  return grouped;
+}
+
 function validateCollection(key, value) {
   if (!Array.isArray(value)) {
     throw new Error("Backup collection '" + key + "' must be an array.");

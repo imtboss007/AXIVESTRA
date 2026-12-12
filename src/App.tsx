@@ -30,7 +30,7 @@ import { parsePropertyRangeQueries, propertyMatchesRange, getPropertyPriceForRan
 import { parseIndianAmount, normalizeIndianAmount, formatIndianCompactAmount } from "./lib/indian-amount.mjs";
 import { canonicalContactPhone, deduplicateMasterContacts, remapWorkspaceContactReferences } from "./lib/contact-directory.mjs";
 import { parseContactImport, contactsToVCard } from "./lib/contact-portability.mjs";
-import { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords } from "./lib/workspace-backup.mjs";
+import { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords, normalizeWorkspaceModuleRecords, groupWorkspaceRecordsByModule } from "./lib/workspace-backup.mjs";
 import { downloadExcelWorkbook } from "./lib/report-export.mjs";
 import {
   Building2, LayoutDashboard, LandPlot, HandCoins, Handshake, Calculator,
@@ -681,7 +681,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const contactImportInputRef = useRef<HTMLInputElement>(null);
   const [contactImportBusy, setContactImportBusy] = useState(false);
   const [rangeSort, setRangeSort] = useState<"best" | "price-low" | "price-high" | "area-low" | "area-high">("best");
-  const [properties, setProperties] = useState<PropertyRecord[]>(() => load("estateflow.properties", []));
+  const [properties, setProperties] = useState<PropertyRecord[]>(() => normalizeWorkspaceModuleRecords(load("estateflow.properties", [])) as PropertyRecord[]);
+  const propertiesByModule = useMemo(() => groupWorkspaceRecordsByModule(properties) as Map<string, PropertyRecord[]>, [properties]);
+  const moduleRecordsFor = (name: string): PropertyRecord[] => propertiesByModule.get(name) || [];
+  const moduleRecordCount = (name: string): number => moduleRecordsFor(name).length;
   const [contacts, setContacts] = useState<ContactRecord[]>(() => load("estateflow.contacts", []));
   const [savedWhatsAppGroups, setSavedWhatsAppGroups] = useState<SavedWhatsAppGroup[]>(() => load("estateflow.whatsappGroups", []));
   // Mutable references let background cache restoration merge with the latest records, never an initial render snapshot.
@@ -878,7 +881,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           : await syncPersonalWorkspace(personalUserId!, collections);
         if (disposed || cloudSyncSequenceRef.current !== sequence) return;
 
-        if (JSON.stringify(collections.properties) !== JSON.stringify(synced.properties)) setProperties(synced.properties as PropertyRecord[]);
+        const syncedProperties = normalizeWorkspaceModuleRecords(synced.properties as PropertyRecord[]) as PropertyRecord[];
+        if (JSON.stringify(collections.properties) !== JSON.stringify(syncedProperties)) setProperties(syncedProperties);
         if (JSON.stringify(collections.contacts) !== JSON.stringify(synced.contacts)) setContacts(synced.contacts as ContactRecord[]);
         if (JSON.stringify(collections.whatsappGroups) !== JSON.stringify(synced.whatsappGroups)) setSavedWhatsAppGroups(synced.whatsappGroups as SavedWhatsAppGroup[]);
         if (JSON.stringify(collections.tasks) !== JSON.stringify(synced.tasks)) setTasks(synced.tasks as TaskRecord[]);
@@ -976,7 +980,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       riskRecords, approvalRequests, auditEvents, capitalIntelligence: capitalIntelligenceRecords, customModules
     };
     const applySnapshot = (snapshot: Partial<SyncSnapshot>) => {
-      setProperties(current => JSON.stringify(current) === JSON.stringify(snapshot.properties || []) ? current : (snapshot.properties || []) as PropertyRecord[]);
+      const snapshotProperties = normalizeWorkspaceModuleRecords((snapshot.properties || []) as PropertyRecord[]) as PropertyRecord[];
+      setProperties(current => JSON.stringify(current) === JSON.stringify(snapshotProperties) ? current : snapshotProperties);
       setContacts(current => JSON.stringify(current) === JSON.stringify(snapshot.contacts || []) ? current : (snapshot.contacts || []) as ContactRecord[]);
       setSavedWhatsAppGroups(current => JSON.stringify(current) === JSON.stringify(snapshot.whatsappGroups || []) ? current : (snapshot.whatsappGroups || []) as SavedWhatsAppGroup[]);
       setTasks(current => JSON.stringify(current) === JSON.stringify(snapshot.tasks || []) ? current : (snapshot.tasks || []) as TaskRecord[]);
@@ -1430,9 +1435,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const totalOutflow = financials.filter(item => outflowTypes.includes(item.type)).reduce((sum, item) => sum + (parseIndianAmount(item.amount) || 0), 0);
   const portfolioValue = properties.reduce((sum, item) => sum + (parseIndianAmount(item.value) || 0), 0);
   const activeRecordCount = properties.filter(item => !["Completed", "Closed"].includes(item.status)).length;
-  const openLitigationCount = properties.filter(item => item.module === "Litigation" && !["Completed", "Closed"].includes(item.status)).length;
-  const startupCount = properties.filter(item => item.module === "Startup" && !["Completed", "Closed"].includes(item.status)).length;
-  const equityCount = properties.filter(item => item.module === "Equity").length;
+  const openLitigationCount = moduleRecordsFor("Litigation").filter(item => !["Completed", "Closed"].includes(item.status)).length;
+  const startupCount = moduleRecordsFor("Startup").filter(item => !["Completed", "Closed"].includes(item.status)).length;
+  const equityCount = moduleRecordCount("Equity");
   const pendingApprovalCount = approvalRequests.filter(item => item.status === "pending").length;
   const highRiskCount = riskRecords.filter(item => ["High", "Critical"].includes(item.severity) && item.status !== "Closed").length;
   const overdueTaskCount = upcomingTasks.filter(item => item.date < today).length;
@@ -1688,7 +1693,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       ];
       const sheets = modules.map(module => {
         const fields = moduleFieldsFor(module.name);
-        const moduleRecords = properties.filter(record => record.module === module.name);
+        const moduleRecords = moduleRecordsFor(module.name);
         const rows = moduleRecords.map(record => {
           const { moduleData = {}, ...core } = record;
           const values = Object.fromEntries(fields.map(field => [field.label, moduleData[field.key] ?? ""]));
@@ -1889,7 +1894,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setAuditEvents(current => [{ id: uid(), at: new Date().toISOString(), action: (previous ? "updated" : "created") as AuditEvent["action"], entity: "Custom module", recordId: item.id, label: item.name }, ...current].slice(0, 500));
   };
   const deleteCustomModule = (item: CustomModuleDefinition) => {
-    const linkedRecords = properties.filter(record => record.module === item.name);
+    const linkedRecords = moduleRecordsFor(item.name);
     if (linkedRecords.length) { setNotice("This workspace has " + linkedRecords.length + " record(s). Move or delete those records first; the workspace cannot be removed while records are linked to it."); return; }
     if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
     if (!window.confirm("Delete the empty custom workspace '" + item.name + "'? This cannot be undone.")) return;
@@ -2615,12 +2620,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 items={modules.map(item => ({
                   name: item.name,
                   group: item.group,
-                  count: properties.filter(record => record.module === item.name).length,
+                  count: moduleRecordCount(item.name),
                   color: item.color,
                   icon: <item.icon size={17} strokeWidth={1.8} />
                 }))}
                 details={modules.map(module => {
-                  const moduleRecords = properties.filter(record => record.module === module.name);
+                  const moduleRecords = moduleRecordsFor(module.name);
                   const recordIds = new Set(moduleRecords.map(record => record.id));
                   const linkedContactIds = new Set(moduleRecords.flatMap(record => [
                     record.primaryContactId || "",
@@ -2665,7 +2670,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 totalRecords={properties.length}
                 portfolioValue={portfolioValue}
                 openActions={upcomingTasks.length}
-                activeModules={modules.filter(item => properties.some(record => record.module === item.name && !["Completed", "Closed"].includes(record.status))).length}
+                activeModules={modules.filter(item => moduleRecordsFor(item.name).some(record => !["Completed", "Closed"].includes(record.status))).length}
                 onOpen={name => go(name)}
               />
           </>}
@@ -2728,7 +2733,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
                 financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
                 tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
-                modules={modules.map(item => ({ name: item.name, value: 0, count: properties.filter(property => property.module === item.name).length }))}
+                modules={modules.map(item => ({ name: item.name, value: 0, count: moduleRecordCount(item.name) }))}
                 onOpenModule={name => go(name)}
               />
             </details>
@@ -2736,7 +2741,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               <summary><span>Browse all {modules.length} workspaces</span><small>Open a module or view every saved record</small></summary>
               <div className="section-heading module-section-heading"><div><span className="section-kicker">CONNECTED SYSTEMS</span><h2>Explore your operating modules</h2><p>Seventeen interconnected workspaces across assets, capital, lending, funds, investor services, transactions, legal matters and compliance.</p></div><button className="text-button" onClick={()=>go("All Properties")}>View all records <ArrowUpRight size={15}/></button></div>
               <div className="module-grid">{filteredModules.map(({name,icon:Icon,color,group,description},index)=>{
-                const count=properties.filter(item=>item.module===name).length;
+                const count=moduleRecordCount(name);
                 return <button className="module-card enterprise-module-card" key={name} onClick={()=>go(name)}>
                   <div className={`module-icon ${color}`}><Icon size={20} strokeWidth={1.8}/></div>
                   <div className="module-number">{String(index+1).padStart(2,"0")}</div>
@@ -2773,7 +2778,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               documents={documents}
               risks={riskRecords}
               approvals={approvalRequests}
-              modules={modules.map(item=>({name:item.name,count:properties.filter(record=>record.module===item.name).length}))}
+              modules={modules.map(item=>({name:item.name,count:moduleRecordCount(item.name)}))}
               followUps={registryDashboardItems}
               today={today}
               onOpenModule={name=>go(name)}
@@ -2847,7 +2852,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               properties={properties.map(item => ({ id:item.id,title:item.title,module:item.module,value:item.value,status:item.status }))}
               financials={financials.map(item => ({ id:item.id,type:item.type,amount:item.amount,date:item.date }))}
               tasks={tasks.map(item => ({ id:item.id,date:item.date,done:item.done,type:item.type }))}
-              modules={modules.map(item => ({ name:item.name,value:0,count:properties.filter(property=>property.module===item.name).length }))}
+              modules={modules.map(item => ({ name:item.name,value:0,count:moduleRecordCount(item.name) }))}
               onOpenModule={name=>go(name)}
             />
             <div className="ax-intelligence-lower">

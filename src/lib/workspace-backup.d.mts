@@ -31,3 +31,7 @@ export function createWorkspaceBackup(
 export function parseWorkspaceBackup(value: unknown): ParsedWorkspaceBackup;
 
 export function mergeWorkspaceRecords<T extends { id: string }>(existing: T[], incoming: T[]): T[];
+
+export function normalizeWorkspaceModuleName(value: unknown): string;
+export function normalizeWorkspaceModuleRecords<T extends object>(records: T[]): T[];
+export function groupWorkspaceRecordsByModule<T extends object>(records: T[]): Map<string, T[]>;
