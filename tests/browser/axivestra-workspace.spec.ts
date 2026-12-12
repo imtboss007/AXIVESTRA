@@ -279,7 +279,7 @@ test("mobile navigation exposes drawer state and restores focus on close",async(
 
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded","true");
-  await sidebar.getByRole("button",{name:"Close menu"}).click();
+  await page.keyboard.press("Escape");
   await expect(sidebar).not.toHaveClass(/sidebar-open/);
   await expect(toggle).toHaveAttribute("aria-expanded","false");
   await expect(toggle).toBeFocused();
@@ -329,7 +329,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   const directoryTargets=await page.locator(".ax-sidebar-module-list .ax-sidebar-module").evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
   expect(directoryTargets.length).toBeGreaterThan(0);
   expect(directoryTargets.every(height=>height>=44)).toBeTruthy();
-  await page.locator(".mobile-close").click();
+  await page.keyboard.press("Escape");
   await expect(sidebar).not.toHaveClass(/sidebar-open/);
 
   for(const route of routes){
