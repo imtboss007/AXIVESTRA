@@ -268,10 +268,12 @@ test("desktop: all primary workspaces are reachable from navigation", async ({ p
   const nav = page.locator(".nav-list");
   const routes = [
     "Asset Intelligence", "Workspace Explorer", "Intelligence Hub", "AXIVESTRA Shift",
-    "All Properties", "Property Sharing", "Contacts", "Follow-up Registry", "Client & Deal Hub",
+    "All Properties", "Contacts", "Follow-up Registry", "Client & Deal Hub",
     "Financials", "Documents", "Schedule & Tasks", "Risk & Compliance",
     "Approvals", "WhatsApp Automation"
   ];
+  await expect(nav.getByRole("button",{name:"Property Sharing",exact:true})).toHaveCount(0);
+  await expect(page.getByTestId("module-directory-Sharing Property")).toBeVisible();
   for (const route of routes) {
     await nav.getByRole("button", { name: new RegExp("^" + route) }).click();
     const expectedHeading = route === "Asset Intelligence" ? /Understand assets, capital and exposure/i : new RegExp("^" + route + "$");
@@ -324,7 +326,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
     {name:"SR Rate Settlement",directory:true},
     {name:"Agricultural Land",directory:true},
     {name:"Commercial Land",directory:true},
-    {name:"Property Sharing",navigation:true},
+    {name:"Property Sharing",directory:true},
     {name:"Startup",directory:true},
     {name:"Equity",directory:true},
     {name:"Unsecured Company Loan",directory:true},
@@ -360,9 +362,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
 
   for(const route of routes){
     await openMenu();
-    const target=route.navigation
-      ? page.locator(".nav-list").getByRole("button",{name:route.name,exact:true})
-      : page.getByTestId("module-directory-"+route.name);
+    const target=page.getByTestId("module-directory-"+route.name);
     await expect(target).toBeVisible();
     await target.click();
     const expected=route.name==="Property Sharing"?"Property Sharing":route.name;
@@ -374,7 +374,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   await page.setViewportSize({width:360,height:800});
   for(const name of ["Property Sale","Financials","Documents","Risk & Compliance","Property Sharing"]){
     await openMenu();
-    const target=["Financials","Documents","Risk & Compliance","Property Sharing"].includes(name)
+    const target=["Financials","Documents","Risk & Compliance"].includes(name)
       ? page.locator(".nav-list").getByRole("button",{name,exact:true})
       : page.getByTestId("module-directory-"+name);
     await target.click();
@@ -588,8 +588,7 @@ test("desktop and mobile: every module formats crores and opens table details, h
   test.setTimeout(240_000);
   const openSection=async(name:string)=>{
     if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
-    if(name==="Sharing Property") await page.locator(".nav-list").getByRole("button",{name:"Property Sharing"}).click();
-    else if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
+    if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
     else await page.locator(".nav-list").getByRole("button",{name:new RegExp("^"+name)}).click();
   };
   for(const module of expectedModules){
@@ -753,7 +752,8 @@ test("desktop and mobile: Property Sharing is a dedicated first-class ownership 
   await page.goto("/");
   const mobile=(page.viewportSize()?.width||1440)<=720;
   if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
-  await page.locator(".nav-list").getByRole("button",{name:"Property Sharing"}).click();
+  await expect(page.locator(".nav-list").getByRole("button",{name:"Property Sharing",exact:true})).toHaveCount(0);
+  await page.getByTestId("module-directory-Sharing Property").click();
   await expect(page.getByRole("heading",{name:"Property Sharing",level:1})).toBeVisible();
   const workspace=page.locator(".ax-sharing-workspace");
   await expect(workspace).toBeVisible();
