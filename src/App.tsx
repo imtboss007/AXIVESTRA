@@ -1805,16 +1805,24 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             details + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Blank/default placeholder values do not erase existing details. Collections missing from the file remain unchanged. Document entries contain metadata only; restore original file bytes using the separate Document Vault backup. Export a backup first. Continue?"
           )) return;
 
-          if (collections.properties) setProperties(current => mergeWorkspaceRecords(current, collections.properties as unknown as PropertyRecord[]));
-          if (collections.contacts) setContacts(current => mergeWorkspaceRecords(current, collections.contacts as unknown as ContactRecord[]));
-          if (collections.whatsappGroups) setSavedWhatsAppGroups(current => mergeWorkspaceRecords(current, collections.whatsappGroups as unknown as SavedWhatsAppGroup[]));
-          if (collections.tasks) setTasks(current => mergeWorkspaceRecords(current, collections.tasks as unknown as TaskRecord[]));
-          if (collections.financials) setFinancials(current => mergeWorkspaceRecords(current, collections.financials as unknown as FinancialRecord[]));
-          if (collections.riskRecords) setRiskRecords(current => mergeWorkspaceRecords(current, collections.riskRecords as unknown as RiskRecord[]));
-          if (collections.approvalRequests) setApprovalRequests(current => mergeWorkspaceRecords(current, collections.approvalRequests as unknown as ApprovalRequest[]));
-          if (collections.auditEvents) setAuditEvents(current => mergeWorkspaceRecords(current, collections.auditEvents as unknown as AuditEvent[]));
-          if (collections.capitalIntelligence) setCapitalIntelligenceRecords(current => mergeWorkspaceRecords(current, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
-          if (collections.customModules) setCustomModules(current => normalizeCustomModules(mergeWorkspaceRecords(current, collections.customModules as unknown as CustomModuleDefinition[])));
+          // Persist imported collections synchronously before exposing the success state.
+          // A rapid tab close/reload must not beat the normal post-render save effects.
+          const mergeAndPersist = <T extends { id: string },>(key: string, current: T[], incoming: T[]): T[] => {
+            const latestStored = load<T[]>(key, current);
+            const merged = mergeWorkspaceRecords(latestStored, incoming);
+            saveLocal(key, merged);
+            return merged;
+          };
+          if (collections.properties) setProperties(mergeAndPersist("estateflow.properties", properties, normalizeWorkspaceModuleRecords(collections.properties as unknown as PropertyRecord[]) as PropertyRecord[]));
+          if (collections.contacts) setContacts(mergeAndPersist("estateflow.contacts", contacts, collections.contacts as unknown as ContactRecord[]));
+          if (collections.whatsappGroups) setSavedWhatsAppGroups(mergeAndPersist("estateflow.whatsappGroups", savedWhatsAppGroups, collections.whatsappGroups as unknown as SavedWhatsAppGroup[]));
+          if (collections.tasks) setTasks(mergeAndPersist("estateflow.tasks", tasks, collections.tasks as unknown as TaskRecord[]));
+          if (collections.financials) setFinancials(mergeAndPersist("estateflow.financials", financials, collections.financials as unknown as FinancialRecord[]));
+          if (collections.riskRecords) setRiskRecords(mergeAndPersist("estateflow.risks", riskRecords, collections.riskRecords as unknown as RiskRecord[]));
+          if (collections.approvalRequests) setApprovalRequests(mergeAndPersist("estateflow.approvals", approvalRequests, collections.approvalRequests as unknown as ApprovalRequest[]));
+          if (collections.auditEvents) setAuditEvents(mergeAndPersist("estateflow.auditEvents", auditEvents, collections.auditEvents as unknown as AuditEvent[]));
+          if (collections.capitalIntelligence) setCapitalIntelligenceRecords(mergeAndPersist("estateflow.capitalIntelligence", capitalIntelligenceRecords, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
+          if (collections.customModules) setCustomModules(normalizeCustomModules(mergeAndPersist("estateflow.customModules", customModules, collections.customModules as unknown as CustomModuleDefinition[])));
           let documentMetadataMatched = 0;
           if (collections.documents) {
             const metadata = collections.documents as unknown as DocumentRecord[];

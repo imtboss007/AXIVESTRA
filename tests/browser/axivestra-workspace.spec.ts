@@ -889,6 +889,10 @@ test("desktop and mobile: JSON import merges a legacy module record and persists
     buffer:Buffer.from(JSON.stringify(backup))
   });
   await expect(page.getByRole("status")).toContainText("Imported 1 records across");
+  await expect.poll(() => page.evaluate(() => {
+    const rows=JSON.parse(localStorage.getItem("estateflow.properties") || "[]");
+    return rows.some((row: { id?: string }) => row.id === "qa-json-home-loan");
+  })).toBe(true);
   await openHousingLoan();
   const workbench=page.locator(".ax-module-workbench");
   await expect(workbench).toBeVisible();
