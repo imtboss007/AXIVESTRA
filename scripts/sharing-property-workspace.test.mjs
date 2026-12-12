@@ -6,8 +6,8 @@ const workspace=fs.readFileSync("src/SharingPropertyWorkspace.tsx","utf8");
 const css=fs.readFileSync("src/styles.css","utf8");
 
 const checks=[
- ["Property Sharing is a first-class primary navigation destination",app.includes('{ name: "Sharing Property", label: "Property Sharing", icon: Building2 }')],
- ["Property Sharing is removed from the generic module directory to avoid duplicate navigation",app.includes('modules.filter(item=>item.name!=="Sharing Property").map')],
+ ["Property Sharing is registered as an Ownership & Transfer workspace",app.includes('{ name: "Sharing Property", icon: Building2, color: "violet", group: "Ownership & Transfer"')],
+ ["Property Sharing is absent from primary navigation and present in Module Directory",(()=>{const start=app.indexOf("const navigation = [");const end=app.indexOf("];",start);return start>=0&&end>start&&!app.slice(start,end).includes("Property Sharing")&&app.includes('className="ax-sidebar-modules" open')&&app.includes('{modules.map(({name,icon:Icon},index)=>')&&app.includes('data-testid={"module-directory-"+name}');})()],
  ["a dedicated workspace renders the existing Sharing Property records",app.includes('active === "Sharing Property" && <SharingPropertyWorkspace')&&app.includes('record.module==="Sharing Property"')],
  ["the generic ModuleWorkbench excludes the Property Sharing route",app.includes('(modules.some(m=>m.name===active) && active !== "Sharing Property")')],
  ["the dedicated workspace reuses the saved allocation JSON and contact references",workspace.includes('__shareAllocations')&&workspace.includes('contacts.find(contact=>contact.id===row.contactId)')],
