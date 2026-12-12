@@ -1,7 +1,7 @@
 # AXIVESTRA — UI/UX, Motion, VFX and Creative Technique Intelligence Catalog
 
-**Source:** attached AXIVESTRA master prompt, sections 11–19.  
-**Extraction:** 267 bullet/numbered entries were found in these sections; case-insensitive exact textual deduplication yields **261 unique inventory terms**. The entries include methods, tools, design directions, quality controls, architecture modules, device targets and showcase categories. They are not 261 proven implementations. The master prompt says “400+”, but the uploaded text contains no 400-row source catalogue or separate screenshot/reference bundle. That gap remains open; no missing items are fabricated.
+**Source:** user-supplied AXIVESTRA creative-engineering prompts, including V7 (12 December 2026).  
+**Historical text extraction:** a prior prompt snapshot contained 267 bullet/numbered mentions and 261 exact-name unique inventory terms. These are mixed mentions of methods, tools, design directions, quality controls, architecture modules, devices and showcase categories—not 261 proven capabilities or shipped implementations. V7 clarifies that “400+” is an interest reference, not a minimum target. No artificial minimum or missing rows are required. The ten visual concepts supplied with V7 are catalogued separately in `CREATIVE_CONCEPTS_SOURCE_AUDIT.md`.
 
 ## Product-fit principle
 
