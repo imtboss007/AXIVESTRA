@@ -330,7 +330,20 @@ export function parseWorkspaceBackup(value) {
       }
     }
     const parsed = {};
-    for (const key of versionKeys) parsed[key] = validateCollection(key, value.collections[key]);
+    for (const key of versionKeys) {
+      const rows = validateCollection(key, value.collections[key]);
+      // Native v1-v4 files can contain historical workspace labels too. Normalize
+      // only rows that actually carry a module identity; preserve intentionally
+      // unassigned records and keep native round-trips otherwise lossless.
+      parsed[key] = key === "properties"
+        ? rows.map(row => {
+            const legacyModule = row.module ?? row.moduleName ?? row.module_name ?? row.workspace ?? row.workspaceName ?? row.workspace_name;
+            return legacyModule === undefined || legacyModule === null || String(legacyModule).trim() === ""
+              ? row
+              : { ...row, module: normalizeModuleName(legacyModule) };
+          })
+        : rows;
+    }
     if (value.schemaVersion === WORKSPACE_BACKUP_VERSION) {
       if (!isRecord(value.preferences)) throw new Error("Backup preferences must be an object.");
       parsed.preferences = value.preferences;

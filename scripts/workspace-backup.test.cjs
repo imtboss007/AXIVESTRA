@@ -19,6 +19,18 @@ const assert = require("node:assert/strict");
   assert.equal(created.format, "AXIVESTRA_WORKSPACE_BACKUP");
   assert.equal(created.schemaVersion, 4, "new backups use schema version 4");
   assert.deepEqual(parseWorkspaceBackup(created), collections, "versioned backup round-trips every collection and UI preferences");
+  const nativeLegacyModuleBackup = {
+    ...created,
+    collections: {
+      ...created.collections,
+      properties: [{ id: "native-legacy-home", title: "Imported native home loan", module: "Home Loan" }]
+    }
+  };
+  assert.equal(
+    parseWorkspaceBackup(nativeLegacyModuleBackup).properties[0].module,
+    "Housing Loan",
+    "native schema-v4 imports normalize legacy workspace labels before returning records"
+  );
 
   const v2Collections = Object.fromEntries(Object.entries(collections).filter(([key]) => !["capitalIntelligence", "documents", "preferences"].includes(key)));
   const v2Backup = { format: "AXIVESTRA_WORKSPACE_BACKUP", schemaVersion: 2, exportedAt: created.exportedAt, collections: v2Collections };
