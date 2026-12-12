@@ -132,5 +132,13 @@ const assert = require("node:assert/strict");
   assert.throws(() => createWorkspaceBackup({ ...collections, tasks: "wrong" }), /tasks.*array/);
   assert.throws(() => parseWorkspaceBackup({ data: { unrelated: [{ id: "x" }] } }), /No AXIVESTRA workspace/);
 
+  const fs = require("node:fs");
+  const appSource = fs.readFileSync("src/App.tsx", "utf8");
+  assert.ok(appSource.includes('normalizeWorkspaceModuleRecords(load("estateflow.properties", []))'), "saved local records are normalized at startup");
+  assert.ok(appSource.includes("normalizeWorkspaceModuleRecords(synced.properties as PropertyRecord[])"), "cloud sync normalizes module labels before records enter state");
+  assert.ok(appSource.includes("normalizeWorkspaceModuleRecords((snapshot.properties || []) as PropertyRecord[])"), "PC/device sync normalizes module labels before records enter state");
+  assert.ok(appSource.includes("groupWorkspaceRecordsByModule(properties)"), "the live module index is derived from current saved records");
+  assert.ok(appSource.includes("const moduleRecords = moduleRecordsFor(module.name)"), "workspace explorer and Excel export use the indexed records");
+  assert.ok(appSource.includes("count: moduleRecordCount(item.name)"), "module counters use the shared index");
   console.log("AXIVESTRA workspace backup tests passed.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
