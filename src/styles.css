@@ -6711,3 +6711,40 @@ h2,h3{color:#e5f2fc}
  .ax-modern-shell .ax-cashflow-bars i,.ax-modern-shell .ax-financial-monthly-bars i,.ax-modern-shell .ax-workspace-distribution__track i{transition:none}
  .ax-modern-shell .ax-execution-pulse button:hover{transform:none}
 }
+
+
+/* Settings navigation: direct access to the five operational areas. */
+.ax-modern-shell .ax-settings-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+.ax-modern-shell .ax-settings-jumps a {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid var(--ax-ui-border, #dce5e8);
+  border-radius: 999px;
+  background: var(--ax-ui-surface, #102536);
+  color: var(--ax-ui-text, #e8f2f7);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.ax-modern-shell .ax-settings-jumps a:hover {
+  border-color: var(--ax-ui-accent, #20d9ef);
+  background: var(--ax-ui-accentSoft, #16394b);
+}
+.ax-modern-shell .ax-settings-jumps a:focus-visible {
+  outline: 3px solid var(--ax-ui-accent, #20d9ef);
+  outline-offset: 3px;
+}
+.ax-modern-shell .settings-grid > .settings-card[id] { scroll-margin-top: 22px; }
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-settings-jumps a { transition: none; }
+}

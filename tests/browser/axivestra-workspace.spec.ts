@@ -898,3 +898,30 @@ test("desktop and mobile: JSON import merges a legacy module record and persists
   await openHousingLoan();
   await expect(page.locator(".ax-module-workbench")).toContainText("Imported JSON Home Loan record");
 });
+
+
+
+test("desktop and mobile: Settings jump navigation exposes data, device and audit controls", async ({ page }) => {
+  await page.goto("/");
+  const mobile=(page.viewportSize()?.width||1440)<=720;
+  if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+  await page.locator(".sidebar-bottom").getByRole("button",{name:"Settings"}).click();
+  const nav=page.getByRole("navigation",{name:"Settings sections"});
+  await expect(nav).toBeVisible();
+  const dataLink=nav.getByRole("link",{name:"Records & backups"});
+  const deviceLink=nav.getByRole("link",{name:"Device & WhatsApp"});
+  const auditLink=nav.getByRole("link",{name:"Audit history"});
+  await expect(dataLink).toHaveAttribute("href","#settings-data");
+  await expect(deviceLink).toHaveAttribute("href","#settings-device");
+  await expect(auditLink).toHaveAttribute("href","#settings-audit");
+  await dataLink.click();
+  await expect(page.locator("#settings-data")).toBeInViewport();
+  await expect(page.getByRole("button",{name:"Export all modules to Excel"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Export full workspace JSON"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Import / merge JSON"})).toBeVisible();
+  await deviceLink.click();
+  await expect(page.locator("#settings-device")).toBeInViewport();
+  await auditLink.click();
+  await expect(page.locator("#settings-audit")).toBeInViewport();
+  await expect(page.getByRole("button",{name:"Export audit log"})).toBeVisible();
+});
