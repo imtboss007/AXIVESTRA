@@ -299,3 +299,52 @@ test("mobile: 19 principles remain readable and horizontally scrollable without 
   await page.getByRole("button",{name:"Increase sample counter"}).click();
   await expect(page.locator(".ax-principle-number")).toHaveText("1,285");
 });
+
+
+test("desktop: background and surface lab controls change the preview and reset cleanly",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="desktop-chromium","Desktop visual-systems interaction path.");
+  await openStudio(page);
+  await page.getByRole("button",{name:/Backgrounds & surfaces/}).click();
+  const lab=page.getByRole("region",{name:"Background, geometry and surface design lab"});
+  await expect(lab).toBeVisible();
+  const stage=lab.locator(".ax-vs-stage");
+  await expect(stage).toHaveClass(/ax-vs-bg-mesh/);
+  await lab.getByRole("button",{name:/Technical grid/}).click();
+  await expect(stage).toHaveClass(/ax-vs-bg-grid/);
+  await lab.getByRole("button",{name:/Aurora/}).click();
+  await expect(stage).toHaveClass(/ax-vs-bg-aurora/);
+  await lab.getByRole("button",{name:/Chamfered/}).click();
+  await expect(lab.locator(".ax-vs-surface")).toHaveClass(/ax-vs-shape-cut/);
+  await lab.getByRole("button",{name:"Blue accent"}).click();
+  await expect(stage).toHaveCSS("--ax-vs-accent","#3568b8");
+  await lab.getByRole("button",{name:"Bookmark preview"}).click();
+  await expect(lab.getByRole("button",{name:"Remove bookmark"})).toHaveAttribute("aria-pressed","true");
+  await lab.getByRole("button",{name:"Expand preview"}).click();
+  await expect(lab.locator(".ax-vs-surface")).toHaveClass(/expanded/);
+  await lab.getByRole("button",{name:/View sample details/}).click();
+  await expect(lab.locator(".ax-vs-details")).toBeVisible();
+  await lab.getByRole("button",{name:/Reset/}).click();
+  await expect(stage).toHaveClass(/ax-vs-bg-mesh/);
+  await expect(lab.locator(".ax-vs-surface")).toHaveClass(/ax-vs-shape-rounded/);
+  await expect(lab.getByRole("button",{name:"Teal accent"})).toHaveAttribute("aria-pressed","true");
+});
+
+test("mobile: visual systems lab is touch-sized, responsive and reduced-motion safe",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile visual-systems interaction path.");
+  await page.setViewportSize({width:390,height:844});
+  await openStudio(page);
+  await page.getByRole("button",{name:/Backgrounds & surfaces/}).click();
+  const lab=page.getByRole("region",{name:"Background, geometry and surface design lab"});
+  await expect(lab.locator(".ax-vs-stage")).toBeVisible();
+  const tooSmall=await lab.locator("button:visible").evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {label:node.getAttribute("aria-label")||node.textContent?.trim(),width:r.width,height:r.height};}).filter(r=>r.width<44||r.height<44));
+  expect(tooSmall).toEqual([]);
+  await lab.getByRole("button",{name:/Technical grid/}).click();
+  await lab.getByRole("button",{name:/Pill/}).click();
+  await lab.getByRole("button",{name:"Brass accent"}).click();
+  await page.getByRole("button",{name:/Motion/}).click();
+  await page.getByRole("checkbox",{name:/Reduce motion/}).check();
+  await page.getByRole("button",{name:/Backgrounds & surfaces/}).click();
+  await expect(lab).toHaveClass(/is-reduced/);
+  const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
