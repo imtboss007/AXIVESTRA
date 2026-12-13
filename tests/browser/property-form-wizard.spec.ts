@@ -10,7 +10,7 @@ async function openSharingProperty(page, mobile) {
   const moduleNavigation = page.getByRole("navigation", { name: "Asset workspaces" });
   await expect(moduleNavigation).toBeVisible();
   await moduleNavigation.getByRole("button", { name: "Sharing Property" }).click();
-  await expect(page.getByRole("heading", { name: "Sharing Property", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Property Sharing", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "New record" }).click();
   return page.getByRole("dialog", { name: "Add property record" });
 }
