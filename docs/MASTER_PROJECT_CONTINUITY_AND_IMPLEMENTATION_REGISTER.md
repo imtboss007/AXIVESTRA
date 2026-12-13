@@ -1,11 +1,11 @@
 # AXIVESTRA — Master Project Continuity & Implementation Register
 
-**Updated:** 9 December 2026  
+**Updated:** 13 December 2026  
 **Repository:** `imtboss007/AXIVESTRA`  
 **Production branch:** `main`  
 **Working continuation:** `fix/axivestra-data-portability-contrast` (PR #130, stacked on PR #129)
 
-This register keeps the user's recovered AXIVESTRA master instructions attached to the project and makes the implementation boundary explicit. It is an implementation ledger, not a replacement for the original prompt or the underlying source catalogue.
+This register keeps the user's recovered AXIVESTRA master instructions attached to the project and makes the implementation boundary explicit. The later Universal Website & Application Intelligence Master Prompt V7 (12 December 2026) is also governing and supersedes the earlier artificial 400+ minimum interpretation. This is an implementation ledger, not a replacement for the original prompts or underlying source registers.
 
 ## 1. Governing source instructions
 
