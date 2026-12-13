@@ -385,7 +385,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
     </div>
     <div className="ax-module-controlbar">
       <div className="ax-module-view-switch" role="tablist" aria-label="Module view">
-        <button className={view==="overview"?"active":""} onClick={()=>setView("overview")} role="tab" aria-selected={view==="overview"}><LayoutGrid size={15}/> Cards</button>
+        <button className={view==="overview"?"active":""} onClick={()=>setView("overview")} role="tab" aria-selected={view==="overview"}><LayoutGrid size={15}/> Register</button>
         <button className={view==="table"?"active":""} onClick={()=>setView("table")} role="tab" aria-selected={view==="table"}><Table2 size={15}/> Table</button>
         <button className={view==="pipeline"?"active":""} onClick={()=>setView("pipeline")} role="tab" aria-selected={view==="pipeline"}><Activity size={15}/> Pipeline</button>
         <button className={view==="analytics"?"active":""} onClick={()=>setView("analytics")} role="tab" aria-selected={view==="analytics"}><TrendingUp size={15}/> Analytics</button>
@@ -408,7 +408,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
             <option value="default">Default order</option><option value="title">Name A–Z</option><option value="value-desc">Highest value</option><option value="follow-up">Next follow-up</option>
           </select>
         </label>
-        {view==="overview" && <div className="ax-module-density" role="group" aria-label="Card density">
+        {view==="overview" && <div className="ax-module-density" role="group" aria-label="Record density">
           <button type="button" className={density==="comfortable"?"selected":""} aria-pressed={density==="comfortable"} onClick={()=>setDensity("comfortable")}>Comfortable</button>
           <button type="button" className={density==="compact"?"selected":""} aria-pressed={density==="compact"} onClick={()=>setDensity("compact")}>Compact</button>
         </div>}
@@ -479,7 +479,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       <div className="ax-data-health-head"><div><span className="ax-kicker"><ShieldCheck size={13}/> RECORD COMPLETENESS AUDIT</span><h3>Fields that keep deals moving</h3><p>Use this review to spot gaps before follow-up, negotiation, disbursal or registration.</p></div><label className="ax-inline-check"><input type="checkbox" checked={showAllFields} onChange={event=>setShowAllFields(event.target.checked)}/> Show empty fields too</label></div>
       {filtered.map(record=>{const completeness=presentFields(record);return <article className="ax-health-record" key={record.id}><div className="ax-health-record-head"><div><h4>{record.title}</h4><small>{record.status} · {completeness} of {dataFields.length} field groups populated</small></div><div className="ax-health-progress"><i style={{width:(dataFields.length?completeness/dataFields.length*100:0)+"%"}}/></div><div className="ax-health-actions"><button className="ax-row-action-text" onClick={()=>onAddFollowUp(record,linkedContacts(record)[0])}><Plus size={13}/> Follow-up</button><button className="ax-row-action-text" onClick={()=>onEdit(record)}><Pencil size={13}/> Edit</button></div></div><div className="ax-field-audit-grid">{dataFields.filter(field=>showAllFields||getFieldValue(record,field.key).trim()).map(field=><div className={getFieldValue(record,field.key).trim()?"present":"missing"} key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(record,field.key).trim()||"Not captured yet")}</strong>{!getFieldValue(record,field.key).trim()&&<small><ArrowDownRight size={12}/> Needs attention</small>}</div>)}</div></article>})}
     </div>
-    : <div className={"ax-module-record-grid "+(density==="compact"?"is-compact":"")}>{filtered.map(record=>{
+    : <div className={"ax-module-record-register "+(density==="compact"?"is-compact":"")}>{filtered.map(record=>{
       const linked=linkedContacts(record);
       const followUpIds=followUpContactIds(record);
       const followUpPeople=followUpIds.map(id=>contactsById.get(id)).filter((person): person is Contact => Boolean(person));
@@ -492,23 +492,8 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       const relatedApprovals=approvals.filter(item=>item.propertyId===record.id);
       const relatedPropertyIds=String(record.moduleData?.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
       const linkedAssets=relatedPropertyIds.map(id=>allProperties.find(item=>item.id===id)).filter((item): item is ModuleRecord => Boolean(item));
-      return <article className="ax-module-record-card" key={record.id} data-record-id={record.id}
-        onPointerMove={event=>{
-          if(event.pointerType==="touch")return;
-          const rect=event.currentTarget.getBoundingClientRect();
-          const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width)));
-          const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/Math.max(1,rect.height)));
-          event.currentTarget.style.setProperty("--ax-holo-x",(x*100).toFixed(1)+"%");
-          event.currentTarget.style.setProperty("--ax-holo-y",(y*100).toFixed(1)+"%");
-          event.currentTarget.style.setProperty("--ax-holo-tilt-x",((.5-y)*4).toFixed(2)+"deg");
-          event.currentTarget.style.setProperty("--ax-holo-tilt-y",((x-.5)*4).toFixed(2)+"deg");
-        }}
-        onPointerLeave={event=>{
-          event.currentTarget.style.setProperty("--ax-holo-x","50%");
-          event.currentTarget.style.setProperty("--ax-holo-y","50%");
-          event.currentTarget.style.setProperty("--ax-holo-tilt-x","0deg");
-          event.currentTarget.style.setProperty("--ax-holo-tilt-y","0deg");
-        }}>
+      return <article className="ax-module-record-card ax-module-record-row" key={record.id} data-record-id={record.id}
+        >
         <div className="ax-record-topline"><span className="ax-record-type">{moduleName}</span><span className={"ax-status-chip "+(CLOSED.has(String(record.status).toLowerCase())?"closed":"open")}>{record.status}</span></div>
         <h3>{record.title}</h3><p className="ax-record-location">{record.location || "Location / collateral not entered"}</p>
         <strong className="ax-record-value">{currency(numericINR(record.value))}</strong>
