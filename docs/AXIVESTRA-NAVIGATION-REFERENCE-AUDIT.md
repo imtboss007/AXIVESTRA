@@ -97,3 +97,21 @@ These are public, official product/help sources reviewed on 11 December 2026. Th
 5. Do not promote any Studio preview to app-wide production adoption without route-level acceptance.
 
 The navigation prototype is an isolated showcase. This audit does not certify production navigation usability, complete accessibility conformance or physical-device behaviour. Latest V7 browser/packaging validation is tracked from the exact current PR #130 head in GitHub Actions.
+
+
+## Additional Image 8 navigation concepts — 13 December 2026
+
+Eight previously open Image 8 concepts now have distinct optional Studio prototypes: shrinking-on-scroll navigation, grow-into-menu, swipe between tabs, animated navigation icons, push-over drawer, hold shortcuts, collapsing title and swipe-back. The picker contains 20 studies: ten deduplicated Image 3/4 concepts, the original Image 8 Floating pill and Bottom search previews, and these eight additions.
+
+| Concept | Prototype behaviour | Scope / guardrail |
+|---|---|---|
+| Shrinking-on-scroll | Local scroll panel compacts its sticky preview header | Does not collapse production sidebar |
+| Grow-into-menu | Compact trigger expands to a destination menu | Studio-only |
+| Swipe between tabs | Horizontal pointer/touch gestures plus keyboard and Previous/Next controls | Vertical scrolling remains available |
+| Animated navigation icons | Active local icon receives a short state cue | Reduced-motion suppresses animation |
+| Push-over drawer | Overlay drawer shifts only the local preview | Distinct from push-down; no production route changes |
+| Hold shortcuts | 450ms pointer hold opens a local shortcut menu | Click/keyboard alternative remains available |
+| Collapsing title | Local title toggles full/compact text | Does not alter application header |
+| Swipe-back | Edge swipe and explicit Back button change local preview stack | Never touches browser history or production navigation |
+
+Desktop/mobile Playwright acceptance has been added in the existing Studio suite. These are prototypes, not claims of production adoption. Exact-head CI remains the verification gate.

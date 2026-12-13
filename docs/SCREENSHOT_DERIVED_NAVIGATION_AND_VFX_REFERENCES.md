@@ -56,3 +56,8 @@ Do not invent URLs or infer implementation techniques from a name alone. If an e
 - Every production candidate needs keyboard/touch parity, focus management, responsive behaviour, reduced-motion fallback, performance checks and browser acceptance.
 - Decorative VFX must never obscure property, ownership, financial, legal, contact or follow-up information.
 - Status update: the ten navigation references have twelve interactive Studio prototypes; the six VFX concepts have six isolated effect prototypes. These remain lab-only unless separately validated and adopted in production. The ten V7 visual concepts are catalogued separately in CREATIVE_CONCEPTS_SOURCE_AUDIT.md.
+
+
+## Additional Image 8 navigation concepts — 13 December 2026
+
+Eight remaining Image 8 candidates now have optional previews in the existing UI Experience Studio: Shrinking-on-scroll, Grow-into-menu, Swipe between tabs, Animated navigation icons, Push-over drawer, Hold shortcuts, Collapsing title and Swipe-back. All operate on local sample state. Swipe-back uses its own preview stack and never intercepts browser/OS history. Gestures have keyboard or visible button alternatives, and the picker and controls use a 44 CSS-pixel minimum target with responsive and reduced-motion handling. Production navigation remains unchanged. Exact-head Playwright acceptance is required before claiming the previews verified.

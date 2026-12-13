@@ -161,7 +161,7 @@ test("desktop: all twelve navigation patterns expose working destinations and se
   await page.getByRole("button",{name:/19 Principles/}).click();
   const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
   const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
-  await expect(picker.getByRole("button")).toHaveCount(12);
+  await expect(picker.getByRole("button")).toHaveCount(20);
 
   const patterns=[
     ["morph","Morphing navigation"],
@@ -234,7 +234,7 @@ test("mobile: all twelve navigation patterns remain touch-sized and searchable",
   await page.getByRole("button",{name:/19 Principles/}).click();
   const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
   const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
-  await expect(picker.getByRole("button")).toHaveCount(12);
+  await expect(picker.getByRole("button")).toHaveCount(20);
   const heights=await picker.getByRole("button").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
   expect(heights.every(height=>height>=44)).toBeTruthy();
 
@@ -254,6 +254,76 @@ test("mobile: all twelve navigation patterns remain touch-sized and searchable",
   await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Properties");
   const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+
+test("desktop: eight additional Image 8 navigation concepts are interactive and reduced-motion safe",async({page},testInfo)=>{
+ test.skip(testInfo.project.name!=="desktop-chromium","Desktop navigation extension checks.");
+ await openStudio(page);await page.getByRole("button",{name:/19 Principles/}).click();
+ const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
+ const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
+ const choose=async(label:string)=>{const item=picker.getByRole("button",{name:label,exact:true});await item.click();await expect(item).toHaveAttribute("aria-pressed","true");};
+ await choose("Shrinking-on-scroll");
+ const scroll=lab.getByRole("region",{name:"Scroll region for shrinking navigation"});
+ await scroll.evaluate(el=>{el.scrollTop=0;});
+ await expect(scroll.locator(".ax-nav-shrink-header")).not.toHaveClass(/compact/);
+ await scroll.evaluate(el=>{el.scrollTop=70;el.dispatchEvent(new Event("scroll"));});
+ await expect(scroll.locator(".ax-nav-shrink-header")).toHaveClass(/compact/);
+ await choose("Grow-into-menu");
+ await lab.getByRole("button",{name:"Grow into workspace menu"}).click();
+ await expect(lab.getByRole("navigation",{name:"Expanded workspace destinations"})).toBeVisible();
+ await lab.getByRole("navigation",{name:"Expanded workspace destinations"}).getByRole("button",{name:"Documents"}).click();
+ await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+ await choose("Swipe between tabs");
+ const tablist=lab.getByRole("tablist",{name:"Swipe between preview tabs"});
+ await tablist.getByRole("tab",{name:"Portfolio"}).click();
+ await tablist.getByRole("tab",{name:"Portfolio"}).press("ArrowRight");
+ await expect(tablist.getByRole("tab",{name:"Signals"})).toHaveAttribute("aria-selected","true");
+ await lab.locator(".ax-nav-swipe-tabs").dispatchEvent("pointerdown",{pointerId:1,pointerType:"touch",clientX:260,clientY:150});
+ await lab.locator(".ax-nav-swipe-tabs").dispatchEvent("pointerup",{pointerId:1,pointerType:"touch",clientX:180,clientY:152});
+ await expect(tablist.getByRole("tab",{name:"Timeline"})).toHaveAttribute("aria-selected","true");
+ await choose("Animated navigation icons");
+ const iconNav=lab.getByRole("navigation",{name:"Animated navigation icon preview"});
+ await iconNav.getByRole("button",{name:"Documents"}).click();
+ await expect(iconNav.getByRole("button",{name:"Documents"})).toHaveAttribute("aria-pressed","true");
+ await choose("Push-over drawer");
+ await lab.getByRole("button",{name:"Open navigation"}).click();
+ const pushOver=lab.locator(".ax-nav-drawer.push-over");
+ await expect(pushOver).toHaveClass(/open/);
+ await expect(lab.locator(".ax-nav-preview-page")).toHaveClass(/pushed-over/);
+ await pushOver.getByRole("button",{name:"Documents"}).click();
+ await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+ await expect(pushOver).toHaveAttribute("aria-hidden","true");
+ await choose("Hold shortcuts");
+ const hold=lab.getByRole("button",{name:/Press and hold for shortcuts/});
+ await hold.click();
+ await expect(lab.getByRole("navigation",{name:"Quick workspace shortcuts"})).toBeVisible();
+ await lab.getByRole("navigation",{name:"Quick workspace shortcuts"}).getByRole("button",{name:"Search workspace"}).click();
+ await expect(lab.getByRole("navigation",{name:"Quick workspace shortcuts"})).toBeHidden();
+ await hold.focus();await hold.press("Enter");
+ await expect(lab.getByRole("navigation",{name:"Quick workspace shortcuts"})).toBeVisible();
+ await page.keyboard.press("Escape");
+ await expect(lab.getByRole("navigation",{name:"Quick workspace shortcuts"})).toBeHidden();
+ await choose("Collapsing title");
+ await lab.getByRole("button",{name:/Collapse workspace title/}).click();
+ await expect(lab.getByRole("button",{name:/Expand workspace title/})).toHaveAttribute("aria-expanded","false");
+ await choose("Swipe-back");
+ const swipePanel=lab.getByRole("region",{name:"Local swipe-back preview panel"});
+ await lab.getByRole("button",{name:"Properties",exact:true}).click();
+ await lab.getByRole("button",{name:"Documents",exact:true}).click();
+ await expect(lab.locator(".ax-nav-swipeback-bar strong")).toHaveText("Documents");
+ await lab.getByRole("button",{name:"Back",exact:true}).click();
+ await expect(lab.locator(".ax-nav-swipeback-bar strong")).toHaveText("Properties");
+ await swipePanel.dispatchEvent("pointerdown",{pointerId:2,pointerType:"touch",clientX:15,clientY:180});
+ await swipePanel.dispatchEvent("pointerup",{pointerId:2,pointerType:"touch",clientX:120,clientY:182});
+ await expect(lab.locator(".ax-nav-swipeback-bar strong")).toHaveText("Overview");
+ await expect(lab.locator(".ax-nav-swipeback-bar button")).toBeDisabled();
+ await page.getByRole("button",{name:/Motion/}).click();
+ await page.getByRole("checkbox",{name:/Reduce motion/}).check();
+ await page.getByRole("button",{name:/19 Principles/}).click();
+ await choose("Animated navigation icons");
+ await iconNav.getByRole("button",{name:"Properties"}).click();
+ await expect(lab.locator(".ax-nav-icon-glyph")).not.toHaveCSS("animation-name","ax-nav-icon-pop");
 });
 
 test("desktop: all 19 UX principles expose working interaction examples",async({page},testInfo)=>{
@@ -285,6 +355,59 @@ test("desktop: all 19 UX principles expose working interaction examples",async({
   await expect(page.locator(".ax-principles-grid")).toBeVisible();
   const missingLabels=await page.locator(".ax-principle-card").evaluateAll(cards=>cards.filter(card=>!card.querySelector(".ax-principle-meta strong")?.textContent?.trim()||!card.querySelector(".ax-principle-demo")).length);
   expect(missingLabels).toBe(0);
+});
+
+
+test("mobile: eight additional Image 8 navigation concepts stay touch-sized and overflow-free",async({page},testInfo)=>{
+ test.skip(testInfo.project.name!=="mobile-chromium","Mobile navigation extension checks.");
+ await page.setViewportSize({width:390,height:844});await openStudio(page);
+ await page.getByRole("button",{name:/19 Principles/}).click();
+ const lab=page.getByRole("region",{name:"Navigation pattern interaction lab"});
+ const picker=lab.getByRole("navigation",{name:"Choose navigation pattern"});
+ await expect(picker.getByRole("button")).toHaveCount(20);
+ const heights=await picker.getByRole("button").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
+ expect(heights.every(height=>height>=44)).toBeTruthy();
+ const choose=async(label:string)=>{const item=picker.getByRole("button",{name:label,exact:true});await item.click();await expect(item).toHaveAttribute("aria-pressed","true");};
+ await choose("Shrinking-on-scroll");
+ const scroll=lab.getByRole("region",{name:"Scroll region for shrinking navigation"});
+ await scroll.evaluate(el=>{el.scrollTop=70;el.dispatchEvent(new Event("scroll"));});
+ await expect(scroll.locator(".ax-nav-shrink-header")).toHaveClass(/compact/);
+ await choose("Grow-into-menu");
+ await lab.getByRole("button",{name:"Grow into workspace menu"}).tap();
+ await expect(lab.getByRole("navigation",{name:"Expanded workspace destinations"})).toBeVisible();
+ await choose("Swipe between tabs");
+ const tabs=lab.getByRole("tablist",{name:"Swipe between preview tabs"});
+ await tabs.getByRole("tab",{name:"Overview"}).tap();
+ await tabs.locator(".ax-nav-swipe-tabs").dispatchEvent("pointerdown",{pointerId:3,pointerType:"touch",clientX:280,clientY:100});
+ await tabs.locator(".ax-nav-swipe-tabs").dispatchEvent("pointerup",{pointerId:3,pointerType:"touch",clientX:180,clientY:101});
+ await expect(tabs.getByRole("tab",{name:"Portfolio"})).toHaveAttribute("aria-selected","true");
+ await choose("Animated navigation icons");
+ const iconNav=lab.getByRole("navigation",{name:"Animated navigation icon preview"});
+ const small=await iconNav.getByRole("button").evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height};}).filter(r=>r.width<44||r.height<44));
+ expect(small).toEqual([]);
+ await iconNav.getByRole("button",{name:"Documents"}).tap();
+ await expect(iconNav.getByRole("button",{name:"Documents"})).toHaveAttribute("aria-pressed","true");
+ await choose("Push-over drawer");
+ await lab.getByRole("button",{name:"Open navigation"}).tap();
+ const drawer=lab.locator(".ax-nav-drawer.push-over");
+ await expect(drawer).toHaveClass(/open/);
+ await drawer.getByRole("button",{name:"Documents"}).tap();
+ await expect(lab.locator(".ax-nav-preview-content h4")).toHaveText("Documents");
+ await choose("Hold shortcuts");
+ await lab.getByRole("button",{name:/Press and hold for shortcuts/}).tap();
+ await expect(lab.getByRole("navigation",{name:"Quick workspace shortcuts"})).toBeVisible();
+ await choose("Collapsing title");
+ await lab.getByRole("button",{name:/Collapse workspace title/}).tap();
+ await expect(lab.getByRole("button",{name:/Expand workspace title/})).toBeVisible();
+ await choose("Swipe-back");
+ await lab.getByRole("button",{name:"Properties",exact:true}).tap();
+ await lab.getByRole("button",{name:"Documents",exact:true}).tap();
+ const panel=lab.getByRole("region",{name:"Local swipe-back preview panel"});
+ await panel.dispatchEvent("pointerdown",{pointerId:4,pointerType:"touch",clientX:15,clientY:180});
+ await panel.dispatchEvent("pointerup",{pointerId:4,pointerType:"touch",clientX:110,clientY:182});
+ await expect(lab.locator(".ax-nav-swipeback-bar strong")).toHaveText("Properties");
+ const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+ expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test("mobile: 19 principles remain readable and horizontally scrollable without page overflow",async({page},testInfo)=>{

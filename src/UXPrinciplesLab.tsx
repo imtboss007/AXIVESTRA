@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import type {CSSProperties,ReactNode,MouseEvent} from "react";
+import type {CSSProperties,ReactNode,MouseEvent,PointerEvent} from "react";
 
 const PRINCIPLES=[
  ["Rolling Numbers","Animate only real, changing metrics; the demo counter is isolated from business data."],
@@ -24,36 +24,54 @@ const PRINCIPLES=[
 ] as const;
 
 function PrincipleCard({index,name,description,children}:{index:number;name:string;description:string;children:ReactNode}){
- return <article className="ax-principle-card"><div className="ax-principle-meta"><span>{String(index+1).padStart(2,"0")}</span><strong>{name}</strong></div><p>{description}</p><div className="ax-principle-demo">{children}</div></article>;
-}
-
-
-function NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
+ return <article className="ax-principle-card"><div className="ax-principle-meta"><span>{String(index+1).padStart(2,"0")}</span><strong>{name}</strong></div><p>{description}</p><div className="ax-principle-demo">{children}</div></afunction NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
  const [pattern,setPattern]=useState("morph");
- const [drawer,setDrawer]=useState(false);
- const [searchOpen,setSearchOpen]=useState(false);
- const [searchQuery,setSearchQuery]=useState("");
- const [active,setActive]=useState("Overview");
- const [collapsed,setCollapsed]=useState(true);
- const [pushed,setPushed]=useState(false);
- const items=["Overview","Properties","Documents","Activity","Approvals"];
+ const [drawer,setDrawer]=useState(false),[searchOpen,setSearchOpen]=useState(false),[searchQuery,setSearchQuery]=useState("");
+ const [active,setActive]=useState("Overview"),[collapsed,setCollapsed]=useState(true),[pushed,setPushed]=useState(false);
+ const [scrollCompact,setScrollCompact]=useState(false),[growOpen,setGrowOpen]=useState(false),[tabIndex,setTabIndex]=useState(0);
+ const [holdOpen,setHoldOpen]=useState(false),[titleCollapsed,setTitleCollapsed]=useState(false),[swipeStack,setSwipeStack]=useState(["Overview"]);
+ const holdTimer=useRef<ReturnType<typeof setTimeout>|null>(null),holdTriggered=useRef(false);
+ const swipeStart=useRef<{x:number;y:number;edge:boolean}|null>(null),tabSwipeStart=useRef<{x:number;y:number}|null>(null);
+ const items=["Overview","Properties","Documents","Activity","Approvals"],tabItems=["Overview","Portfolio","Signals","Timeline"];
  const choices=[
-  ["morph","Morphing navigation"],["top","Top morphing navigation"],["bottom","Bottom morphing navigation"],["layered","Layered drawer"],["right","Right-side drawer"],["serif","Serif side drawer"],["diagonal","Diagonal full-screen"],["push","Push-down drawer"],["pill","Floating pill"],["search","Bottom search"],["minimal","Minimal top morph"],["page","Page-drop navigation"]
+  ["morph","Morphing navigation"],["top","Top morphing navigation"],["bottom","Bottom morphing navigation"],["layered","Layered drawer"],["right","Right-side drawer"],["serif","Serif side drawer"],["diagonal","Diagonal full-screen"],["push","Push-down drawer"],["pill","Floating pill"],["search","Bottom search"],["minimal","Minimal top morph"],["page","Page-drop navigation"],
+  ["shrink","Shrinking-on-scroll"],["grow","Grow-into-menu"],["swipe-tabs","Swipe between tabs"],["animated-icons","Animated navigation icons"],["push-over","Push-over drawer"],["hold","Hold shortcuts"],["collapse-title","Collapsing title"],["swipe-back","Swipe-back"]
  ] as const;
- const drawerPatterns=["layered","right","serif","diagonal","push","page"];
+ const drawerPatterns=["layered","right","serif","diagonal","push","page","push-over"];
  const searchResults=items.filter(item=>!searchQuery.trim()||item.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()));
- const selectDestination=(item:string)=>{
-  setActive(item);setDrawer(false);setSearchOpen(false);setSearchQuery("");setPushed(false);
- };
+ const currentSwipe=swipeStack[swipeStack.length-1]||"Overview";
+ const clearHoldTimer=()=>{if(holdTimer.current!==null){clearTimeout(holdTimer.current);holdTimer.current=null;}};
+ useEffect(()=>()=>clearHoldTimer(),[]);
+ const selectDestination=(item:string)=>{setActive(item);setDrawer(false);setSearchOpen(false);setSearchQuery("");setPushed(false);};
  const selectPattern=(id:string)=>{
-  setPattern(id);setDrawer(false);setSearchOpen(false);setSearchQuery("");setPushed(false);setCollapsed(id==="morph");
+  clearHoldTimer();holdTriggered.current=false;swipeStart.current=null;tabSwipeStart.current=null;
+  setPattern(id);setDrawer(false);setSearchOpen(false);setSearchQuery("");setPushed(false);setCollapsed(true);
+  setScrollCompact(false);setGrowOpen(false);setTabIndex(0);setHoldOpen(false);setTitleCollapsed(false);setSwipeStack(["Overview"]);
+ };
+ const startHold=()=>{clearHoldTimer();holdTriggered.current=false;holdTimer.current=setTimeout(()=>{setHoldOpen(true);holdTriggered.current=true;holdTimer.current=null;},450);};
+ const finishHold=()=>clearHoldTimer();
+ const handleTabPointerDown=(event:PointerEvent<HTMLDivElement>)=>{tabSwipeStart.current={x:event.clientX,y:event.clientY};};
+ const handleTabPointerUp=(event:PointerEvent<HTMLDivElement>)=>{
+  const begin=tabSwipeStart.current;tabSwipeStart.current=null;if(!begin)return;
+  const dx=event.clientX-begin.x,dy=event.clientY-begin.y;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)setTabIndex(index=>Math.max(0,Math.min(tabItems.length-1,index+(dx<0?1:-1))));
+ };
+ const handleSwipeBackDown=(event:PointerEvent<HTMLDivElement>)=>{
+  const rect=event.currentTarget.getBoundingClientRect();
+  swipeStart.current={x:event.clientX-rect.left,y:event.clientY-rect.top,edge:event.clientX-rect.left<=32};
+ };
+ const goBackPreview=()=>setSwipeStack(stack=>stack.length>1?stack.slice(0,-1):stack);
+ const handleSwipeBackUp=(event:PointerEvent<HTMLDivElement>)=>{
+  const begin=swipeStart.current;swipeStart.current=null;if(!begin||!begin.edge)return;
+  const rect=event.currentTarget.getBoundingClientRect(),dx=event.clientX-(rect.left+begin.x),dy=event.clientY-(rect.top+begin.y);
+  if(dx>62&&Math.abs(dy)<Math.abs(dx))goBackPreview();
  };
  return <section className="ax-navigation-lab" aria-label="Navigation pattern interaction lab">
-  <header className="ax-principles-head"><div><span className="section-kicker">NAVIGATION SYSTEM · INTERACTION LAB</span><h3>Navigation that feels intentional</h3><p>Twelve selectable navigation patterns based on the supplied visual references. The original ten Image 3/4 concepts are retained alongside two additional Image 8 mobile candidates. These are isolated prototypes—not production route changes.</p></div><span className="ax-principles-count">12 patterns</span></header>
+  <header className="ax-principles-head"><div><span className="section-kicker">NAVIGATION SYSTEM · INTERACTION LAB</span><h3>Navigation that feels intentional</h3><p>Twenty selectable navigation patterns: ten deduplicated Image 3/4 concepts, two original Image 8 previews and eight additional Image 8 studies. All are isolated prototypes—not production route changes.</p></div><span className="ax-principles-count">20 patterns</span></header>
   <div className="ax-nav-lab-layout">
    <nav className="ax-nav-pattern-picker" aria-label="Choose navigation pattern">{choices.map(([id,label])=><button type="button" key={id} className={pattern===id?"active":""} onClick={()=>selectPattern(id)} aria-pressed={pattern===id}>{label}</button>)}</nav>
-   <div className={"ax-nav-stage "+(reducedMotion?"reduce":"")} data-pattern={pattern} onKeyDown={event=>{if(event.key==="Escape"){setDrawer(false);setSearchOpen(false);setPushed(false);setSearchQuery("");}}}>
-    <div className={"ax-nav-preview-page "+(pushed?"pushed":"")+(collapsed?" collapsed":"")}>
+   <div className={"ax-nav-stage "+(reducedMotion?"reduce":"")} data-pattern={pattern} onKeyDown={event=>{if(event.key==="Escape"){setDrawer(false);setSearchOpen(false);setPushed(false);setSearchQuery("");setGrowOpen(false);setHoldOpen(false);}}}>
+    <div className={"ax-nav-preview-page "+(pushed?"pushed":"")+(pattern==="push-over"&&drawer?" pushed-over":"")+(collapsed?" collapsed":"")}>
      <div className="ax-nav-preview-top"><strong>AXIVESTRA</strong><button type="button" onClick={()=>setCollapsed(v=>!v)} aria-label="Toggle compact navigation" aria-expanded={!collapsed} aria-pressed={collapsed}>☰</button></div>
      <div className="ax-nav-preview-content"><span className="section-kicker">WORKSPACE</span><h4>{active}</h4><p>Contextual navigation keeps the current workspace visible while the destination changes.</p><div className="ax-nav-preview-metrics"><span>Portfolio</span><span>Records</span><span>Activity</span></div></div>
      {pattern==="morph"?<div className="ax-nav-morph">
@@ -70,6 +88,38 @@ function NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
         {searchResults.length?searchResults.map(item=><button type="button" role="option" aria-label={item} aria-selected={active===item} key={item} onClick={()=>selectDestination(item)}>{item}<span aria-hidden="true">↗</span></button>):<p role="status">No matching destinations</p>}
        </div>
       </form>:null}
+     {pattern==="shrink"?<div className="ax-nav-scroll-demo" role="region" aria-label="Scroll region for shrinking navigation" onScroll={event=>setScrollCompact(event.currentTarget.scrollTop>28)}>
+       <div className={"ax-nav-shrink-header "+(scrollCompact?"compact":"")}><strong>AXIVESTRA</strong><span>{scrollCompact?"Portfolio":"Asset Intelligence"}</span></div>
+       <div className="ax-nav-scroll-content"><p>Scroll inside this preview to compact its local navigation header.</p>{["Portfolio overview","Property register","Documents and diligence","Activity and follow-ups","Approvals and decisions"].map((x,i)=><article key={x}><b>0{i+1}</b><span>{x}</span></article>)}</div>
+      </div>:null}
+     {pattern==="grow"?<div className="ax-nav-grow-demo">
+       <button type="button" className="ax-nav-grow-trigger" aria-expanded={growOpen} aria-controls="ax-nav-grow-menu" onClick={()=>setGrowOpen(v=>!v)}><span aria-hidden="true">＋</span>{growOpen?"Close workspace menu":"Grow into workspace menu"}</button>
+       {growOpen&&<nav id="ax-nav-grow-menu" className="ax-nav-grow-menu" aria-label="Expanded workspace destinations">{items.map(x=><button type="button" key={x} aria-pressed={active===x} onClick={()=>{setActive(x);setGrowOpen(false);}}>{x}</button>)}</nav>}
+      </div>:null}
+     {pattern==="swipe-tabs"?<div className="ax-nav-swipe-tabs-demo">
+       <div className="ax-nav-swipe-tabs" role="tablist" aria-label="Swipe between preview tabs" onPointerDown={handleTabPointerDown} onPointerUp={handleTabPointerUp} onPointerCancel={()=>{tabSwipeStart.current=null;}}>
+        {tabItems.map((x,i)=><button type="button" role="tab" id={"ax-swipe-tab-"+i} aria-controls="ax-swipe-panel" aria-selected={tabIndex===i} tabIndex={tabIndex===i?0:-1} key={x} onClick={()=>setTabIndex(i)} onKeyDown={event=>{if(event.key==="ArrowRight"||event.key==="ArrowLeft"){event.preventDefault();setTabIndex(index=>Math.max(0,Math.min(tabItems.length-1,index+(event.key==="ArrowRight"?1:-1))));}}}>{x}</button>)}
+       </div>
+       <div id="ax-swipe-panel" role="tabpanel" aria-labelledby={"ax-swipe-tab-"+tabIndex} className="ax-nav-swipe-panel"><strong>{tabItems[tabIndex]}</strong><p>Swipe horizontally in this preview, or use the tab and step controls.</p></div>
+       <div className="ax-nav-swipe-controls"><button type="button" disabled={tabIndex===0} onClick={()=>setTabIndex(i=>Math.max(0,i-1))}>Previous</button><button type="button" disabled={tabIndex===tabItems.length-1} onClick={()=>setTabIndex(i=>Math.min(tabItems.length-1,i+1))}>Next</button></div>
+      </div>:null}
+     {pattern==="animated-icons"?<nav className="ax-nav-animated-icons" aria-label="Animated navigation icon preview">{["Overview","Properties","Documents","Activity","Approvals"].map((x,i)=><button type="button" key={x} aria-label={x} aria-pressed={active===x} className={active===x?"selected":""} onClick={()=>setActive(x)}><span aria-hidden="true" className="ax-nav-icon-glyph">{["⌂","▦","▤","◷","✦"][i]}</span><small>{x}</small></button>)}</nav>:null}
+     {pattern==="hold"?<div className="ax-nav-hold-demo">
+       <button type="button" className="ax-nav-hold-trigger" aria-expanded={holdOpen} aria-controls="ax-nav-hold-menu" onPointerDown={startHold} onPointerUp={finishHold} onPointerLeave={finishHold} onPointerCancel={finishHold} onClick={()=>{if(holdTriggered.current){holdTriggered.current=false;return;}setHoldOpen(v=>!v);}} onKeyDown={event=>{if(event.key==="Escape")setHoldOpen(false);}}>Press and hold for shortcuts <span aria-hidden="true">⌁</span></button>
+       {holdOpen&&<nav id="ax-nav-hold-menu" className="ax-nav-hold-menu" aria-label="Quick workspace shortcuts">{["Create record","Search workspace","Open follow-ups"].map(x=><button type="button" key={x} onClick={()=>{setActive(x);setHoldOpen(false);}}>{x}</button>)}</nav>}
+       <small>Hold for 450 ms, or activate with click/keyboard.</small>
+      </div>:null}
+     {pattern==="collapse-title"?<div className="ax-nav-collapse-title-demo">
+       <button type="button" className={"ax-nav-collapse-title "+(titleCollapsed?"compact":"")} aria-expanded={!titleCollapsed} aria-pressed={titleCollapsed} onClick={()=>setTitleCollapsed(v=>!v)}><strong>{titleCollapsed?"AX":"AXIVESTRA"}</strong><span>{titleCollapsed?"Expand workspace title":"Collapse workspace title"}</span></button>
+       <p>Only this preview title changes; the app header and route remain untouched.</p>
+      </div>:null}
+     {pattern==="swipe-back"?<div className="ax-nav-swipeback-demo">
+       <div className="ax-nav-swipeback-bar"><button type="button" disabled={swipeStack.length<=1} onClick={goBackPreview}>Back</button><strong>{currentSwipe}</strong><small>{swipeStack.length} preview step{swipeStack.length===1?"":"s"}</small></div>
+       <div className="ax-nav-swipeback-panel" role="region" aria-label="Local swipe-back preview panel" onPointerDown={handleSwipeBackDown} onPointerUp={handleSwipeBackUp} onPointerCancel={()=>{swipeStart.current=null;}}>
+        <p>Swipe right from the left edge to return to the prior preview destination. Vertical scrolling and browser history are unchanged.</p>
+        <nav aria-label="Preview history destinations">{items.map(x=><button type="button" key={x} aria-pressed={currentSwipe===x} onClick={()=>setSwipeStack(stack=>[...stack,x])}>{x}</button>)}</nav>
+       </div>
+      </div>:null}
     </div>
     {drawerPatterns.includes(pattern)?<>
       <button type="button" className="ax-nav-open" onClick={()=>{setDrawer(v=>!v);setPushed(pattern==="push"?!drawer:false);}} aria-expanded={drawer} aria-controls="ax-nav-drawer-preview">{drawer?"Close navigation":"Open navigation"}</button>
@@ -81,8 +131,9 @@ function NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
     {pattern==="search"&&!searchOpen?<button type="button" className="ax-nav-search-trigger" aria-expanded={searchOpen} aria-controls="ax-nav-searchbar" onClick={()=>{setSearchOpen(true);setSearchQuery("");}}>Open bottom search</button>:null}
    </div>
   </div>
-  <p className="ax-principles-foot">Keyboard-operable controls · reduced-motion-safe transitions · Escape closes temporary navigation · no route or business data is changed by this prototype.</p>
+  <p className="ax-principles-foot">Mouse, keyboard and touch alternatives · 44px minimum control targets · reduced-motion-safe previews · Escape closes temporary menus · swipe-back stays inside this demo and never changes browser history or business routes.</p>
  </section>;
+}/section>;
 }
 
 function CreativeEffectsLab({reducedMotion}:{reducedMotion:boolean}){
