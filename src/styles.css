@@ -7145,3 +7145,34 @@ h2,h3{color:#e5f2fc}
  .ax-modern-shell .ax-module-field-groups .ax-sharing-field-group>.module-data-grid{grid-template-columns:minmax(0,1fr)}
  .ax-modern-shell .ax-contact-extra-fields .form-two{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Data-entry techniques: Hick's Law, Fitts's Law, Change Blindness,
+   Staggering and Shared Element Transitions. Existing AXIVESTRA tokens are reused. */
+.ax-modern-shell .ax-module-field-tools{display:flex;flex-direction:column;gap:9px;margin:2px 0 14px;padding:12px;border:1px solid rgba(121,181,180,.18);border-radius:10px;background:rgba(8,28,41,.42)}
+.ax-modern-shell .ax-module-field-tools__status{display:flex;flex-direction:column;gap:4px}
+.ax-modern-shell .ax-module-field-tools__status strong{color:var(--ax-modern-text,#e8f2f3);font-size:11px;font-weight:800}
+.ax-modern-shell .ax-module-field-tools__status small{color:var(--ax-modern-muted,#92aab2);font-size:10px}
+.ax-modern-shell .ax-module-field-tools__progress{height:4px;overflow:hidden;border-radius:99px;background:rgba(118,165,175,.18)}
+.ax-modern-shell .ax-module-field-tools__progress span{display:block;height:100%;border-radius:inherit;background:var(--ax-modern-jade,#84d8b7);transition:width .22s ease}
+.ax-modern-shell .ax-module-field-tools__actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ax-modern-shell .ax-module-field-tools__actions button{min-height:44px}
+.ax-modern-shell .ax-module-field-tools>p{margin:0;color:var(--ax-modern-muted,#92aab2);font-size:9px;line-height:1.45}
+.ax-modern-shell .ax-module-dynamic-field[data-field-complete="true"]{transition:background-color .16s ease}
+.ax-modern-shell .ax-module-dynamic-field[data-field-complete="true"]:focus-within{border-radius:8px;background:rgba(65,153,135,.075)}
+.ax-modern-shell .ax-module-fields-empty{margin:0;padding:16px;border:1px dashed rgba(121,181,180,.25);border-radius:9px;color:var(--ax-modern-muted,#92aab2);font-size:10px}
+.ax-modern-shell .ax-property-wizard-page{view-transition-name:ax-property-step;animation:ax-property-step-enter .2s ease-out both}
+@keyframes ax-property-step-enter{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ax-property-step-old{to{opacity:0;transform:translateY(-3px)}}
+@keyframes ax-property-step-new{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+::view-transition-old(ax-property-step){animation:ax-property-step-old .16s ease-in both}
+::view-transition-new(ax-property-step){animation:ax-property-step-new .19s ease-out both}
+@media(max-width:719px){
+ .ax-modern-shell .ax-module-field-tools{padding:10px}
+ .ax-modern-shell .ax-module-field-tools__actions{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ .ax-modern-shell .ax-module-field-tools__actions button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .ax-modern-shell .ax-module-field-tools__progress span{transition:none}
+ .ax-modern-shell .ax-property-wizard-page{animation:none}
+ ::view-transition-old(ax-property-step),::view-transition-new(ax-property-step){animation:none}
+}

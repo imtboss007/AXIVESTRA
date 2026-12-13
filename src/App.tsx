@@ -3422,6 +3422,8 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   });
   const [amountError,setAmountError]=useState("");
   const [formStep,setFormStep]=useState(0);
+  const [showBlankFieldsOnly,setShowBlankFieldsOnly]=useState(false);
+  const [focusModuleFieldKey,setFocusModuleFieldKey]=useState("");
   const [linkedPropertyQuery,setLinkedPropertyQuery]=useState("");
   const propertyFormScrollRef=useRef<HTMLFormElement|null>(null);
   const propertyFormSteps=[
@@ -3432,7 +3434,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     {id:"review",nav:"Review",title:"Next steps & save",description:"Set deadlines, allocate ownership where applicable, add notes and save the record."}
   ];
 
-  const renderModuleField=(field:ModuleField)=><div className="ax-module-dynamic-field" key={field.key}>{field.type==="contact" ? <SearchableContactPicker label={field.label} contacts={contacts} value={form.moduleData[field.key] ?? ""} placeholder={field.placeholder || "Link a saved contact"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:String(value)}}))}/> : field.type==="contacts" ? <SearchableContactPicker label={field.label} contacts={contacts} multiple value={(form.moduleData[field.key] ?? "").split(",").filter(Boolean)} placeholder={field.placeholder || "Link one or more saved contacts"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))}/> : <label>{field.label}{field.options ? <select required={Boolean(field.required)} value={form.moduleData[field.key] ?? ""} onChange={event=>field.key==="sharingRatioPreset"?applyShareRatio(event.target.value):setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))}><option value="">Select…</option>{field.options.map(option=><option key={option}>{option}</option>)}</select> : field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : field.type==="textarea" ? <textarea required={Boolean(field.required)} rows={3} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/> : <input required={Boolean(field.required)} type={field.type==="number" || field.type==="date" ? field.type : "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>}</div>;
+  const renderModuleField=(field:ModuleField)=><div className="ax-module-dynamic-field" key={field.key} data-field-key={field.key} data-field-complete={String(Boolean(String(form.moduleData[field.key] ?? "").trim()))} data-field-required={String(Boolean(field.required))}>{field.type==="contact" ? <SearchableContactPicker label={field.label} contacts={contacts} value={form.moduleData[field.key] ?? ""} placeholder={field.placeholder || "Link a saved contact"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:String(value)}}))}/> : field.type==="contacts" ? <SearchableContactPicker label={field.label} contacts={contacts} multiple value={(form.moduleData[field.key] ?? "").split(",").filter(Boolean)} placeholder={field.placeholder || "Link one or more saved contacts"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))}/> : <label>{field.label}{field.options ? <select required={Boolean(field.required)} value={form.moduleData[field.key] ?? ""} onChange={event=>field.key==="sharingRatioPreset"?applyShareRatio(event.target.value):setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))}><option value="">Select…</option>{field.options.map(option=><option key={option}>{option}</option>)}</select> : field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : field.type==="textarea" ? <textarea required={Boolean(field.required)} rows={3} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/> : <input required={Boolean(field.required)} type={field.type==="number" || field.type==="date" ? field.type : "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>}</div>;
   const sharingFieldGroups=[
     {title:"Ownership & transfer",description:"Property type, share structure, consideration and transfer instrument.",keys:["propertyType","sharingArrangement","sharingRatioPreset","giftAmount","considerationAmount","transferInstrument","transferStatus"]},
     {title:"Mortgage & loan",description:"Mortgage structure, lender exposure, repayment and existing charges.",keys:["mortgageType","loanArrangement","lender","loanAmount","outstandingLoanAmount","interestRate","emi","loanTenureMonths","encumbranceStatus"]},
@@ -3442,7 +3444,12 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
 
   const goToFormStep=(next:number)=>{
     if(next>0 && !form.title.trim()){setAmountError("Enter a record / deal name before continuing.");setFormStep(0);return;}
-    setAmountError("");setFormStep(Math.max(0,Math.min(propertyFormSteps.length-1,next)));
+    setAmountError("");
+    const updateStep=()=>setFormStep(Math.max(0,Math.min(propertyFormSteps.length-1,next)));
+    const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const transitionDocument=document as Document & {startViewTransition?:(callback:()=>void)=>unknown};
+    if(!reduced && typeof transitionDocument.startViewTransition==="function")transitionDocument.startViewTransition(updateStep);
+    else updateStep();
   };
   useEffect(()=>{propertyFormScrollRef.current?.scrollTo({top:0,behavior:"auto"});},[formStep]);
   const availableLinkedProperties=properties.filter(property=>property.id!==initial?.id);
@@ -3454,6 +3461,11 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const linkedPropertyIds=(form.moduleData.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
   const universalAmountKeys = new Set(["srRate","marketRatePerUnit","settlementAmount"]);
   const visibleSelectedFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
+  const moduleFieldIsComplete=(field:ModuleField)=>Boolean(String(form.moduleData[field.key] ?? "").trim());
+  const completedModuleFieldCount=visibleSelectedFields.filter(moduleFieldIsComplete).length;
+  const blankModuleFieldCount=visibleSelectedFields.length-completedModuleFieldCount;
+  const requiredModuleFieldsRemaining=visibleSelectedFields.filter(field=>field.required && !moduleFieldIsComplete(field));
+  const displayModuleFields=(fields:ModuleField[])=>showBlankFieldsOnly?fields.filter(field=>!moduleFieldIsComplete(field)):fields;
   const ungroupedSharingFields=visibleSelectedFields.filter(field=>!groupedSharingKeys.has(field.key));
   const moduleFieldGroups=[
     {title:"Parties & identification",description:"People, organisations, asset identifiers and jurisdiction.",matches:/(contact|borrower|lender|owner|buyer|seller|party|person|company|entity|address|location|survey|title|name|applicant|counterparty)/i},
@@ -3463,6 +3475,29 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const moduleGroupedKeys=new Set(moduleFieldGroups.flatMap(group=>group.fields.map(field=>field.key)));
   const additionalModuleFields=visibleSelectedFields.filter(field=>!moduleGroupedKeys.has(field.key));
   const hasStructuredModuleGroups=moduleFieldGroups.some(group=>group.fields.length>0);
+  const firstIncompleteModuleGroupIndex=moduleFieldGroups.findIndex(group=>group.fields.some(field=>!moduleFieldIsComplete(field)));
+  const firstIncompleteSharingGroupIndex=sharingFieldGroups.findIndex(group=>group.keys.some(key=>visibleSelectedFields.some(field=>field.key===key&&!moduleFieldIsComplete(field))));
+  const focusFirstRequiredModuleField=()=>{
+    const first=requiredModuleFieldsRemaining[0];
+    if(!first)return;
+    setShowBlankFieldsOnly(true);setFocusModuleFieldKey(first.key);goToFormStep(3);
+  };
+  useEffect(()=>{
+    if(formStep!==3 || !focusModuleFieldKey)return;
+    const frame=window.requestAnimationFrame(()=>{
+      const root=propertyFormScrollRef.current;
+      const wrappers=root?Array.from(root.querySelectorAll<HTMLElement>("[data-field-key]")):[];
+      const wrapper=wrappers.find(item=>item.dataset.fieldKey===focusModuleFieldKey);
+      if(wrapper){
+        wrapper.closest("details")?.setAttribute("open","");
+        const control=wrapper.querySelector<HTMLElement>("input:not([type=hidden]),select,textarea,button,[tabindex='0']");
+        control?.focus();
+        control?.scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+      }
+      setFocusModuleFieldKey("");
+    });
+    return ()=>window.cancelAnimationFrame(frame);
+  },[formStep,focusModuleFieldKey,showBlankFieldsOnly]);
   const applyShareRatio=(value:string)=>{
     setForm(previous=>({...previous,moduleData:{...previous.moduleData,sharingRatioPreset:value}}));
     const ratio=value.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
@@ -3561,7 +3596,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     {amountError && <p className="ax-inr-amount-error" role="alert">{amountError}</p>}
 {formStep===0 && <section className="ax-property-wizard-page" data-wizard-step="overview"><div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Use the same contact record across every business module. This creates a reusable link across the workspace.</p></div>
     <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
-    <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));setFormStep(0);setLinkedPropertyQuery("");}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
+    <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));setFormStep(0);setLinkedPropertyQuery("");setShowBlankFieldsOnly(false);setFocusModuleFieldKey("");}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
     <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div></section>}
 {formStep===1 && <section className="ax-property-wizard-page" data-wizard-step="people"><div className="form-two"><label>Record status<select value={form.status} onChange={event=>update("status",event.target.value)}>{["Active","Under review","Negotiation","On hold","Completed","Closed","Filed","Awaiting documents","Due diligence","Term sheet","Disbursed","Repayment","Default","Hearing scheduled","Settled"].map(status=><option key={status}>{status}</option>)}</select></label><SearchableContactPicker label="Primary contact" contacts={contacts} value={form.primaryContactId || ""} placeholder="No contact linked" onChange={value=>{const id=String(value);setForm(previous=>({...previous,primaryContactId:id,contact:contacts.find(item=>item.id===id)?.name ?? ""}));}}/></div>
     {form.contact && !form.primaryContactId && <p className="form-help">This older record has a contact name but no linked contact entry yet. Add/select the person in Contacts to create the connection.</p>}
@@ -3591,28 +3626,48 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>
     </div>{visibleSelectedFields.length>0 && <div className="module-data-section">
   <div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>Structured fields for this workflow. Fields are saved with the record. INR amounts accept thousand, lakh and crore shorthand.</p></div>
+  <div className="ax-module-field-tools" data-testid="module-field-tools" aria-live="polite">
+    <div className="ax-module-field-tools__status">
+      <strong>{completedModuleFieldCount} / {visibleSelectedFields.length} fields complete</strong>
+      <small>{requiredModuleFieldsRemaining.length ? requiredModuleFieldsRemaining.length+" required field"+(requiredModuleFieldsRemaining.length===1?"":"s")+" still need attention" : "Required fields are complete or none are mandatory."}</small>
+      <div className="ax-module-field-tools__progress" role="progressbar" aria-label="Module field completion" aria-valuemin={0} aria-valuemax={visibleSelectedFields.length||1} aria-valuenow={completedModuleFieldCount}><span style={{width:(visibleSelectedFields.length?completedModuleFieldCount/visibleSelectedFields.length*100:100)+"%"}}/></div>
+    </div>
+    <div className="ax-module-field-tools__actions">
+      <button type="button" className="secondary-button" aria-pressed={showBlankFieldsOnly} onClick={()=>setShowBlankFieldsOnly(value=>!value)}>{showBlankFieldsOnly ? "Show all fields" : "Show blank fields only"}{!showBlankFieldsOnly && blankModuleFieldCount ? " · "+blankModuleFieldCount : ""}</button>
+      {requiredModuleFieldsRemaining.length>0 && <button type="button" className="secondary-button" onClick={focusFirstRequiredModuleField}>Jump to next required field</button>}
+    </div>
+    <p>Showing a shorter view never removes or clears values. Switch back to all fields at any time.</p>
+  </div>
   {form.module==="Sharing Property" ? <div className="ax-sharing-field-groups">
     {sharingFieldGroups.map((group,index)=>{
       const fields=visibleSelectedFields.filter(field=>group.keys.includes(field.key));
-      if(!fields.length)return null;
-      return <details className="ax-sharing-field-group" key={group.title} open={index===0}>
-        <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{fields.length} fields</b></summary>
-        <div className="module-data-grid">{fields.map(renderModuleField)}</div>
+      const displayed=displayModuleFields(fields);
+      if(!fields.length || (showBlankFieldsOnly && !displayed.length))return null;
+      const complete=fields.filter(moduleFieldIsComplete).length;
+      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteSharingGroupIndex : index===0}>
+        <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{complete}/{fields.length} complete</b></summary>
+        <div className="module-data-grid">{displayed.map(renderModuleField)}</div>
       </details>;
     })}
-    {ungroupedSharingFields.length>0 && <details className="ax-sharing-field-group">
-      <summary><span><strong>Additional terms</strong><small>Other fields saved with this workspace record.</small></span><b>{ungroupedSharingFields.length} fields</b></summary>
-      <div className="module-data-grid">{ungroupedSharingFields.map(renderModuleField)}</div>
+    {ungroupedSharingFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(ungroupedSharingFields).length>0) && <details className="ax-sharing-field-group">
+      <summary><span><strong>Additional terms</strong><small>Other fields saved with this workspace record.</small></span><b>{ungroupedSharingFields.filter(moduleFieldIsComplete).length}/{ungroupedSharingFields.length} complete</b></summary>
+      <div className="module-data-grid">{displayModuleFields(ungroupedSharingFields).map(renderModuleField)}</div>
     </details>}
   </div> : <div className="ax-sharing-field-groups ax-module-field-groups">
-    {moduleFieldGroups.map((group,index)=>group.fields.length>0 && <details className="ax-sharing-field-group" key={group.title} open={index===0 && hasStructuredModuleGroups}>
-      <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{group.fields.length} fields</b></summary>
-      <div className="module-data-grid">{group.fields.map(renderModuleField)}</div>
-    </details>)}
-    {additionalModuleFields.length>0 && <details className="ax-sharing-field-group">
-      <summary><span><strong>Additional module details</strong><small>Other fields configured for this workflow.</small></span><b>{additionalModuleFields.length} fields</b></summary>
-      <div className="module-data-grid">{additionalModuleFields.map(renderModuleField)}</div>
+    {moduleFieldGroups.map((group,index)=>{
+      const displayed=displayModuleFields(group.fields);
+      if(!group.fields.length || (showBlankFieldsOnly && !displayed.length))return null;
+      const complete=group.fields.filter(moduleFieldIsComplete).length;
+      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteModuleGroupIndex : index===0}>
+        <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{complete}/{group.fields.length} complete</b></summary>
+        <div className="module-data-grid">{displayed.map(renderModuleField)}</div>
+      </details>;
+    })}
+    {additionalModuleFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(additionalModuleFields).length>0) && <details className="ax-sharing-field-group">
+      <summary><span><strong>Additional module details</strong><small>Other fields configured for this workflow.</small></span><b>{additionalModuleFields.filter(moduleFieldIsComplete).length}/{additionalModuleFields.length} complete</b></summary>
+      <div className="module-data-grid">{displayModuleFields(additionalModuleFields).map(renderModuleField)}</div>
     </details>}
+    {showBlankFieldsOnly && blankModuleFieldCount===0 && <p className="ax-module-fields-empty">All module fields have values. Switch back to all fields to review or edit them.</p>}
   </div>}
 </div>}</section>}
 {formStep===4 && <section className="ax-property-wizard-page" data-wizard-step="review"><div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">DEAL DEADLINES & NEXT ACTION</span><p>Use this for loan approval/disbursement deadlines, property registration, document collection or any other module milestone.</p></div>

@@ -67,3 +67,41 @@ test("mobile: property record editor keeps progress and actions visible and remo
   await dialog.getByRole("button", { name: "Continue to Review" }).tap();
   await expect(dialog.getByRole("button", { name: "Save record" })).toBeVisible();
 });
+
+
+test("mobile: module fields show live completion and can be reduced to blanks without losing values", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile data-entry technique acceptance.");
+  const dialog = await openSharingProperty(page, true);
+  await dialog.getByLabel("Record / deal name *").fill("Technique acceptance record");
+  await dialog.getByRole("button", { name: "Continue to People" }).tap();
+  await dialog.getByRole("button", { name: "Continue to Property" }).tap();
+  await dialog.getByRole("button", { name: "Continue to Terms" }).tap();
+  const tools = dialog.getByTestId("module-field-tools");
+  await expect(tools).toBeVisible();
+  await expect(tools.getByText(/0 \/ \d+ fields complete/)).toBeVisible();
+  await dialog.getByText("Ownership & transfer").click();
+  await dialog.getByLabel("Property type").selectOption("House");
+  await expect(tools.getByText(/1 \/ \d+ fields complete/)).toBeVisible();
+  await tools.getByRole("button", { name: /Show blank fields only/ }).tap();
+  await expect(dialog.getByLabel("Property type")).toHaveCount(0);
+  await tools.getByRole("button", { name: "Show all fields" }).tap();
+  await expect(dialog.getByLabel("Property type")).toHaveValue("House");
+  await expect(dialog.locator('[data-field-complete="true"]')).toHaveCount(1);
+});
+
+test("desktop: required-field shortcut focuses a required field when the selected module has one", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "Desktop required-field shortcut acceptance.");
+  const dialog = await openSharingProperty(page, false);
+  await dialog.getByLabel("Record / deal name *").fill("Required-field acceptance record");
+  await dialog.getByRole("button", { name: "Continue to People" }).click();
+  await dialog.getByRole("button", { name: "Continue to Property" }).click();
+  await dialog.getByRole("button", { name: "Continue to Terms" }).click();
+  const tools = dialog.getByTestId("module-field-tools");
+  const jump = tools.getByRole("button", { name: "Jump to next required field" });
+  if (await jump.count()) {
+    await jump.click();
+    await expect(dialog.locator("[data-field-key] :focus")).toHaveCount(1);
+  } else {
+    await expect(tools.getByText(/Required fields are complete or none are mandatory/)).toBeVisible();
+  }
+});
