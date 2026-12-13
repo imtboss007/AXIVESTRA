@@ -7417,3 +7417,48 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-module-record-register .ax-module-record-row{animation:none!important;transition:none!important}
   .ax-modern-shell .ax-property-wizard-steps button{transition:none!important}
 }
+
+
+/* Empty workspaces use an editorial prompt, not a decorative empty-state card. */
+.ax-modern-shell .ax-module-empty{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"title action" "copy action";
+  align-items:center;
+  gap:5px 22px;
+  min-height:0;
+  margin:14px 0;
+  padding:18px 4px;
+  border:0;
+  border-top:1px solid var(--ax-ui-border,#29475a);
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  text-align:left;
+}
+.ax-modern-shell .ax-module-empty .ax-empty-orbit{display:none}
+.ax-modern-shell .ax-module-empty h3{
+  grid-area:title;
+  margin:0;
+  color:var(--ax-ui-text,#e8f2f3);
+  font:750 14px/1.35 var(--ax-ui-font,"DM Sans"),sans-serif;
+}
+.ax-modern-shell .ax-module-empty p{
+  grid-area:copy;
+  max-width:620px;
+  margin:0;
+  color:var(--ax-ui-muted,#92aab2);
+  font-size:10px;
+  line-height:1.6;
+}
+.ax-modern-shell .ax-module-empty>div:last-child{grid-area:action;display:flex;gap:8px}
+.ax-modern-shell .ax-module-empty .ax-action-primary{min-height:44px;white-space:nowrap}
+@media(max-width:760px){
+  .ax-modern-shell .ax-module-empty{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"title" "copy" "action";
+    gap:7px;
+    padding:15px 2px;
+  }
+  .ax-modern-shell .ax-module-empty>div:last-child{margin-top:5px}
+}
