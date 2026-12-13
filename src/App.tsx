@@ -3439,7 +3439,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     {title:"Registration & settlement",description:"Deed identifiers, registration costs, recorded values and settlement evidence.",keys:["deedNumber","registrationDate","stampDutyAndFees","registeredDeedValue","marketValue","settlementType","settlementStatus","settlementDate","settlementReference"]}
   ];
   const groupedSharingKeys=new Set(sharingFieldGroups.flatMap(group=>group.keys));
-  const ungroupedSharingFields=visibleSelectedFields.filter(field=>!groupedSharingKeys.has(field.key));
+
   const goToFormStep=(next:number)=>{
     if(next>0 && !form.title.trim()){setAmountError("Enter a record / deal name before continuing.");setFormStep(0);return;}
     setAmountError("");setFormStep(Math.max(0,Math.min(propertyFormSteps.length-1,next)));
@@ -3454,6 +3454,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const linkedPropertyIds=(form.moduleData.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
   const universalAmountKeys = new Set(["srRate","marketRatePerUnit","settlementAmount"]);
   const visibleSelectedFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
+  const ungroupedSharingFields=visibleSelectedFields.filter(field=>!groupedSharingKeys.has(field.key));
   const applyShareRatio=(value:string)=>{
     setForm(previous=>({...previous,moduleData:{...previous.moduleData,sharingRatioPreset:value}}));
     const ratio=value.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
