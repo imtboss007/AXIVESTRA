@@ -115,7 +115,7 @@ test("desktop: required-field shortcut focuses a required field when the selecte
     await jump.click();
     await expect(dialog.locator("[data-field-key] :focus")).toHaveCount(1);
   } else {
-    await expect(tools.getByText(/Required fields are complete or none are mandatory/)).toBeVisible();
+    await expect(tools.getByText(/All module-specific details are optional/)).toBeVisible();
   }
 });
 
