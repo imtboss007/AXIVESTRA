@@ -17,3 +17,12 @@
 The 44-pixel target floor is currently scoped to `UIExperienceStudio`; it is not a claim that every control across all 17 workspaces meets a target-size guideline. The existing browser test checks visible Studio buttons at the 390-pixel mobile viewport and covers theme, motion, VFX and reduced-motion controls.
 
 No WCAG conformance certification, independent screen-reader test, voice-control test, full-app automated axe run or contrast sweep of every theme/component state has been completed. Physical Android/iOS validation remains outstanding.
+
+
+## Background and surface lab — 13 December 2026
+
+- The new Backgrounds & surfaces Studio tab uses native buttons, fieldsets and legends for background, shape and accent selection.
+- Bookmark and expand controls expose accessible names and pressed state; the sample detail control exposes expanded state; the local status message uses a polite live region.
+- All controls in this lab have a 44 CSS-pixel minimum dimension or greater at the tested mobile layout.
+- OS and in-app reduced-motion preferences suppress lab transitions.
+- This evidence is scoped to the lab. It does not certify all application routes or replace screen-reader and physical-device testing.
