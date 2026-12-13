@@ -105,3 +105,28 @@ test("desktop: required-field shortcut focuses a required field when the selecte
     await expect(tools.getByText(/Required fields are complete or none are mandatory/)).toBeVisible();
   }
 });
+
+test("mobile: module sections show the first relevant group and preserve fields when collapsed", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile progressive-disclosure acceptance.");
+  const dialog = await openSharingProperty(page, true);
+  await dialog.getByLabel("Business module").selectOption("Property Loans");
+  await dialog.getByRole("button", { name: "Continue to People" }).tap();
+  await dialog.getByRole("button", { name: "Continue to Property" }).tap();
+  await dialog.getByRole("button", { name: "Continue to Terms" }).tap();
+
+  const groups = dialog.locator(".ax-module-field-groups details");
+  await expect(groups.first()).toHaveJSProperty("open", true);
+  const fieldKeys = await dialog.locator(".ax-module-field-groups [data-field-key]").evaluateAll(elements => {
+    const keys = elements.map(element => element.getAttribute("data-field-key"));
+    return { count: keys.length, unique: new Set(keys).size };
+  });
+  expect(fieldKeys.count).toBeGreaterThan(0);
+  expect(fieldKeys.count).toBe(fieldKeys.unique);
+
+  const borrower = dialog.getByLabel("Borrower / applicant");
+  await borrower.fill("Progressive disclosure preservation check");
+  await groups.first().locator("summary").click();
+  await expect(groups.first()).toHaveJSProperty("open", false);
+  await groups.first().locator("summary").click();
+  await expect(borrower).toHaveValue("Progressive disclosure preservation check");
+});
