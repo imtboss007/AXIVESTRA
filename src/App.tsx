@@ -3455,6 +3455,14 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const universalAmountKeys = new Set(["srRate","marketRatePerUnit","settlementAmount"]);
   const visibleSelectedFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
   const ungroupedSharingFields=visibleSelectedFields.filter(field=>!groupedSharingKeys.has(field.key));
+  const moduleFieldGroups=[
+    {title:"Parties & identification",description:"People, organisations, asset identifiers and jurisdiction.",matches:/(contact|borrower|lender|owner|buyer|seller|party|person|company|entity|address|location|survey|title|name|applicant|counterparty)/i},
+    {title:"Financial & commercial terms",description:"Amounts, pricing, valuation, credit, repayment and commercial terms.",matches:/(amount|value|rate|price|cost|fee|loan|emi|interest|payment|consideration|rent|deposit|share|percent|capital|investment|revenue|income|expense|balance|valuation|premium)/i},
+    {title:"Dates, status & documentation",description:"Milestones, workflow status, registrations, agreements and references.",matches:/(date|deadline|status|stage|deed|document|registration|reference|court|case|agreement|expiry|tenure|period|approval|filing|due)/i}
+  ].map(group=>({...group,fields:visibleSelectedFields.filter(field=>group.matches.test(field.label+" "+field.key))}));
+  const moduleGroupedKeys=new Set(moduleFieldGroups.flatMap(group=>group.fields.map(field=>field.key)));
+  const additionalModuleFields=visibleSelectedFields.filter(field=>!moduleGroupedKeys.has(field.key));
+  const hasStructuredModuleGroups=moduleFieldGroups.some(group=>group.fields.length>0);
   const applyShareRatio=(value:string)=>{
     setForm(previous=>({...previous,moduleData:{...previous.moduleData,sharingRatioPreset:value}}));
     const ratio=value.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
@@ -3596,7 +3604,16 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       <summary><span><strong>Additional terms</strong><small>Other fields saved with this workspace record.</small></span><b>{ungroupedSharingFields.length} fields</b></summary>
       <div className="module-data-grid">{ungroupedSharingFields.map(renderModuleField)}</div>
     </details>}
-  </div> : <div className="module-data-grid">{visibleSelectedFields.map(renderModuleField)}</div>}
+  </div> : <div className="ax-sharing-field-groups ax-module-field-groups">
+    {moduleFieldGroups.map((group,index)=>group.fields.length>0 && <details className="ax-sharing-field-group" key={group.title} open={index===0 && hasStructuredModuleGroups}>
+      <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{group.fields.length} fields</b></summary>
+      <div className="module-data-grid">{group.fields.map(renderModuleField)}</div>
+    </details>)}
+    {additionalModuleFields.length>0 && <details className="ax-sharing-field-group">
+      <summary><span><strong>Additional module details</strong><small>Other fields configured for this workflow.</small></span><b>{additionalModuleFields.length} fields</b></summary>
+      <div className="module-data-grid">{additionalModuleFields.map(renderModuleField)}</div>
+    </details>}
+  </div>}
 </div>}</section>}
 {formStep===4 && <section className="ax-property-wizard-page" data-wizard-step="review"><div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">DEAL DEADLINES & NEXT ACTION</span><p>Use this for loan approval/disbursement deadlines, property registration, document collection or any other module milestone.</p></div>
       <div className="form-two"><label>Target completion / loan deadline<input type="date" value={form.targetDeadline} onChange={event=>update("targetDeadline",event.target.value)}/></label><label>Next contact / follow-up date<input type="date" value={form.nextFollowUpDate} onChange={event=>update("nextFollowUpDate",event.target.value)}/></label></div>
@@ -3631,15 +3648,24 @@ function ContactForm({initial,onSave,onCancel}:{initial?:ContactRecord|null;onSa
     <label>Full / legal name *<input required value={form.name} onChange={e=>update("name",e.target.value)} placeholder="Contact or company name"/></label>
     <div className="form-two"><label>Phone / WhatsApp<input value={form.phone} onChange={e=>update("phone",e.target.value)} placeholder="+91..."/></label><label>Email<input type="email" value={form.email} onChange={e=>update("email",e.target.value)} placeholder="name@company.com"/></label></div>
     <label>Address<input value={form.address} onChange={e=>update("address",e.target.value)} placeholder="Optional address"/></label>
-    <h3>Multiple roles <small>Select every role that applies</small></h3>
-    <div className="ax-role-picker">{roleOptions.map(role=><label key={role} className={form.roles.includes(role)?"selected":""}><input type="checkbox" checked={form.roles.includes(role)} onChange={e=>toggleRole(role,e.target.checked)}/><span>{role}</span></label>)}</div>
-    <label>Custom roles (comma-separated)<input value={form.customRoles} onChange={e=>update("customRoles",e.target.value)} placeholder="Add roles not listed above"/></label>
-    <h3>Profession, employment & business</h3>
+    <details className="ax-sharing-field-group ax-contact-role-disclosure">
+      <summary><span><strong>Roles & relationships</strong><small>Select every role that applies to this contact.</small></span><b>{form.roles.length} selected</b></summary>
+      <div className="ax-role-picker">{roleOptions.map(role=><label key={role} className={form.roles.includes(role)?"selected":""}><input type="checkbox" checked={form.roles.includes(role)} onChange={e=>toggleRole(role,e.target.checked)}/><span>{role}</span></label>)}</div>
+      <label>Custom roles (comma-separated)<input value={form.customRoles} onChange={e=>update("customRoles",e.target.value)} placeholder="Add roles not listed above"/></label>
+    </details>
+    <details className="ax-sharing-field-group">
+      <summary><span><strong>Professional & business details</strong><small>Occupation, employer, designation and income context.</small></span><b>Optional</b></summary>
+      <div className="ax-contact-extra-fields">
     <div className="form-two"><label>Profession / occupation<input value={form.profession} onChange={e=>update("profession",e.target.value)} placeholder="e.g. manufacturer, consultant"/></label><label>Employer / business<input value={form.employer} onChange={e=>update("employer",e.target.value)} placeholder="Company or employer"/></label></div>
     <div className="form-two"><label>Designation<input value={form.designation} onChange={e=>update("designation",e.target.value)} placeholder="Director, manager, employee…"/></label><label>Business / employment type<input value={form.businessType} onChange={e=>update("businessType",e.target.value)} placeholder="Salaried, proprietor, partner, director…"/></label></div>
     <div className="form-two"><label>Associated company / entities<input value={form.associatedCompany} onChange={e=>update("associatedCompany",e.target.value)} placeholder="Companies or businesses"/></label><label>Income sources (optional)<input value={form.incomeSources} onChange={e=>update("incomeSources",e.target.value)} placeholder="Salary, rent, agriculture, business…"/></label></div>
-    <label>Relationship / referral context<textarea rows={2} value={form.relationshipNotes} onChange={e=>update("relationshipNotes",e.target.value)} placeholder="Who introduced this person? Relevant business connections…"/></label>
-    <label>Notes / verification context<textarea rows={3} value={form.notes} onChange={e=>update("notes",e.target.value)} placeholder="Keep sensitive details minimal and record source/verification where relevant."/></label>
+      </div>
+    </details>
+    <details className="ax-sharing-field-group">
+      <summary><span><strong>Relationship & verification notes</strong><small>Referral context and optional verification notes.</small></span><b>Optional</b></summary>
+      <label>Relationship / referral context<textarea rows={2} value={form.relationshipNotes} onChange={e=>update("relationshipNotes",e.target.value)} placeholder="Who introduced this person? Relevant business connections…"/></label>
+      <label>Notes / verification context<textarea rows={3} value={form.notes} onChange={e=>update("notes",e.target.value)} placeholder="Keep sensitive details minimal and record source/verification where relevant."/></label>
+    </details>
     <p className="ax-form-note">Optional fields may be left blank. A contact can hold several roles at once; the role used in a particular deal should be recorded separately on that deal.</p>
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save master contact"}</button></div>
   </form>;

@@ -7132,3 +7132,16 @@ h2,h3{color:#e5f2fc}
  .ax-modern-shell .ax-property-wizard-actions__right .primary-button{flex:1 1 auto}
 }
 @media(prefers-reduced-motion:reduce){.ax-modern-shell .ax-property-wizard-progress span{transition:none}}
+
+/* Progressive disclosure for long record entry across every business module.
+   Keeps the existing AXIVESTRA visual system; only reduces simultaneous field density. */
+.ax-modern-shell .ax-module-field-groups{display:flex;flex-direction:column;gap:9px}
+.ax-modern-shell .ax-module-field-groups .ax-sharing-field-group>.module-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:13px}
+.ax-modern-shell .ax-contact-role-disclosure{margin:4px 0}
+.ax-modern-shell .ax-contact-extra-fields{display:flex;flex-direction:column;gap:13px;padding:13px}
+.ax-modern-shell .ax-contact-extra-fields .form-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.ax-modern-shell .ax-contact-role-disclosure .ax-role-picker{padding:12px}
+@media(max-width:719px){
+ .ax-modern-shell .ax-module-field-groups .ax-sharing-field-group>.module-data-grid{grid-template-columns:minmax(0,1fr)}
+ .ax-modern-shell .ax-contact-extra-fields .form-two{grid-template-columns:minmax(0,1fr)}
+}
