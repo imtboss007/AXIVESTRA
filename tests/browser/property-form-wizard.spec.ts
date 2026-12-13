@@ -79,7 +79,8 @@ test("mobile: module fields show live completion and can be reduced to blanks wi
   const tools = dialog.getByTestId("module-field-tools");
   await expect(tools).toBeVisible();
   await expect(tools.getByText(/0 \/ \d+ fields complete/)).toBeVisible();
-  await dialog.getByText("Ownership & transfer").click();
+  const ownershipGroup = dialog.locator(".ax-sharing-field-groups details").first();
+  await expect(ownershipGroup).toHaveJSProperty("open", true);
   await dialog.getByLabel("Property type").selectOption("House");
   await expect(tools.getByText(/1 \/ \d+ fields complete/)).toBeVisible();
 
