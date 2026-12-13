@@ -3644,7 +3644,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     </div>
     <div className="ax-module-field-tools__actions">
       <button type="button" className="secondary-button" aria-pressed={showBlankFieldsOnly} onClick={()=>setShowBlankFieldsOnly(value=>!value)}>{showBlankFieldsOnly ? "Show all fields" : "Show blank fields only"}{!showBlankFieldsOnly && blankModuleFieldCount ? " · "+blankModuleFieldCount : ""}</button>
-      
+      {isCustomModule && requiredModuleFieldsRemaining.length>0 && <button type="button" className="secondary-button" onClick={focusFirstRequiredModuleField}>Jump to next required field</button>}
     </div>
     <p>Showing a shorter view never removes or clears values. Switch back to all fields at any time.</p>
   </div>
