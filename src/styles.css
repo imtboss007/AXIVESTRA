@@ -7176,3 +7176,10 @@ h2,h3{color:#e5f2fc}
  .ax-modern-shell .ax-property-wizard-page{animation:none}
  ::view-transition-old(ax-property-step),::view-transition-new(ax-property-step){animation:none}
 }
+
+
+/* Mobile record-step controls: high-contrast, full-width touch targets. */
+.ax-modern-shell .ax-property-wizard-steps button{min-height:52px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:#b8d0d8;border-color:rgba(133,190,197,.34)}
+.ax-modern-shell .ax-property-wizard-steps button small{color:#91b7c2}
+.ax-modern-shell .ax-property-wizard-steps button:focus-visible{outline:2px solid #75e0ca;outline-offset:2px}
+.ax-modern-shell .ax-property-wizard-steps button.active{color:#f0fffb}
