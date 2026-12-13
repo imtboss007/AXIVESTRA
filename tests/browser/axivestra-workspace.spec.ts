@@ -622,7 +622,9 @@ test("desktop and mobile: every module formats crores and opens table details, h
     await dialog.getByRole("button",{name:"Close record details"}).click();
     if(module===expectedModules[0] || module===expectedModules[expectedModules.length-1]){
       await row.getByRole("button",{name:"Edit record"}).click();
-      const valuationInputs=page.locator(".ax-valuation-fields").getByLabel("Amount in Indian rupees");
+      const editor=page.getByRole("dialog",{name:/Edit property record|Edit record|Add property record/i});
+      await editor.getByRole("navigation",{name:"Record form steps"}).getByRole("button",{name:"Step 4: Details"}).click();
+      const valuationInputs=editor.locator(".ax-valuation-fields").getByLabel("Amount in Indian rupees");
       await expect(valuationInputs).toHaveCount(3);
       if(module===expectedModules[0]){
         const amountInputs=page.getByLabel("Amount in Indian rupees");
@@ -778,8 +780,10 @@ test("desktop and mobile: Property Sharing is a dedicated first-class ownership 
   await expect(card).toContainText("Registered deed value");
   await expect(card).toContainText("Stamp duty & registration");
   await card.getByRole("button",{name:"Edit ownership"}).click();
-  await expect(page.getByText("OWNERSHIP SHARE ALLOCATION")).toBeVisible();
-  await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  const editor=page.getByRole("dialog",{name:/Edit property record|Edit record|Add property record/i});
+  await editor.getByRole("navigation",{name:"Record form steps"}).getByRole("button",{name:"Step 5: Review"}).click();
+  await expect(editor.getByText("OWNERSHIP SHARE ALLOCATION")).toBeVisible();
+  await editor.getByRole("button",{name:"Cancel",exact:true}).click();
   if(mobile){
     const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
