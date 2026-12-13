@@ -12,15 +12,15 @@
 | Commercial/service products | 7 | Historical workbook category; do not add these to repository count. |
 | Expanded categories combined | 130 | 123 repository/tool candidates + 7 service products; candidate ledger total, not an installed-capability count. |
 | Master-register table rows | 185 | 160 primary rows in A–L plus 8 browser-automation comparison rows in N and 17 supplemental GitHub candidates in O. Rows can repeat or overlap identities. |
-| GitHub URL appearances | 153 | Raw URL references in the register after exact-source candidates were added. |
-| Distinct GitHub URLs | 133 | Deduplicated URL strings; not a claim that all 133 are verified, maintained, compatible or appropriate to reuse. |
-| VERIFIED rows (A–L) | 67 | Exact repository identity found at the linked location; not a full source or licence audit. |
+| GitHub URL appearances | 162 | Raw URL references in the register after exact-source candidates were added. |
+| Distinct GitHub URLs | 141 | Deduplicated URL strings; not a claim that all 141 are verified, maintained, compatible or appropriate to reuse. |
+| VERIFIED rows (A–L) | 69 | Exact repository identity found at the linked location; not a full source or licence audit. |
 | VERIFIED REFERENCE COLLECTION rows | 13 | Includes repeated Hallmark and broad OpenStreetMap entries; reference collections/skills are not runtime libraries. |
 | VERIFIED COMMERCIAL SERVICE rows | 4 | Apify, Apollo, YouMind and PromptHero. This is a status subset, not the full historical 7-service workbook category. |
-| NEEDS LICENSE REVIEW rows | 17 | Licence or commercial terms are not cleared for reuse. |
-| NOT FOUND at exact path rows | 6 | Exact supplied repository paths did not resolve at audit time. |
+| NEEDS LICENSE REVIEW rows | 18 | Licence or commercial terms are not cleared for reuse. |
+| NOT FOUND at exact path rows | 5 | Exact supplied repository paths did not resolve at audit time. |
 | VERIFIED BUT NOT MAINTAINED rows | 1 | CompanyScope MCP repository is archived; identity and MIT licence are known, but it is not maintained. |
-| NEEDS IDENTIFICATION rows | 23 | Ambiguous names or sources not reliably distinguished after exact candidates were identified. |
+| NEEDS IDENTIFICATION rows | 21 | Ambiguous names or sources not reliably distinguished after exact candidates were identified. |
 | NEEDS COMPATIBILITY TEST rows | 1 | Identity is sufficiently clear; target compatibility remains unproven. |
 | DUPLICATE CAPABILITY rows | 28 | The capability overlaps an existing AXIVESTRA implementation; this does not mean the source repository is invalid. |
 

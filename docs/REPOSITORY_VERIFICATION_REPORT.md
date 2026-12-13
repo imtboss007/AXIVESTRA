@@ -58,3 +58,11 @@ Exact GitHub repository metadata, README and LICENSE files were inspected for th
 Ambiguous exact-name entries remain unresolved rather than being silently assigned: OpenGTM has at least two materially different projects; OpenEnrich has multiple candidates; Open Hunter has two separate implementations; DataForge and Locus remain generic/ambiguous names. Candidate links and reasons are recorded in MASTER_SOURCE_REGISTER.md. Open Prompt Gallery, Awesome Real Estate APIs and World Company Database have plausible but not exact-scope matches and remain NEEDS IDENTIFICATION.
 
 No repositories were installed or integrated in this source-verification pass. Source identity, licence, maintenance, compatibility, data rights and production suitability are separate decisions.
+
+
+Additional exact source identities verified in this pass:
+
+- OpenComps — property-hackers/open-comps; MIT; PostgreSQL property-record and comparable-sales schema. Identity and repository licence verified; no database adoption or data migration.
+- House Prices Global — datasets/house-prices-global; residential property price series sourced from the Bank for International Settlements for approximately 60 countries. Repository identity and README verified; underlying dataset terms still require review.
+- OpenAVMKit — larsiusprime/openavmkit; Python mass-appraisal/AVM toolkit. Repository identity verified, but the LICENSE describes dual AGPL-3.0/commercial licensing; status is NEEDS LICENSE REVIEW.
+- Global Property Price Data, Indian Banking Dashboard, BankPulse and Locus remain NEEDS IDENTIFICATION because multiple candidates or scope mismatches were found. Candidate URLs and the reason for non-selection are recorded in MASTER_SOURCE_REGISTER.md.

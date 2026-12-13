@@ -159,7 +159,7 @@
 | Bricks | Product name ambiguous | NEEDS IDENTIFICATION | Confirm provider/source |
 | Apollo | Commercial B2B data/API provider | VERIFIED COMMERCIAL SERVICE | Official contract/API scope only; do not scrape; paid credits not authorised |
 | Reacher / check-if-email-exists | [reacherhq/check-if-email-exists](https://github.com/reacherhq/check-if-email-exists) · MIT | VERIFIED | Technical validation only; not proof of identity, consent or permission to contact |
-| OpenComps | Ambiguous repository/product | NEEDS IDENTIFICATION | Do not use as valuation source until exact source identified |
+| OpenComps | [property-hackers/open-comps](https://github.com/property-hackers/open-comps) · MIT · PostgreSQL schema/database for parcels, ownership, assessments, taxes, debt and market comps | VERIFIED | Exact repo, README and LICENSE inspected. Database schema only; no AXIVESTRA integration or data migration approved. |
 | Awesome GTM | [loootai/awesome-gtm](https://github.com/loootai/awesome-gtm) · MIT · curated GTM engineering repository/resource list | VERIFIED REFERENCE COLLECTION | Exact repo, README and LICENSE inspected; each linked tool keeps its own licence and terms. |
 | Awesome AI Lead Generation | [Supersynergy/awesome-ai-lead-generation](https://github.com/Supersynergy/awesome-ai-lead-generation) · CC0-1.0 · curated AI lead generation resource list | VERIFIED REFERENCE COLLECTION | Exact repo, README and LICENSE inspected; linked tools/data keep their own terms. |
 | Treg | [superdesigndev/treg](https://github.com/superdesigndev/treg) · NOASSERTION in GitHub metadata; prior reviewed terms describe Apache-2.0 plus additional terms | NEEDS LICENSE REVIEW | Self-host/embedding restrictions and credential-security review apply |
@@ -172,7 +172,7 @@
 | Photon | [komoot/photon](https://github.com/komoot/photon) · Apache-2.0 | VERIFIED | Potential geocoder; OpenStreetMap attribution/data obligations remain |
 | Overpass API | [drolbr/Overpass-API](https://github.com/drolbr/Overpass-API) · AGPL-3.0 | VERIFIED | Public API quotas/usage terms and ODbL attribution require review |
 | OSMnx | [gboeing/osmnx](https://github.com/gboeing/osmnx) · MIT | VERIFIED | Python network analysis library; no title/ownership evidence |
-| Locus | Ambiguous product name | NEEDS IDENTIFICATION | Could refer to unrelated mapping products |
+| Locus | Multiple candidates: [mabdullahb/Locus](https://github.com/mabdullahb/Locus) (business lead extraction), [IvettaDashkova/locus](https://github.com/IvettaDashkova/locus) (geospatial RAG/map tools), [Studnicky/locus](https://github.com/Studnicky/locus) (TypeScript location intelligence) | NEEDS IDENTIFICATION | Three materially different projects found; intended source cannot be inferred from the generic name. |
 | OpenStreetMap-related tools | Reference family, not one repo | VERIFIED REFERENCE COLLECTION | Choose exact component only after mapping/data licence review |
 | GeoLeadScraper | See section G | DUPLICATE CAPABILITY | Exact identity remains unresolved |
 
@@ -182,12 +182,12 @@
 |---|---|---|---|
 | OpenBB | [OpenBB-finance/OpenBB](https://github.com/OpenBB-finance/OpenBB) · no root SPDX metadata | NEEDS LICENSE REVIEW | Finance research tool; data-provider terms/licences separate |
 | OpenSanctions | [opensanctions/opensanctions](https://github.com/opensanctions/opensanctions) · MIT code | NEEDS LICENSE REVIEW | Code MIT does not mean all datasets are MIT; dataset commercial rights must be checked separately (CC BY-NC concern in prior audit) |
-| Indian Banking Dashboard | No authoritative source uniquely identified | NEEDS IDENTIFICATION | Could be a product or community repo |
-| BankPulse – BFSI Analytics | No authoritative source uniquely identified | NEEDS IDENTIFICATION | Exact source required |
+| Indian Banking Dashboard | Candidate: [patilkiran123/Indian-banking-analysis](https://github.com/patilkiran123/Indian-banking-analysis) · HDFC card KPI analysis/dashboard | NEEDS IDENTIFICATION | Search surfaced multiple unrelated Indian banking dashboards; candidate is not confirmed as the intended source. |
+| BankPulse – BFSI Analytics | Candidate: [d-patel01/bankpulse](https://github.com/d-patel01/bankpulse) · US FDIC call-report analytics and Power BI dashboard | NEEDS IDENTIFICATION | Exact-name candidate found, but its US-bank scope may not match the supplied BFSI reference. Confirm intended source. |
 | Awesome Real Estate APIs | Candidate: [etewiah/awesome-real-estate](https://github.com/etewiah/awesome-real-estate) · CC0-1.0 · curated real-estate resources (not API-only) | NEEDS IDENTIFICATION | Candidate is broader than the supplied “APIs” label; confirm intended collection. Each API/data provider requires separate terms review. |
-| Global Property Price Data | Dataset/provider name ambiguous | NEEDS IDENTIFICATION | Data rights and freshness unresolved |
-| House Prices Global | Dataset/product name ambiguous | NEEDS IDENTIFICATION | Not a reusable software library |
-| OpenAVMKit | Exact candidate path did not resolve | NOT FOUND at exact path | Confirm official location; legal/valuation model review required |
+| Global Property Price Data | Candidate: [datasets/house-prices-global](https://github.com/datasets/house-prices-global) · BIS residential property price series for ~60 countries | NEEDS IDENTIFICATION | Plausible dataset match, but exact source identity and data licence/freshness requirements need confirmation. |
+| House Prices Global | [datasets/house-prices-global](https://github.com/datasets/house-prices-global) · BIS quarterly nominal/real residential price indices for ~60 countries | VERIFIED | Exact dataset repository and README inspected; source data is from BIS. Dataset redistribution/underlying data terms still require review. |
+| OpenAVMKit | [larsiusprime/openavmkit](https://github.com/larsiusprime/openavmkit) · Python FOSS mass-appraisal and AVM toolkit; dual AGPL-3.0/commercial licensing stated in LICENSE | NEEDS LICENSE REVIEW | Exact repo and README/LICENSE inspected. Review AGPL/commercial terms and model/data provenance before use. |
 | World Company Database | Candidate: [Alessandro114/world-company-database](https://github.com/Alessandro114/world-company-database) · CC-BY-4.0 · curated links to 40+ company registries/datasets | NEEDS IDENTIFICATION | This is a directory of data sources, not itself a company database; confirm intended source and review every underlying dataset licence. |
 | OpenComps | See section G | DUPLICATE CAPABILITY | Source unresolved |
 
