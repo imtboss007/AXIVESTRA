@@ -10,7 +10,7 @@ async function openSharingProperty(page, mobile) {
   const moduleNavigation = page.getByRole("navigation", { name: "Asset workspaces" });
   await expect(moduleNavigation).toBeVisible();
   await moduleNavigation.getByRole("button", { name: "Sharing Property" }).click();
-  await expect(page.getByRole("heading", { name: "Property Sharing", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Property Sharing", exact: true, level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "New record" }).click();
   return page.getByRole("dialog", { name: "Add property record" });
 }
@@ -31,8 +31,8 @@ test("desktop: property record editor uses five steps, preserves form values and
   const emptyCollateral = dialog.getByText(/No saved property records are available to link yet/);
   const collateralPicker = dialog.locator(".ax-associated-property-picker");
   expect(await emptyCollateral.count() + await collateralPicker.count()).toBeGreaterThan(0);
-  await dialog.getByRole("button", { name: "Continue to Terms" }).click();
-  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Valuation & module terms");
+  await dialog.getByRole("button", { name: "Continue to Details" }).click();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Financial & module details");
   await expect(dialog.getByText("Ownership & transfer")).toBeVisible();
   await expect(dialog.getByText("Mortgage & loan")).toBeVisible();
   await dialog.getByText("Mortgage & loan").click();
@@ -40,7 +40,7 @@ test("desktop: property record editor uses five steps, preserves form values and
   await dialog.getByRole("button", { name: "Continue to Review" }).click();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Next steps & save");
   await expect(dialog.getByRole("button", { name: "Save record" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Back to Terms" }).click();
+  await dialog.getByRole("button", { name: "Back to Details" }).click();
   await dialog.getByRole("button", { name: "Back to Property" }).click();
   await dialog.getByRole("button", { name: "Back to People" }).click();
   await dialog.getByRole("button", { name: "Back to Overview" }).click();
@@ -57,8 +57,8 @@ test("mobile: property record editor keeps progress and actions visible and remo
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("People & relationships");
   await dialog.getByRole("button", { name: "Continue to Property" }).tap();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
-  await dialog.getByRole("button", { name: "Continue to Terms" }).tap();
-  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Valuation & module terms");
+  await dialog.getByRole("button", { name: "Continue to Details" }).tap();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Financial & module details");
   const undersized = await dialog.locator(".ax-property-wizard-head button,.ax-property-wizard-actions button").evaluateAll(elements => elements.map(element => {
     const rect = element.getBoundingClientRect();
     return { label: element.textContent?.trim(), width: rect.width, height: rect.height };
@@ -75,13 +75,25 @@ test("mobile: module fields show live completion and can be reduced to blanks wi
   await dialog.getByLabel("Record / deal name *").fill("Technique acceptance record");
   await dialog.getByRole("button", { name: "Continue to People" }).tap();
   await dialog.getByRole("button", { name: "Continue to Property" }).tap();
-  await dialog.getByRole("button", { name: "Continue to Terms" }).tap();
+  await dialog.getByRole("button", { name: "Continue to Details" }).tap();
   const tools = dialog.getByTestId("module-field-tools");
   await expect(tools).toBeVisible();
   await expect(tools.getByText(/0 \/ \d+ fields complete/)).toBeVisible();
   await dialog.getByText("Ownership & transfer").click();
   await dialog.getByLabel("Property type").selectOption("House");
   await expect(tools.getByText(/1 \/ \d+ fields complete/)).toBeVisible();
+
+  const fieldPicker = dialog.locator(".ax-module-field-picker");
+  await expect(fieldPicker).toBeVisible();
+  await fieldPicker.locator("summary").tap();
+  const propertyTypeToggle = fieldPicker.getByRole("checkbox", { name: "Property type" });
+  await expect(propertyTypeToggle).toBeChecked();
+  await propertyTypeToggle.uncheck();
+  await expect(dialog.getByRole("combobox", { name: "Property type" })).toHaveCount(0);
+  await propertyTypeToggle.check();
+  await dialog.getByText("Ownership & transfer").tap();
+  await expect(dialog.getByRole("combobox", { name: "Property type" })).toHaveValue("House");
+
   await tools.getByRole("button", { name: /Show blank fields only/ }).tap();
   await expect(dialog.getByLabel("Property type")).toHaveCount(0);
   await tools.getByRole("button", { name: "Show all fields" }).tap();
@@ -95,7 +107,7 @@ test("desktop: required-field shortcut focuses a required field when the selecte
   await dialog.getByLabel("Record / deal name *").fill("Required-field acceptance record");
   await dialog.getByRole("button", { name: "Continue to People" }).click();
   await dialog.getByRole("button", { name: "Continue to Property" }).click();
-  await dialog.getByRole("button", { name: "Continue to Terms" }).click();
+  await dialog.getByRole("button", { name: "Continue to Details" }).click();
   const tools = dialog.getByTestId("module-field-tools");
   const jump = tools.getByRole("button", { name: "Jump to next required field" });
   if (await jump.count()) {
@@ -112,7 +124,7 @@ test("mobile: module sections show the first relevant group and preserve fields 
   await dialog.getByLabel("Business module").selectOption("Property Loans");
   await dialog.getByRole("button", { name: "Continue to People" }).tap();
   await dialog.getByRole("button", { name: "Continue to Property" }).tap();
-  await dialog.getByRole("button", { name: "Continue to Terms" }).tap();
+  await dialog.getByRole("button", { name: "Continue to Details" }).tap();
 
   const groups = dialog.locator(".ax-module-field-groups details");
   await expect(groups.first()).toHaveJSProperty("open", true);
@@ -140,8 +152,8 @@ test("mobile: wizard steps are selectable before the title is entered and option
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("People & relationships");
   await steps.getByRole("button", { name: "Step 3: Property" }).tap();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
-  await steps.getByRole("button", { name: "Step 4: Terms" }).tap();
-  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Valuation & module terms");
+  await steps.getByRole("button", { name: "Step 4: Details" }).tap();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Financial & module details");
   await steps.getByRole("button", { name: "Step 5: Review" }).tap();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Next steps & save");
   await steps.getByRole("button", { name: "Step 1: Overview" }).tap();
