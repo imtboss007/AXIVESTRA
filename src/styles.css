@@ -6887,3 +6887,27 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-sharing-section-head h3 { font-size: 16px; }
   .ax-modern-shell .ax-sharing-property-heading p { font-size: 10px; }
 }
+
+
+/* Accessible primary and module navigation — 13 December 2026 */
+.ax-modern-shell .nav-item {
+  min-height: 44px;
+}
+
+.ax-modern-shell .ax-sidebar-module {
+  min-height: 44px;
+}
+
+.ax-modern-shell .ax-sidebar-modules > summary {
+  min-height: 44px;
+}
+
+.ax-modern-shell .ax-sidebar-add-custom-module {
+  min-height: 44px;
+}
+
+.ax-modern-shell .menu-toggle,
+.ax-modern-shell .mobile-close {
+  min-width: 44px;
+  min-height: 44px;
+}

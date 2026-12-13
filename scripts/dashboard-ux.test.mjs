@@ -33,3 +33,34 @@ assert.ok(css.includes(".ax-modern-shell .ax-dashboard-quick-access"), "Quick ac
 
 
 console.log("AXIVESTRA compact dashboard UX contract passed.");
+
+
+const primaryNavStart = app.indexOf('<nav className="nav-list" aria-label="Primary workspace navigation">');
+const primaryNavEnd = app.indexOf("</nav>", primaryNavStart);
+assert.ok(primaryNavStart >= 0 && primaryNavEnd > primaryNavStart, "Primary workspace navigation must have an accessible landmark name");
+const primaryNav = app.slice(primaryNavStart, primaryNavEnd);
+assert.ok(primaryNav.includes('aria-current={active === name ? "page" : undefined}'), "Primary navigation must expose the active route");
+
+const moduleNavStart = app.indexOf('<nav className="ax-sidebar-module-list" aria-label="Asset workspaces">');
+const moduleNavEnd = app.indexOf("</nav>", moduleNavStart);
+assert.ok(moduleNavStart >= 0 && moduleNavEnd > moduleNavStart, "Module directory must be a separately named navigation landmark");
+const moduleNav = app.slice(moduleNavStart, moduleNavEnd);
+assert.ok(moduleNav.includes('aria-current={active===name?"page":undefined}'), "Module navigation must expose the active workspace");
+assert.ok(app.includes('aria-current={active === "Settings" ? "page" : undefined}'), "Settings must expose its active route state");
+
+function cssRule(selector) {
+  const start = css.indexOf(selector);
+  if (start < 0) return "";
+  const open = css.indexOf("{", start);
+  const close = css.indexOf("}", open);
+  return open >= 0 && close > open ? css.slice(open + 1, close) : "";
+}
+assert.match(cssRule(".ax-modern-shell .nav-item"), /min-height:\\s*44px/, "Primary navigation controls must meet the 44px target floor");
+for (const selector of [
+  ".ax-modern-shell .ax-sidebar-module",
+  ".ax-modern-shell .ax-sidebar-modules > summary",
+  ".ax-modern-shell .ax-sidebar-add-custom-module"
+]) {
+  assert.match(cssRule(selector), /min-height:\\s*44px/, selector + " must meet the 44px target floor");
+}
+assert.match(cssRule(".ax-modern-shell .menu-toggle,") + cssRule(".ax-modern-shell .mobile-close"), /min-width:\\s*44px/, "Mobile menu controls must meet the 44px target floor");
