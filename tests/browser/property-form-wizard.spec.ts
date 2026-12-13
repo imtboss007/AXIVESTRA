@@ -159,3 +159,63 @@ test("mobile: wizard steps are selectable before the title is entered and option
   await dialog.getByRole("button", { name: "Save record" }).tap();
   await expect(dialog).toHaveCount(0);
 });
+
+
+const standardWorkspaces = [
+  "Property Sale","Property Loans","JV / JDA / JD","SR Rate Settlement",
+  "Agricultural Land","Commercial Land","Sharing Property","Startup","Equity",
+  "Unsecured Company Loan","Personal Loan","Housing Loan","House Purchase",
+  "Litigation","Fund & Portfolio Management","Investor Relations","Compliance & KYC"
+];
+
+test("desktop and mobile: all 17 workspaces open every record creation step", async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name === "mobile-chromium";
+  test.skip(!mobile && testInfo.project.name !== "desktop-chromium", "Run on desktop and mobile Chromium only.");
+  test.setTimeout(240_000);
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+
+  const activate = async (locator) => mobile ? locator.tap() : locator.click();
+
+  for (const moduleName of standardWorkspaces) {
+    if (mobile) await page.getByRole("button", { name: "Open menu" }).click();
+    await activate(page.getByTestId("module-directory-" + moduleName));
+
+    if (moduleName === "Sharing Property") {
+      await activate(page.getByRole("button", { name: "New record" }));
+    } else {
+      await activate(page.getByRole("button", { name: /Create record/ }));
+    }
+
+    const dialog = page.getByRole("dialog", { name: "Add property record" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Business module")).toHaveValue(moduleName);
+    const steps = dialog.getByRole("navigation", { name: "Record form steps" });
+
+    await activate(steps.getByRole("button", { name: "Step 2: People" }));
+    await expect(dialog.getByTestId("property-form-step-title")).toHaveText("People & relationships");
+    await expect(dialog.getByText("Follow-up contacts (multiple people)")).toBeVisible();
+
+    await activate(steps.getByRole("button", { name: "Step 3: Property" }));
+    await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
+    await expect(dialog.getByLabel("Reference / external ID")).toBeVisible();
+
+    await activate(steps.getByRole("button", { name: "Step 4: Terms" }));
+    await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Valuation & module terms");
+    await expect(dialog.locator(".ax-valuation-fields")).toBeVisible();
+    if (moduleName === "Sharing Property") {
+      await expect(dialog.getByText("Ownership & transfer")).toBeVisible();
+      await expect(dialog.getByText("Mortgage & loan")).toBeVisible();
+    } else {
+      await expect(dialog.getByText(moduleName.toUpperCase() + " TERMS", { exact: true })).toBeVisible();
+    }
+
+    await activate(steps.getByRole("button", { name: "Step 5: Review" }));
+    await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Next steps & save");
+    await expect(dialog.getByRole("button", { name: "Save record" })).toBeVisible();
+
+    await activate(dialog.getByRole("button", { name: "Close" }));
+    await expect(dialog).toHaveCount(0);
+  }
+});
