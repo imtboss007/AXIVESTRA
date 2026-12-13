@@ -32,9 +32,9 @@ Statuses below distinguish work present on an open continuation branch from work
 | Workstream | Verified state on 9 Dec 2026 | Remaining acceptance gate |
 |---|---|---|
 | Existing project recovery | Correct repository confirmed: `imtboss007/AXIVESTRA`; `main` remains the production branch. | Continue using the existing repository and safe working branches. |
-| 400+ visual-technique requirement | The recovered AXIVESTRA prompt defines a 400+ visual/creative technique intelligence requirement, but does not itself enumerate 400 named techniques in the prompt text. It gives the required ingestion and evaluation method plus named examples in UI/UX, interaction, motion, portfolio effects, cinematic VFX, particles, transitions, motion typography, 3D/spatial interfaces, design styles and visualisation. | Do not use the 462-entry repository/technology reference bank as proof of 400+ visual techniques. Build a distinct visual-technique catalogue from the user's supplied visual-technique source material, preserve exact names and provenance, deduplicate carefully, and report the verified unique count. Do not invent missing techniques to reach 400. |
+| V7 inventory correction | The user clarified that “400+” expresses interest in broad creative-engineering intelligence, not a fixed-size technique catalogue or acceptance target. | Inspect actual app/source capabilities, deduplicate and report genuine totals. Keep the 462 mixed-reference bank separate; do not fabricate or require a 400-row collection. |
 | 19 UX and motion principles | `src/UXPrinciplesLab.tsx` supplies 19 interactive examples integrated into the existing Experience Studio on PR #130's head. Contract tests are included in `npm test`. | Demo coverage is not app-wide adoption. Integrate and test each principle in the relevant real workflows; bind counters/progress to actual data and operations; verify device behaviour and reduced motion. |
-| Repository intelligence | Current register records 106 repository/tool candidates plus 7 commercial/service products = 113 source entries. | The prompt's approximate 123 target is for repository/tool candidates. 17 repository/tool entries remain unrecovered. Do not invent replacements. Recover them from prior user sources or mark them inaccessible. |
+| Repository intelligence | Expanded ledger records 123 repository/tool candidates plus 7 commercial/service products separately; 17 supplemental candidates were added. | Those supplemental entries are not asserted to be the exact identities of the 17 original source names still unreconciled. The register contains 115 distinct GitHub URLs; URL presence is not full repository, licence or compatibility verification. See SOURCE_INVENTORY_COUNT_SNAPSHOT.md. |
 | VoiceStudio | Exact repository and AGPL-3.0-only project licence recorded; heavy local voice/audio stack. | Separate optional tooling only; review model, voice and output terms and AGPL implications before reuse. |
 | HyperFrames | Exact repository, Apache-2.0 licence, Node.js >=22.19 and FFmpeg requirement recorded. | Keep as a separate optional media-production tool; do not change the AXIVESTRA app runtime to satisfy it. |
 | Hallmark | Exact repository and MIT design-skill status recorded; not a React component library. | Use only as a bounded developer-time design review where its own instructions permit; preserve AXIVESTRA's product identity and design tokens. |
@@ -46,9 +46,9 @@ Statuses below distinguish work present on an open continuation branch from work
 | CI, merge and deployment | PR #129 and PR #130 are open draft pull requests. PR #130 is stacked on PR #129. | Complete the exact-head browser and Windows/Android packaging workflow for PR #130, review the diff, then await explicit merge/deploy authorisation. |
 
 
-## 3. 400+ visual and creative-engineering techniques — corrected scope
+## 3. Creative intelligence and capability inventory — V7 corrected scope
 
-**This is not the repository count.** The user's 400+ requirement refers to visual/creative-engineering techniques. The 462-entry reference bank is a different mixed repository/technology inventory and must not be represented as the 400+ visual-technique catalogue.
+**V7 correction:** the earlier “400+” wording expresses interest in broad creative-engineering intelligence. It is not a minimum, fixed-size source list, acceptance target or recovery blocker. The 462-entry reference bank is a separate mixed source-derived inventory and must not be represented as 462 pure techniques or implemented effects. Discover actual totals by inspecting the app and verified sources.
 
 The recovered AXIVESTRA master prompt establishes these visual-technique families and gives named examples:
 
@@ -73,17 +73,19 @@ Each unique entry must preserve: exact source name; normalised name; source prom
 
 Use the prompt's statuses: IMPLEMENT NOW, IMPLEMENT WHEN NEEDED, EXISTING CAPABILITY, RESEARCH CANDIDATE, DUPLICATE, NOT SUITABLE and BLOCKED. Do not install 400 dependencies or force 400 effects into production. Implement only techniques with a real product benefit, and test actual behaviour.
 
-### Source recovery requirement
+### Optional future source material
 
-The AXIVESTRA prompt says to ingest all separately supplied technique lists, links, images and screenshots. If the original 400+ visual-technique source list is in another prior chat, file, image or attachment, recover that exact source before claiming the catalogue is complete. The recovered AXIVESTRA master prompt alone gives the method and representative examples, not the full 400-name list.
+The V7 prompt itself supplies the investigation categories and examples. No separate 400-row list is required to satisfy V7. If the user later supplies a distinct numbered image/source pack, preserve its exact wording, order, links and provenance as an additional inventory; do not fabricate or make its recovery a prerequisite.
 
 ## 4. Repository inventory rules
 
-The original `AXIVESTRA_Technology_Repository_Audit.xlsx` contains 104 repository/tool candidates and 7 services/products (111 historical entries). The subsequent source register adds two net-new repository candidates, VoiceStudio and HyperFrames; Hallmark was already in the earlier inventory. Therefore the current recovered count is 106 repository/tool candidates + 7 service products.
+The recovered workbook baseline contains 104 repository/tool candidates and 7 services/products (111 historical entries). The expanded source register records 123 repository/tool candidates plus 7 commercial/service products, separately. The 17 supplemental GitHub candidates are not asserted to be the exact original 17 names still unreconciled.
 
 Keep the categories separate:
-- **Repository/tool candidates:** 106 currently recovered; target approximately 123; 17 remain to recover.
-- **Commercial/service products:** 7 separately tracked; these are not part of the 123 repository/tool target.
+- **Repository/tool candidates:** 123 entries in the expanded ledger, including 17 supplemental candidates.
+- **Commercial/service products:** 7 separately tracked.
+- **URL audit:** 115 distinct GitHub URLs across 135 URL appearances; this is not a verified-compatible repository count.
+- **Original identity gap:** the exact original 17 unreconciled names remain unresolved; do not substitute supplemental candidates.
 
 Every entry retains its own evidence status, owner/source URL, licence or terms, compatibility, product fit, and decision. An unresolved name is not permission to select a similarly named project. A verified repository is not automatically approved for code reuse or installation.
 
@@ -154,7 +156,7 @@ The database migration and updated Edge Function are only committed to this draf
 - Added `docs/VISUAL_TECHNIQUE_SOURCE_RECOVERY.md` to separate the 462-entry mixed source-derived reference bank from pure visual/motion effects, design styles, visualisation methods, architecture/quality references, repositories and the separate 19 UX principles.
 - The AXIVESTRA prompt file is recovered; the duplicate pasted prompt is deduplicated. The second creative-engineering prompt is the separate AXIMACH prompt. Only general creative-engineering references may be treated as adjacent inspiration; AXIMACH manufacturing workflow/product requirements remain separate.
 - The accessible AXIVESTRA prompt supplies 114 named UI/motion/VFX/3D bullet mentions, plus separate style and visualisation lists; it is not a single 400-name visual-technique register. The 462 catalogue entries are 462 exact-name-deduplicated mixed references, not 462 pure visual effects or implementations.
-- Current source register remains 106 repository/tool candidates + 7 services. The 17 missing repository/tool entries in the approximate 123 target remain unrecovered and are not fabricated.
+- Expanded source register now records 123 repository/tool candidates + 7 services separately; 17 supplemental candidates are not assumed to match the original 17 unreconciled names.
 - The 19 UX principle status remains **LAB DEMO IMPLEMENTED — PRODUCTION WORKFLOW INTEGRATION NOT VERIFIED**. The dashboard default remains restrained, quick and readable; do not add arbitrary motion just to satisfy principle count.
 
 ## 10. Exact-head validation for Sharing Centre
@@ -194,7 +196,7 @@ The successful artifacts are attached to [GitHub Actions run #339](https://githu
 ### What this does not certify
 - GitHub Actions source-contract and browser checks do not constitute a live Supabase invitation/email/RLS integration test. The new migration and Edge Function are still not deployed; do that only after review and explicit release approval.
 - The Sharing Centre currently manages company-workspace membership and roles. Selective record/module sharing and cloud document-byte sharing are not implemented because the present company data RLS is tenant-wide and the Document Vault bytes remain local/PC-linked.
-- The 462 catalogue is a mixed source-derived reference bank. The exact AXIVESTRA prompt items in Sections 11–12 are now preserved as 114 bullet mentions in the source-recovery document; the separate 400-row technique source file remains unrecovered. The 19 UX principles remain lab-demo implementations, not proven production-wide adoption.
+- The 462 catalogue is a mixed source-derived reference bank, not a pure technique count. V7 explicitly removes any 400+ minimum. Ten V7 visual concepts have isolated Experience Studio prototypes. Production use of the 19 UX/motion principles remains partial and is tracked item by item.
 - The original approximate 123 repository/tool inventory still lacks 17 named source entries; they are not guessed.
 
 PR #130 remains open/draft and stacked on PR #129. No merge, deployment, remote migration or Edge Function deployment occurred.
@@ -202,13 +204,13 @@ PR #130 remains open/draft and stacked on PR #129. No merge, deployment, remote 
 
 ## 13. Additional governing instruction — Universal UI / UX / VFX / Motion / Creative Engineering
 
-**User-confirmed as a permanent AXIVESTRA requirement on 11 December 2026.** This supplements the recovered AXIVESTRA master prompt; it does not replace it, the 19 UX principles, the independent original 400+ technique collection, the 462 mixed-reference catalogue, or the repository source register.
+**User-confirmed as a governing AXIVESTRA requirement on 11 December 2026 and clarified by V7 on 12 December 2026.** It supplements the recovered AXIVESTRA master prompt, 19 UX principles, 462 mixed-reference catalogue and repository source register.
 
 ### Binding execution requirements
 
 1. **Preserve the existing product.** Audit the actual repository, architecture, framework, dependencies, routes, components, APIs, backend, database, authentication, build and deployment before changes. Establish a verified baseline. Use safe branches/checkpoints and rollback. Do not rebuild, replace working systems, remove workflows, mix AXIMACH into AXIVESTRA, merge, or deploy without approval.
 2. **Verify every named source.** Maintain a complete, deduplicated but provenance-preserving register of the supplied virtualization/OS, coding-agent, UI library, AI-interface/protocol, frontend/data/testing, crawling/browser, lead-generation, geospatial, finance/property/business-intelligence, knowledge/research/observability and explicit GitHub repositories. Verify canonical URL, owner, README/docs/source, releases/issues, licence/terms, maintenance, language/framework, actual capability, compatibility, security and product fit. A name is not proof of a repository. Use explicit statuses: VERIFIED; VERIFIED BUT NOT MAINTAINED; VERIFIED COMMERCIAL SERVICE; VERIFIED REFERENCE COLLECTION; NEEDS COMPATIBILITY TEST; NEEDS LICENSE REVIEW; DUPLICATE CAPABILITY; INCOMPATIBLE; NOT FOUND; NOT INVESTIGATED. Never invent missing entries or licensing facts.
-3. **Treat creative intelligence as multiple independent inventories.** The original user-supplied 400+ UI/UX/VFX/motion technique collection is separate from the 462 mixed source-derived reference catalogue. The 19 UX/motion principles are a third separate set. Repository/tool candidates and commercial/service products are separate registers too. Preserve each collection's source identity, exact names, categories, numbering, links and provenance. Never substitute, merge or cross-count them. Do not claim recovery of the original 400+ source until its exact source material is available.
+3. **Treat creative intelligence as multiple independent inventories.** Keep source candidates, commercial services, libraries, tools, design styles, interaction patterns, principles, visual concepts, mixed reference rows and implemented production capabilities separate. The 462 mixed-reference bank is not a technique target. V7 says the earlier 400+ wording is broad interest, not a fixed-size collection. If a separate source pack is later supplied, preserve its identity and provenance; do not fabricate it or block implementation on its recovery.
 4. **Evaluate the full UI/UX scope.** Include premium interface fundamentals; advanced interaction patterns; micro-interactions and animation engineering; advanced portfolio/interface effects; coherent design styles and presets; data visualization; AI-native/generative interfaces; responsive PC/tablet/mobile engineering; accessibility, security and performance. Examples include visual hierarchy, optical alignment, typography, spacing, responsive grids, contrast, touch targets, Fitts/Hick/Doherty principles, design tokens, OKLCH, skeletons, optimistic updates, command menus, keyboard shortcuts, undo, view transitions, interruptible motion, predictive back, gestures, FLIP, shared elements, magnetic interactions, scroll-linked motion, holographic cards, particles, scrollytelling and kinetic typography.
 5. **Evaluate motion graphics, VFX and spatial computing.** Consider cinematic effects (camera motion, depth of field, blur, bloom, grain, aberration, vignette, lighting, fog, reflections/refractions, distortion, liquid glass, metallic/holographic materials); particle/generative systems (trails, morphing, flow/noise fields, procedural geometry, cellular automata, fractals, reaction-diffusion, fluid/smoke/fire/weather and energy fields); advanced transitions; motion typography; interactive 3D/WebGL/WebGPU/Three.js/React Three Fiber/Drei/shaders; and optional audio-reactive/Web Audio/WebXR experiences. Effects must be optional, parameter-controllable and gracefully degradable.
 6. **Maintain coherent design languages.** Support reusable presets including minimalist premium, Swiss/editorial, enterprise SaaS, glassmorphism, neumorphism, bento, brutalist/neo-brutalist, cyberpunk, sci-fi, cinematic dark, luxury metallic, holographic, organic/liquid, retro-futurist, Y2K, terminal/developer, data-dense, scientific/technical, spatial/3D, generative art, editorial, high-contrast accessibility, industrial and mobile-first. Each preset coordinates colour, typography, layout, spacing, radius, shadows, icons, motion, component variants, responsive and interaction behaviour. Do not combine styles randomly.
@@ -248,7 +250,7 @@ The user added a separate nine-law requirement: Jakob's Law, Hick's Law, Fitts's
 - Added a selectable Studio prototype for all ten deduplicated Image 3/4 navigation concepts: Morphing, Top morph, Bottom morph, Layered drawer, Right drawer, Serif drawer, Diagonal full-screen, Push-down drawer, Minimal top morph and Page-drop navigation.
 - Added two distinct Image 8 prototypes: Floating pill and Bottom search. The remaining eight Image 8 mobile navigation concepts remain candidates, not completed work.
 - Bottom search is functional within the prototype: filtering, accessible result list, destination selection, Escape/close and mobile layout. Drawer open/close and selected state are exposed to assistive technology. Pattern-picker controls and sample navigation targets use at least 44 CSS-pixel minimum height.
-- Browser tests cover the twelve pattern choices, representative destination selection, bottom search, drawer state, mobile target size and horizontal overflow. At this checkpoint, exact-head stacked validation run #48825473751 is still running on code commit 1fde83191033a715ea2f05b903bacb18fe0400b8; only mark it passed after final GitHub evidence.
+- Browser tests cover the twelve pattern choices, representative destination selection, bottom search, drawer state, mobile target size and horizontal overflow. The new background/surface lab adds desktop/mobile interaction tests. Latest exact-head validation for the current PR #130 head 2869f2d0297ab6f052ecb40f37f0add8fc3b8922 is running; update only from its final GitHub result.
 - Added ten independently researched official website references and extracted lessons in AXIVESTRA-NAVIGATION-REFERENCE-AUDIT.md: Linear, Notion, Vercel, Slack, Figma, Webflow, HubSpot, Zapier, Raycast and Calendly. These are external research references, not user-supplied screenshot names and not copied components.
 - The Studio remains an isolated showcase. None of these navigation effects are thereby certified as production-wide navigation changes; Image 8's remaining concepts and physical-device testing remain open.
 
