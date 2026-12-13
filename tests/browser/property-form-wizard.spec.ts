@@ -91,7 +91,7 @@ test("mobile: module fields show live completion and can be reduced to blanks wi
   await propertyTypeToggle.uncheck();
   await expect(dialog.getByRole("combobox", { name: "Property type" })).toHaveCount(0);
   await propertyTypeToggle.check();
-  await dialog.getByText("Ownership & transfer").tap();
+  await expect(dialog.locator(".ax-sharing-field-groups details").first()).toHaveJSProperty("open", true);
   await expect(dialog.getByRole("combobox", { name: "Property type" })).toHaveValue("House");
 
   await tools.getByRole("button", { name: /Show blank fields only/ }).tap();
