@@ -48,5 +48,5 @@ test("mobile: primary and module navigation expose landmarks, active route and 4
   test.skip(testInfo.project.name !== "mobile-chromium", "Mobile navigation acceptance.");
   await openWorkspace(page, true);
   await assertSidebarNavigation(page);
-  await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Primary navigation" }).getByRole("button", { name: "Close menu" })).toBeVisible();
 });
