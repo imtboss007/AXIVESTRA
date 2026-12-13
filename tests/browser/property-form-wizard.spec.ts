@@ -191,6 +191,8 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
     const dialog = page.getByRole("dialog", { name: "Add property record" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("Business module")).toHaveValue(moduleName);
+    const recordTitle = "V7 create-save acceptance · " + moduleName;
+    await dialog.getByLabel("Record / deal name *").fill(recordTitle);
     const steps = dialog.getByRole("navigation", { name: "Record form steps" });
 
     await activate(steps.getByRole("button", { name: "Step 2: People" }));
@@ -199,11 +201,14 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
 
     await activate(steps.getByRole("button", { name: "Step 3: Property" }));
     await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
-    await expect(dialog.getByLabel("Reference / external ID")).toBeVisible();
+    const referenceField = dialog.getByLabel("Reference / external ID");
+    await expect(referenceField).toBeVisible();
+    await referenceField.fill("V7-REF-" + moduleName.replace(/[^a-z0-9]+/gi, "-"));
 
     await activate(steps.getByRole("button", { name: "Step 4: Terms" }));
     await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Valuation & module terms");
     await expect(dialog.locator(".ax-valuation-fields")).toBeVisible();
+    await dialog.locator('.ax-valuation-fields input[aria-label="Amount in Indian rupees"]').first().fill("123456");
     if (moduleName === "Sharing Property") {
       await expect(dialog.getByText("Ownership & transfer")).toBeVisible();
       await expect(dialog.getByText("Mortgage & loan")).toBeVisible();
@@ -213,9 +218,14 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
 
     await activate(steps.getByRole("button", { name: "Step 5: Review" }));
     await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Next steps & save");
+    await dialog.getByLabel("Next action / person to call").fill("Verify V7 record creation and follow-up.");
     await expect(dialog.getByRole("button", { name: "Save record" })).toBeVisible();
 
-    await activate(dialog.getByRole("button", { name: "Close" }));
+    await activate(dialog.getByRole("button", { name: "Save record" }));
     await expect(dialog).toHaveCount(0);
+    await expect.poll(async () => page.evaluate((title) => {
+      const records = JSON.parse(localStorage.getItem("estateflow.properties") || "[]");
+      return records.some(record => record.title === title && record.module === "Sharing Property" ? title.endsWith("Sharing Property") : record.title === title);
+    }, recordTitle)).toBe(true);
   }
 });
