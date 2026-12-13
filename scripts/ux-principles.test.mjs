@@ -15,7 +15,7 @@ assert.ok(component.includes("aria-live"),"Dynamic status/counter feedback must 
 assert.ok(styles.includes("scroll-snap-type"),"Native snap/fling interaction must be present");
 
 assert.ok(studio.includes("parseTechniqueLibrary(techniqueCatalogueMarkdown)"),"Studio must load the recovered source-derived catalogue rather than duplicating a shortened list");
-assert.ok(studio.includes('const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"techniques"|"concepts"|"map">'),"Technique library must be reachable from the Studio");
+assert.ok(studio.includes('const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"techniques"|"concepts"|"visual"|"map">'),"Technique library and visual systems lab must be reachable from the Studio");
 assert.ok(studio.includes("filteredTechniques.slice(0,techniqueLimit)"),"The technique library must progressively render filtered entries");
 assert.ok(studio.includes('["flow-field","Generative force field"'),"Generative field effect must be selectable");
 assert.ok(studio.includes('mode==="attract"')&&studio.includes('mode==="repel"')&&studio.includes('mode==="orbit"'),"Canvas2D field must implement attract, repel and orbit modes");
