@@ -7692,3 +7692,156 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-property-wizard-steps button,
   .ax-modern-shell .ax-property-wizard-actions button{transition:none!important;animation:none!important}
 }
+
+
+/* V7 dashboard art direction: data sections, not a stack of identical cards. */
+/* Portfolio total and four headline metrics read as one continuous summary strip. */
+.ax-modern-shell .ax-dashboard-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:22px;
+  padding:16px 0;
+  border:0;
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-dashboard-summary-effect{filter:none}
+.ax-modern-shell .ax-dashboard-summary-effect:before,
+.ax-modern-shell .ax-dashboard-summary-effect:after{display:none!important}
+.ax-modern-shell .institutional-stats{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:0;
+  margin:0 0 18px;
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+}
+.ax-modern-shell .institutional-stats .stat-card{
+  min-width:0;
+  padding:12px 14px;
+  border:0;
+  border-right:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .institutional-stats .stat-card:last-child{border-right:0}
+.ax-modern-shell .institutional-stats .stat-card>span{
+  width:30px;height:30px;
+  border-radius:0;
+  background:transparent;
+  color:var(--ax-ui-muted,#92aab2);
+}
+.ax-modern-shell .institutional-stats .stat-card strong{
+  color:var(--ax-ui-text,#e8f2f3);
+  font-size:clamp(17px,1.7vw,22px);
+  font-variant-numeric:tabular-nums;
+}
+.ax-modern-shell .institutional-stats .stat-card small{color:var(--ax-ui-muted,#92aab2)}
+
+/* Operational pulse panels share a single grid with separators rather than card shells. */
+.ax-modern-shell .ax-overview-command-deck{
+  margin:22px 0;
+  padding:17px 0;
+  border-top:1px solid var(--ax-ui-border,#29475a);
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-overview-deck-grid{
+  gap:0;
+  border-top:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 72%,transparent);
+}
+.ax-modern-shell .ax-insight-card{
+  min-width:0;
+  padding:14px 18px;
+  border:0;
+  border-right:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-insight-card:first-child{padding-left:0}
+.ax-modern-shell .ax-insight-card:last-child{padding-right:0;border-right:0}
+.ax-modern-shell .ax-insight-card-head>svg{filter:none;color:var(--ax-ui-muted,#92aab2)}
+.ax-modern-shell .ax-insight-card-head h3{color:var(--ax-ui-text,#e8f2f3)}
+.ax-modern-shell .ax-insight-card-head p{color:var(--ax-ui-muted,#92aab2)}
+.ax-modern-shell .ax-insight-card-foot{border-top:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 60%,transparent)}
+.ax-modern-shell .ax-insight-empty{border:1px dashed var(--ax-ui-border,#29475a);border-radius:0;background:transparent}
+
+/* Risk/approval shortcuts and daily-work links are plain action rows. */
+.ax-modern-shell .control-strip{
+  margin:18px 0;
+  padding:15px 0;
+  border:0;
+  border-top:1px solid var(--ax-ui-border,#29475a);
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .control-metrics{
+  gap:0;
+  margin-top:12px;
+  border-top:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 65%,transparent);
+}
+.ax-modern-shell .control-metric{
+  padding:12px 13px;
+  border:0;
+  border-right:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+}
+.ax-modern-shell .control-metric:last-child{border-right:0}
+.ax-modern-shell .control-metric:hover{background:color-mix(in srgb,var(--ax-ui-accent,#64d4c0) 5%,transparent)}
+.ax-modern-shell .control-metric-icon{background:transparent!important;border-radius:0}
+.ax-modern-shell .ax-dashboard-quick-access{
+  margin:18px 0;
+  padding:14px 0;
+  border:0;
+  border-top:1px solid var(--ax-ui-border,#29475a);
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+}
+.ax-modern-shell .ax-dashboard-shortcuts{gap:0}
+.ax-modern-shell .ax-dashboard-shortcuts button{
+  border:0;
+  border-bottom:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 65%,transparent);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-dashboard-shortcuts button:hover{
+  transform:none;
+  border-color:var(--ax-ui-border,#29475a);
+  background:color-mix(in srgb,var(--ax-ui-accent,#64d4c0) 5%,transparent);
+}
+.ax-modern-shell .ax-dashboard-shortcut-icon{border-radius:0;background:transparent}
+
+/* Closing dashboard actions remain available without adding another pair of large cards. */
+.ax-modern-shell .enterprise-bottom-grid{gap:22px}
+.ax-modern-shell .enterprise-bottom-grid>.panel-card{
+  padding:15px 0;
+  border:0;
+  border-top:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .enterprise-bottom-grid .panel-heading{padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 65%,transparent)}
+.ax-modern-shell .enterprise-bottom-grid .governance-row{border-bottom:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 55%,transparent)}
+@media(max-width:760px){
+  .ax-modern-shell .institutional-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ax-modern-shell .institutional-stats .stat-card:nth-child(odd){border-right:1px solid var(--ax-ui-border,#29475a)}
+  .ax-modern-shell .institutional-stats .stat-card:nth-child(-n+2){border-bottom:1px solid var(--ax-ui-border,#29475a)}
+  .ax-modern-shell .ax-overview-deck-grid{grid-template-columns:minmax(0,1fr)}
+  .ax-modern-shell .ax-insight-card{padding:14px 0;border-right:0;border-bottom:1px solid var(--ax-ui-border,#29475a)}
+  .ax-modern-shell .ax-insight-card:last-child{border-bottom:0}
+  .ax-modern-shell .control-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ax-modern-shell .control-metric:nth-child(odd){border-right:1px solid var(--ax-ui-border,#29475a)}
+  .ax-modern-shell .control-metric:nth-child(-n+2){border-bottom:1px solid var(--ax-ui-border,#29475a)}
+  .ax-modern-shell .ax-dashboard-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
