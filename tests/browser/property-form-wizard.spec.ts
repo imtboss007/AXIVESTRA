@@ -130,3 +130,23 @@ test("mobile: module sections show the first relevant group and preserve fields 
   await groups.first().locator("summary").click();
   await expect(borrower).toHaveValue("Progressive disclosure preservation check");
 });
+
+ 
+test("mobile: wizard steps are selectable before the title is entered and optional fields can stay blank", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile optional-entry wizard acceptance.");
+  const dialog = await openSharingProperty(page, true);
+  const steps = dialog.getByRole("navigation", { name: "Record form steps" });
+  await steps.getByRole("button", { name: "Step 2: People" }).tap();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("People & relationships");
+  await steps.getByRole("button", { name: "Step 3: Property" }).tap();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
+  await steps.getByRole("button", { name: "Step 4: Terms" }).tap();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Valuation & module terms");
+  await steps.getByRole("button", { name: "Step 5: Review" }).tap();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Next steps & save");
+  await steps.getByRole("button", { name: "Step 1: Overview" }).tap();
+  await dialog.getByLabel("Record / deal name *").fill("Optional fields acceptance record");
+  await steps.getByRole("button", { name: "Step 5: Review" }).tap();
+  await dialog.getByRole("button", { name: "Save record" }).tap();
+  await expect(dialog).toHaveCount(0);
+});
