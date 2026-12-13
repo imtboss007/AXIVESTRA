@@ -3589,7 +3589,9 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     normalizedModuleData.__followUpWhatsAppGroupIds=followUpGroupIds;
     normalizedModuleData.__followUpGroupIds=followUpGroupIds;
     for(const field of selectedFields){
-      if(isCustomModule && visibleSelectedFieldKeys.has(field.key) && field.required && !String(normalizedModuleData[field.key] ?? "").trim()) invalidLabels.push(field.label + " (required)");
+      // Hidden fields stay in moduleData unchanged and do not block this save.
+      if(!visibleSelectedFieldKeys.has(field.key))continue;
+      if(isCustomModule && field.required && !String(normalizedModuleData[field.key] ?? "").trim()) invalidLabels.push(field.label + " (required)");
       if(field.type==="contact"){
         const linkedId=String(normalizedModuleData[field.key] || "");
         normalizedModuleData["__contact_custom_" + field.key]=contacts.some(contact=>contact.id===linkedId)?linkedId:"";
