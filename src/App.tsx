@@ -3467,13 +3467,23 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const requiredModuleFieldsRemaining=visibleSelectedFields.filter(field=>field.required && !moduleFieldIsComplete(field));
   const displayModuleFields=(fields:ModuleField[])=>showBlankFieldsOnly?fields.filter(field=>!moduleFieldIsComplete(field)):fields;
   const ungroupedSharingFields=visibleSelectedFields.filter(field=>!groupedSharingKeys.has(field.key));
-  const moduleFieldGroups=[
+  const moduleFieldGroupDefinitions=[
     {title:"Parties & identification",description:"People, organisations, asset identifiers and jurisdiction.",matches:/(contact|borrower|lender|owner|buyer|seller|party|person|company|entity|address|location|survey|title|name|applicant|counterparty)/i},
     {title:"Financial & commercial terms",description:"Amounts, pricing, valuation, credit, repayment and commercial terms.",matches:/(amount|value|rate|price|cost|fee|loan|emi|interest|payment|consideration|rent|deposit|share|percent|capital|investment|revenue|income|expense|balance|valuation|premium)/i},
     {title:"Dates, status & documentation",description:"Milestones, workflow status, registrations, agreements and references.",matches:/(date|deadline|status|stage|deed|document|registration|reference|court|case|agreement|expiry|tenure|period|approval|filing|due)/i}
-  ].map(group=>({...group,fields:visibleSelectedFields.filter(field=>group.matches.test(field.label+" "+field.key))}));
+  ];
+  // Assign each configured field to the first matching group only. This prevents
+  // overlapping terms (for example, lender or owner-share fields) from rendering twice.
+  const assignedModuleFieldKeys=new Set<string>();
+  const moduleFieldGroups=moduleFieldGroupDefinitions.map(group=>({...group,fields:visibleSelectedFields.filter(field=>{
+    if(assignedModuleFieldKeys.has(field.key) || !group.matches.test(field.label+" "+field.key))return false;
+    assignedModuleFieldKeys.add(field.key);
+    return true;
+  })}));
   const moduleGroupedKeys=new Set(moduleFieldGroups.flatMap(group=>group.fields.map(field=>field.key)));
   const additionalModuleFields=visibleSelectedFields.filter(field=>!moduleGroupedKeys.has(field.key));
+  const firstRelevantModuleGroupIndex=moduleFieldGroups.findIndex(group=>group.fields.length>0);
+  const firstRelevantSharingGroupIndex=sharingFieldGroups.findIndex(group=>visibleSelectedFields.some(field=>group.keys.includes(field.key)));
   const firstIncompleteModuleGroupIndex=moduleFieldGroups.findIndex(group=>group.fields.some(field=>!moduleFieldIsComplete(field)));
   const firstIncompleteSharingGroupIndex=sharingFieldGroups.findIndex(group=>group.keys.some(key=>visibleSelectedFields.some(field=>field.key===key&&!moduleFieldIsComplete(field))));
   const focusFirstRequiredModuleField=()=>{
@@ -3643,12 +3653,12 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       const displayed=displayModuleFields(fields);
       if(!fields.length || (showBlankFieldsOnly && !displayed.length))return null;
       const complete=fields.filter(moduleFieldIsComplete).length;
-      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteSharingGroupIndex : index===0}>
+      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteSharingGroupIndex : index===firstRelevantSharingGroupIndex}>
         <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{complete}/{fields.length} complete</b></summary>
         <div className="module-data-grid">{displayed.map(renderModuleField)}</div>
       </details>;
     })}
-    {ungroupedSharingFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(ungroupedSharingFields).length>0) && <details className="ax-sharing-field-group">
+    {ungroupedSharingFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(ungroupedSharingFields).length>0) && <details className="ax-sharing-field-group" open={showBlankFieldsOnly && ungroupedSharingFields.some(field=>!moduleFieldIsComplete(field))}>
       <summary><span><strong>Additional terms</strong><small>Other fields saved with this workspace record.</small></span><b>{ungroupedSharingFields.filter(moduleFieldIsComplete).length}/{ungroupedSharingFields.length} complete</b></summary>
       <div className="module-data-grid">{displayModuleFields(ungroupedSharingFields).map(renderModuleField)}</div>
     </details>}
@@ -3657,12 +3667,12 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       const displayed=displayModuleFields(group.fields);
       if(!group.fields.length || (showBlankFieldsOnly && !displayed.length))return null;
       const complete=group.fields.filter(moduleFieldIsComplete).length;
-      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteModuleGroupIndex : index===0}>
+      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteModuleGroupIndex : index===firstRelevantModuleGroupIndex}>
         <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{complete}/{group.fields.length} complete</b></summary>
         <div className="module-data-grid">{displayed.map(renderModuleField)}</div>
       </details>;
     })}
-    {additionalModuleFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(additionalModuleFields).length>0) && <details className="ax-sharing-field-group">
+    {additionalModuleFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(additionalModuleFields).length>0) && <details className="ax-sharing-field-group" open={showBlankFieldsOnly && additionalModuleFields.some(field=>!moduleFieldIsComplete(field))}>
       <summary><span><strong>Additional module details</strong><small>Other fields configured for this workflow.</small></span><b>{additionalModuleFields.filter(moduleFieldIsComplete).length}/{additionalModuleFields.length} complete</b></summary>
       <div className="module-data-grid">{displayModuleFields(additionalModuleFields).map(renderModuleField)}</div>
     </details>}
