@@ -40,3 +40,21 @@ README, root licence and relevant project manifests were inspected for those thr
 ## Open source and identity gaps
 
 The exact identities/licences that remain ambiguous or blocked are recorded in `MASTER_SOURCE_REGISTER.md`. Names such as Open Hunter, Locus, DataForge, Bricks, Medi Gen AI and the commercial Scout product are not substituted with similarly named products.
+
+
+## Additional source identity verification — 13 December 2026
+
+Exact GitHub repository metadata, README and LICENSE files were inspected for the following supplied names:
+
+- CompanyScope MCP — Stewyboy1990/companyscope-mcp; MIT, but GitHub marks the repository archived. Status: VERIFIED BUT NOT MAINTAINED.
+- SwarmVault — swarmclawai/swarmvault; MIT; local-first LLM wiki/knowledge graph/RAG store. Verified identity only; not an AXIVESTRA runtime dependency.
+- Agent Reach — Panniantong/Agent-Reach; MIT; CLI for agent search/read across internet platforms.
+- AnyCrawl — any4ai/AnyCrawl; MIT; Node/TypeScript crawling and SERP extraction.
+- GeoLeadScraper — ozhehkovski/geoleadscraper; MIT; Chrome extension for public business-listing extraction. Platform terms, privacy and scraping authorization remain separate gates.
+- Awesome GTM — loootai/awesome-gtm; MIT reference collection.
+- Awesome AI Lead Generation — Supersynergy/awesome-ai-lead-generation; CC0-1.0 reference collection.
+- prompts.chat — f/prompts.chat; source code is MIT and prompt content is CC0-1.0 under the repository's dual-license notice.
+
+Ambiguous exact-name entries remain unresolved rather than being silently assigned: OpenGTM has at least two materially different projects; OpenEnrich has multiple candidates; Open Hunter has two separate implementations; DataForge and Locus remain generic/ambiguous names. Candidate links and reasons are recorded in MASTER_SOURCE_REGISTER.md. Open Prompt Gallery, Awesome Real Estate APIs and World Company Database have plausible but not exact-scope matches and remain NEEDS IDENTIFICATION.
+
+No repositories were installed or integrated in this source-verification pass. Source identity, licence, maintenance, compatibility, data rights and production suitability are separate decisions.

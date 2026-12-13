@@ -88,7 +88,7 @@
 | OpenHands | See section B | DUPLICATE CAPABILITY | Coding agent, not runtime UI |
 | Ruflo | See section B | DUPLICATE CAPABILITY | Agent orchestration |
 | Generative UI | See section C | DUPLICATE CAPABILITY | Same source |
-| SwarmVault | No authoritative repo/product identified | NEEDS IDENTIFICATION | Do not ingest data or run agents |
+| SwarmVault | [swarmclawai/swarmvault](https://github.com/swarmclawai/swarmvault) · MIT · local-first LLM wiki, knowledge graph and RAG store; Node >=24 | VERIFIED | Exact repo and README/LICENSE inspected; developer-side tool, not an AXIVESTRA runtime dependency. |
 | AnythingLLM | [Mintplex-Labs/anything-llm](https://github.com/Mintplex-Labs/anything-llm) · MIT | VERIFIED | Separate self-hosted knowledge app; not embedded |
 | Khoj | [khoj-ai/khoj](https://github.com/khoj-ai/khoj) · AGPL-3.0 | VERIFIED | Separate AGPL service; legal review before SaaS integration |
 | AFFiNE | [toeverything/AFFiNE](https://github.com/toeverything/AFFiNE) · NOASSERTION | NEEDS LICENSE REVIEW | Mixed code/service licensing review required |
@@ -134,25 +134,25 @@
 | Apify | Hosted service; separate from Crawlee | VERIFIED COMMERCIAL SERVICE | Paid compute/actors/proxies not allowed under zero-spend baseline |
 | SearXNG | [searxng/searxng](https://github.com/searxng/searxng) · AGPL-3.0 | VERIFIED | Separate AGPL service; upstream search engine terms remain applicable |
 | OpenSERP | [karust/openserp](https://github.com/karust/openserp) · MIT | VERIFIED | Search results are leads, not permission to fetch |
-| AnyCrawl | No exact canonical repository identified | NEEDS IDENTIFICATION | Search results did not establish official identity |
-| Agent Reach | No exact canonical repository identified | NEEDS IDENTIFICATION | Confirm official repo and licence |
+| AnyCrawl | [any4ai/AnyCrawl](https://github.com/any4ai/AnyCrawl) · MIT · Node.js/TypeScript crawler and structured SERP extraction | VERIFIED | Exact repo, README and LICENSE inspected; evaluate source-site terms and scraping authorization before use. |
+| Agent Reach | [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach) · MIT · CLI for agent search/read across internet platforms | VERIFIED | Exact repo, README and LICENSE inspected; platform ToS and data rights remain separate. |
 
 ## G. Lead generation, enrichment and GTM intelligence
 
 | Source | Canonical source / root licence observed | Status | AXIVESTRA disposition |
 |---|---|---|---|
-| CompanyScope MCP | No authoritative repository identified | NEEDS IDENTIFICATION | Exact project owner/URL required |
-| OpenGTM | Exact official repo did not resolve at candidate path | NEEDS IDENTIFICATION | Do not infer from similarly named projects |
+| CompanyScope MCP | [Stewyboy1990/companyscope-mcp](https://github.com/Stewyboy1990/companyscope-mcp) · MIT · company intelligence MCP server | VERIFIED BUT NOT MAINTAINED | Exact repo, README and LICENSE inspected; GitHub reports archived=true. Do not select as a maintained integration without a fork/maintenance plan. |
+| OpenGTM | Multiple projects: [debpalash/OpenGTM](https://github.com/debpalash/OpenGTM) (self-hosted GTM workspace, AGPL-3.0) and [NadavShanun-design/opengtm](https://github.com/NadavShanun-design/opengtm) (GTM agent skills) | NEEDS IDENTIFICATION | Two materially different exact-name projects found; user-supplied intended source is not distinguishable. |
 | OpenProspector | [clawnify/OpenProspector](https://github.com/clawnify/OpenProspector) · MIT | VERIFIED | Selectively reuse adapter/waterfall ideas; not wholesale app integration |
-| OpenEnrich | No authoritative single repo identified | NEEDS IDENTIFICATION | Verify identity and licence; prior project screening flags AGPL-family licensing risk |
+| OpenEnrich | Multiple candidates: [brightdata/open-enrich](https://github.com/brightdata/open-enrich) and [openenrich/openenrich](https://github.com/openenrich/openenrich) | NEEDS IDENTIFICATION | Two distinct projects found; inspect exact intended source and current licence/hosted-data terms before selection. |
 | OpenOutreach | [eracle/OpenOutreach](https://github.com/eracle/OpenOutreach) · Apache-2.0 | VERIFIED | Code licence does not grant access to third-party lead data or paid provider entitlements |
-| Open Hunter | No unique authoritative source | NEEDS IDENTIFICATION | Name is ambiguous |
+| Open Hunter | Multiple candidates: [harunaOseni/open-hunter](https://github.com/harunaOseni/open-hunter) and [Sebastianrodaaa/open-hunter](https://github.com/Sebastianrodaaa/open-hunter) | NEEDS IDENTIFICATION | Two distinct Hunter.io-style projects found; user-supplied intended source is not distinguishable. |
 | Company Contact Scraper | No reusable exact source confirmed | NEEDS IDENTIFICATION | Prior project audit flags no verified reusable licence |
 | Radial Lead Scraper | No exact source confirmed | NEEDS IDENTIFICATION | No integration |
 | BlitzProspector | No exact source confirmed | NEEDS IDENTIFICATION | No integration |
 | Scout — varun-io-eng/Scout | [varun-io-eng/Scout](https://github.com/varun-io-eng/Scout) · no root licence metadata | NEEDS LICENSE REVIEW | Repository exists; no reuse until licence and commercial rights are clear |
-| GeoLeadScraper | No unique official source confirmed | NEEDS IDENTIFICATION | Separate from generic geospatial packages |
-| DataForge | Name matches multiple products/repos | NEEDS IDENTIFICATION | Exact source needed |
+| GeoLeadScraper | [ozhehkovski/geoleadscraper](https://github.com/ozhehkovski/geoleadscraper) · MIT · Chrome extension for public business listings from Google Maps/Yandex/2GIS | VERIFIED | Exact repo, README and LICENSE inspected; scraping permission, platform ToS and privacy obligations require review. Not integrated. |
+| DataForge | Candidate: [Nuclear-Marmalade/dataforge](https://github.com/Nuclear-Marmalade/dataforge) · MIT · local business enrichment engine | NEEDS IDENTIFICATION | Exact-name candidate found, but DataForge is generic and other products/repos exist; confirm intended source before promoting. |
 | KeeLead | [Atum246/keelead](https://github.com/Atum246/keelead) · MIT | VERIFIED | Last pushed 28 April 2026 in metadata; source-by-source rights review is mandatory |
 | Leadgen | Generic name; multiple unrelated matches | NEEDS IDENTIFICATION | Do not guess |
 | OpenBower | No authoritative source confirmed | NEEDS IDENTIFICATION | No integration |
@@ -160,8 +160,8 @@
 | Apollo | Commercial B2B data/API provider | VERIFIED COMMERCIAL SERVICE | Official contract/API scope only; do not scrape; paid credits not authorised |
 | Reacher / check-if-email-exists | [reacherhq/check-if-email-exists](https://github.com/reacherhq/check-if-email-exists) · MIT | VERIFIED | Technical validation only; not proof of identity, consent or permission to contact |
 | OpenComps | Ambiguous repository/product | NEEDS IDENTIFICATION | Do not use as valuation source until exact source identified |
-| Awesome GTM | Reference collection name, no canonical source pinned | NEEDS IDENTIFICATION | Verify exact collection |
-| Awesome AI Lead Generation | Reference collection name, no canonical source pinned | NEEDS IDENTIFICATION | Verify exact collection |
+| Awesome GTM | [loootai/awesome-gtm](https://github.com/loootai/awesome-gtm) · MIT · curated GTM engineering repository/resource list | VERIFIED REFERENCE COLLECTION | Exact repo, README and LICENSE inspected; each linked tool keeps its own licence and terms. |
+| Awesome AI Lead Generation | [Supersynergy/awesome-ai-lead-generation](https://github.com/Supersynergy/awesome-ai-lead-generation) · CC0-1.0 · curated AI lead generation resource list | VERIFIED REFERENCE COLLECTION | Exact repo, README and LICENSE inspected; linked tools/data keep their own terms. |
 | Treg | [superdesigndev/treg](https://github.com/superdesigndev/treg) · NOASSERTION in GitHub metadata; prior reviewed terms describe Apache-2.0 plus additional terms | NEEDS LICENSE REVIEW | Self-host/embedding restrictions and credential-security review apply |
 
 ## H. Geospatial and mapping
@@ -184,11 +184,11 @@
 | OpenSanctions | [opensanctions/opensanctions](https://github.com/opensanctions/opensanctions) · MIT code | NEEDS LICENSE REVIEW | Code MIT does not mean all datasets are MIT; dataset commercial rights must be checked separately (CC BY-NC concern in prior audit) |
 | Indian Banking Dashboard | No authoritative source uniquely identified | NEEDS IDENTIFICATION | Could be a product or community repo |
 | BankPulse – BFSI Analytics | No authoritative source uniquely identified | NEEDS IDENTIFICATION | Exact source required |
-| Awesome Real Estate APIs | Reference collection name; canonical repo not pinned | NEEDS IDENTIFICATION | Validate each API and underlying data terms separately |
+| Awesome Real Estate APIs | Candidate: [etewiah/awesome-real-estate](https://github.com/etewiah/awesome-real-estate) · CC0-1.0 · curated real-estate resources (not API-only) | NEEDS IDENTIFICATION | Candidate is broader than the supplied “APIs” label; confirm intended collection. Each API/data provider requires separate terms review. |
 | Global Property Price Data | Dataset/provider name ambiguous | NEEDS IDENTIFICATION | Data rights and freshness unresolved |
 | House Prices Global | Dataset/product name ambiguous | NEEDS IDENTIFICATION | Not a reusable software library |
 | OpenAVMKit | Exact candidate path did not resolve | NOT FOUND at exact path | Confirm official location; legal/valuation model review required |
-| World Company Database | Data/product name ambiguous | NEEDS IDENTIFICATION | No data licence or update rights established |
+| World Company Database | Candidate: [Alessandro114/world-company-database](https://github.com/Alessandro114/world-company-database) · CC-BY-4.0 · curated links to 40+ company registries/datasets | NEEDS IDENTIFICATION | This is a directory of data sources, not itself a company database; confirm intended source and review every underlying dataset licence. |
 | OpenComps | See section G | DUPLICATE CAPABILITY | Source unresolved |
 
 ## J. Knowledge, research, prompts and observability
@@ -200,10 +200,10 @@
 | AnythingLLM | See section D · MIT | DUPLICATE CAPABILITY | Standalone app |
 | Khoj | See section D · AGPL-3.0 | DUPLICATE CAPABILITY | Standalone app |
 | SwarmVault | No exact project identity | NEEDS IDENTIFICATION | Do not store user data in an unknown service |
-| Open Prompt Gallery | No canonical source pinned | NEEDS IDENTIFICATION | Prompt collection, not executable code |
+| Open Prompt Gallery | Candidate: [rudy2steiner/open-prompts](https://github.com/rudy2steiner/open-prompts) · Apache-2.0 · open-source AI image prompt gallery | NEEDS IDENTIFICATION | Name and scope may differ from the supplied “Open Prompt Gallery”; confirm intended source before selection. |
 | Langfuse | [langfuse/langfuse](https://github.com/langfuse/langfuse) · NOASSERTION at repository root | NEEDS LICENSE REVIEW | Inspect self-hosting, package and enterprise licence boundaries |
 | Promptfoo | [promptfoo/promptfoo](https://github.com/promptfoo/promptfoo) · MIT | VERIFIED | Future model/agent evaluation tool; not a runtime dependency in Phase 21 |
-| prompts.chat | Product/reference source not uniquely identified | NEEDS IDENTIFICATION | Verify official repository, terms and prompt licences |
+| prompts.chat | [f/prompts.chat](https://github.com/f/prompts.chat) · source code MIT; prompt content CC0-1.0 | VERIFIED REFERENCE COLLECTION | Exact repo, README and dual licence files inspected; user-submitted prompt rights and any third-party assets still require review. |
 | YouMind | Commercial knowledge/creation product | VERIFIED COMMERCIAL SERVICE | No core dependency; data handling/terms require separate review |
 | PromptHero | Commercial prompt/media service | VERIFIED COMMERCIAL SERVICE | Verify creator and content terms; not an open-source library |
 | Medi Gen AI | Ambiguous product name | NEEDS IDENTIFICATION | Exact source required |
