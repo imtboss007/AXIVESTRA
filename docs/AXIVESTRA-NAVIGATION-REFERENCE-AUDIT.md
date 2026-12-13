@@ -87,11 +87,13 @@ These are public, official product/help sources reviewed on 11 December 2026. Th
 
 **Current prototype scope:** twelve selectable navigation previews.
 
+**Current verified scope:** twelve navigation pattern prototypes are implemented in the Experience Studio. The desktop/mobile Playwright suite exercises all twelve patterns, drawer destination selection, bottom search, touch target heights and mobile overflow. The 19 principle lab and route tests are separate.
+
 **Still open:**
-1. Verify workflow #48825473751 on exact code head 1fde83191033a715ea2f05b903bacb18fe0400b8 for root regression, production build, desktop/mobile browser acceptance and Windows/Android packaging.
-2. Check a physical Android device and a real tablet; Chromium mobile emulation is not physical-device certification.
-3. Review the eight remaining Image 8 candidates separately before implementation.
-4. Evaluate production favorites/recents and a command palette against actual AXIVESTRA user journeys, permissions and keyboard conflicts.
+1. Physical Android/iOS device and real-tablet checks; Chromium viewport emulation is not device certification.
+2. Review the eight remaining Image 8 candidates separately before selecting any for production.
+3. Evaluate production favorites/recents and a command palette against actual AXIVESTRA user journeys, permissions and keyboard conflicts.
+4. Test focus trapping/restoration and screen-reader announcements on every drawer/navigation variant with assistive technology.
 5. Do not promote any Studio preview to app-wide production adoption without route-level acceptance.
 
-The navigation prototype is an isolated showcase. This audit does not certify production navigation usability, complete accessibility conformance or physical-device behaviour.
+The navigation prototype is an isolated showcase. This audit does not certify production navigation usability, complete accessibility conformance or physical-device behaviour. Latest V7 browser/packaging validation is tracked from the exact current PR #130 head in GitHub Actions.

@@ -34,4 +34,4 @@ Magic UI, Motion Primitives, React Bits, Mantine, Three.js/R3F/Drei and a second
 
 ## Source inventory boundary
 
-The recovered AXIVESTRA inventory currently reconciles to 106 repository/tool candidates plus 7 service products (113 entries). The approximate 123-source count does not have a recovered 123-row register; 17 entries remain unidentified or inaccessible and are not invented here. The 462-entry technique catalogue is a mixed list of techniques, styles, UI/UX patterns, tools and showcase references, not 462 implemented effects.
+The expanded source ledger records 123 repository/tool candidates plus 7 commercial/service products, separately. It includes 17 supplemental GitHub candidates, which are not asserted to be the exact identities of the 17 original names still unreconciled. The master register contains 115 distinct GitHub URLs; that is not a verified-compatible-library count. See SOURCE_INVENTORY_COUNT_SNAPSHOT.md. The 462-entry catalogue is a mixed list of techniques, styles, UI/UX patterns, tools and showcase references, not 462 implemented effects.

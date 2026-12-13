@@ -1,6 +1,6 @@
 # AXIVESTRA — Screenshot-derived navigation, VFX and design inspiration register
 
-**Added:** 11 December 2026  
+**Updated:** 13 December 2026  
 **Source:** five user-supplied Instagram screenshots in the AXIVESTRA implementation conversation.  
 **Purpose:** preserve the exact named references as a separate inspiration/source register. These entries are not part of the 462 mixed catalogue count, are not repositories, and are not claims of implementation.
 
@@ -55,4 +55,4 @@ Do not invent URLs or infer implementation techniques from a name alone. If an e
 - Do not add a dependency solely to imitate a screenshot.
 - Every production candidate needs keyboard/touch parity, focus management, responsive behaviour, reduced-motion fallback, performance checks and browser acceptance.
 - Decorative VFX must never obscure property, ownership, financial, legal, contact or follow-up information.
-- Status at registration: **REFERENCE CAPTURED — NOT YET IMPLEMENTED**.
+- Status update: the ten navigation references have twelve interactive Studio prototypes; the six VFX concepts have six isolated effect prototypes. These remain lab-only unless separately validated and adopted in production. The ten V7 visual concepts are catalogued separately in CREATIVE_CONCEPTS_SOURCE_AUDIT.md.
