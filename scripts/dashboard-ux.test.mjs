@@ -14,8 +14,12 @@ assert.ok(overview.includes('aria-label="Quick access"'), "Overview must expose 
 for (const target of ["All Properties", "Contacts", "Schedule & Tasks", "Financials", "Documents", "Sharing & Access"]) {
   assert.ok(overview.includes('go("' + target + '")'), "Missing quick access destination: " + target);
 }
+assert.ok(overview.includes('<section className="ax-dashboard-portfolio"'), "Portfolio analytics must be visible on the main dashboard");
+const portfolioStart=overview.indexOf('<section className="ax-dashboard-portfolio"');
+const portfolioEnd=overview.indexOf("</section>",portfolioStart);
+assert.ok(portfolioStart>=0 && portfolioEnd>portfolioStart && overview.slice(portfolioStart,portfolioEnd).includes("<PortfolioAnalytics"), "Visible dashboard portfolio section must render the analytics component");
 assert.ok(overview.includes("<PortfolioAnalytics"), "Portfolio analytics must remain available");
-assert.ok(overview.includes("<details className=\"ax-dashboard-disclosure\">"), "Secondary dashboard content must use native progressive disclosure");
+assert.ok(overview.includes('className="ax-dashboard-portfolio"'), "Portfolio analytics must not be hidden behind a collapsed disclosure");
 const directoryStart = overview.indexOf('<section className="ax-dashboard-module-directory"');
 const directoryEnd = overview.indexOf("</section>", directoryStart);
 assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, "The complete module directory must be a visible dashboard section");
