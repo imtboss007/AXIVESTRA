@@ -175,6 +175,7 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  await expect(page.locator(".ax-dashboard-portfolio")).toBeVisible();
 
   const activate = async (locator) => mobile ? locator.tap() : locator.click();
 
@@ -203,7 +204,8 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
     await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
     const referenceField = dialog.getByLabel("Reference / external ID");
     await expect(referenceField).toBeVisible();
-    await referenceField.fill("V7-REF-" + moduleName.replace(/[^a-z0-9]+/gi, "-"));
+    const referenceValue = "V7-REF-" + moduleName.replace(/[^a-z0-9]+/gi, "-");
+    await referenceField.fill(referenceValue);
 
     await activate(steps.getByRole("button", { name: "Step 4: Terms" }));
     await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Valuation & module terms");
@@ -223,9 +225,13 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
 
     await activate(dialog.getByRole("button", { name: "Save record" }));
     await expect(dialog).toHaveCount(0);
-    await expect.poll(async () => page.evaluate(({ title, moduleName }) => {
+    await expect.poll(async () => page.evaluate(({ title, moduleName, referenceValue }) => {
       const records = JSON.parse(localStorage.getItem("estateflow.properties") || "[]");
-      return records.some(record => record.title === title && record.module === moduleName);
-    }, { title: recordTitle, moduleName })).toBe(true);
+      const record = records.find(item => item.title === title && item.module === moduleName);
+      return Boolean(record
+        && record.moduleData?.__referenceId === referenceValue
+        && Number(record.ratePerUnit) === 123456
+        && record.nextAction === "Verify V7 record creation and follow-up.");
+    }, { title: recordTitle, moduleName, referenceValue })).toBe(true);
   }
 });
