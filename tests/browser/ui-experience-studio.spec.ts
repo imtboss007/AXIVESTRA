@@ -330,7 +330,7 @@ test("desktop: eight additional Image 8 navigation concepts are interactive and 
  await page.getByRole("button",{name:/19 Principles/}).click();
  await choose("Animated navigation icons");
  await iconNav.getByRole("button",{name:"Properties"}).click();
- await expect(lab.locator(".ax-nav-icon-glyph")).not.toHaveCSS("animation-name","ax-nav-icon-pop");
+ await expect(iconNav.locator(".ax-nav-icon-glyph").first()).not.toHaveCSS("animation-name","ax-nav-icon-pop");
 });
 
 test("desktop: all 19 UX principles expose working interaction examples",async({page},testInfo)=>{
@@ -385,8 +385,8 @@ test("mobile: eight additional Image 8 navigation concepts stay touch-sized and 
  await choose("Swipe between tabs");
  const tabs=lab.getByRole("tablist",{name:"Swipe between preview tabs"});
  await tabs.getByRole("tab",{name:"Overview"}).tap();
- await tabs.locator(".ax-nav-swipe-tabs").dispatchEvent("pointerdown",{pointerId:3,pointerType:"touch",clientX:280,clientY:100});
- await tabs.locator(".ax-nav-swipe-tabs").dispatchEvent("pointerup",{pointerId:3,pointerType:"touch",clientX:180,clientY:101});
+ await tabs.dispatchEvent("pointerdown",{pointerId:3,pointerType:"touch",clientX:280,clientY:100});
+ await tabs.dispatchEvent("pointerup",{pointerId:3,pointerType:"touch",clientX:180,clientY:101});
  await expect(tabs.getByRole("tab",{name:"Portfolio"})).toHaveAttribute("aria-selected","true");
  await choose("Animated navigation icons");
  const iconNav=lab.getByRole("navigation",{name:"Animated navigation icon preview"});
