@@ -671,6 +671,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     try { window.localStorage.setItem("axivestra.ui-experience.v1", JSON.stringify(experienceSettings)); } catch { /* Preference storage may be unavailable in restricted contexts. */ }
   }, [experienceSettings]);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [topbarCompact, setTopbarCompact] = useState(false);
+  useEffect(() => {
+    const updateTopbarDensity = () => setTopbarCompact(window.scrollY > 28);
+    window.addEventListener("scroll", updateTopbarDensity, { passive: true });
+    updateTopbarDensity();
+    return () => window.removeEventListener("scroll", updateTopbarDensity);
+  }, []);
   const mobileMenuToggleRef = useRef<HTMLButtonElement | null>(null);
   const mobileMenuWasOpenRef = useRef(false);
   const [search, setSearch] = useState("");
@@ -2560,8 +2567,14 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div><span className="online-dot" /></div></div>
       </aside>
       {mobileMenu && <button type="button" className="scrim" onClick={() => setMobileMenu(false)} aria-label="Close menu" />}
+      <nav className="ax-mobile-dock" aria-label="Mobile quick navigation">
+        <button type="button" className="ax-mobile-dock__button" aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}><LayoutDashboard size={18}/><span>Home</span></button>
+        <button type="button" className={"ax-mobile-dock__button" + (mobileMenu ? " active" : "")} aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu} onClick={() => setMobileMenu(open => !open)}><Orbit size={18}/><span>Modules</span></button>
+        <button type="button" className="ax-mobile-dock__button" aria-current={active === "Contacts" ? "page" : undefined} onClick={() => go("Contacts")}><Users size={18}/><span>Contacts</span></button>
+        <button type="button" className="ax-mobile-dock__button" aria-current={active === "Schedule & Tasks" ? "page" : undefined} onClick={() => go("Schedule & Tasks")}><CalendarClock size={18}/><span>Tasks</span></button>
+      </nav>
       <section className="main-panel">
-        <header className="topbar"><button ref={mobileMenuToggleRef} type="button" className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu" aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu}><Menu size={21} /></button>
+        <header className={"topbar" + (topbarCompact ? " is-compact" : "")}><button ref={mobileMenuToggleRef} type="button" className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu" aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu}><Menu size={21} /></button>
           <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active === "Sharing Property" ? "Property Sharing" : active}</strong></div>
           <div className="top-actions"><label className="search-box"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search records..." /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
         </header>
@@ -2704,6 +2717,28 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               <Stat label="Equity positions" value={equityCount} icon={<PieChart size={18}/>} />
               <Stat label="Open litigation" value={openLitigationCount} icon={<Scale size={18}/>} />
             </div>
+            <section className="ax-dashboard-module-directory" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
+              <div className="ax-dashboard-module-directory__heading">
+                <div>
+                  <span className="section-kicker">MODULE DIRECTORY · {modules.length} WORKSPACES</span>
+                  <h2 id="ax-dashboard-module-directory-title">All workspaces</h2>
+                  <p>Open any dedicated workspace. Your module directory stays available here and in the global navigation.</p>
+                </div>
+                <span className="ax-dashboard-module-directory__count">{filteredModules.length} / {modules.length} shown</span>
+              </div>
+              {filteredModules.length > 0 ? <div className="module-grid">
+                {filteredModules.map(({name,icon:Icon,color,group,description},index)=>{
+                  const count=moduleRecordCount(name);
+                  return <button type="button" data-testid={"dashboard-module-"+name} aria-label={name + ", " + count + " records. Open workspace"} className="module-card enterprise-module-card" key={name} onClick={()=>go(name)}>
+                    <div className={"module-icon " + color}><Icon size={20} strokeWidth={1.8}/></div>
+                    <div className="module-number">{String(index+1).padStart(2,"0")}</div>
+                    <span className="module-group">{group}</span>
+                    <h3>{name}</h3><p>{description}</p>
+                    <span className="module-footer"><span>{count} record{count===1?"":"s"}</span><span className="module-link">Open <ArrowUpRight size={14}/></span></span>
+                  </button>;
+                })}
+              </div> : <p className="ax-dashboard-module-directory__empty">No workspaces match the current search.</p>}
+            </section>
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
               <div className="control-metrics">
@@ -2744,20 +2779,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 onOpenModule={name => go(name)}
               />
             </details>
-            <details className="ax-dashboard-disclosure">
-              <summary><span>Browse all {modules.length} workspaces</span><small>Open a module or view every saved record</small></summary>
-              <div className="section-heading module-section-heading"><div><span className="section-kicker">CONNECTED SYSTEMS</span><h2>Explore your operating modules</h2><p>Seventeen interconnected workspaces across assets, capital, lending, funds, investor services, transactions, legal matters and compliance.</p></div><button className="text-button" onClick={()=>go("All Properties")}>View all records <ArrowUpRight size={15}/></button></div>
-              <div className="module-grid">{filteredModules.map(({name,icon:Icon,color,group,description},index)=>{
-                const count=moduleRecordCount(name);
-                return <button className="module-card enterprise-module-card" key={name} onClick={()=>go(name)}>
-                  <div className={`module-icon ${color}`}><Icon size={20} strokeWidth={1.8}/></div>
-                  <div className="module-number">{String(index+1).padStart(2,"0")}</div>
-                  <span className="module-group">{group}</span>
-                  <h3>{name}</h3><p>{description}</p>
-                  <span className="module-footer"><span>{count} record{count===1?"":"s"}</span><span className="module-link">Open <ArrowUpRight size={14}/></span></span>
-                </button>;
-              })}</div>
-            </details>
+
             <div className="bottom-grid enterprise-bottom-grid">
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">NEXT ACTIONS</span><h2>Upcoming schedule</h2><p>Deadlines and follow-ups requiring attention.</p></div><CalendarClock size={20}/></div>{upcomingTasks.length ? <TaskList tasks={upcomingTasks.slice(0,4)} toggle={toggleTask} remove={deleteTask} edit={openTaskForm}/> : <Empty icon={<CalendarClock size={22}/>} title="No upcoming actions" text="Create a dated task for a payment, meeting, registration or follow-up." action="Create task" onClick={()=>openTaskForm()}/>}</section>
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">GOVERNANCE</span><h2>Approval queue</h2><p>Track requests requiring a documented decision.</p></div><ClipboardCheck size={20}/></div>{approvalRequests.filter(item=>item.status==="pending").length ? <div className="governance-list">{approvalRequests.filter(item=>item.status==="pending").slice(0,4).map(item=><div className="governance-row" key={item.id}><span className={`priority-dot priority-${item.priority.toLowerCase()}`}/><div><strong>{item.title}</strong><small>{item.area}{item.entity ? ` · ${item.entity}` : ""}</small></div><button className="text-button" onClick={()=>go("Approvals")}>Review</button></div>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No pending approvals" text="Create a review request when a deal, loan, expense or legal action needs a second set of eyes." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}</section>

@@ -115,3 +115,17 @@ Eight previously open Image 8 concepts now have distinct optional Studio prototy
 | Swipe-back | Edge swipe and explicit Back button change local preview stack | Never touches browser history or production navigation |
 
 Desktop/mobile Playwright acceptance has been added in the existing Studio suite. These are prototypes, not claims of production adoption. Exact-head CI remains the verification gate.
+
+
+## Production navigation integration — 13 December 2026
+
+The following behaviours have been promoted from isolated Studio examples into AXIVESTRA's shared application shell:
+
+- A shared sticky top bar compacts while the user scrolls. It is present on every route because it belongs to the application shell, not an individual module.
+- Existing route changes continue to use the shared View Transition path, with the existing reduced-motion fallback.
+- Active navigation icons receive a short state cue; the cue is disabled when reduced motion is requested.
+- Mobile receives a persistent four-destination dock (Home, Modules, Contacts and Tasks). Modules opens the full application drawer, which contains the complete domain navigation and module directory.
+- The main dashboard displays the full standard/custom module directory as a visible section rather than hiding it behind a collapsed disclosure. The same module entries continue to appear in the global sidebar directory.
+- Dashboard module cards display live record counts from existing module data and navigate to their actual module route; they do not use demo destinations.
+
+The Studio continues to show alternative navigation prototypes, but the production shell uses a restrained combination rather than stacking every experimental gesture everywhere. Swipe-between-modules, hold-shortcuts and swipe-back remain Studio-only because they can conflict with horizontal data controls, accessible operation or native/browser history. Their production adoption requires separate workflow-specific acceptance. Desktop/mobile Playwright tests and the dashboard source-contract check cover the shared shell and visible directory.

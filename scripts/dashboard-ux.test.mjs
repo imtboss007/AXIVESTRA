@@ -16,9 +16,16 @@ for (const target of ["All Properties", "Contacts", "Schedule & Tasks", "Financi
 }
 assert.ok(overview.includes("<PortfolioAnalytics"), "Portfolio analytics must remain available");
 assert.ok(overview.includes("<details className=\"ax-dashboard-disclosure\">"), "Secondary dashboard content must use native progressive disclosure");
-assert.ok(overview.includes("Browse all {modules.length} workspaces"), "All existing workspaces must remain accessible");
+const directoryStart = overview.indexOf('<section className="ax-dashboard-module-directory"');
+const directoryEnd = overview.indexOf("</section>", directoryStart);
+assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, "The complete module directory must be a visible dashboard section");
+const moduleDirectory = overview.slice(directoryStart, directoryEnd);
+assert.ok(moduleDirectory.includes('role="region"') && moduleDirectory.includes('id="ax-dashboard-module-directory-title"'), "The module directory must have an accessible visible heading");
+assert.ok(moduleDirectory.includes('data-testid={"dashboard-module-"+name}'), "Every configured module must have a dashboard entry");
+assert.ok(!overview.includes('Browse all {modules.length} workspaces'), "The module directory must not be hidden behind a collapsed disclosure");
 assert.ok(overview.includes("upcomingTasks") && overview.includes("approvalRequests"), "Upcoming work and approval queue must remain on the overview");
 assert.ok(css.includes(".ax-dashboard-summary") && css.includes(".ax-dashboard-shortcuts") && css.includes(".ax-dashboard-disclosure"), "Dashboard compact UI styling must exist");
+assert.ok(css.includes(".ax-dashboard-module-directory") && css.includes(".ax-mobile-dock"), "Visible module directory and shared mobile navigation must be styled");
 assert.ok(/@media\s*\(max-width:\s*720px\)[\s\S]*?\.ax-dashboard-shortcuts/.test(css), "Quick access must have a mobile layout");
 assert.ok(!/\.ax-dashboard-summary[\s\S]{0,1200}animation\s*:/.test(css), "Compact dashboard must not introduce decorative animation");
 
