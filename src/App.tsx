@@ -3474,7 +3474,6 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   ].map(group=>({...group,fields:visibleSelectedFields.filter(field=>group.matches.test(field.label+" "+field.key))}));
   const moduleGroupedKeys=new Set(moduleFieldGroups.flatMap(group=>group.fields.map(field=>field.key)));
   const additionalModuleFields=visibleSelectedFields.filter(field=>!moduleGroupedKeys.has(field.key));
-  const hasStructuredModuleGroups=moduleFieldGroups.some(group=>group.fields.length>0);
   const firstIncompleteModuleGroupIndex=moduleFieldGroups.findIndex(group=>group.fields.some(field=>!moduleFieldIsComplete(field)));
   const firstIncompleteSharingGroupIndex=sharingFieldGroups.findIndex(group=>group.keys.some(key=>visibleSelectedFields.some(field=>field.key===key&&!moduleFieldIsComplete(field))));
   const focusFirstRequiredModuleField=()=>{
