@@ -3734,7 +3734,16 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       <button type="button" className="secondary-button" onClick={onCancel}>Cancel</button>
       <div className="ax-property-wizard-actions__right">
         {formStep>0 && <button type="button" className="secondary-button" onClick={()=>goToFormStep(formStep-1)}>Back to {propertyFormSteps[formStep-1].nav}</button>}
-        {formStep<propertyFormSteps.length-1 ? <button type="button" className="primary-button" onClick={()=>goToFormStep(formStep+1)}>Continue to {propertyFormSteps[formStep+1].nav} <ArrowUpRight size={15}/></button> : <button type="submit" className="primary-button">{initial ? "Save changes" : "Save record"} <CheckCircle2 size={15}/></button>}
+        <button
+          type="button"
+          className="primary-button ax-property-wizard-next"
+          onClick={()=>{
+            if(formStep<propertyFormSteps.length-1){goToFormStep(formStep+1);return;}
+            propertyFormScrollRef.current?.requestSubmit();
+          }}
+        >
+          {formStep<propertyFormSteps.length-1 ? <>Continue to {propertyFormSteps[formStep+1].nav} <ArrowUpRight size={15}/></> : <>{initial ? "Save changes" : "Save record"} <CheckCircle2 size={15}/></>}
+        </button>
       </div>
     </div>
   </form>;
