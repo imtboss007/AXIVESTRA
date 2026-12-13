@@ -24,7 +24,7 @@ test("desktop: property record editor uses five steps, preserves form values and
   await dialog.getByRole("button", { name: "Continue to People" }).click();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("People & relationships");
   await expect(dialog.getByText("Follow-up contacts (multiple people)")).toBeVisible();
-  await expect(dialog.getByText("Follow-up contacts", { exact: true })).toHaveCount(1);
+  await expect(dialog.getByLabel("Follow-up contacts (multiple people)")).toBeVisible();
   await expect(dialog.getByText("WHATSAPP GROUP LINKS")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Continue to Property" }).click();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
@@ -66,6 +66,7 @@ test("mobile: property record editor keeps progress and actions visible and remo
   }).filter(target => target.width < 44 || target.height < 44));
   expect(undersized).toEqual([]);
   await dialog.getByRole("button", { name: "Continue to Review" }).tap();
+  await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Next steps & save");
   await expect(dialog.getByRole("button", { name: "Save record" })).toBeVisible();
 });
 
@@ -129,7 +130,7 @@ test("mobile: module sections show the first relevant group and preserve fields 
   expect(fieldKeys.count).toBeGreaterThan(0);
   expect(fieldKeys.count).toBe(fieldKeys.unique);
 
-  const loanAmount = dialog.getByRole("spinbutton", { name: "Loan amount requested (₹)" });
+  const loanAmount = dialog.locator('[data-field-key="loanAmount"]').getByRole("textbox", { name: "Amount in Indian rupees" });
   await expect(loanAmount).toBeVisible();
   await loanAmount.fill("2500000");
   await groups.first().locator("summary").tap();
