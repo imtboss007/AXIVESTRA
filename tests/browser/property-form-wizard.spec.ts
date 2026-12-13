@@ -223,9 +223,9 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
 
     await activate(dialog.getByRole("button", { name: "Save record" }));
     await expect(dialog).toHaveCount(0);
-    await expect.poll(async () => page.evaluate((title) => {
+    await expect.poll(async () => page.evaluate(({ title, moduleName }) => {
       const records = JSON.parse(localStorage.getItem("estateflow.properties") || "[]");
-      return records.some(record => record.title === title && record.module === "Sharing Property" ? title.endsWith("Sharing Property") : record.title === title);
-    }, recordTitle)).toBe(true);
+      return records.some(record => record.title === title && record.module === moduleName);
+    }, { title: recordTitle, moduleName })).toBe(true);
   }
 });
