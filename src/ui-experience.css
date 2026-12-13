@@ -557,3 +557,5 @@
  .ax-nav-collapse-title,
  .ax-nav-preview-page.pushed-over{animation:none!important;transition:none!important}
 }
+
+.ax-nav-drawer.push-over.open{transform:translateX(0)}
