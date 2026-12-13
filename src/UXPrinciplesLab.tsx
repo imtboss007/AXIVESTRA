@@ -24,7 +24,10 @@ const PRINCIPLES=[
 ] as const;
 
 function PrincipleCard({index,name,description,children}:{index:number;name:string;description:string;children:ReactNode}){
- return <article className="ax-principle-card"><div className="ax-principle-meta"><span>{String(index+1).padStart(2,"0")}</span><strong>{name}</strong></div><p>{description}</p><div className="ax-principle-demo">{children}</div></afunction NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
+ return <article className="ax-principle-card"><div className="ax-principle-meta"><span>{String(index+1).padStart(2,"0")}</span><strong>{name}</strong></div><p>{description}</p><div className="ax-principle-demo">{children}</div></article>
+}
+
+function NavigationPatternsLab({reducedMotion}:{reducedMotion:boolean}){
  const [pattern,setPattern]=useState("morph");
  const [drawer,setDrawer]=useState(false),[searchOpen,setSearchOpen]=useState(false),[searchQuery,setSearchQuery]=useState("");
  const [active,setActive]=useState("Overview"),[collapsed,setCollapsed]=useState(true),[pushed,setPushed]=useState(false);
@@ -133,7 +136,6 @@ function PrincipleCard({index,name,description,children}:{index:number;name:stri
   </div>
   <p className="ax-principles-foot">Mouse, keyboard and touch alternatives · 44px minimum control targets · reduced-motion-safe previews · Escape closes temporary menus · swipe-back stays inside this demo and never changes browser history or business routes.</p>
  </section>;
-}/section>;
 }
 
 function CreativeEffectsLab({reducedMotion}:{reducedMotion:boolean}){
