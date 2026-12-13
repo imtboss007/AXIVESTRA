@@ -3427,7 +3427,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const [linkedPropertyQuery,setLinkedPropertyQuery]=useState("");
   const propertyFormScrollRef=useRef<HTMLFormElement|null>(null);
   const propertyFormSteps=[
-    {id:"overview",nav:"Overview",title:"Record overview",description:"Name the matter, choose its workspace and enter the headline value."},
+    {id:"overview",nav:"Overview",title:"Record overview",description:"Name the matter and choose its workspace. Location and value can be added now or later."},
     {id:"people",nav:"People",title:"People & relationships",description:"Connect the primary contact, stakeholders, role-specific parties and WhatsApp groups."},
     {id:"property",nav:"Property",title:"Property & collateral",description:"Capture title/asset identifiers and link existing property records without duplicating them."},
     {id:"terms",nav:"Terms",title:"Valuation & module terms",description:"Enter common valuation figures and the structured fields for this business module."},
@@ -3443,7 +3443,8 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const groupedSharingKeys=new Set(sharingFieldGroups.flatMap(group=>group.keys));
 
   const goToFormStep=(next:number)=>{
-    if(next>0 && !form.title.trim()){setAmountError("Enter a record / deal name before continuing.");setFormStep(0);return;}
+    // Navigation is independent of field completion. Users may move between
+    // sections and leave optional fields blank; the record name is checked only on save.
     setAmountError("");
     const updateStep=()=>setFormStep(Math.max(0,Math.min(propertyFormSteps.length-1,next)));
     const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -3599,7 +3600,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       </div>
       <div className="ax-property-wizard-progress" role="progressbar" aria-label="Record form progress" aria-valuemin={1} aria-valuemax={5} aria-valuenow={formStep+1}><span style={{width:((formStep+1)/propertyFormSteps.length*100)+"%"}}/></div>
       <nav className="ax-property-wizard-steps" aria-label="Record form steps">
-        {propertyFormSteps.map((step,index)=><button type="button" key={step.id} className={formStep===index?"active":formStep>index?"complete":""} aria-current={formStep===index?"step":undefined} aria-label={"Step "+(index+1)+": "+step.nav} disabled={index>formStep && !form.title.trim()} onClick={()=>goToFormStep(index)}><small>{String(index+1).padStart(2,"0")}</small><span>{step.nav}</span></button>)}
+        {propertyFormSteps.map((step,index)=><button type="button" key={step.id} className={formStep===index?"active":formStep>index?"complete":""} aria-current={formStep===index?"step":undefined} aria-label={"Step "+(index+1)+": "+step.nav} onClick={()=>goToFormStep(index)}><small>{String(index+1).padStart(2,"0")}</small><span>{step.nav}</span></button>)}
       </nav>
     </div>
     {amountError && <p className="ax-inr-amount-error" role="alert">{amountError}</p>}
@@ -3634,7 +3635,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
       <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>
     </div>{visibleSelectedFields.length>0 && <div className="module-data-section">
-  <div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>Structured fields for this workflow. Fields are saved with the record. INR amounts accept thousand, lakh and crore shorthand.</p></div>
+  <div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>All module details are optional unless marked *. Enter only what you know now; leave the rest blank and add it later. INR amounts accept thousand, lakh and crore shorthand.</p></div>
   <div className="ax-module-field-tools" data-testid="module-field-tools" aria-live="polite">
     <div className="ax-module-field-tools__status">
       <strong>{completedModuleFieldCount} / {visibleSelectedFields.length} fields complete</strong>
