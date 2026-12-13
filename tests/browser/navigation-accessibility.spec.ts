@@ -71,7 +71,7 @@ test("mobile: persistent navigation opens all module routes from the shared shel
   const dock = page.getByRole("navigation", { name: "Mobile quick navigation" });
   await expect(dock).toBeVisible();
   await dock.getByRole("button", { name: "Contacts" }).tap();
-  await expect(page.getByRole("heading", { name: "Contacts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Contacts", exact: true, level: 1 })).toBeVisible();
   await expect(dock.getByRole("button", { name: "Contacts" })).toHaveAttribute("aria-current", "page");
   await dock.getByRole("button", { name: "Modules" }).tap();
   await expect(page.getByRole("navigation", { name: "Asset workspaces" })).toBeVisible();
