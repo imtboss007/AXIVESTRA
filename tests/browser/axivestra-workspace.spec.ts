@@ -623,12 +623,14 @@ test("desktop and mobile: every module formats crores and opens table details, h
     if(module===expectedModules[0] || module===expectedModules[expectedModules.length-1]){
       await row.getByRole("button",{name:"Edit record"}).click();
       const editor=page.getByRole("dialog",{name:/Edit property record|Edit record|Add property record/i});
-      await editor.getByRole("navigation",{name:"Record form steps"}).getByRole("button",{name:"Step 4: Details"}).click();
+      await editor.getByRole("navigation",{name:"Record form steps"}).getByRole("button",{name:"Step 4: Terms"}).click();
       const valuationInputs=editor.locator(".ax-valuation-fields").getByLabel("Amount in Indian rupees");
       await expect(valuationInputs).toHaveCount(3);
       if(module===expectedModules[0]){
-        const amountInputs=page.getByLabel("Amount in Indian rupees");
-        await expect(amountInputs.first()).toHaveValue("4");
+        await editor.getByRole("navigation",{name:"Record form steps"}).getByRole("button",{name:"Step 1: Overview"}).click();
+        const headlineInputs=editor.locator('[data-wizard-step="overview"]').getByLabel("Amount in Indian rupees");
+        await expect(headlineInputs.first()).toHaveValue("4");
+        await editor.getByRole("navigation",{name:"Record form steps"}).getByRole("button",{name:"Step 4: Terms"}).click();
         await expect(valuationInputs.nth(0)).toHaveValue("2.5");
         await expect(valuationInputs.nth(1)).toHaveValue("5");
         await expect(valuationInputs.nth(2)).toHaveValue("3");
