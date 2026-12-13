@@ -1,6 +1,6 @@
 # AXIVESTRA — Visual and Creative-Engineering Source Traceability
 
-**Snapshot:** 9 December 2026  
+**Snapshot:** 13 December 2026  
 **Purpose:** keep the visual-technique requirement separate from repositories, design styles, architecture references and the 19 UX principles.
 
 ## 1. Recovered source files
@@ -11,9 +11,7 @@
 | `Pasted text(20261209-035556).txt` | Duplicate copy of the AXIVESTRA master prompt | Deduplicate; do not count it as another source. |
 | `Pasted text(20261209-044752).txt` | Separate AXIMACH creative-engineering prompt | A separate product. Generic creative-engineering ideas may be reference material, but do not transfer AXIMACH manufacturing workflows, product modules, data models or branding into AXIVESTRA. |
 
-**Critical source distinction — these are two different collections.** The original 400+ UI/UX/VFX/motion technique collection supplied by the user is a separate source set. It is not the 462-entry catalogue below, is not represented by it, and must never be replaced by it, merged into it, or counted as the same inventory. The original 400+ source file/list is not currently available in the accessible source material; its entries must be recovered from the user's original source before they can be transcribed or verified. Do not fabricate or infer the missing entries.
-
-The 462-entry catalogue is a separate collection derived from the recovered creative-engineering prompts. Keep both collections independently named, stored, counted, cited and status-tracked.
+**V7 counting correction (13 December 2026):** the earlier “400+” wording expresses interest in broad creative-engineering intelligence. It is not a fixed-size collection, minimum, acceptance target or blocker. The 462-entry catalogue below remains a separate mixed reference bank derived from recovered prompts. It must not be relabelled as 462 pure techniques or shipped capabilities. If the user later supplies a distinct numbered image/source pack, preserve that source faithfully as an additional inventory; do not fabricate it or make its recovery a prerequisite for V7.
 
 ## 2. Separate collection B — what the current 462-entry reference file actually contains
 
@@ -44,9 +42,9 @@ The 462-entry catalogue is a separate collection derived from the recovered crea
 
 Therefore the number 462 must never be presented as “462 visual effects implemented” or as a verified 400-item visual-technique set. The catalogue's per-entry category and decision model remains authoritative.
 
-## 3. Collection A — original 400+ UI/UX/VFX/motion technique source (separate and pending recovery)
+## 3. Optional future source pack — only if separately supplied
 
-The original 400+ collection is a user-supplied source distinct from the 462-entry mixed reference catalogue. Preserve its original order, wording, groupings, URLs, images and numbering when recovered. Do not deduplicate it against the 462 list. If exact duplicates occur within the original source itself, retain the original rows and record any normalized duplicate analysis separately; never delete source rows. Until the original source is accessible, record its status as **SOURCE NOT YET RECOVERED — NOT TRANSCRIBED — NOT VERIFIED**. Do not substitute prompt-derived bullets or GitHub discoveries for the missing source list.
+No separate 400-row inventory is required by V7. The prompt itself supplies investigation categories and concrete examples, while explicitly instructing that real totals be discovered through inspection. If a separate source pack is later supplied, preserve its original order, wording, groupings, URLs, images and numbering. Keep it separate from this 462-row mixed reference bank and do not invent missing entries. Until then, treat the 400+ wording as a broad-interest reference, not an open recovery blocker.
 
 ## 4. AXIVESTRA prompt visual source baseline
 
