@@ -22,6 +22,9 @@ assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, "The complete mo
 const moduleDirectory = overview.slice(directoryStart, directoryEnd);
 assert.ok(moduleDirectory.includes('role="region"') && moduleDirectory.includes('id="ax-dashboard-module-directory-title"'), "The module directory must have an accessible visible heading");
 assert.ok(moduleDirectory.includes('data-testid={"dashboard-module-"+name}'), "Every configured module must have a dashboard entry");
+assert.ok(moduleDirectory.includes('className="ax-module-directory-groups"'), "Workspace directory must be grouped by domain, not rendered as one repeated card grid");
+assert.ok(moduleDirectory.includes('className="ax-module-directory-item"'), "Workspace destinations must use compact data-first directory rows");
+assert.ok(!moduleDirectory.includes('className="module-card enterprise-module-card"'), "The directory must not use repeated numbered icon cards");
 assert.ok(!overview.includes('Browse all {modules.length} workspaces'), "The module directory must not be hidden behind a collapsed disclosure");
 assert.ok(overview.includes("upcomingTasks") && overview.includes("approvalRequests"), "Upcoming work and approval queue must remain on the overview");
 assert.ok(css.includes(".ax-dashboard-summary") && css.includes(".ax-dashboard-shortcuts") && css.includes(".ax-dashboard-disclosure"), "Dashboard compact UI styling must exist");
