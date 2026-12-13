@@ -229,7 +229,7 @@ Continue in the existing AXIVESTRA repository, use open-source/free-first compat
 
 ## 14. Supplemental nine foundational UX laws — user-confirmed 11 December 2026
 
-The user added a separate nine-law requirement: Jakob's Law, Hick's Law, Fitts's Law, Von Restorff Effect, Doherty Threshold, Miller's Law, Goal-gradient Effect, Aesthetic-Usability Effect and Peak-End Rule. These are **not** a replacement for or an extension of the 19 UX/motion principles, the original 400+ visual-technique collection or the 462 mixed-reference bank.
+The user added a separate nine-law requirement: Jakob's Law, Hick's Law, Fitts's Law, Von Restorff Effect, Doherty Threshold, Miller's Law, Goal-gradient Effect, Aesthetic-Usability Effect and Peak-End Rule. These are **not** a replacement for or an extension of the 19 UX/motion principles or the 462 mixed-reference bank. The earlier 400+ wording is a broad-interest reference, not a separate fixed-size collection.
 
 - The current baseline audit is in `docs/AXIVESTRA-NINE-UX-LAWS-IMPLEMENTATION-AUDIT.md`.
 - Existing evidence is retained rather than duplicated: Hick's Law in counted module quick filters; Fitts's Law in selected 44px controls (partial); Von Restorff in primary-action/attention hierarchy (partial); Doherty in immediate feedback (partial); Peak-End in result/blocked notices (partial); Jakob/Miller foundations in navigation and dashboard grouping; Goal-gradient in real data-health completion; aesthetic-usability foundations in 26 theme presets.
@@ -242,7 +242,7 @@ The user added a separate nine-law requirement: Jakob's Law, Hick's Law, Fitts's
 - Four selectable targets: orbit, grid, wave and spiral. A deterministic geometry helper is kept separate from canvas rendering and covered by `scripts/particle-morph.test.mjs`.
 - Existing quality tiers cap the particle set at 24 / 44 / 68. Device-pixel ratio is capped; resize, intersection and document-visibility observers/animation frames are cleaned up; explicit and OS reduced motion renders a static target.
 - No new runtime package, GPU renderer, shader, cloud provider, schema or database migration was added.
-- Only the matching `Particle morphing` row in the generative/particle catalogue category is reclassified as EXISTING CAPABILITY. The original 400+ collection, 462 mixed-reference catalogue and 19 UX principles remain separate inventories.
+- Only the matching `Particle morphing` row in the generative/particle catalogue category is reclassified as EXISTING CAPABILITY. The 462 mixed-reference catalogue and 19 UX principles remain separate inventories; the earlier 400+ wording is not a separate fixed-size inventory.
 - Exact-head unit, production build, desktop/mobile Playwright and Windows/Android package checks are required before this slice is called validated. Do not infer browser success from the implementation alone.
 
 ## 16. Navigation patterns and external website-reference audit — 11 December 2026
