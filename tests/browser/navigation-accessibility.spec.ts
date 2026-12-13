@@ -76,6 +76,6 @@ test("mobile: persistent navigation opens all module routes from the shared shel
   await dock.getByRole("button", { name: "Modules" }).tap();
   await expect(page.getByRole("navigation", { name: "Asset workspaces" })).toBeVisible();
   await page.getByTestId("module-directory-Property Sale").tap();
-  await expect(page.getByRole("heading", { name: "Property Sale", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Property Sale", exact: true, level: 1 })).toBeVisible();
   await expect(dock).toBeVisible();
 });
