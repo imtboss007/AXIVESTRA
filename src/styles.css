@@ -7499,3 +7499,196 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-module-kpi{padding:11px 10px}
   .ax-modern-shell .ax-module-kpi>strong{font-size:18px}
 }
+
+
+/* AXIVESTRA V7 follow-through: visible portfolio, editorial workbench and flat property registers. */
+/* Portfolio analytics belongs on the home dashboard; it is not a hidden disclosure. */
+.ax-modern-shell .ax-dashboard-portfolio{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-width:0;
+  margin:20px 0 24px;
+  padding:18px 0 20px;
+  border-top:1px solid var(--ax-ui-border,#29475a);
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  background:transparent;
+}
+.ax-modern-shell .ax-dashboard-portfolio__heading{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+}
+.ax-modern-shell .ax-dashboard-portfolio__heading h2{
+  margin:5px 0 4px;
+  color:var(--ax-ui-text,#e8f2f3);
+  font:750 18px/1.25 var(--ax-ui-font,"DM Sans"),sans-serif;
+  letter-spacing:-.02em;
+}
+.ax-modern-shell .ax-dashboard-portfolio__heading p{
+  margin:0;
+  max-width:650px;
+  color:var(--ax-ui-muted,#92aab2);
+  font-size:10px;
+  line-height:1.6;
+}
+.ax-modern-shell .ax-dashboard-portfolio__heading .text-button{
+  flex:none;
+  min-height:40px;
+}
+@media(max-width:720px){
+  .ax-modern-shell .ax-dashboard-portfolio{gap:11px;margin:15px 0 18px;padding:14px 0}
+  .ax-modern-shell .ax-dashboard-portfolio__heading{align-items:flex-start;flex-direction:column;gap:8px}
+}
+
+/* A module is a working environment, not a decorative AI-generated hero card. */
+.ax-modern-shell .ax-module-workbench>.ax-module-hero{
+  display:block;
+  min-height:0;
+  padding:8px 0 16px;
+  overflow:visible;
+  border:0;
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-module-hero-grid,
+.ax-modern-shell .ax-module-hero-mark{display:none!important}
+.ax-modern-shell .ax-module-hero-copy{position:relative;z-index:1;max-width:none}
+.ax-modern-shell .ax-module-hero-copy>.ax-kicker{color:var(--ax-ui-muted,#92aab2);font-size:8px;letter-spacing:.12em}
+.ax-modern-shell .ax-module-hero-copy h2{
+  margin:7px 0 5px;
+  color:var(--ax-ui-text,#e8f2f3);
+  font:780 clamp(21px,2.3vw,29px)/1.18 var(--ax-ui-font,"DM Sans"),sans-serif;
+  letter-spacing:-.035em;
+}
+.ax-modern-shell .ax-module-hero-copy>p{
+  max-width:780px;
+  margin:0;
+  color:var(--ax-ui-muted,#92aab2);
+  font-size:10px;
+  line-height:1.6;
+}
+.ax-modern-shell .ax-module-hero-actions{margin-top:13px}
+.ax-modern-shell .ax-module-magnet-cta{filter:none}
+.ax-modern-shell .ax-module-magnet-cta button{box-shadow:none}
+.ax-modern-shell .ax-module-export-tools{
+  margin-top:10px;
+  padding:9px 0 0;
+  border-top:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 75%,transparent);
+}
+.ax-modern-shell .ax-module-controlbar{
+  padding:0 0 10px;
+  border:0;
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-module-workbench-tools{padding:2px 0 8px;background:transparent;border:0}
+.ax-modern-shell .ax-module-record-register .ax-module-record-row{border-radius:0;box-shadow:none}
+
+/* Property sharing is an ownership ledger. Keep the ownership data, remove the nested-card stack. */
+.ax-modern-shell .ax-sharing-hero{
+  padding:8px 0 17px;
+  border:0;
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-sharing-hero-orbit{display:none}
+.ax-modern-shell .ax-sharing-hero h2{
+  margin:6px 0 5px;
+  font-size:clamp(20px,2.2vw,27px);
+  letter-spacing:-.035em;
+}
+.ax-modern-shell .ax-sharing-hero p{font-size:10px}
+.ax-modern-shell .ax-sharing-hero-tags span{border-radius:4px;background:transparent}
+.ax-modern-shell .ax-sharing-kpis{
+  gap:0;
+  border-top:1px solid var(--ax-ui-border,#29475a);
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+}
+.ax-modern-shell .ax-sharing-kpi{
+  padding:13px 14px;
+  border:0;
+  border-right:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-sharing-kpi:last-child{border-right:0}
+.ax-modern-shell .ax-sharing-kpi.needs-review{border-color:var(--ax-ui-border,#29475a);background:transparent}
+.ax-modern-shell .ax-sharing-property-grid{display:flex;flex-direction:column;gap:0}
+.ax-modern-shell .ax-sharing-property-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:11px;
+  padding:17px 2px;
+  border:0;
+  border-bottom:1px solid var(--ax-ui-border,#29475a);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.ax-modern-shell .ax-sharing-property-card:hover{
+  border-color:var(--ax-ui-border,#29475a);
+  background:color-mix(in srgb,var(--ax-ui-surface,#10283a) 45%,transparent);
+  box-shadow:none;
+}
+.ax-modern-shell .ax-sharing-card-main{
+  padding:9px 0;
+  border:0;
+  border-top:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 70%,transparent);
+  border-bottom:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 70%,transparent);
+  border-radius:0;
+  background:transparent;
+}
+.ax-modern-shell .ax-sharing-instrument{gap:0 16px}
+.ax-modern-shell .ax-sharing-instrument>div{
+  padding:8px 0;
+  border:0;
+  border-bottom:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 60%,transparent);
+  border-radius:0;
+  background:transparent;
+}
+.ax-modern-shell .ax-sharing-detail-panel,
+.ax-modern-shell .ax-sharing-role-contacts{
+  padding:10px 0;
+  border:0;
+  border-top:1px solid color-mix(in srgb,var(--ax-ui-border,#29475a) 60%,transparent);
+  border-radius:0;
+  background:transparent;
+}
+.ax-modern-shell .ax-sharing-property-heading h4{font-size:15px}
+.ax-modern-shell .ax-sharing-property-heading>strong{font-size:18px}
+.ax-modern-shell .ax-sharing-card-actions{border-top:1px solid var(--ax-ui-border,#29475a)}
+@media(max-width:760px){
+  .ax-modern-shell .ax-sharing-kpi{padding:10px 9px}
+  .ax-modern-shell .ax-sharing-kpi:nth-child(2){border-right:0}
+  .ax-modern-shell .ax-sharing-kpi:nth-child(-n+2){border-bottom:1px solid var(--ax-ui-border,#29475a)}
+  .ax-modern-shell .ax-sharing-card-main{grid-template-columns:minmax(0,1fr)}
+  .ax-modern-shell .ax-sharing-detail-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Never let the wizard's step navigation or its footer sit underneath a scrolling pane. */
+.ax-modern-shell .modal.module-record-modal{isolation:isolate}
+.ax-modern-shell .ax-property-wizard-head{z-index:24}
+.ax-modern-shell .ax-property-wizard-steps{position:relative;z-index:25;pointer-events:auto}
+.ax-modern-shell .ax-property-wizard-steps button{
+  min-height:52px;
+  position:relative;
+  z-index:1;
+  pointer-events:auto;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.ax-modern-shell .ax-property-wizard-actions{z-index:26}
+.ax-modern-shell .ax-property-wizard-page{view-transition-name:none;animation:none}
+@media(prefers-reduced-motion:reduce){
+  .ax-modern-shell .ax-property-wizard-steps button,
+  .ax-modern-shell .ax-property-wizard-actions button{transition:none!important;animation:none!important}
+}
