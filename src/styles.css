@@ -7065,3 +7065,9 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-mobile-dock__button[aria-current="page"] svg,
   .ax-modern-shell .ax-mobile-dock__button.active svg { animation: none !important; }
 }
+
+
+/* Keep the source-contract lookup anchored on the exact primary button selector. */
+.ax-modern-shell .nav-item {
+  min-height: 44px;
+}
