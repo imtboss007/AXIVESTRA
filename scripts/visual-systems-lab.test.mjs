@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const studio=fs.readFileSync("src/UIExperienceStudio.tsx","utf8");
+const component=fs.readFileSync("src/VisualSystemsLab.tsx","utf8");
+const css=fs.readFileSync("src/visual-systems-lab.css","utf8");
+assert.ok(studio.includes('tab==="visual"')&&studio.includes("VisualSystemsLab"),"Studio exposes the visual systems lab");
+for(const mode of ["mesh","grid","aurora","solid"])assert.ok(component.includes('id:"'+mode+'"'),"background mode "+mode);
+for(const shape of ["rounded","squircle","cut","pill"])assert.ok(component.includes('id:"'+shape+'"'),"surface geometry "+shape);
+for(const feature of ["aria-pressed","aria-expanded","aria-live","Bookmark","Maximize2","RotateCcw"])assert.ok(component.includes(feature),"accessible functional control "+feature);
+assert.ok(css.includes("@media(max-width:820px)")&&css.includes("@media(max-width:480px)"),"tablet and mobile layouts exist");
+assert.ok(css.includes("prefers-reduced-motion:reduce")&&component.includes("is-reduced"),"reduced motion is supported");
+assert.ok(css.includes("clip-path:polygon")&&css.includes("radial-gradient")&&css.includes("linear-gradient"),"geometry and background treatments are implemented");
+console.log("Visual systems lab contracts passed.");

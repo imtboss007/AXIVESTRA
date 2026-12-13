@@ -3,6 +3,7 @@ import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Sparkles,Waves} from "
 import {UI_THEME_PRESETS,type UIExperienceSettings} from "./lib/ui-experience.mjs";
 import UXPrinciplesLab from "./UXPrinciplesLab";
 import CreativeConceptsLab from "./CreativeConceptsLab";
+import VisualSystemsLab from "./VisualSystemsLab";
 import ParticleMorphField, {type ParticleMorphShape} from "./ParticleMorphField";
 import techniqueCatalogueMarkdown from "../docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md?raw";
 import "./ui-experience.css";
@@ -107,7 +108,7 @@ function ParticleField({quality,reducedMotion}:{quality:UIExperienceSettings["vf
 }
 
 export default function UIExperienceStudio({settings,onChange}:Props){
- const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"techniques"|"concepts"|"map">("presets");
+ const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"techniques"|"concepts"|"visual"|"map">("presets");
  const [effect,setEffect]=useState<string>("bloom");
  const [fieldMode,setFieldMode]=useState<FieldMode>("flow");
  const [fieldIntensity,setFieldIntensity]=useState(65);
@@ -164,6 +165,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <button type="button" className={tab==="vfx"?"active":""} aria-pressed={tab==="vfx"} onClick={()=>setTab("vfx")}><Aperture size={15}/> VFX</button>
    <button type="button" className={tab==="techniques"?"active":""} aria-pressed={tab==="techniques"} onClick={()=>setTab("techniques")}><Layers3 size={15}/> Reference Register</button>
    <button type="button" className={tab==="concepts"?"active":""} aria-pressed={tab==="concepts"} onClick={()=>setTab("concepts")}><Aperture size={15}/> Visual concepts</button>
+   <button type="button" className={tab==="visual"?"active":""} aria-pressed={tab==="visual"} onClick={()=>setTab("visual")}><Palette size={15}/> Backgrounds & surfaces</button>
    <button type="button" className={tab==="map"?"active":""} aria-pressed={tab==="map"} onClick={()=>setTab("map")}><Layers3 size={15}/> Capabilities</button>
   </nav>
   {tab==="presets"&&<div className="ax-studio-layout">
@@ -280,6 +282,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    </section>
   </section>}
   {tab==="concepts"&&<CreativeConceptsLab reducedMotion={settings.reducedMotion}/>}
+  {tab==="visual"&&<VisualSystemsLab reducedMotion={settings.reducedMotion}/>}
   {tab==="map"&&<div className="ax-capability-grid">
    <article><Palette/><strong>Design token engine</strong><p>26 local theme presets and global CSS semantic tokens.</p><b>Implemented</b></article>
    <article><Activity/><strong>Motion preferences</strong><p>Intensity, speed, configurable preview duration, easing, direction and trigger.</p><b>Implemented</b></article>
