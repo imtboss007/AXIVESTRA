@@ -2723,6 +2723,19 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               <Stat label="Equity positions" value={equityCount} icon={<PieChart size={18}/>} />
               <Stat label="Open litigation" value={openLitigationCount} icon={<Scale size={18}/>} />
             </div>
+            <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
+              <div className="ax-dashboard-portfolio__heading">
+                <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
+                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Intelligence Hub <ArrowUpRight size={14}/></button>
+              </div>
+              <PortfolioAnalytics
+                properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
+                financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
+                tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
+                modules={modules.map(item => ({ name: item.name, value: 0, count: moduleRecordCount(item.name) }))}
+                onOpenModule={name => go(name)}
+              />
+            </section>
             <section className="ax-dashboard-module-directory" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
               <div className="ax-dashboard-module-directory__heading">
                 <div>
@@ -2779,16 +2792,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <button type="button" onClick={()=>go("Sharing & Access")}><span className="ax-dashboard-shortcut-icon"><Share2 size={16} aria-hidden="true"/></span><span>Sharing & access</span><ArrowUpRight size={14} aria-hidden="true"/></button>
               </nav>
             </section>
-            <details className="ax-dashboard-disclosure">
-              <summary><span>Portfolio analytics</span><small>Charts and deeper portfolio insights</small></summary>
-              <PortfolioAnalytics
-                properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
-                financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
-                tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
-                modules={modules.map(item => ({ name: item.name, value: 0, count: moduleRecordCount(item.name) }))}
-                onOpenModule={name => go(name)}
-              />
-            </details>
+
 
             <div className="bottom-grid enterprise-bottom-grid">
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">NEXT ACTIONS</span><h2>Upcoming schedule</h2><p>Deadlines and follow-ups requiring attention.</p></div><CalendarClock size={20}/></div>{upcomingTasks.length ? <TaskList tasks={upcomingTasks.slice(0,4)} toggle={toggleTask} remove={deleteTask} edit={openTaskForm}/> : <Empty icon={<CalendarClock size={22}/>} title="No upcoming actions" text="Create a dated task for a payment, meeting, registration or follow-up." action="Create task" onClick={()=>openTaskForm()}/>}</section>
@@ -3433,7 +3437,6 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const [amountError,setAmountError]=useState("");
   const [formStep,setFormStep]=useState(0);
   const [showBlankFieldsOnly,setShowBlankFieldsOnly]=useState(false);
-  const [hiddenModuleFieldKeys,setHiddenModuleFieldKeys]=useState<Record<string,string[]>>({});
   const [focusModuleFieldKey,setFocusModuleFieldKey]=useState("");
   const [linkedPropertyQuery,setLinkedPropertyQuery]=useState("");
   const propertyFormScrollRef=useRef<HTMLFormElement|null>(null);
@@ -3441,7 +3444,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     {id:"overview",nav:"Overview",title:"Record overview",description:"Name the matter and choose its workspace. Location and value can be added now or later."},
     {id:"people",nav:"People",title:"People & relationships",description:"Connect the primary contact, stakeholders, role-specific parties and WhatsApp groups."},
     {id:"property",nav:"Property",title:"Property & collateral",description:"Capture title/asset identifiers and link existing property records without duplicating them."},
-    {id:"details",nav:"Details",title:"Financial & module details",description:"Enter the figures and module-specific details that matter for this record. Everything here is optional unless a custom field is explicitly required."},
+    {id:"terms",nav:"Terms",title:"Valuation & module terms",description:"Capture commercial terms, financial figures, module-specific terms, milestones and supporting references."},
     {id:"review",nav:"Review",title:"Next steps & save",description:"Set deadlines, allocate ownership where applicable, add notes and save the record."}
   ];
 
@@ -3476,16 +3479,8 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const linkedPropertyIds=(form.moduleData.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
   const universalAmountKeys = new Set(["srRate","marketRatePerUnit","settlementAmount"]);
   const availableModuleFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
-  const hiddenForModule = new Set(hiddenModuleFieldKeys[form.module] ?? []);
-  const visibleSelectedFields = availableModuleFields.filter(field=>!hiddenForModule.has(field.key));
+  const visibleSelectedFields = availableModuleFields;
   const visibleSelectedFieldKeys = new Set(visibleSelectedFields.map(field=>field.key));
-  const setModuleFieldVisible=(key:string,visible:boolean)=>{
-    setHiddenModuleFieldKeys(previous=>{
-      const hidden=new Set(previous[form.module] ?? []);
-      if(visible)hidden.delete(key);else hidden.add(key);
-      return {...previous,[form.module]:Array.from(hidden)};
-    });
-  };
   const moduleFieldIsComplete=(field:ModuleField)=>Boolean(String(form.moduleData[field.key] ?? "").trim());
   const completedModuleFieldCount=visibleSelectedFields.filter(moduleFieldIsComplete).length;
   const blankModuleFieldCount=visibleSelectedFields.length-completedModuleFieldCount;
@@ -3493,7 +3488,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const displayModuleFields=(fields:ModuleField[])=>showBlankFieldsOnly?fields.filter(field=>!moduleFieldIsComplete(field)):fields;
   const ungroupedSharingFields=visibleSelectedFields.filter(field=>!groupedSharingKeys.has(field.key));
   const moduleFieldGroupDefinitions=[
-    {title:"Parties & identification",description:"People, organisations, asset identifiers and jurisdiction.",matches:/(contact|borrower|lender|owner|buyer|seller|party|person|company|entity|address|location|survey|title|name|applicant|counterparty)/i},
+    {title:"Parties & identification",description:"People, organisations, asset identifiers, account and case references.",matches:/(contact|borrower|lender|owner|buyer|seller|landowner|developer|party|person|company|entity|address|location|survey|title|name|applicant|counterparty|founder|promoter|investor|beneficial|fund|portfolio|sector|stage|instrument|ticker|security|isin|case|court|counsel|kyc|classification|legalstructure)/i},
     {title:"Financial & commercial terms",description:"Amounts, pricing, valuation, credit, repayment and commercial terms.",matches:/(amount|value|rate|price|cost|fee|loan|emi|interest|payment|consideration|rent|deposit|share|percent|capital|investment|revenue|income|expense|balance|valuation|premium)/i},
     {title:"Dates, status & documentation",description:"Milestones, workflow status, registrations, agreements and references.",matches:/(date|deadline|status|stage|deed|document|registration|reference|court|case|agreement|expiry|tenure|period|approval|filing|due)/i}
   ];
@@ -3507,9 +3502,11 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   })}));
   const moduleGroupedKeys=new Set(moduleFieldGroups.flatMap(group=>group.fields.map(field=>field.key)));
   const additionalModuleFields=visibleSelectedFields.filter(field=>!moduleGroupedKeys.has(field.key));
-  const firstRelevantModuleGroupIndex=moduleFieldGroups.findIndex(group=>group.fields.length>0);
+  const moduleReferenceFields=moduleFieldGroups[0]?.fields ?? [];
+  const moduleTermGroups=moduleFieldGroups.slice(1);
+  const firstRelevantModuleGroupIndex=moduleTermGroups.findIndex(group=>group.fields.length>0);
   const firstRelevantSharingGroupIndex=sharingFieldGroups.findIndex(group=>visibleSelectedFields.some(field=>group.keys.includes(field.key)));
-  const firstIncompleteModuleGroupIndex=moduleFieldGroups.findIndex(group=>group.fields.some(field=>!moduleFieldIsComplete(field)));
+  const firstIncompleteModuleGroupIndex=moduleTermGroups.findIndex(group=>group.fields.some(field=>!moduleFieldIsComplete(field)));
   const firstIncompleteSharingGroupIndex=sharingFieldGroups.findIndex(group=>group.keys.some(key=>visibleSelectedFields.some(field=>field.key===key&&!moduleFieldIsComplete(field))));
   const focusFirstRequiredModuleField=()=>{
     const first=requiredModuleFieldsRemaining[0];
@@ -3656,29 +3653,26 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     </div>
     <small className="ax-associated-property-count">{linkedPropertyIds.length} linked collateral record{linkedPropertyIds.length===1?"":"s"}</small>
   </div>}
-</div>}</section>}
-{formStep===3 && <section className="ax-property-wizard-page" data-wizard-step="details"><div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
+</div>}
+<div className="module-data-section ax-module-reference-section">
+  <div className="form-section-title">
+    <span className="section-kicker">{form.module.toUpperCase()} · REFERENCE & IDENTIFICATION</span>
+    <p>Capture an external identifier, account, case or asset reference so this record can be found and linked across the workspace.</p>
+  </div>
+  <label>Reference / external ID<input value={form.moduleData.__referenceId ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__referenceId:event.target.value}}))} placeholder={form.module==="Litigation" ? "CNR / case number / filing reference" : form.module==="Equity" ? "ISIN / ticker / security identifier" : form.module==="Startup" ? "Company / CIN / deal reference" : form.module==="Investor Relations" ? "Investor / LP / commitment reference" : "Survey / asset / application / account reference"}/></label>
+  {form.module!=="Sharing Property" && moduleReferenceFields.length>0 && <details className="ax-sharing-field-group ax-module-reference-group" open>
+    <summary><span><strong>Module identity & parties</strong><small>{form.module} identifiers and named counterparties</small></span><b>{moduleReferenceFields.filter(moduleFieldIsComplete).length}/{moduleReferenceFields.length} complete</b></summary>
+    <div className="module-data-grid">{moduleReferenceFields.map(renderModuleField)}</div>
+  </details>}
+  {form.module!=="Sharing Property" && moduleReferenceFields.length===0 && <p className="ax-module-fields-empty">The record title and linked people are already captured in Overview and People. This module has no additional identity fields configured.</p>}
+</div>
+</section>}
+{formStep===3 && <section className="ax-property-wizard-page" data-wizard-step="terms"><div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
       <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
       <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>
     </div>{availableModuleFields.length>0 && <div className="module-data-section">
-  <div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>All module details are optional unless marked *. Enter only what you know now; leave the rest blank and add it later. INR amounts accept thousand, lakh and crore shorthand.</p></div>
-  <details className="ax-module-field-picker">
-    <summary><span><strong>Choose fields for this record</strong><small>Show only the information you intend to enter</small></span><b>{visibleSelectedFields.length} of {availableModuleFields.length} shown</b></summary>
-    <div className="ax-module-field-picker__body">
-      <div className="ax-module-field-picker__actions">
-        <button type="button" className="secondary-button" onClick={()=>setHiddenModuleFieldKeys(previous=>({...previous,[form.module]:[]}))}>Show all</button>
-        <button type="button" className="secondary-button" onClick={()=>setHiddenModuleFieldKeys(previous=>({...previous,[form.module]:availableModuleFields.map(field=>field.key)}))}>Hide all</button>
-      </div>
-      <div className="ax-module-field-picker__list">
-        {availableModuleFields.map(field=><label key={field.key}>
-          <input type="checkbox" checked={!hiddenForModule.has(field.key)} onChange={event=>setModuleFieldVisible(field.key,event.target.checked)}/>
-          <span>{field.label}</span>
-          {isCustomModule && field.required && <small>Required when shown</small>}
-        </label>)}
-      </div>
-      <p>Turning a field off only hides it from this form. Any value already saved for it remains in the record.</p>
-    </div>
-  </details>
+  <div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} TERMS</span><p>Enter the commercial terms, financial figures, milestones and module-specific details. Optional standard fields can remain blank; custom fields are required only when marked *.</p></div>
+
   <div className="ax-module-field-tools" data-testid="module-field-tools" aria-live="polite">
     <div className="ax-module-field-tools__status">
       <strong>{completedModuleFieldCount} / {visibleSelectedFields.length} fields complete</strong>
@@ -3707,7 +3701,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       <div className="module-data-grid">{displayModuleFields(ungroupedSharingFields).map(renderModuleField)}</div>
     </details>}
   </div> : <div className="ax-sharing-field-groups ax-module-field-groups">
-    {moduleFieldGroups.map((group,index)=>{
+    {moduleTermGroups.map((group,index)=>{
       const displayed=displayModuleFields(group.fields);
       if(!group.fields.length || (showBlankFieldsOnly && !displayed.length))return null;
       const complete=group.fields.filter(moduleFieldIsComplete).length;
