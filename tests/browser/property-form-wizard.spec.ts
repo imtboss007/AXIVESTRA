@@ -24,7 +24,8 @@ test("desktop: property record editor uses five steps, preserves form values and
   await dialog.getByRole("button", { name: "Continue to People" }).click();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("People & relationships");
   await expect(dialog.getByText("Follow-up contacts (multiple people)")).toBeVisible();
-  await expect(dialog.getByLabel("Follow-up contacts (multiple people)")).toBeVisible();
+  await expect(dialog.getByRole("searchbox", { name: "Search contacts for Follow-up contacts (multiple people)" })).toBeVisible();
+  await expect(dialog.getByRole("group", { name: "Follow-up contacts (multiple people) results" })).toBeVisible();
   await expect(dialog.getByText("WHATSAPP GROUP LINKS")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Continue to Property" }).click();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
@@ -133,10 +134,14 @@ test("mobile: module sections show the first relevant group and preserve fields 
   const loanAmount = dialog.locator('[data-field-key="loanAmount"]').getByRole("textbox", { name: "Amount in Indian rupees" });
   await expect(loanAmount).toBeVisible();
   await loanAmount.fill("2500000");
+  // INR values above one lakh are rendered in lakh units, not raw rupees.
+  await expect(loanAmount).toHaveValue("25");
+  await expect(dialog.locator('[data-field-key="loanAmount"]').getByLabel("Amount unit")).toHaveValue("lakh");
   await groups.first().locator("summary").tap();
   await expect(groups.first()).toHaveJSProperty("open", false);
   await groups.first().locator("summary").tap();
-  await expect(loanAmount).toHaveValue("2500000");
+  await expect(loanAmount).toHaveValue("25");
+  await expect(dialog.locator('[data-field-key="loanAmount"]').getByLabel("Amount unit")).toHaveValue("lakh");
   await dialog.getByRole("button", { name: "Back to Property" }).tap();
   await expect(borrower).toHaveValue("Progressive disclosure preservation check");
 });
