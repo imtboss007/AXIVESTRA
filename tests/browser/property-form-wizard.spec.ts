@@ -17,6 +17,13 @@ async function openSharingProperty(page, mobile) {
 
 test("desktop: property record editor uses five steps, preserves form values and avoids duplicate contacts/groups", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "Desktop property form wizard acceptance.");
+  await page.addInitScript(() => {
+    localStorage.setItem("estateflow.whatsappGroups", JSON.stringify([{
+      id: "qa-wa-group-1",
+      jid: "120363000000000000@g.us",
+      name: "QA Deal Group"
+    }]));
+  });
   const dialog = await openSharingProperty(page, false);
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Record overview");
   await expect(dialog.getByRole("navigation", { name: "Record form steps" }).getByRole("button")).toHaveCount(5);
@@ -26,7 +33,12 @@ test("desktop: property record editor uses five steps, preserves form values and
   await expect(dialog.getByText("Follow-up contacts (multiple people)")).toBeVisible();
   await expect(dialog.getByRole("searchbox", { name: "Search contacts for Follow-up contacts (multiple people)" })).toBeVisible();
   await expect(dialog.getByRole("group", { name: "Follow-up contacts (multiple people) results" })).toBeVisible();
-  await expect(dialog.getByText("WHATSAPP GROUP LINKS")).toHaveCount(1);
+  const groupLinks = dialog.locator(".ax-record-group-links");
+  await expect(groupLinks).toHaveCount(1);
+  const primaryGroup = groupLinks.locator(".ax-record-group-links__set").first().getByRole("checkbox", { name: "QA Deal Group" });
+  await expect(primaryGroup).toBeVisible();
+  await primaryGroup.check();
+  await expect(primaryGroup).toBeChecked();
   await dialog.getByRole("button", { name: "Continue to Property" }).click();
   await expect(dialog.getByTestId("property-form-step-title")).toHaveText("Property & collateral");
   await expect(dialog.getByLabel("Reference / external ID")).toBeVisible();
