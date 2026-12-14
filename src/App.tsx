@@ -1881,9 +1881,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const transitionDocument = document as Document & {
       startViewTransition?: (callback: () => void) => { finished?: Promise<unknown> };
     };
+    if (prefersReducedMotion || !transitionDocument.startViewTransition) {
+      applyNavigation();
+      return;
+    }
     // Mobile browser chrome and the soft keyboard can resize the viewport while a
     // document transition is running. Use direct navigation on compact screens.
-    if (prefersReducedMotion || compactViewport || !transitionDocument.startViewTransition) {
+    if (compactViewport) {
       applyNavigation();
       return;
     }
