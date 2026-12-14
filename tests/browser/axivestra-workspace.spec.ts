@@ -146,7 +146,6 @@ test("mobile: explorer and all workspaces remain usable in responsive layout", a
   test.skip(testInfo.project.name !== "mobile-chromium", "Mobile-only responsive checks.");
   await page.setViewportSize({ width: 390, height: 844 });
   const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
-    element.scrollIntoView({ block: "center", inline: "nearest" });
     const header = document.querySelector(".topbar");
     const dock = document.querySelector(".ax-mobile-dock");
     const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
@@ -156,8 +155,11 @@ test("mobile: explorer and all workspaces remain usable in responsive layout", a
     const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
     const rect = element.getBoundingClientRect();
     const delta = rect.top + rect.height / 2 - safeCenter;
-    if (document.scrollingElement && Math.abs(delta) > 1) {
-      document.scrollingElement.scrollTop += delta;
+    // AXIVESTRA intentionally uses smooth document scrolling. Browser acceptance
+    // must position touch targets instantly so the fixed header/dock cannot cover
+    // them while Playwright waits for stability.
+    if (Math.abs(delta) > 1) {
+      window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
     }
   });
   await openExplorer(page);
@@ -489,7 +491,6 @@ test("desktop and mobile: all report views independently include or omit contact
     }
   };
   const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
-    element.scrollIntoView({ block: "center", inline: "nearest" });
     const header = document.querySelector(".topbar");
     const dock = document.querySelector(".ax-mobile-dock");
     const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
@@ -499,8 +500,11 @@ test("desktop and mobile: all report views independently include or omit contact
     const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
     const rect = element.getBoundingClientRect();
     const delta = rect.top + rect.height / 2 - safeCenter;
-    if (document.scrollingElement && Math.abs(delta) > 1) {
-      document.scrollingElement.scrollTop += delta;
+    // AXIVESTRA intentionally uses smooth document scrolling. Browser acceptance
+    // must position touch targets instantly so the fixed header/dock cannot cover
+    // them while Playwright waits for stability.
+    if (Math.abs(delta) > 1) {
+      window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
     }
   });
   const setFourOptions = async (labels: string[], checked: boolean) => {
@@ -988,7 +992,6 @@ test("desktop and mobile: ten supplied visual concepts have working previews and
   await page.goto("/");
   const mobile=(page.viewportSize()?.width||1440)<=720;
   const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
-    element.scrollIntoView({ block: "center", inline: "nearest" });
     const header = document.querySelector(".topbar");
     const dock = document.querySelector(".ax-mobile-dock");
     const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
@@ -998,8 +1001,11 @@ test("desktop and mobile: ten supplied visual concepts have working previews and
     const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
     const rect = element.getBoundingClientRect();
     const delta = rect.top + rect.height / 2 - safeCenter;
-    if (document.scrollingElement && Math.abs(delta) > 1) {
-      document.scrollingElement.scrollTop += delta;
+    // AXIVESTRA intentionally uses smooth document scrolling. Browser acceptance
+    // must position touch targets instantly so the fixed header/dock cannot cover
+    // them while Playwright waits for stability.
+    if (Math.abs(delta) > 1) {
+      window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
     }
   });
   if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
