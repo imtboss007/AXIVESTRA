@@ -7873,3 +7873,32 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .control-metric:nth-child(-n+2){border-bottom:1px solid var(--ax-ui-border,#29475a)}
   .ax-modern-shell .ax-dashboard-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Touch-first interaction: do not animate card transforms under a finger. */
+@media (max-width: 720px) and (hover: none) and (pointer: coarse) {
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node,
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node:hover,
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node:focus-visible,
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node.is-focused {
+    transform: none;
+    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+  }
+}
+
+/* Report options remain finger-sized and visually distinct on compact screens. */
+@media (max-width: 640px) {
+  .ax-modern-shell .ax-hub-export-options label:not(:first-child) {
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid rgba(117, 183, 194, .2);
+    border-radius: 9px;
+    background: rgba(12, 37, 55, .72);
+  }
+  .ax-modern-shell .ax-hub-export-options label:not(:first-child) input {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    accent-color: #53d7c2;
+  }
+}
