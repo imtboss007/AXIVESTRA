@@ -145,6 +145,21 @@ test("mobile: explorer and all workspaces remain usable in responsive layout", a
   test.setTimeout(90_000);
   test.skip(testInfo.project.name !== "mobile-chromium", "Mobile-only responsive checks.");
   await page.setViewportSize({ width: 390, height: 844 });
+  const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
+    element.scrollIntoView({ block: "center", inline: "nearest" });
+    const header = document.querySelector(".topbar");
+    const dock = document.querySelector(".ax-mobile-dock");
+    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+    const dockTop = dock && getComputedStyle(dock).display !== "none"
+      ? dock.getBoundingClientRect().top
+      : window.innerHeight;
+    const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
+    const rect = element.getBoundingClientRect();
+    const delta = rect.top + rect.height / 2 - safeCenter;
+    if (document.scrollingElement && Math.abs(delta) > 1) {
+      document.scrollingElement.scrollTop += delta;
+    }
+  });
   await openExplorer(page);
   const hub = page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" });
   await expect(hub.locator("button.ax-orbit-node")).toHaveCount(17);
@@ -244,7 +259,7 @@ test("mobile: explorer and all workspaces remain usable in responsive layout", a
   for (const name of expectedModules) {
     const node = hub.getByRole("button", { name: "Inspect " + name + " details" });
     await expect(node).toBeVisible();
-    await node.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest" }));
+    await centerForMobileInteraction(node);
     await node.tap();
     await expect(node).toHaveAttribute("aria-pressed", "true");
     await expect(hub.getByRole("region", { name: name + " module details" })).toBeVisible();
@@ -473,13 +488,26 @@ test("desktop and mobile: all report views independently include or omit contact
       await expect(box).toBeChecked();
     }
   };
+  const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
+    element.scrollIntoView({ block: "center", inline: "nearest" });
+    const header = document.querySelector(".topbar");
+    const dock = document.querySelector(".ax-mobile-dock");
+    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+    const dockTop = dock && getComputedStyle(dock).display !== "none"
+      ? dock.getBoundingClientRect().top
+      : window.innerHeight;
+    const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
+    const rect = element.getBoundingClientRect();
+    const delta = rect.top + rect.height / 2 - safeCenter;
+    if (document.scrollingElement && Math.abs(delta) > 1) {
+      document.scrollingElement.scrollTop += delta;
+    }
+  });
   const setFourOptions = async (labels: string[], checked: boolean) => {
     for (const label of labels) {
       const box = page.getByRole("checkbox", { name: label, exact: true });
-      // The sticky topbar and bottom dock can cover a checkbox that is merely
-      // partially visible. Center it before clicking so this tests the real target.
       if ((page.viewportSize()?.width || 1440) <= 720) {
-        await box.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest" }));
+        await centerForMobileInteraction(box.locator("xpath=.."));
       }
       if (checked) await box.check(); else await box.uncheck();
       await expect(box).toHaveJSProperty("checked", checked);
@@ -959,13 +987,34 @@ test("desktop and mobile: Settings jump navigation exposes data, device and audi
 test("desktop and mobile: ten supplied visual concepts have working previews and controls", async ({ page }) => {
   await page.goto("/");
   const mobile=(page.viewportSize()?.width||1440)<=720;
+  const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
+    element.scrollIntoView({ block: "center", inline: "nearest" });
+    const header = document.querySelector(".topbar");
+    const dock = document.querySelector(".ax-mobile-dock");
+    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+    const dockTop = dock && getComputedStyle(dock).display !== "none"
+      ? dock.getBoundingClientRect().top
+      : window.innerHeight;
+    const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
+    const rect = element.getBoundingClientRect();
+    const delta = rect.top + rect.height / 2 - safeCenter;
+    if (document.scrollingElement && Math.abs(delta) > 1) {
+      document.scrollingElement.scrollTop += delta;
+    }
+  });
   if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
   await page.locator(".nav-list").getByRole("button",{name:"UI Experience Studio",exact:true}).click();
   await page.getByRole("button",{name:"Visual concepts",exact:true}).click();
   const selector=page.getByRole("navigation",{name:"Visual experiment selector"});
   await expect(selector.getByRole("button")).toHaveCount(10);
   const open=async(name:string)=>{
-    await selector.getByRole("button",{name:new RegExp(name,"i")}).click();
+    const option=selector.getByRole("button",{name:new RegExp(name,"i")});
+    if(mobile){
+      await centerForMobileInteraction(option);
+      await option.tap();
+    }else{
+      await option.click();
+    }
     await expect(page.getByRole("heading",{name,level:4})).toBeVisible();
   };
   await open("Particle scatter");
