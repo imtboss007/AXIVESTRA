@@ -7821,6 +7821,34 @@ h2,h3{color:#e5f2fc}
 }
 .ax-modern-shell .ax-dashboard-shortcut-icon{border-radius:0;background:transparent}
 
+/* Mobile acceptance fixes: usable orbit inspection targets and clear report controls. */
+@media(max-width:720px){
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node-inspect{
+    width:44px;
+    height:44px;
+    min-width:44px;
+    min-height:44px;
+    top:4px;
+    right:4px;
+    border-radius:12px;
+  }
+  .ax-modern-shell .ax-hub-export-options label,
+  .ax-modern-shell .ax-followup-export__options label,
+  .ax-modern-shell .ax-module-export-tools label{
+    min-height:44px;
+    padding:7px 8px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .ax-modern-shell .ax-hub-export-options input,
+  .ax-modern-shell .ax-followup-export__options input,
+  .ax-modern-shell .ax-module-export-tools input{
+    width:18px;
+    height:18px;
+    flex:0 0 18px;
+  }
+}
+
 /* Closing dashboard actions remain available without adding another pair of large cards. */
 .ax-modern-shell .enterprise-bottom-grid{gap:22px}
 .ax-modern-shell .enterprise-bottom-grid>.panel-card{
