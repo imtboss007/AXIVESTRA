@@ -244,7 +244,9 @@ test("mobile: explorer and all workspaces remain usable in responsive layout", a
   for (const name of expectedModules) {
     const node = hub.getByRole("button", { name: "Inspect " + name + " details" });
     await expect(node).toBeVisible();
-    await node.click({ force: true });
+    await node.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest" }));
+    await node.tap();
+    await expect(node).toHaveAttribute("aria-pressed", "true");
     await expect(hub.getByRole("region", { name: name + " module details" })).toBeVisible();
     await hub.getByRole("button", { name: "Close module details" }).click();
   }
@@ -474,6 +476,11 @@ test("desktop and mobile: all report views independently include or omit contact
   const setFourOptions = async (labels: string[], checked: boolean) => {
     for (const label of labels) {
       const box = page.getByRole("checkbox", { name: label, exact: true });
+      // The sticky topbar and bottom dock can cover a checkbox that is merely
+      // partially visible. Center it before clicking so this tests the real target.
+      if ((page.viewportSize()?.width || 1440) <= 720) {
+        await box.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest" }));
+      }
       if (checked) await box.check(); else await box.uncheck();
       await expect(box).toHaveJSProperty("checked", checked);
     }
