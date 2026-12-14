@@ -7902,3 +7902,21 @@ h2,h3{color:#e5f2fc}
     accent-color: #53d7c2;
   }
 }
+
+
+/* A deliberate grid is a stationary inspection surface, not a moving orbit. */
+.ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-card-float,
+.ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-card-float::before {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto;
+}
+@media (max-width: 720px) and (hover: none) and (pointer: coarse) {
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node,
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node:hover,
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node:focus-visible,
+  .ax-modern-shell .ax-orbit-hub.is-grid-view .ax-orbit-node.is-focused {
+    transform: none !important;
+    transition: none !important;
+  }
+}
