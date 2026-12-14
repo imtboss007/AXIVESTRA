@@ -1877,15 +1877,25 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     if (section === active) { applyNavigation(); return; }
     const prefersReducedMotion = experienceSettings.reducedMotion ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const compactViewport = window.matchMedia("(max-width: 720px)").matches;
     const transitionDocument = document as Document & {
-      startViewTransition?: (callback: () => void) => unknown;
+      startViewTransition?: (callback: () => void) => { finished?: Promise<unknown> };
     };
-    if (prefersReducedMotion || !transitionDocument.startViewTransition) {
+    // Mobile browser chrome and the soft keyboard can resize the viewport while a
+    // document transition is running. Use direct navigation on compact screens.
+    if (prefersReducedMotion || compactViewport || !transitionDocument.startViewTransition) {
       applyNavigation();
       return;
     }
-    try { transitionDocument.startViewTransition(applyNavigation); }
-    catch { applyNavigation(); }
+    try {
+      const transition = transitionDocument.startViewTransition(applyNavigation);
+      // A desktop resize/rotation may still abort a transition after it starts.
+      // The route update is idempotent, so retain a safe fallback without an
+      // unhandled promise rejection.
+      void transition.finished?.catch(() => applyNavigation());
+    } catch {
+      applyNavigation();
+    }
   };
   const addCustomModule = () => {
     if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
