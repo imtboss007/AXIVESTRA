@@ -21,9 +21,14 @@
 ## Existing production patterns retained
 
 - Module workbenches already provide counted status filters, sorting, record search feedback and contextual empty states with real create/clear actions.
-- Module workbench search is based on saved record fields and partial text matching; the Studio forgiving-search preview demonstrates accent/case normalisation locally.
+- Module workbench search now normalises accents, case and repeated whitespace across saved record fields while preserving partial matching. The shared helper is `src/lib/normalize-search.mjs`; unit checks cover “CAFÉ” / “cafe”, case, partial terms and empty queries.
 - Shared navigation uses labelled destinations; icon-only controls retain accessible names where implemented.
 - All newly introduced financial, date and address previews are clearly sample-only and do not write to portfolio, transaction or property records.
+
+## Production change in this increment
+
+- The live Module Workbench's record search now uses `normalizeSearchText` from `src/lib/normalize-search.mjs`. Search remains scoped to the existing record title, location, status, contacts, notes, next-action and module-data fields. No data is changed or sent to an external service.
+- The helper is covered by `scripts/module-workbench-techniques.test.mjs`; this tests the normalisation behaviour, not just the presence of a UI control.
 
 ## Implementation decisions
 
