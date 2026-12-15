@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Sparkles,Waves} from "lucide-react";
 import {UI_THEME_PRESETS,type UIExperienceSettings} from "./lib/ui-experience.mjs";
 import UXPrinciplesLab from "./UXPrinciplesLab";
+import UXToolkitLab from "./UXToolkitLab";
 import CreativeConceptsLab from "./CreativeConceptsLab";
 import VisualSystemsLab from "./VisualSystemsLab";
 import ParticleMorphField, {type ParticleMorphShape} from "./ParticleMorphField";
@@ -108,7 +109,7 @@ function ParticleField({quality,reducedMotion}:{quality:UIExperienceSettings["vf
 }
 
 export default function UIExperienceStudio({settings,onChange}:Props){
- const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"techniques"|"concepts"|"visual"|"map">("presets");
+ const [tab,setTab]=useState<"presets"|"motion"|"principles"|"vfx"|"techniques"|"concepts"|"visual"|"map"|"ux-toolkit">("presets");
  const [effect,setEffect]=useState<string>("bloom");
  const [fieldMode,setFieldMode]=useState<FieldMode>("flow");
  const [fieldIntensity,setFieldIntensity]=useState(65);
@@ -162,6 +163,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <button type="button" className={tab==="presets"?"active":""} aria-pressed={tab==="presets"} onClick={()=>setTab("presets")}><Palette size={15}/> Presets</button>
    <button type="button" className={tab==="motion"?"active":""} aria-pressed={tab==="motion"} onClick={()=>setTab("motion")}><Activity size={15}/> Motion</button>
    <button type="button" className={tab==="principles"?"active":""} aria-pressed={tab==="principles"} onClick={()=>setTab("principles")}><Activity size={15}/> 19 Principles</button>
+    <button type="button" className={tab==="ux-toolkit"?"active":""} aria-pressed={tab==="ux-toolkit"} onClick={()=>setTab("ux-toolkit")}><Sparkles size={15}/> UX toolkit</button>
    <button type="button" className={tab==="vfx"?"active":""} aria-pressed={tab==="vfx"} onClick={()=>setTab("vfx")}><Aperture size={15}/> VFX</button>
    <button type="button" className={tab==="techniques"?"active":""} aria-pressed={tab==="techniques"} onClick={()=>setTab("techniques")}><Layers3 size={15}/> Reference Register</button>
    <button type="button" className={tab==="concepts"?"active":""} aria-pressed={tab==="concepts"} onClick={()=>setTab("concepts")}><Aperture size={15}/> Visual concepts</button>
@@ -223,6 +225,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <p className="ax-studio-note">Speed scales duration inversely. The preview supports manual replay, hover/focus and settings-change triggers. OS and in-app reduced-motion settings suppress non-essential animation.</p>
   </section>}
   {tab==="principles"&&<UXPrinciplesLab reducedMotion={settings.reducedMotion}/>}
+   {tab==="ux-toolkit"&&<UXToolkitLab reducedMotion={settings.reducedMotion}/>}
   {tab==="vfx"&&<div className="ax-studio-layout">
    <section className="ax-studio-controls">
     <div className="ax-studio-title"><div><strong>Effect modules</strong><small>Original, browser-native implementations; opt-in and quality-capped</small></div><span>{EFFECTS.length} previews</span></div>
