@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const workbench = fs.readFileSync("src/ModuleWorkbench.tsx", "utf8");
+const {normalizeSearchText,matchesSearchText}=await import("../src/lib/normalize-search.mjs");
 const css = fs.readFileSync("src/styles.css", "utf8");
 
 const checks = [
   ["quick filters use real record counts for all, follow-up, no follow-up and data attention", workbench.includes('>All <b>{records.length}</b>') && workbench.includes('>Follow-up set <b>{followups}</b>') && workbench.includes('>No follow-up <b>{followUpMissingCount}</b>') && workbench.includes('>Needs attention <b>{missingData}</b>')],
   ["needs-attention filter uses the existing record completeness rule", workbench.includes('(filter === "Needs attention" && needsAttention(record))')],
-  ["record search is labelled and clearable", workbench.includes('aria-label={"Search " + moduleName + " records"}') && workbench.includes('aria-label="Clear record search"')],
+  ["record search is labelled, clearable, case-insensitive and accent-insensitive", workbench.includes('aria-label={"Search " + moduleName + " records"}') && workbench.includes('aria-label="Clear record search"') && workbench.includes("normalizeSearchText(query)") && workbench.includes("normalizeSearchText([record.title")],
   ["sort modes preserve the default order and offer title, value and next follow-up", workbench.includes('value="default">Default order') && workbench.includes('value="title">Name A–Z') && workbench.includes('value="value-desc">Highest value') && workbench.includes('value="follow-up">Next follow-up')],
   ["compact and comfortable card density are stateful controls", workbench.includes('setDensity("comfortable")') && workbench.includes('setDensity("compact")') && workbench.includes('density==="compact"?"is-compact"')],
   ["result count is announced politely", workbench.includes('className="ax-module-result-count" aria-live="polite"')],
@@ -29,6 +30,12 @@ const checks = [
 
 
 ];
+
+assert.equal(normalizeSearchText("  CAFÉ   Central "), "cafe central", "Search normalizes accents, case and repeated whitespace.");
+assert.equal(matchesSearchText("Bengaluru, Karnataka", "beng"), true, "Partial location matching remains available.");
+assert.equal(matchesSearchText("Mysuru", "MYS"), true, "Search is case-insensitive.");
+assert.equal(matchesSearchText("Café Central", "cafe"), true, "Search is accent-insensitive.");
+assert.equal(matchesSearchText("Property register", "   "), true, "An empty query does not filter out records.");
 
 for (const [label, passed] of checks) {
   assert.ok(passed, label);
