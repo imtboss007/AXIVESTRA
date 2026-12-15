@@ -3,6 +3,7 @@ import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } fro
 import { downloadIntelligencePdf, downloadIntelligencePptx, downloadExcelWorkbook } from "./lib/report-export.mjs";
 import { parseFollowUps } from "./lib/follow-ups";
 import AxivestraMagnet from "./AxivestraMagnet";
+import { normalizeSearchText } from "./lib/normalize-search.mjs";
 import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
 
 type ModuleRecord = {
@@ -118,9 +119,9 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
 
   const needsAttention = (record: ModuleRecord) => !record.location || !record.value || (fields.length > 0 && fields.some(field => !String(record.moduleData?.[field.key] || "").trim()));
   const filtered = useMemo(() => {
-    const search = query.trim().toLocaleLowerCase();
+    const search = normalizeSearchText(query);
     const matching = records.filter(record => {
-      const text = [record.title, record.location, record.status, record.contact, record.nextAction, record.notes, ...Object.values(record.moduleData || {})].join(" ").toLocaleLowerCase();
+      const text = normalizeSearchText([record.title, record.location, record.status, record.contact, record.nextAction, record.notes, ...Object.values(record.moduleData || {})].join(" "));
       const matchesFilter = filter === "All" ||
         record.status === filter ||
         (filter === "Follow-up set" && Boolean(record.nextFollowUpDate)) ||
