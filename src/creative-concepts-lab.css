@@ -102,3 +102,23 @@
 @media(max-width:700px){.ax-cc-header{flex-direction:column}.ax-cc-workbench-head{flex-direction:column}.ax-cc-workbench-head>small{max-width:none}.ax-cc-controls{grid-template-columns:1fr}.ax-cc-flavour-stage{grid-template-columns:minmax(0,1fr) 112px;gap:10px;padding:13px}.ax-cc-bottle .body{width:90px;height:128px}.ax-cc-spiral{transform:scale(.85) rotateX(-14deg)}.ax-cc-portal-letter{font-size:210px}}
 @media(max-width:420px){.ax-cc-workbench{padding:11px}.ax-cc-jelly-strip article{flex-basis:78%}.ax-cc-flavour-stage{grid-template-columns:minmax(0,1fr) 90px}.ax-cc-bottle .body{width:76px;height:116px}.ax-cc-spiral{transform:scale(.72) rotateX(-14deg)}}
 @media(prefers-reduced-motion:reduce){.ax-creative-concepts *, .ax-creative-concepts *::before,.ax-creative-concepts *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.ax-cc-gravity-sheet.dropped{transform:none;opacity:1}.ax-cc-road-scene.driving .ax-cc-road-car{transform:none}.ax-cc-tunnel-frame{transition:none}}
+
+
+/* Keep the horizontal experiment picker reachable below the sticky app header. */
+@media(max-width:720px){
+ .ax-cc-selector{
+  position:sticky;
+  top:calc(70px + env(safe-area-inset-top));
+  z-index:20;
+  padding:8px;
+  margin:0 -3px;
+  border:1px solid var(--ax-ui-border,#294052);
+  border-radius:12px;
+  background:var(--ax-ui-bg,#071522);
+  box-shadow:0 8px 22px #0003;
+  scroll-padding-inline:8px;
+  scroll-margin-block:calc(78px + env(safe-area-inset-top)) 112px;
+  isolation:isolate;
+ }
+ .ax-cc-selector button{scroll-margin-block:calc(82px + env(safe-area-inset-top)) 116px}
+}
