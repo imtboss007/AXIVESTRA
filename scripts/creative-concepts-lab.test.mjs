@@ -22,7 +22,7 @@ for(const name of tenTips)assert.ok(toolkit.includes(name),"Missing screenshot U
 const sevenLoaders=["portfolio-zoom","sliced-letters","curtain-lift","gradient-sweep","spinning-cube","blurred-clip","hero-drop"];
 for(const name of sevenLoaders)assert.ok(toolkit.includes('"'+name+'"'),"Missing preloader: "+name);
 assert.ok(studio.includes('tab==="ux-toolkit"')&&studio.includes("UXToolkitLab"),"UX toolkit must be integrated into the Experience Studio.");
-assert.ok(toolkit.includes("aria-invalid")&&toolkit.includes('role="alert"')&&toolkit.includes('role="status"'),"Validation and live feedback must be accessible.");
+assert.ok(toolkit.includes("aria-invalid")&&toolkit.includes('role={validationError?"alert":"status"}')&&toolkit.includes('role="status"'),"Validation and live feedback must be accessible.");
 assert.ok(toolkit.includes("Illustrative address suggestions")&&toolkit.includes("no geocoder"),"Sample address data must not be misrepresented as geocoding.");
 assert.ok(toolkit.includes("reducedMotion")&&toolkitStyles.includes("prefers-reduced-motion:reduce"),"Preloaders must respect reduced motion.");
 assert.ok(styles.includes("position:sticky")&&styles.includes("scroll-margin-block"),"Mobile experiment selector must stay clear of fixed application overlays.");
