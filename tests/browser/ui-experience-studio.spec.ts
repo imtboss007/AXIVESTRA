@@ -546,7 +546,8 @@ test("mobile: UX toolkit principles, practical patterns and preloaders are inter
   await page.getByRole("checkbox",{name:/Reduce motion/}).check();
   await page.getByRole("button",{name:/UX toolkit/}).click();
   await page.getByRole("button",{name:"Replay Hero drop preloader"}).click();
-  await expect(page.locator(".ax-uxt-loader-preview.hero-drop")).not.toHaveClass(/replay/);
+  await expect(page.locator(".ax-uxt-loader-preview.hero-drop .hero")).toHaveCSS("animation-name","none");
+  await expect(page.locator(".ax-uxt-sticky-actions")).toHaveCSS("position","sticky");
   const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
