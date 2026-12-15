@@ -28,6 +28,7 @@ import { isFollowUpClosed, legacyRecordFollowUp, parseFollowUps, serializeFollow
 import AxivestraOrbitalHub from "./AxivestraOrbitalHub";
 import { parsePropertyRangeQueries, propertyMatchesRange, getPropertyPriceForRangeSearch, getPropertyAreaInSquareFeet } from "./lib/property-range-search";
 import { parseIndianAmount, normalizeIndianAmount, formatIndianCompactAmount } from "./lib/indian-amount.mjs";
+import { normalizeSearchText } from "./lib/normalize-search.mjs";
 import { canonicalContactPhone, deduplicateMasterContacts, remapWorkspaceContactReferences } from "./lib/contact-directory.mjs";
 import { parseContactImport, contactsToVCard } from "./lib/contact-portability.mjs";
 import { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords, normalizeWorkspaceModuleRecords, groupWorkspaceRecordsByModule } from "./lib/workspace-backup.mjs";
@@ -501,6 +502,10 @@ const load = <T,>(key: string, fallback: T): T => {
 const saveLocal = (key: string, value: unknown) => {
   try { localStorage.setItem(storageKey(key), JSON.stringify(value)); } catch { /* browser quota errors are handled by explicit backups */ }
 };
+const localDateInputValue = () => {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+};
 
 type SyncSnapshot = DeviceSyncSnapshot;
 type DeviceSyncReply = {
@@ -660,10 +665,19 @@ type AppProps = { company?: WorkspaceCompany; userId?: string; personalUserId?: 
 
 export default function App({ company, userId, personalUserId, onSignOut, onSwitchCompany }: AppProps = {}) {
   const [active, setActive] = useState<Section>("Overview");
+  const [recentSections, setRecentSections] = useState<string[]>(() => {
+    const stored = load<unknown>("estateflow.recentSections", []);
+    return Array.isArray(stored) ? stored.filter((item): item is string => typeof item === "string").slice(0, 8) : [];
+  });
   const [customModules, setCustomModules] = useState<CustomModuleDefinition[]>(() => normalizeCustomModules(load("estateflow.customModules", [])));
   const [customModuleBuilderOpen, setCustomModuleBuilderOpen] = useState(false);
   const [editingCustomModule, setEditingCustomModule] = useState<CustomModuleDefinition | null>(null);
   const modules = useMemo(() => [...standardModules, ...customModules.map(item => ({ ...item, icon: FolderPlus }))], [customModules]);
+  const recentWorkspaceNames = useMemo(() => {
+    const available = new Set([...navigation.map(item => item.name), ...modules.map(item => item.name)]);
+    return recentSections.filter(name => available.has(name) && name !== "Overview" && name !== "Settings").slice(0, 5);
+  }, [recentSections, modules]);
+  useEffect(() => { saveLocal("estateflow.recentSections", recentSections); }, [recentSections]);
   const moduleFieldsFor = (name: string): ModuleField[] => moduleFields[name] || customModules.find(item => item.name === name)?.fields || [];
   const [experienceSettings, setExperienceSettings] = useState<UIExperienceSettings>(() => loadUIExperienceSettings());
   useEffect(() => {
@@ -1341,9 +1355,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
   };
 
+  const normalizedSearch = normalizeSearchText(search);
   const rangeSearches = useMemo(() => parsePropertyRangeQueries(search), [search]);
   const rangeSearch = rangeSearches[0] ?? null;
-  const filteredModules = rangeSearches.length ? modules : modules.filter(m => m.name.toLowerCase().includes(search.toLowerCase()));
+  const filteredModules = rangeSearches.length ? modules : modules.filter(m => normalizeSearchText(m.name).includes(normalizedSearch));
   const filteredModuleGroups = Array.from(filteredModules.reduce((groups,module)=>{
     const members=groups.get(module.group) ?? [];
     members.push(module);
@@ -1356,9 +1371,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       property.title, property.module, property.location, property.contact, property.status,
       property.surveyNumber, property.areaValue, property.areaUnit, property.dimensions,
       property.ownershipDetails, property.notes, ...Object.values(property.moduleData ?? {})
-    ].join(" ").toLowerCase();
-    return searchableText.includes(search.toLowerCase());
-  }), [properties, search, rangeSearches]);
+    ].join(" ");
+    return normalizeSearchText(searchableText).includes(normalizedSearch);
+  }), [properties, normalizedSearch, rangeSearches]);
   const rangeSortedProperties = useMemo(() => {
     if (!rangeSearches.length || rangeSort === "best") return filteredProperties;
     const getSortValue = (property: PropertyRecord) => rangeSort.startsWith("price")
@@ -1413,8 +1428,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const contactProfessionOptions = [...new Set(contacts.flatMap(contact => [contact.profession, contact.designation]).filter((value): value is string => Boolean(value?.trim())).map(value=>value.trim()))].sort((a,b)=>a.localeCompare(b));
   const contactCompanyOptions = [...new Set(contacts.flatMap(contact => [contact.associatedCompany, contact.employer]).filter((value): value is string => Boolean(value?.trim())).map(value=>value.trim()))].sort((a,b)=>a.localeCompare(b));
   const filteredContacts = contacts.filter(contact => {
-    const text = [contact.name, contact.phone, contact.email, contact.role, ...contactRolesOf(contact), contact.customRoles, contact.profession, contact.designation, contact.employer, contact.associatedCompany, contact.relationshipNotes, contact.notes].filter(Boolean).join(" ").toLowerCase();
-    const matchesSearch = text.includes(search.toLowerCase().trim());
+    const text = [contact.name, contact.phone, contact.email, contact.role, ...contactRolesOf(contact), contact.customRoles, contact.profession, contact.designation, contact.employer, contact.associatedCompany, contact.relationshipNotes, contact.notes].filter(Boolean).join(" ");
+    const matchesSearch = normalizeSearchText(text).includes(normalizedSearch);
     const roles = contactRolesOf(contact).map(role=>role.toLowerCase());
     const matchesRole = contactRoleFilters.length === 0 || contactRoleFilters.some(role=>roles.includes(role.toLowerCase()));
     const matchesProfession = !contactProfessionFilter || [contact.profession,contact.designation].some(value=>value?.trim()===contactProfessionFilter);
@@ -1869,6 +1884,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
   const go = (section: Section) => {
     const applyNavigation = () => {
+      if (section !== "Overview" && section !== "Settings" && section !== "UI Experience Studio") {
+        setRecentSections(current => current[0] === section ? current : [String(section), ...current.filter(item => item !== section)].slice(0, 8));
+      }
       setActive(section);
       setMobileMenu(false);
       setNotice("");
@@ -2596,7 +2614,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       <section className="main-panel">
         <header className={"topbar" + (topbarCompact ? " is-compact" : "")}><button ref={mobileMenuToggleRef} type="button" className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu" aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu}><Menu size={21} /></button>
           <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active === "Sharing Property" ? "Property Sharing" : active}</strong></div>
-          <div className="top-actions"><label className="search-box"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search records..." /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
+          <div className="top-actions"><label className="search-box"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
         </header>
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore all 17 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
@@ -2731,6 +2749,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 </div>
               </section>
             </AxivestraSpotlight>
+            {recentWorkspaceNames.length > 0 && <section className="ax-recent-workspaces" aria-labelledby="ax-recent-workspaces-title">
+              <div className="ax-recent-workspaces__heading"><div><span className="section-kicker">CONTINUE WORKING</span><h2 id="ax-recent-workspaces-title">Recently viewed</h2></div><small>Recent workspaces on this device</small></div>
+              <nav className="ax-recent-workspaces__list" aria-label="Recently viewed workspaces">
+                {recentWorkspaceNames.map(name => <button type="button" key={name} data-testid={"recent-workspace-" + name} onClick={() => go(name)}><Clock3 size={14} aria-hidden="true"/><span>{name}</span><ArrowUpRight size={13} aria-hidden="true"/></button>)}
+              </nav>
+            </section>}
             <div className="stats-grid institutional-stats">
               <Stat label="Active records" value={activeRecordCount} icon={<LandPlot size={18}/>} />
               <Stat label="Startup pipeline" value={startupCount} icon={<Rocket size={18}/>} />
@@ -3453,6 +3477,22 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const [showBlankFieldsOnly,setShowBlankFieldsOnly]=useState(false);
   const [focusModuleFieldKey,setFocusModuleFieldKey]=useState("");
   const [linkedPropertyQuery,setLinkedPropertyQuery]=useState("");
+  const [locationSuggestionsOpen,setLocationSuggestionsOpen]=useState(false);
+  const normalizedLocationQuery = normalizeSearchText(form.location);
+  const savedLocationSuggestions = useMemo(() => {
+    if (normalizedLocationQuery.length < 2) return [];
+    const frequency = new Map<string, number>();
+    for (const record of properties) {
+      const location = String(record.location || "").trim();
+      if (!location || record.id === initial?.id) continue;
+      frequency.set(location, (frequency.get(location) || 0) + 1);
+    }
+    return Array.from(frequency.entries())
+      .filter(([location]) => normalizeSearchText(location).includes(normalizedLocationQuery) && normalizeSearchText(location) !== normalizedLocationQuery)
+      .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+      .slice(0, 6)
+      .map(([location, count]) => ({ location, count }));
+  }, [properties, initial?.id, normalizedLocationQuery]);
   const propertyFormScrollRef=useRef<HTMLFormElement|null>(null);
   const propertyFormSteps=[
     {id:"overview",nav:"Overview",title:"Record overview",description:"Name the matter and choose its workspace. Location and value can be added now or later."},
@@ -3644,7 +3684,22 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
 {formStep===0 && <section className="ax-property-wizard-page" data-wizard-step="overview"><div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Use the same contact record across every business module. This creates a reusable link across the workspace.</p></div>
     <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
     <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));setFormStep(0);setLinkedPropertyQuery("");setShowBlankFieldsOnly(false);setFocusModuleFieldKey("");}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
-    <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div></section>}
+    <div className="form-two">
+      <div className="ax-location-field">
+        <label htmlFor="ax-property-location">Location / jurisdiction</label>
+        <input id="ax-property-location" role="combobox" aria-autocomplete="list" aria-expanded={locationSuggestionsOpen && savedLocationSuggestions.length > 0} aria-controls="ax-property-location-options" value={form.location} onFocus={()=>setLocationSuggestionsOpen(true)} onBlur={()=>setLocationSuggestionsOpen(false)} onChange={event=>{update("location",event.target.value);setLocationSuggestionsOpen(true);}} placeholder="City, state, country or court"/>
+        {locationSuggestionsOpen && savedLocationSuggestions.length > 0 && <div id="ax-property-location-options" className="ax-location-field__options" role="listbox" aria-label="Locations already saved in this workspace">
+          {savedLocationSuggestions.map(item=><button type="button" role="option" aria-selected={false} key={item.location} onMouseDown={event=>event.preventDefault()} onClick={()=>{update("location",item.location);setLocationSuggestionsOpen(false);}}><span>{item.location}</span><small>{item.count} saved record{item.count===1?"":"s"}</small></button>)}
+        </div>}
+        <small className="ax-location-field__help">Suggestions are drawn from saved records in this workspace. No external address is invented.</small>
+      </div>
+      <label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label>
+    </div>
+    <section className="ax-property-live-preview" aria-label="Live record preview" aria-live="polite">
+      <div><span>LIVE RECORD PREVIEW</span><strong>{form.title.trim() || "Untitled record"}</strong><small>{form.module} · {form.location.trim() || "Location not entered"}</small></div>
+      <div><span>HEADLINE VALUE / EXPOSURE</span><strong>{form.value.trim() ? (parseIndianAmount(form.value) === null ? "Check amount format" : formatIndianCompactAmount(parseIndianAmount(form.value))) : "Not entered"}</strong><small>Preview only; the saved record remains the source of truth.</small></div>
+    </section>
+  </section>}
 {formStep===1 && <section className="ax-property-wizard-page" data-wizard-step="people"><div className="form-two"><label>Record status<select value={form.status} onChange={event=>update("status",event.target.value)}>{["Active","Under review","Negotiation","On hold","Completed","Closed","Filed","Awaiting documents","Due diligence","Term sheet","Disbursed","Repayment","Default","Hearing scheduled","Settled"].map(status=><option key={status}>{status}</option>)}</select></label><SearchableContactPicker label="Primary contact" contacts={contacts} value={form.primaryContactId || ""} placeholder="No contact linked" onChange={value=>{const id=String(value);setForm(previous=>({...previous,primaryContactId:id,contact:contacts.find(item=>item.id===id)?.name ?? ""}));}}/></div>
     {form.contact && !form.primaryContactId && <p className="form-help">This older record has a contact name but no linked contact entry yet. Add/select the person in Contacts to create the connection.</p>}
     <SearchableContactPicker label="Other linked stakeholders (select multiple)" contacts={contacts} multiple value={(form.moduleData.__linkedContactIds ?? "").split(",").filter(Boolean)} placeholder="Search names to add stakeholders…" onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__linkedContactIds:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))} help="Use contact roles to capture borrowers, lenders, owners, brokers, lawyers, loan officers and other stakeholders on the same deal."/>
@@ -3799,7 +3854,7 @@ function TaskForm({properties,contacts,initial,defaultValues,onSave,onCancel}:{p
   const [form,setForm]=useState(()=>{
     const selectedPropertyId=initial?.propertyId || defaultValues?.propertyId || properties.find(item=>item.title===initial?.property)?.id || "";
     const selectedContactId=initial?.contactId || defaultValues?.contactId || contacts.find(item=>item.name.trim().toLowerCase()===(initial?.contactName ?? "").trim().toLowerCase())?.id || "";
-    return {title:initial?.title ?? defaultValues?.title ?? "",date:initial?.date ?? defaultValues?.date ?? new Date().toISOString().slice(0,10),
+    return {title:initial?.title ?? defaultValues?.title ?? "",date:initial?.date ?? defaultValues?.date ?? localDateInputValue(),
       time:initial?.time ?? defaultValues?.time ?? "10:00",type:initial?.type ?? defaultValues?.type ?? "Follow-up",
       propertyId:selectedPropertyId,property:initial?.property ?? defaultValues?.property ?? properties.find(item=>item.id===selectedPropertyId)?.title ?? "",
       contactId:selectedContactId,contactName:initial?.contactName ?? defaultValues?.contactName ?? contacts.find(item=>item.id===selectedContactId)?.name ?? "",
@@ -3819,7 +3874,7 @@ function FinancialForm({properties,contacts,initial,onSave,onCancel}:{properties
   const [form,setForm]=useState(()=>{
     const contactId=initial?.contactId || contacts.find(item=>item.name.trim().toLowerCase()===(initial?.party ?? "").trim().toLowerCase())?.id || "";
     return {propertyId:initial?.propertyId ?? "",property:initial?.property ?? "",contactId,type:initial?.type ?? "Receipt",
-      amount:initial?.amount ?? "",date:initial?.date ?? new Date().toISOString().slice(0,10),party:initial?.party ?? "",
+      amount:initial?.amount ?? "",date:initial?.date ?? localDateInputValue(),party:initial?.party ?? "",
       reference:initial?.reference ?? "",notes:initial?.notes ?? ""};
   });
   const [amountError,setAmountError]=useState("");
