@@ -479,3 +479,74 @@ test("mobile: visual systems lab is touch-sized, responsive and reduced-motion s
   const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+
+
+test("mobile: UX toolkit principles, practical patterns and preloaders are interactive",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile UX toolkit checks.");
+  await page.setViewportSize({width:390,height:844});
+  await openStudio(page);
+  await page.getByRole("button",{name:/UX toolkit/}).click();
+
+  await expect(page.getByRole("heading",{name:"Five UI principles"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Ten design tips for better UX"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Seven preloader directions"})).toBeVisible();
+
+  await page.getByRole("button",{name:"Complete the shape"}).click();
+  await expect(page.locator(".ax-uxt-closure-shape")).toHaveClass(/complete/);
+  const tasks=page.locator(".ax-uxt-check input");
+  await expect(tasks).toHaveCount(3);
+  await tasks.first().check();
+  await expect(page.locator(".ax-uxt-progress")).toContainText("1 of 3 steps");
+
+  await page.locator(".ax-uxt-range input").fill("4");
+  await expect(page.locator(".ax-uxt-total")).toContainText("₹74,000");
+  await page.getByRole("textbox",{name:"Workspace title"}).fill("AXIVESTRA property intelligence");
+  await expect(page.locator(".ax-uxt-live-preview")).toContainText("AXIVESTRA property intelligence");
+
+  const search=page.getByRole("searchbox",{name:"Search destinations"});
+  await search.fill("DOC");
+  await expect(page.getByRole("option",{name:"Document vault"})).toBeVisible();
+
+  await page.getByRole("textbox",{name:"Record title"}).fill("AB");
+  await page.getByRole("button",{name:"Validate field"}).click();
+  await expect(page.getByRole("alert")).toContainText("at least 4 characters");
+  await page.getByRole("textbox",{name:"Record title"}).fill("Title approved");
+  await page.getByRole("button",{name:"Validate field"}).click();
+  await expect(page.getByRole("status").filter({hasText:"Looks good"})).toBeVisible();
+
+  const address=page.getByRole("textbox",{name:"Location"});
+  await address.fill("Beng");
+  await expect(page.getByRole("option",{name:"Bengaluru, Karnataka"})).toBeVisible();
+  await page.getByRole("option",{name:"Bengaluru, Karnataka"}).click();
+  await expect(address).toHaveValue("Bengaluru, Karnataka");
+
+  await page.getByRole("button",{name:"Replay Spinning cube preloader"}).click();
+  await expect(page.locator(".ax-uxt-loader-preview.spinning-cube")).toHaveClass(/replay/);
+
+  await page.getByRole("button",{name:/Visual concepts/}).click();
+  const selector=page.getByRole("navigation",{name:"Visual experiment selector"});
+  await expect(selector.getByRole("button")).toHaveCount(10);
+  const spiral=selector.getByRole("button",{name:/Spiral gallery/i});
+  await spiral.evaluate(element=>{
+    element.scrollIntoView({block:"nearest",inline:"center",behavior:"instant"});
+    const header=document.querySelector(".topbar"),dock=document.querySelector(".ax-mobile-dock");
+    const headerBottom=header?.getBoundingClientRect().bottom??0;
+    const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:window.innerHeight;
+    const safeCenter=(Math.max(12,headerBottom+14)+Math.min(window.innerHeight-12,dockTop-14))/2;
+    const rect=element.getBoundingClientRect();
+    window.scrollTo({top:window.scrollY+rect.top+rect.height/2-safeCenter,behavior:"instant"});
+  });
+  await spiral.tap();
+  await expect(page.getByRole("heading",{name:"Spiral gallery",level:4})).toBeVisible();
+  await page.getByRole("button",{name:"Rotate spiral"}).tap();
+  await expect(page.locator(".ax-cc-spiral")).toHaveClass(/rotating/);
+
+  await page.getByRole("button",{name:/Motion/}).click();
+  await page.getByRole("checkbox",{name:/Reduce motion/}).check();
+  await page.getByRole("button",{name:/UX toolkit/}).click();
+  await page.getByRole("button",{name:"Replay Hero drop preloader"}).click();
+  await expect(page.locator(".ax-uxt-loader-preview.hero-drop")).not.toHaveClass(/replay/);
+  const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
