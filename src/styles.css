@@ -7920,3 +7920,49 @@ h2,h3{color:#e5f2fc}
     transition: none !important;
   }
 }
+
+/* Production workflow UX: saved workspace recents, real local location suggestions and a live record preview. */
+.ax-modern-shell .ax-recent-workspaces{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  min-width:0;
+  padding:13px 0;
+  border-top:1px solid rgba(117,185,177,.14);
+  border-bottom:1px solid rgba(117,185,177,.14);
+}
+.ax-modern-shell .ax-recent-workspaces__heading{display:flex;align-items:center;gap:12px;min-width:0}
+.ax-modern-shell .ax-recent-workspaces__heading h2{margin:3px 0 0;color:#e5f4f1;font:750 14px "Manrope",sans-serif}
+.ax-modern-shell .ax-recent-workspaces__heading small{color:#789ba8;font-size:9px;white-space:nowrap}
+.ax-modern-shell .ax-recent-workspaces__list{display:flex;align-items:center;gap:7px;min-width:0;max-width:70%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#315e69 transparent}
+.ax-modern-shell .ax-recent-workspaces__list button{display:inline-flex;align-items:center;gap:8px;min-height:44px;flex:0 0 auto;padding:8px 11px;border:1px solid rgba(111,181,176,.18);border-radius:9px;background:rgba(11,34,43,.72);color:#9fc7c5;font-size:10px;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.ax-modern-shell .ax-recent-workspaces__list button:hover{border-color:rgba(91,219,202,.46);background:rgba(18,62,69,.86);color:#eafff8}
+.ax-modern-shell .ax-recent-workspaces__list button svg:first-child{color:#65cfc0}
+.ax-modern-shell .ax-location-field{position:relative;display:flex;min-width:0;flex-direction:column;gap:7px}
+.ax-modern-shell .ax-location-field>label{color:var(--ax-ui-muted,#8eaaa9);font-size:10px;font-weight:750}
+.ax-modern-shell .ax-location-field>input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--ax-ui-border,#29475a);border-radius:9px;background:var(--ax-ui-surface,#0b1d2d);color:var(--ax-ui-text,#e6f4ef);font:inherit}
+.ax-modern-shell .ax-location-field>input:focus{border-color:var(--ax-ui-accent,#64d7cc);outline:3px solid color-mix(in srgb,var(--ax-ui-accent,#64d7cc) 20%,transparent);outline-offset:1px}
+.ax-modern-shell .ax-location-field__options{position:absolute;z-index:80;top:calc(100% - 20px);left:0;right:0;display:grid;max-height:230px;overflow:auto;padding:5px;border:1px solid rgba(105,199,197,.34);border-radius:10px;background:#0a1d2b;box-shadow:0 16px 34px rgba(0,0,0,.42)}
+.ax-modern-shell .ax-location-field__options button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#e2f4f1;text-align:left;font-size:11px;cursor:pointer}
+.ax-modern-shell .ax-location-field__options button:hover,.ax-modern-shell .ax-location-field__options button:focus-visible{background:#15384a;outline:2px solid #55c9c5;outline-offset:-2px}
+.ax-modern-shell .ax-location-field__options button small{color:#7da7b3;font-size:9px;white-space:nowrap}
+.ax-modern-shell .ax-location-field__help{color:#71919f;font-size:9px;line-height:1.5}
+.ax-modern-shell .ax-property-live-preview{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(180px,.8fr);gap:12px;margin-top:14px;padding:15px;border:1px solid rgba(108,187,182,.22);border-radius:11px;background:linear-gradient(118deg,rgba(10,39,51,.94),rgba(11,29,43,.92));box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.ax-modern-shell .ax-property-live-preview>div{display:flex;min-width:0;flex-direction:column;gap:5px}
+.ax-modern-shell .ax-property-live-preview>div+div{padding-left:14px;border-left:1px solid rgba(108,187,182,.18)}
+.ax-modern-shell .ax-property-live-preview span{color:#75a9b2;font-size:8px;font-weight:850;letter-spacing:1.1px}
+.ax-modern-shell .ax-property-live-preview strong{color:#e9faf4;font:750 14px "Manrope",sans-serif;overflow-wrap:anywhere}
+.ax-modern-shell .ax-property-live-preview small{color:#89aab4;font-size:9px;line-height:1.5}
+.ax-modern-shell .ax-recent-workspaces__list button:focus-visible{outline:3px solid var(--ax-ui-accent,#64d7cc);outline-offset:2px}
+@media(max-width:760px){
+  .ax-modern-shell .ax-recent-workspaces{align-items:flex-start;flex-direction:column;gap:10px}
+  .ax-modern-shell .ax-recent-workspaces__heading{width:100%;justify-content:space-between}
+  .ax-modern-shell .ax-recent-workspaces__list{width:100%;max-width:100%;padding-bottom:3px}
+  .ax-modern-shell .ax-property-live-preview{grid-template-columns:minmax(0,1fr);gap:9px;padding:12px}
+  .ax-modern-shell .ax-property-live-preview>div+div{padding:9px 0 0;border-left:0;border-top:1px solid rgba(108,187,182,.18)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ax-modern-shell .ax-recent-workspaces__list button{transition:none}
+}
+
