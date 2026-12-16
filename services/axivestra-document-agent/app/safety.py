@@ -17,7 +17,8 @@ ALLOWED_EXTENSIONS = {
 
 
 def safe_filename(value: str) -> str:
-    name = Path(str(value or "document")).name.replace("\\x00", "")
+    raw = str(value or "document").replace(chr(0), "").replace(chr(92), "/")
+    name = PurePosixPath(raw).name
     name = re.sub(r"[^A-Za-z0-9._() -]+", "_", name).strip(" .")
     return (name or "document")[:180]
 
@@ -42,7 +43,7 @@ def safe_extract_zip(payload: bytes, target: Path) -> list[Path]:
         if len(entries) > MAX_FILES:
             raise ValueError(f"ZIP contains more than {MAX_FILES} files.")
         for item in entries:
-            raw = item.filename.replace("\\\\", "/")
+            raw = item.filename.replace(chr(92), "/")
             pure = PurePosixPath(raw)
             mode = item.external_attr >> 16
             if pure.is_absolute() or any(part in ("..", "") for part in pure.parts):
