@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import {
   MessageCircle, CalendarClock, CheckCircle2, QrCode, RefreshCw, Smartphone,
   Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileDown, MapPin
@@ -67,9 +68,28 @@ function createRemoteApi(host: string, token: string): WhatsAppApi {
   const base = host.trim().replace(/\/+$/, "");
   const request = async (path: string, method: "GET" | "POST" = "GET", body?: Record<string, unknown>): Promise<CompanionResponse> => {
     if (!/^https?:\/\//i.test(base)) throw new Error("Enter an http:// local address or an https:// secured address.");
+    const headers = { "Content-Type": "application/json", "X-EstateFlow-Token": token };
+    if (Capacitor.getPlatform() === "android") {
+      const response = await CapacitorHttp.request({
+        url: base + path,
+        method,
+        headers,
+        ...(method === "POST" ? { data: body || {} } : {})
+      });
+      let data: CompanionResponse;
+      try {
+        data = typeof response.data === "string" ? JSON.parse(response.data) as CompanionResponse : response.data as CompanionResponse;
+      } catch {
+        throw new Error("The Windows PC returned an unreadable response.");
+      }
+      if (response.status < 200 || response.status >= 300 || data.ok === false) {
+        throw new Error(data.error || ("Windows PC request failed (" + response.status + ")."));
+      }
+      return data;
+    }
     const response = await fetch(base + path, {
       method,
-      headers: { "Content-Type": "application/json", "X-EstateFlow-Token": token },
+      headers,
       body: method === "POST" ? JSON.stringify(body || {}) : undefined
     });
     let data: CompanionResponse;
