@@ -53,7 +53,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
   const [selectedModules, setSelectedModules] = useState<Record<string, string>>({});
 
   const cleanEndpoint = endpoint.trim().replace(/\/+$/, "");
-  const headers = () => token.trim() ? { "X-AXIVESTRA-Agent-Token": token.trim() } : {};
+  const headers = (): Record<string, string> => token.trim() ? { "X-AXIVESTRA-Agent-Token": token.trim() } : {};
 
   useEffect(() => {
     localStorage.setItem(KEY_ENDPOINT, endpoint);
