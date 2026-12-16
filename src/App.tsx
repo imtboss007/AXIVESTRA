@@ -10,6 +10,7 @@ import {
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import DocumentAgentPanel from "./DocumentAgentPanel";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import { OverviewCommandDeck, ContactsRelationshipSnapshot, FinancialsFlowPanel } from "./WorkspaceInsightPanels";
 import IntentCanvas from "./IntentCanvas";
@@ -2010,6 +2011,59 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     closePropertyForm();
     setNotice("Property record saved on this device.");
   };
+  const acceptDocumentAgentDocument = async (item: {
+    file_id: string; filename: string; sha256: string; document_type: string;
+    confidence: number; fields: Array<{ key: string; value: string; evidence: string; confidence: number; evidence_verified?: boolean }>;
+  }, destinationModule: string, original: File) => {
+    if (company?.role === "read_only") throw new Error("Read-only company access cannot create module records.");
+    const alreadyImported = properties.find(record => record.moduleData?.__sourceFileId === item.file_id);
+    if (alreadyImported) {
+      setNotice("This source file has already been imported into " + alreadyImported.module + ".");
+      return;
+    }
+    const recordId = uid();
+    const title = item.filename.replace(/\\.[^.]+$/, "") || item.filename;
+    const createdAt = new Date().toISOString();
+    const fieldValues: Record<string, string> = {};
+    for (const field of item.fields || []) {
+      if (field?.key && field.value) fieldValues[field.key] = String(field.value);
+    }
+    const evidence = JSON.stringify((item.fields || []).map(field => ({
+      key: field.key, value: field.value, evidence: field.evidence,
+      confidence: field.confidence, evidenceVerified: Boolean(field.evidence_verified)
+    })));
+    const record: PropertyRecord = {
+      id: recordId, title, module: destinationModule, location: "", value: "",
+      status: "Needs review", contact: "", notes: "Created from Document Intelligence Centre. Verify every extracted value against the retained source document before relying on it.",
+      createdAt, surveyNumber: fieldValues.survey_number || "", ownershipDetails: "",
+      areaValue: "", areaUnit: "", dimensions: "", ratePerUnit: "",
+      moduleData: {
+        ...fieldValues,
+        __sourceFileId: item.file_id,
+        __sourceSha256: item.sha256,
+        __sourceFileName: item.filename,
+        __sourceDocumentType: item.document_type,
+        __documentAgentConfidence: String(item.confidence),
+        __documentAgentEvidence: evidence
+      }
+    };
+    const fileId = uid();
+    const documentRecord: DocumentRecord = {
+      id: fileId, propertyId: recordId, property: title, contactId: "",
+      name: original.name || item.filename, category: item.document_type || "Other",
+      storagePath: fileId, mimeType: original.type || "application/octet-stream",
+      sizeBytes: original.size, expiresOn: "", notes: "Source retained from Document Intelligence Centre · SHA-256 " + item.sha256,
+      createdAt
+    };
+    await localDb.documents.put({ ...documentRecord, companyId: company?.id || "", file: original });
+    setDocuments(previous => [documentRecord, ...previous.filter(row => row.id !== fileId)]);
+    setProperties(previous => [record, ...previous]);
+    setAuditEvents(previous => [{
+      id: uid(), at: createdAt, action: "created", entity: "Document Agent import",
+      recordId, label: "Document extracted and added to " + destinationModule + " · " + item.filename
+    }, ...previous].slice(0, 500));
+    setNotice("Approved source saved in the Documents vault and added to " + destinationModule + ". Review the extracted module fields.");
+  };
   const saveFollowUp = ({ propertyId, entry }: FollowUpDraft) => {
     if (company?.role === "read_only") {
       setNotice("Read-only company access cannot add or change follow-ups.");
@@ -3122,6 +3176,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           {active === "Documents" && <section className="data-panel">
             <div className="section-heading"><div><h2>Document vault</h2><p>{documents.length} saved documents · documents sync with your linked PC</p></div><div className="finance-actions"><button className="secondary-button" disabled={documentVaultBusy} onClick={()=>void exportDocumentVault()}>{documentVaultBusy?"Working…":"Export vault backup"}</button><label className={"secondary-button "+(documentVaultBusy?"disabled":"")}>Import vault backup<input type="file" accept=".json,application/json" disabled={documentVaultBusy} hidden onChange={event=>{const file=event.target.files?.[0];if(file)void importDocumentVault(file);event.currentTarget.value="";}}/></label></div></div>
             <div className="notice notice-warn">Documents are saved in this browser/app's local database. They do not sync to your PC or other phone automatically. Download important files separately before changing devices or clearing app data.</div>
+            <DocumentAgentPanel modules={[...modules.map(item => item.name), "All Properties"]} readOnly={company?.role === "read_only"} onApprove={acceptDocumentAgentDocument}/>
             <div className="document-upload-card">
               <div className="form-two">
                 <label>Document category<select value={documentCategory} onChange={event=>setDocumentCategory(event.target.value)}>{["Sale deed","Encumbrance Certificate","RTC / Pahani","Khata","Tax receipt","Loan document","JV / JDA agreement","Legal opinion","Identity / KYC","Other"].map(value=><option key={value}>{value}</option>)}</select></label>
