@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   MessageCircle, CalendarClock, CheckCircle2, QrCode, RefreshCw, Smartphone,
-  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileDown
+  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileDown, MapPin
 } from "lucide-react";
 import {
   cancelCloudWhatsAppMessage, getCloudWhatsAppStatus, listCloudWhatsAppMessages,
@@ -623,6 +623,21 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     finally { setChatBrowserBusy(false); }
   };
 
+  const useWhatsAppSharedLocation = (item: WhatsAppChatMessage) => {
+    if (!item.isLocation || !Number.isFinite(item.locationLatitude) || !Number.isFinite(item.locationLongitude)) {
+      inform("This WhatsApp message does not contain readable map coordinates.");
+      return;
+    }
+    const address = item.locationAddress || item.text || "";
+    onImportWhatsAppLocation?.({
+      latitude: Number(item.locationLatitude).toFixed(7),
+      longitude: Number(item.locationLongitude).toFixed(7),
+      address,
+      source: "whatsapp"
+    });
+    inform("WhatsApp shared location selected. AXIVESTRA opened a new module record with these coordinates.");
+  };
+
   const importWhatsAppAttachments = async () => {
     if (!api || !onImportWhatsAppDocuments) { inform("Document import is not available in this connection."); return; }
     const selected = whatsAppChatMessages.filter(message => message.isDocument && selectedAttachmentIds.includes(message.id));
@@ -787,14 +802,16 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
             : <div className="wa-chat-message-list">
               {whatsAppChatMessages.length === 0
                 ? <p className="wa-muted">No messages are currently cached for this conversation.</p>
-                : whatsAppChatMessages.map(item=><label className={"wa-chat-message-row "+(item.isDocument?"has-attachment":"")} key={item.id}>
-                    {item.isDocument ? <input type="checkbox" checked={selectedAttachmentIds.includes(item.id)} disabled={chatBrowserBusy} onChange={event=>setSelectedAttachmentIds(current=>event.target.checked?[...current,item.id]:current.filter(id=>id!==item.id))}/> : <span className="wa-chat-message-spacer"/>}
-                    <span className="wa-chat-message-copy"><strong>{item.fileName || (item.fromMe ? "You" : item.pushName || "WhatsApp message")}</strong>
-                      <small>{item.text || item.fileName || (item.hasMedia ? "Attachment" : "No text preview")} {item.timestamp ? " · "+new Date(item.timestamp).toLocaleString() : ""}</small>
+                : whatsAppChatMessages.map(item=><article className={"wa-chat-message-row "+(item.isDocument?"has-attachment":"")+(item.isLocation?" has-location":"")} key={item.id}>
+                    {item.isDocument ? <input aria-label={"Select "+(item.fileName || "attachment")} type="checkbox" checked={selectedAttachmentIds.includes(item.id)} disabled={chatBrowserBusy} onChange={event=>setSelectedAttachmentIds(current=>event.target.checked?[...current,item.id]:current.filter(id=>id!==item.id))}/> : <span className="wa-chat-message-spacer"/>}
+                    <span className="wa-chat-message-copy"><strong>{item.isLocation?"Shared location":item.fileName || (item.fromMe ? "You" : item.pushName || "WhatsApp message")}</strong>
+                      <small>{item.locationAddress || item.text || item.fileName || (item.hasMedia ? "Attachment" : "No text preview")} {item.timestamp ? " · "+new Date(item.timestamp).toLocaleString() : ""}</small>
                       {item.isDocument&&<small>{item.mimeType||"File"}{item.fileLength?" · "+(item.fileLength/1024/1024).toFixed(2)+" MB":""}</small>}
+                      {item.isLocation&&<small>{item.locationLatitude}, {item.locationLongitude}</small>}
                     </span>
                     {item.isDocument&&<span className="wa-chat-attachment-tag">Select file</span>}
-                  </label>)}
+                    {item.isLocation&&<button type="button" className="secondary-button wa-chat-location-use" onClick={()=>useWhatsAppSharedLocation(item)}><MapPin size={14}/>Use in module</button>}
+                  </article>)}
             </div>}
       <p className="wa-local-storage-note">Only the files you select are downloaded. Attachment bytes are fetched from your linked WhatsApp session, then copied into the AXIVESTRA local document vault. The linked-device cache is local to the Windows companion; this is not a PC-free connection.</p>
     </section>
