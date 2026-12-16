@@ -50,3 +50,10 @@ def test_suggested_filename_uses_only_extracted_values_and_original_extension():
     assert name.endswith(".pdf")
     assert "Mohan_Kumar" in name
     assert "/" not in name
+
+
+def test_fallback_extracts_expiry_and_renewal_dates():
+    fields = _fallback_fields("Document valid until: 31.12.2027; Renewal date: 01.01.2028")
+    values = {row["key"]: row["value"] for row in fields}
+    assert values["expiry_date"] == "31.12.2027"
+    assert values["renewal_date"] == "01.01.2028"
