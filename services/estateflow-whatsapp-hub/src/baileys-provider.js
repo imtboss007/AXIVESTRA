@@ -136,7 +136,7 @@ export function createBaileysProvider(config) {
           const media = content.documentMessage || content.imageMessage || null;
           if (media) {
             const mimetype = String(media.mimetype || (content.imageMessage ? "image/jpeg" : "application/octet-stream")).toLowerCase();
-            const supported = /^(application\\/pdf|application\\/zip|application\\/x-zip-compressed|application\\/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet|presentationml\\.presentation)|text\\/(plain|csv)|image\\/(jpeg|png|webp|tiff|bmp))$/i.test(mimetype);
+            const supported = /^(application\/pdf|application\/zip|application\/x-zip-compressed|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation)|text\/(plain|csv)|image\/(jpeg|png|webp|tiff|bmp))$/i.test(mimetype);
             const filename = String(media.fileName || media.file_name || (
               "whatsapp-" + Date.now() + (mimetype === "image/png" ? ".png" : mimetype === "image/webp" ? ".webp" : mimetype === "image/tiff" ? ".tiff" : mimetype === "image/bmp" ? ".bmp" : mimetype.startsWith("image/") ? ".jpg" : mimetype === "application/zip" || mimetype === "application/x-zip-compressed" ? ".zip" : mimetype === "application/pdf" ? ".pdf" : mimetype.includes("wordprocessingml") ? ".docx" : mimetype.includes("spreadsheetml") ? ".xlsx" : mimetype.includes("presentationml") ? ".pptx" : ".txt")
             ));
