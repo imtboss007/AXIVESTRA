@@ -2012,7 +2012,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setNotice("Property record saved on this device.");
   };
   const acceptDocumentAgentDocument = async (item: {
-    file_id: string; filename: string; sha256: string; document_type: string;
+    file_id: string; filename: string; suggested_filename?: string; sha256: string; document_type: string;
     confidence: number; fields: Array<{ key: string; value: string; evidence: string; confidence: number; evidence_verified?: boolean }>;
   }, destinationModule: string, original: File) => {
     if (company?.role === "read_only") throw new Error("Read-only company access cannot create module records.");
@@ -2024,8 +2024,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
     const recordId = uid();
     const fileId = uid();
-    const titleFromFile = item.filename.replace(/\.[^.]+$/, "") || item.filename;
+    const storedFilename = item.suggested_filename || item.filename;
+    const titleFromFile = storedFilename.replace(/\.[^.]+$/, "") || storedFilename;
     const createdAt = new Date().toISOString();
+    let documentPropertyName = titleFromFile;
     const fieldValues: Record<string, string> = {};
     const moduleDataValues: Record<string, string> = {};
     for (const field of item.fields || []) {
@@ -2042,6 +2044,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       key: field.key, value: field.value, evidence: field.evidence,
       confidence: field.confidence, evidenceVerified: Boolean(field.evidence_verified)
     })));
+    const extractedSummary = (item.fields || []).slice(0, 40)
+      .map(field => String(field.key).replace(/_/g, " ") + ": " + String(field.value)).join("\n");
     let linkedContactId = "";
     if (destinationModule === "Financials") {
       const partyName = fieldValues.party_name || moduleDataValues.partyName
@@ -2054,7 +2058,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         type: fieldValues.transaction_type || moduleDataValues.transactionType || item.document_type || "Document",
         amount: fieldValues.amount || moduleDataValues.totalAmount || fieldValues.total_amount || "",
         date: fieldValues.document_date || moduleDataValues.documentDate || "",
-        party: partyName, reference: item.filename,
+        party: partyName, reference: storedFilename,
         notes: "Imported from Document Intelligence Centre. Verify amount, transaction date and party against source evidence.\n" + evidence
       };
       setFinancials(previous => [financialRecord, ...previous]);
@@ -2087,10 +2091,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           if (!primaryContact) primaryContact = match;
         }
       }
-      const extractedSummary = (item.fields || []).slice(0, 25)
-        .map(field => String(field.key).replace(/_/g, " ") + ": " + String(field.value)).join("\n");
       const recordTitle = fieldValues.property_name || moduleDataValues.propertyName
         || fieldValues.asset_name || moduleDataValues.assetName || titleFromFile;
+      documentPropertyName = recordTitle;
       const record: PropertyRecord = {
         id: recordId, title: recordTitle, module: destinationModule,
         location: fieldValues.property_address || moduleDataValues.propertyAddress || "",
@@ -2120,11 +2123,15 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
     const documentRecord: DocumentRecord = {
       id: fileId, propertyId: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : recordId,
-      property: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : titleFromFile,
+      property: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : documentPropertyName,
       contactId: linkedContactId,
-      name: original.name || item.filename, category: item.document_type || "Other",
+      name: storedFilename, category: item.document_type || "Other",
       storagePath: fileId, mimeType: original.type || "application/octet-stream",
-      sizeBytes: original.size, expiresOn: "", notes: "Source retained from Document Intelligence Centre · SHA-256 " + item.sha256,
+      sizeBytes: original.size,
+      expiresOn: fieldValues.expiry_date || fieldValues.renewal_date || fieldValues.document_expiry_date
+        || moduleDataValues.expiryDate || moduleDataValues.renewalDate || moduleDataValues.documentExpiryDate || "",
+      notes: "Source retained from Document Intelligence Centre · SHA-256 " + item.sha256
+        + (extractedSummary ? "\n\nAI-extracted fields (verify against original):\n" + extractedSummary : ""),
       createdAt
     };
     await localDb.documents.put({ ...documentRecord, companyId: company?.id || "", file: original });
