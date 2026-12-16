@@ -515,7 +515,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         return { latitude, longitude, address: String(shared.address || shared.name || shared.comment || "").slice(0, 1000) };
       }
     }
-    const linkCoordinates = String(text || "").match(/(-?\\d{1,2}\\.\\d{3,})\\s*[,;]\\s*(-?\\d{1,3}\\.\\d{3,})/);
+    const linkCoordinates = String(text || "").match(/(-?\d{1,2}\.\d{3,})\s*[,;]\s*(-?\d{1,3}\.\d{3,})/);
     if (linkCoordinates) {
       const latitude = Number(linkCoordinates[1]), longitude = Number(linkCoordinates[2]);
       if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
@@ -790,8 +790,10 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         nextSocket.ev.on("groups.upsert", records => { void upsertWhatsAppGroups(records).catch(error => { status.error = "Group sync failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("groups.update", records => { void upsertWhatsAppGroups(records).catch(error => { status.error = "Group update failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("messages.upsert", event => {
+          // Baileys marks phone-requested history/replay batches with requestId. Ignore them;
+          // only live notifications are cached and used for reply-stop rules.
+          if (event.requestId || event.type !== "notify") return;
           void cacheWhatsAppMessages(event.messages || []).catch(error => { status.error = "WhatsApp chat cache update failed: " + error.message; publish("chat-cache-error"); });
-          if (event.type !== "notify") return;
           void handleIncomingMessages(event.messages || []);
         });
         status.connecting = true;
