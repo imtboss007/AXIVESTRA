@@ -54,13 +54,13 @@ type PropertyRecord = {
   surveyNumber: string; ownershipDetails: string; areaValue: string; areaUnit: string; dimensions: string; ratePerUnit: string;
   moduleData: Record<string, string>;
 };
-type ContactRecord = { id: string; name: string; phone: string; role: string; sourceFileId?: string; roles?: string[]; customRoles?: string; email?: string; address?: string; profession?: string; employer?: string; designation?: string; businessType?: string; incomeSources?: string; associatedCompany?: string; relationshipNotes?: string; notes: string; whatsappName?: string; whatsappJid?: string };
+type ContactRecord = { id: string; name: string; phone: string; role: string; sourceFileId?: string; sourceSha256?: string; roles?: string[]; customRoles?: string; email?: string; address?: string; profession?: string; employer?: string; designation?: string; businessType?: string; incomeSources?: string; associatedCompany?: string; relationshipNotes?: string; notes: string; whatsappName?: string; whatsappJid?: string };
 type SavedWhatsAppGroup = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string };
 type TaskRecord = { id: string; title: string; date: string; time: string; type: string; property: string; propertyId?: string; contactId?: string; contactName?: string; notes: string; done: boolean; followUpContactIds?: string[]; priority?: "Low"|"Normal"|"High"|"Urgent"; nextAction?: string; createdAt?: string };
 type DocumentRecord = { id: string; propertyId: string; property: string; contactId?: string; name: string; category: string; storagePath: string; mimeType: string; sizeBytes: number; expiresOn: string; notes: string; createdAt: string };
 
-type FinancialRecord = { id: string; propertyId: string; property: string; contactId?: string; sourceFileId?: string; type: string; amount: string; date: string; party: string; reference: string; notes: string };
+type FinancialRecord = { id: string; propertyId: string; property: string; contactId?: string; sourceFileId?: string; sourceSha256?: string; type: string; amount: string; date: string; party: string; reference: string; notes: string };
 type RiskRecord = { id: string; title: string; category: string; severity: string; status: string; owner: string; dueDate: string; entity: string; propertyId?: string; contactId?: string; mitigation: string; createdAt: string };
 type ApprovalRequest = { id: string; title: string; area: string; entity: string; propertyId?: string; contactId?: string; requestedBy: string; approver: string; priority: string; status: string; rationale: string; decisionNotes: string; requestedAt: string; decidedAt: string };
 type AuditEvent = { id: string; at: string; action: "created" | "updated" | "deleted"; entity: string; recordId: string; label: string };
@@ -2016,9 +2016,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     confidence: number; fields: Array<{ key: string; value: string; evidence: string; confidence: number; evidence_verified?: boolean }>;
   }, destinationModule: string, original: File) => {
     if (company?.role === "read_only") throw new Error("Read-only company access cannot create module records.");
-    if (properties.some(record => record.moduleData?.__sourceFileId === item.file_id)
-      || financials.some(record => record.sourceFileId === item.file_id)
-      || contacts.some(record => record.sourceFileId === item.file_id)) {
+    if (properties.some(record => record.moduleData?.__sourceFileId === item.file_id || record.moduleData?.__sourceSha256 === item.sha256)
+      || financials.some(record => record.sourceFileId === item.file_id || record.sourceSha256 === item.sha256)
+      || contacts.some(record => record.sourceFileId === item.file_id || record.sourceSha256 === item.sha256)) {
       setNotice("This source file has already been imported into AXIVESTRA.");
       return;
     }
@@ -2031,6 +2031,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     for (const field of item.fields || []) {
       if (!field?.key || !field.value) continue;
       const key = String(field.key);
+      if (!/^[a-z][a-z0-9_]{0,59}$/.test(key) || ["__proto__", "prototype", "constructor"].includes(key)) continue;
       const value = String(field.value);
       fieldValues[key] = value;
       moduleDataValues[key] = value;
@@ -2049,7 +2050,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       linkedContactId = matched?.id || "";
       const financialRecord: FinancialRecord = {
         id: recordId, propertyId: "", property: "", contactId: linkedContactId || undefined,
-        sourceFileId: item.file_id,
+        sourceFileId: item.file_id, sourceSha256: item.sha256,
         type: fieldValues.transaction_type || moduleDataValues.transactionType || item.document_type || "Document",
         amount: fieldValues.amount || moduleDataValues.totalAmount || fieldValues.total_amount || "",
         date: fieldValues.document_date || moduleDataValues.documentDate || "",
@@ -2067,7 +2068,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       const contact: ContactRecord = {
         id: recordId, name: personName, phone,
         role: fieldValues.role || "Document-derived contact",
-        email, address, sourceFileId: item.file_id,
+        email, address, sourceFileId: item.file_id, sourceSha256: item.sha256,
         notes: "Imported from Document Intelligence Centre. Verify contact details against the original document.\n" + evidence
       };
       setContacts(previous => [contact, ...previous]);
