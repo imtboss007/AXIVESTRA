@@ -118,7 +118,11 @@ def _suggested_filename(document_type: str, original_filename: str, fields: list
 def _fallback_fields(text: str) -> list[dict[str, Any]]:
     fields: list[dict[str, Any]] = []
     patterns = [
-        ("document_date", r"\b(?:date|dated)\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("document_date", r"\b(?:date|dated|executed on|registered on)\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("expiry_date", r"\b(?:expiry|expires|valid until|valid up to)\s*(?:date)?\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("renewal_date", r"\b(?:renewal|renew by|renewal due)\s*(?:date)?\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("property_name", r"\b(?:property name|name of property|property known as)\s*[:\-]\s*([^\n;]{3,120})"),
+        ("document_number", r"\b(?:document|registration|instrument)\s*(?:no\.?|number)\s*[:#\-]?\s*([A-Z0-9/ -]{2,40})"),
         ("survey_number", r"\b(?:survey|sy\.?|s\.?\s*no\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/ -]{1,30})"),
         ("case_number", r"\b(?:case|petition|o\.?\s*s\.?|w\.?\s*p\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/(). -]{2,40})"),
         ("interest_rate", r"\b(?:interest|rate)\s*(?:@|of|is|:)?\s*(\d+(?:\.\d+)?)\s*%"),
