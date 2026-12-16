@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -119,13 +121,32 @@ export default function RecordLocationPicker({ initialLatitude, initialLongitude
     } finally { setBusy(false); }
   };
 
-  const useDeviceLocation = () => {
-    if (!navigator.geolocation) { setStatus("Device location is unavailable in this browser."); return; }
+  const useDeviceLocation = async () => {
     setBusy(true);
     setStatus("Requesting device location permission…");
-    navigator.geolocation.getCurrentPosition(async position => {
-      const latitude = position.coords.latitude, longitude = position.coords.longitude;
+    try {
+      let latitude = 0;
+      let longitude = 0;
       let address = "";
+      if (Capacitor.isNativePlatform()) {
+        let permission = await Geolocation.checkPermissions();
+        if (permission.location !== "granted" && permission.coarseLocation !== "granted") {
+          permission = await Geolocation.requestPermissions();
+        }
+        if (permission.location !== "granted" && permission.coarseLocation !== "granted") {
+          throw new Error("Location permission denied. Allow location access for AXIVESTRA in Android settings.");
+        }
+        const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+        latitude = position.coords.latitude;
+        longitude = position.coords.longitude;
+      } else {
+        if (!navigator.geolocation) throw new Error("Device location is unavailable in this browser.");
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+        });
+        latitude = position.coords.latitude;
+        longitude = position.coords.longitude;
+      }
       try {
         const params = new URLSearchParams({ format: "jsonv2", lat: String(latitude), lon: String(longitude), zoom: "18" });
         const response = await fetch("https://nominatim.openstreetmap.org/reverse?" + params.toString());
@@ -141,11 +162,11 @@ export default function RecordLocationPicker({ initialLatitude, initialLongitude
       setQuery(address);
       onSelect(selected);
       setStatus("Your current device location is selected. Save the record to retain it.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not read device location.");
+    } finally {
       setBusy(false);
-    }, error => {
-      setStatus(error.code === 1 ? "Location permission denied. Allow location access in Android settings." : "Could not read device location. Search an address or tap the map instead.");
-      setBusy(false);
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    }
   };
 
   return <section className="ax-map-picker">
