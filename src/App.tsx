@@ -1519,7 +1519,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const remoteUpdateTask = (_id: string, _payload: Record<string, unknown>) => {};
   const remoteDelete = (_table: string, _id: string) => {};
 
-  const uploadDocuments = async (files: File[]) => {
+  const uploadDocuments = async (files: File[], importMeta?: { category?: string; notes?: string }) => {
     if (company?.role === "read_only") { setNotice("Read-only company access cannot add or replace documents."); return; }
     const chosen = files.filter(Boolean);
     if (!chosen.length) return;
@@ -1545,9 +1545,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const stored: Array<DocumentRecord & { companyId: string; file: File }> = chosen.map(file => {
       const id = uid();
       return { id, companyId: company?.id || "", propertyId: property?.id ?? "", property: property?.title ?? "",
-        contactId: documentContact || "", name: file.name, category: documentCategory, storagePath: id,
+        contactId: documentContact || "", name: file.name, category: importMeta?.category || documentCategory, storagePath: id,
         mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
-        notes: documentNotes, createdAt: new Date().toISOString(), file };
+        notes: importMeta?.notes ?? documentNotes, createdAt: new Date().toISOString(), file };
     });
     try {
       await localDb.documents.bulkPut(stored);
@@ -2907,7 +2907,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} onNotice={setNotice}/>
              {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
-          {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
+          {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">CONTROL FRAMEWORK</span><h2>Risk & compliance register</h2><p>Track risks, owners, mitigation and time-bound actions.</p></div><button className="primary-button" onClick={()=>setShowRiskForm(true)}><Plus size={16}/> Log risk</button></div>
             <div className="risk-overview-grid"><div className="risk-overview-card"><span>High / critical open risks</span><strong>{highRiskCount}</strong></div><div className="risk-overview-card"><span>Open litigation matters</span><strong>{openLitigationCount}</strong></div><div className="risk-overview-card"><span>Overdue tasks</span><strong>{overdueTaskCount}</strong></div><div className="risk-overview-card"><span>Documents expiring in 30 days</span><strong>{expiringDocumentCount}</strong></div></div>
