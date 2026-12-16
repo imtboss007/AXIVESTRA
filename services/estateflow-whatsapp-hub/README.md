@@ -70,3 +70,16 @@ A verified private one-to-one inbound message cancels pending follow-ups for tha
 ## Scope and deployment status
 
 This adapter implements the unified interface and local queue. It still requires a running upstream gateway, server credentials, webhook configuration, and live end-to-end testing. No gateway has been deployed or linked by committing these files. See the official Meta WhatsApp Business Platform documentation for its separate compliant integration path.
+
+
+## Free local document-agent intake
+
+The Baileys linked-device transport can forward supported direct-chat PDF, ZIP, Office, text and image attachments to AXIVESTRA's independent local document-agent service.
+
+1. Start `services/axivestra-document-agent` on the same PC first. Follow that service's README and keep its default API bound to `127.0.0.1:8765`.
+2. Add the `AXIVESTRA_DOCUMENT_AGENT_*` entries from `.env.example` to this hub's real `.env`.
+3. With the default sender policy, send documents to your WhatsApp **Message yourself** chat. This is the owner's self-chat and is the only accepted source until other senders are explicitly allow-listed.
+4. To accept direct-message attachments from another number, add that number in international digits-only format to `AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SENDERS`; separate multiple numbers with commas. Group attachment intake is disabled.
+5. Open AXIVESTRA → Documents → Document Intelligence Centre to review each extraction and choose the destination module. The agent never creates module records until the user approves them in AXIVESTRA.
+
+The hub only forwards media when the active transport is the local Baileys provider. The OpenWA/WA-AKG gateway adapter does not yet forward attachment bytes. The hub does not upload documents to a hosted API; its local agent URL should remain on the same trusted machine/network. The document agent retains original uploads in its own data directory, while each approved source file is also preserved in AXIVESTRA's existing local Document Vault.
