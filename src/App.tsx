@@ -2130,7 +2130,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     await localDb.documents.put({ ...documentRecord, companyId: company?.id || "", file: original });
     setDocuments(previous => [documentRecord, ...previous.filter(row => row.id !== fileId)]);
     setAuditEvents(previous => [{
-      id: uid(), at: createdAt, action: "created", entity: "Document Agent import",
+      id: uid(), at: createdAt, action: "created" as const, entity: "Document Agent import",
       recordId, label: "Document extracted and added to " + destinationModule + " · " + item.filename
     }, ...previous].slice(0, 500));
     setNotice("Approved source saved in Documents and added to " + destinationModule + ". Review extracted fields and source evidence.");
