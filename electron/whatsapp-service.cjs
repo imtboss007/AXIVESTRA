@@ -505,6 +505,26 @@ function createWhatsAppService({ app, ipcMain, notify }) {
       || content.videoMessage?.caption || "").slice(0, 3000);
   }
 
+  function whatsappLocationDetails(content, text) {
+    const shared = content.locationMessage || content.liveLocationMessage || content.requestPhoneNumberMessage;
+    if (shared) {
+      const latitude = Number(shared.degreesLatitude);
+      const longitude = Number(shared.degreesLongitude);
+      if (Number.isFinite(latitude) && Number.isFinite(longitude)
+        && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+        return { latitude, longitude, address: String(shared.address || shared.name || shared.comment || "").slice(0, 1000) };
+      }
+    }
+    const linkCoordinates = String(text || "").match(/(-?\\d{1,2}\\.\\d{3,})\\s*[,;]\\s*(-?\\d{1,3}\\.\\d{3,})/);
+    if (linkCoordinates) {
+      const latitude = Number(linkCoordinates[1]), longitude = Number(linkCoordinates[2]);
+      if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+        return { latitude, longitude, address: String(text || "").slice(0, 1000) };
+      }
+    }
+    return null;
+  }
+
   function whatsappMediaDetails(content, messageId) {
     const candidates = [["document", content.documentMessage], ["image", content.imageMessage]];
     let kind = "", media = null;
@@ -528,11 +548,16 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         || !/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid)) continue;
       const content = unwrapWhatsAppContent(message);
       const media = whatsappMediaDetails(content, messageId);
+      const text = whatsappMessageText(content);
+      const location = whatsappLocationDetails(content, text);
       const record = {
         id: messageId, jid, fromMe: Boolean(key.fromMe), participant: String(key.participant || ""),
         pushName: String(message.pushName || ""), timestamp: Number(message.messageTimestamp || 0) * 1000,
-        text: whatsappMessageText(content), hasMedia: Boolean(media),
-        isDocument: Boolean(media), mediaKind: media?.kind || "", fileName: media?.fileName || "",
+        text, hasMedia: Boolean(media),
+        isDocument: Boolean(media), isLocation: Boolean(location),
+        locationLatitude: location?.latitude, locationLongitude: location?.longitude,
+        locationAddress: location?.address || "",
+        mediaKind: media?.kind || "", fileName: media?.fileName || "",
         mimeType: media?.mimetype || "", fileLength: media?.fileLength || 0,
         ...(media ? { rawMessage: message } : {})
       };
