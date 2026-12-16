@@ -87,3 +87,8 @@ The Hub Compose stack now starts two isolated containers: the WhatsApp Hub and t
 Run docker compose up -d --build from services/estateflow-whatsapp-hub. The first image build downloads and installs the Docling parser and Python dependencies; the first document can also download local parser weights. Those are open-source/free downloads, not paid APIs. The local Ollama connection remains optional.
 
 The hub forwards media only when the active transport is Baileys; select ESTATEFLOW_GATEWAY_PROVIDER=baileys in .env to use its linked-device transport. OpenWA/WA-AKG do not yet forward attachment bytes. By default, use the WhatsApp Message yourself chat; direct messages from other senders require AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SENDERS, and group attachments remain disabled. No file is sent to a hosted AI service. The agent retains original uploads in its own data volume, while each approved source file is also preserved in AXIVESTRA's existing local Document Vault.
+
+
+### Optional Android review from the same private LAN
+
+The document-agent port is bound to 127.0.0.1 by default. For an Android AXIVESTRA client on the same trusted Wi-Fi, set AXIVESTRA_DOCUMENT_AGENT_BIND_IP in the Hub .env to the Windows PC's private LAN IP (for example, 192.168.1.20), allow TCP 8765 only from that LAN in the Windows firewall, recreate the Compose stack, and enter `http://192.168.1.20:8765` plus the same Agent access token in the Android Document Intelligence Centre. Do not bind to 0.0.0.0 or expose this port to the public internet. Android cleartext/LAN permission behaviour must be verified on the target build; the desktop loopback route is the default supported path.
