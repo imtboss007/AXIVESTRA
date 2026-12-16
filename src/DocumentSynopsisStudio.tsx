@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import JSZip from "jszip";
 import { localDb } from "./lib/local-db";
-import { Bot, CheckSquare, FileSearch, FileText, Map, Printer, RefreshCw, Save, Sparkles, Square } from "lucide-react";
+import { Bot, CheckSquare, FileSearch, FileText, Printer, RefreshCw, Save, Sparkles, Square } from "lucide-react";
 
 type DocumentItem = {
   id: string; name: string; category: string; sizeBytes: number; mimeType: string;
