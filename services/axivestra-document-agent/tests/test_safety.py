@@ -36,3 +36,14 @@ def test_batch_limits():
     validate_batch_sizes([1, 1024])
     with pytest.raises(ValueError):
         validate_batch_sizes([0])
+
+
+def test_safe_zip_keeps_duplicate_basenames_separate(tmp_path: Path):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("first/shared.pdf", b"first")
+        archive.writestr("second/shared.pdf", b"second")
+    files = safe_extract_zip(data.getvalue(), tmp_path / "extract")
+    assert len(files) == 2
+    assert files[0].name != files[1].name
+    assert {path.read_bytes() for path in files} == {b"first", b"second"}
