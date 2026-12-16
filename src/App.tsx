@@ -2024,7 +2024,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
     const recordId = uid();
     const fileId = uid();
-    const title = item.filename.replace(/\\.[^.]+$/, "") || item.filename;
+    const title = item.filename.replace(/\.[^.]+$/, "") || item.filename;
     const createdAt = new Date().toISOString();
     const fieldValues: Record<string, string> = {};
     for (const field of item.fields || []) {
