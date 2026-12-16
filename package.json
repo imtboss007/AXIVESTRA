@@ -30,7 +30,8 @@
     "@supabase/supabase-js": "^2.118.0",
     "@capacitor-mlkit/barcode-scanning": "^6.2.0",
     "jszip": "^3.10.1",
-    "pdfjs-dist": "^4.10.38"
+    "pdfjs-dist": "^4.10.38",
+    "@capacitor/geolocation": "^6.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
