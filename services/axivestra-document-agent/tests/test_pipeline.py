@@ -24,3 +24,12 @@ def test_extracts_party_phone_and_email_with_evidence():
     assert values["party_name"] == "Jane Smith"
     assert values["phone_number"] == "+919876543210"
     assert values["email"] == "jane@example.com"
+
+
+def test_extracts_module_specific_party_roles_and_deed_number():
+    text = "Seller: Jane Smith\nBuyer: John Brown\nDeed No: ABC/2024/123"
+    fields = _fallback_fields(text)
+    values = {row["key"]: row["value"] for row in fields}
+    assert values["seller"] == "Jane Smith"
+    assert values["buyer"] == "John Brown"
+    assert values["deed_number"] == "ABC/2024/123"
