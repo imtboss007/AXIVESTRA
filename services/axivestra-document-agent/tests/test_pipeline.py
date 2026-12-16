@@ -1,6 +1,7 @@
 import asyncio
 
 from app.pipeline import _fallback_fields, _heuristic_document_type, _heuristic_module, _suggested_filename, routing_agent
+from app.main import normalize_folder_path
 
 
 def test_sale_deed_classification():
@@ -68,3 +69,13 @@ def test_selected_custom_module_is_preserved_for_approval():
     }))
     assert result["result"][0]["suggested_module"] == "Custom Litigation Review"
     assert result["result"][0]["routing_reason"] == "User-selected destination"
+
+
+def test_normalizes_module_folder_path_and_rejects_traversal():
+    assert normalize_folder_path("  Title Deeds \\  FY 2026-27 /  ") == "Title Deeds/FY 2026-27"
+    try:
+        normalize_folder_path("Title Deeds/../outside")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Path traversal must be rejected")
