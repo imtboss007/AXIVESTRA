@@ -3238,7 +3238,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   };
   const applyMapLocation=(location:SelectedRecordLocation)=>{setForm(previous=>({...previous,location:location.address || previous.location,moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:new Date().toISOString()}}));setGpsStatus(location.source==="whatsapp"?"WhatsApp-shared location attached to this record.":location.source==="address"?"Address selected from the map.":location.source==="device"?"Current device location selected from the map.":"Map point selected for this record.");};
   const clearGps=()=>{
-    setForm(previous=>{const moduleData={...previous.moduleData};delete moduleData.__gpsLatitude;delete moduleData.__gpsLongitude;delete moduleData.__gpsAccuracyMeters;delete moduleData.__gpsCapturedAt;return {...previous,moduleData};});
+    setForm(previous=>{const moduleData={...previous.moduleData};delete moduleData.__gpsLatitude;delete moduleData.__gpsLongitude;delete moduleData.__gpsAccuracyMeters;delete moduleData.__gpsCapturedAt;delete moduleData.__gpsSource;return {...previous,moduleData};});
     setGpsStatus("GPS coordinates removed from this record.");
   };
   const update=(key:string,value:string)=>{setForm(previous=>({...previous,[key]:value}));if(key==="value" || key==="ratePerUnit")setAmountError("");};
