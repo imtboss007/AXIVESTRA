@@ -6012,3 +6012,22 @@ h2,h3{color:#e5f2fc}
   body.ax-print-synopsis .document-synopsis-result h3,body.ax-print-synopsis .document-synopsis-result pre,body.ax-print-synopsis .document-synopsis-result small{color:#111!important;background:#fff!important}
   body.ax-print-synopsis .document-synopsis-result pre{max-height:none;overflow:visible;white-space:pre-wrap}
 }
+
+
+/* WhatsApp personal-chat/group document intake */
+.wa-chat-document-browser{margin:18px 0;border:1px solid #25465d;border-radius:14px;background:linear-gradient(145deg,#0c2032,#0a1928);padding:18px}
+.wa-chat-document-browser .section-heading h2{font-size:18px}
+.wa-chat-document-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;margin:14px 0}
+.wa-chat-document-controls label{display:grid;gap:6px;color:#9db6c8;font-size:10px;font-weight:800}
+.wa-chat-document-controls input,.wa-chat-document-controls select{width:100%;min-width:0;padding:10px 12px;border:1px solid #294b61;border-radius:9px;background:#081827;color:#eff8ff;font:inherit}
+.wa-chat-document-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.wa-chat-message-list{display:grid;gap:7px;max-height:420px;overflow:auto;margin-top:12px}
+.wa-chat-message-row{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid #223f54;border-radius:10px;background:#0d2132}
+.wa-chat-message-row.has-attachment{border-color:#2a6674;background:#102b3a}
+.wa-chat-message-row input{accent-color:#35d3df}
+.wa-chat-message-spacer{width:13px;flex:none}
+.wa-chat-message-copy{display:grid;gap:4px;min-width:0;flex:1}
+.wa-chat-message-copy strong{overflow:hidden;color:#e5f3fb;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.wa-chat-message-copy small{color:#86a4b8;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.wa-chat-attachment-tag{flex:none;padding:5px 8px;border:1px solid #2f6673;border-radius:7px;color:#8de4e9;font-size:9px}
+@media(max-width:650px){.wa-chat-document-browser{padding:13px}.wa-chat-document-controls{grid-template-columns:1fr}}
