@@ -74,9 +74,20 @@ test("desktop and mobile: global production search matches accents and forgiving
     savedProperty("qa-warehouse", "Warehouse North", "Mysuru")
   ]);
   await page.goto("/");
-  const search = page.getByRole("searchbox", { name: "Search workspaces and records" });
-  await search.fill("  cafe  ");
-  await openModule(page, mobile, "Property Sale");
-  await expect(page.locator(".ax-module-record-card h3", { hasText: "Café Office" })).toBeVisible();
-  await expect(page.locator(".ax-module-record-card h3", { hasText: "Warehouse North" })).toHaveCount(0);
+  if (mobile) {
+    // The compact mobile header exposes the Universal Command palette instead
+    // of the desktop-only inline search input.
+    await page.getByRole("button", { name: "Open universal search and command palette" }).click();
+    const palette = page.getByRole("dialog", { name: "Universal search and command palette" });
+    const search = palette.getByPlaceholder("Search properties, people, tasks, documents or commands…");
+    await search.fill("  cafe  ");
+    await expect(palette.getByRole("button", { name: /Café Office/ })).toBeVisible();
+    await expect(palette.getByRole("button", { name: /Warehouse North/ })).toHaveCount(0);
+  } else {
+    const search = page.getByRole("searchbox", { name: "Search workspaces and records" });
+    await search.fill("  cafe  ");
+    await openModule(page, mobile, "Property Sale");
+    await expect(page.locator(".ax-module-record-card h3", { hasText: "Café Office" })).toBeVisible();
+    await expect(page.locator(".ax-module-record-card h3", { hasText: "Warehouse North" })).toHaveCount(0);
+  }
 });
