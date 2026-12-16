@@ -473,6 +473,47 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     return result;
   }
 
+
+  async function ensureWhatsAppChatCacheLoaded() {
+    if (whatsappChatCacheLoaded) return;
+    whatsappChatCacheLoaded = true;
+    try {
+      const saved = JSON.parse(await fs.readFile(whatsappMessagesPath, "utf8"));
+      whatsappMessagesCache = Array.isArray(saved.messages) ? saved.messages.filter(item => item && typeof item === "object").slice(-10000) : [];
+    } catch (error) {
+      if (error && error.code !== "ENOENT") status.error = "Could not read the WhatsApp chat cache: " + error.message;
+      whatsappMessagesCache = [];
+    }
+  }
+
+  function unwrapWhatsAppContent(message) {
+    let content = message && message.message || {};
+    for (let count = 0; count < 5; count += 1) {
+      const nested = content.ephemeralMessage?.message || content.viewOnceMessage?.message
+        || content.viewOnceMessageV2?.message || content.documentWithCaptionMessage?.message
+        || content.editedMessage?.message;
+      if (!nested) break;
+      content = nested;
+    }
+    return content;
+  }
+
+  function whatsappMessageText(content) {
+    return String(content.conversation || content.extendedTextMessage?.text
+      || content.imageMessage?.caption || content.documentMessage?.caption
+      || content.videoMessage?.caption || "").slice(0, 3000);
+  }
+
+  function whatsappMediaDetails(content, messageId) {
+    const candidates = [["document", content.documentMessage], ["image", content.imageMessage]];
+    let kind = "", media = null;
+    for (const candidate of candidates) if (candidate[1]) { kind = candidate[0]; media = candidate[1]; break; }
+    if (!media) return null;
+    const mimetype = String(media.mimetype || (kind === "image" ? "image/jpeg" : "application/octet-stream"));
+    const fileName = String(media.fileName || (kind === "image" ? "whatsapp-image-" + messageId + ".jpg" : "whatsapp-document-" + messageId)).slice(0, 240);
+    return { kind, mimetype, fileName, fileLength: Number(media.fileLength || 0) };
+  }
+
   async function loadBaileys() {
     if (baileys) return baileys;
     const module = await import("@whiskeysockets/baileys");
