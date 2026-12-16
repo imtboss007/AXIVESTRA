@@ -107,7 +107,7 @@ async def _parse_one(source: dict[str, Any]) -> dict[str, Any]:
         if path.suffix.lower() in {".txt", ".md", ".csv", ".html"}:
             raw = path.read_text("utf-8", errors="replace")
             if path.suffix.lower() == ".html":
-                raw = re.sub(r"<(script|style)[^>]*>[\\s\\S]*?</\\1>", " ", raw, flags=re.I)
+                raw = re.sub(r"<(script|style)[^>]*>[\s\S]*?</\1>", " ", raw, flags=re.I)
                 raw = re.sub(r"<[^>]+>", " ", raw)
             return {**source, "text": raw[:150000], "parse_status": "parsed", "warnings": []}
         from docling.document_converter import DocumentConverter
