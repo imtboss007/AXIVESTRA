@@ -1,3 +1,4 @@
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { useMemo, useState } from "react";
 import JSZip from "jszip";
 import { localDb } from "./lib/local-db";
@@ -181,21 +182,39 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       if (!usePairedPc && /Android/i.test(navigator.userAgent) && pointsToPhoneLoopback) {
         throw new Error("127.0.0.1 points to this Android phone, not your Windows PC. Pair this phone with Windows from WhatsApp Automation, then the document agent will use Ollama on that PC. A separate phone-only AI runtime is not bundled yet.");
       }
-      const response = await fetch(usePairedPc
+      let payload: { message?: string | { content?: string }; error?: string };
+      const aiUrl = usePairedPc
         ? companionHost.replace(/\/+$/, "") + "/api/ai/document-agent"
-        : endpointBase + "/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(usePairedPc ? { "X-EstateFlow-Token": companionToken } : {}) },
-        body: JSON.stringify(requestBody)
-      });
-      if (!response.ok) {
-        let detail = "";
-        try { detail = String((await response.json() as { error?: string }).error || ""); } catch {}
-        throw new Error(detail || (usePairedPc
-          ? "The paired Windows AI service returned HTTP " + response.status + ". Confirm Ollama is running on that PC."
-          : "Ollama returned HTTP " + response.status + ". Confirm the local service is running and the model is available."));
+        : endpointBase + "/api/chat";
+      const headers = {
+        "Content-Type": "application/json",
+        ...(usePairedPc ? { "X-EstateFlow-Token": companionToken } : {})
+      };
+      if (usePairedPc && Capacitor.getPlatform() === "android") {
+        const response = await CapacitorHttp.post({ url: aiUrl, headers, data: requestBody, connectTimeout: 30000, readTimeout: 300000 });
+        const data = typeof response.data === "string"
+          ? JSON.parse(response.data) as typeof payload
+          : response.data as typeof payload;
+        if (response.status < 200 || response.status >= 300) {
+          throw new Error(data.error || "The paired Windows AI service returned HTTP " + response.status + ". Confirm Ollama is running on that PC.");
+        }
+        payload = data;
+      } else {
+        const response = await fetch(aiUrl, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(requestBody),
+          ...(usePairedPc ? { signal: AbortSignal.timeout(5 * 60 * 1000) } : {})
+        });
+        if (!response.ok) {
+          let detail = "";
+          try { detail = String((await response.json() as { error?: string }).error || ""); } catch {}
+          throw new Error(detail || (usePairedPc
+            ? "The paired Windows AI service returned HTTP " + response.status + ". Confirm Ollama is running on that PC."
+            : "Ollama returned HTTP " + response.status + ". Confirm the local service is running and the model is available."));
+        }
+        payload = await response.json() as typeof payload;
       }
-      const payload = await response.json() as { message?: string | { content?: string }; error?: string };
       if (payload.error) throw new Error(payload.error);
       const text = String(typeof payload.message === "string" ? payload.message : payload.message?.content || "").trim();
       if (!text) throw new Error("The AI service returned an empty answer.");
