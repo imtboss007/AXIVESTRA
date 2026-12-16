@@ -1,0 +1,7 @@
+.env
+secrets/
+state/
+workspaces/
+__pycache__/
+.pytest_cache/
+*.py[cod]
