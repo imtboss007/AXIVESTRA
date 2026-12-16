@@ -120,7 +120,14 @@ async def _parse_one(source: dict[str, Any]) -> dict[str, Any]:
 
 
 async def parse_agent(state: AgentState) -> dict[str, Any]:
-    parsed = await asyncio.gather(*[_parse_one(item) for item in state.get("source_files", [])])
+    # Bound simultaneous Docling conversions so a 40-file ZIP cannot exhaust local RAM.
+    semaphore = asyncio.Semaphore(2)
+
+    async def bounded_parse(item: dict[str, Any]) -> dict[str, Any]:
+        async with semaphore:
+            return await _parse_one(item)
+
+    parsed = await asyncio.gather(*[bounded_parse(item) for item in state.get("source_files", [])])
     return {"parsed_items": parsed}
 
 
