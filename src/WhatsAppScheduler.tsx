@@ -340,12 +340,13 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
 
   useEffect(() => {
     let active = true;
+    const hasPersonalCompanion = Boolean(companionHost.trim() && companionToken.trim());
     setCloudMode(false);
     void getCloudWhatsAppStatus(companyId).then(result => {
-      if (active) setCloudMode(Boolean(result.configured));
+      if (active) setCloudMode(Boolean(result.configured) && !hasPersonalCompanion);
     }).catch(() => {});
     return () => { active = false; };
-  }, [companyId]);
+  }, [companyId, companionHost, companionToken]);
 
   useEffect(() => {
     if (!api) return;
