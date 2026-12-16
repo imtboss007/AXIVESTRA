@@ -6031,3 +6031,32 @@ h2,h3{color:#e5f2fc}
 .wa-chat-message-copy small{color:#86a4b8;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
 .wa-chat-attachment-tag{flex:none;padding:5px 8px;border:1px solid #2f6673;border-radius:7px;color:#8de4e9;font-size:9px}
 @media(max-width:650px){.wa-chat-document-browser{padding:13px}.wa-chat-document-controls{grid-template-columns:1fr}}
+
+
+/* Mobile PC-pairing, map picker and shared-location controls */
+.wa-phone-pair-card{margin:15px 0;padding:16px;border:1px solid #276076;border-radius:14px;background:linear-gradient(135deg,#102f43,#0b1c2d);display:grid;gap:10px}
+.wa-phone-pair-card h3{display:flex;align-items:center;gap:8px;margin:0;color:#e9f7ff;font-size:16px}
+.wa-phone-pair-card p,.wa-phone-pair-card li,.wa-phone-pair-card small{color:#91aec1;font-size:10px;line-height:1.65}
+.wa-phone-pair-card ol{margin:0;padding-left:18px;display:grid;gap:5px}
+.wa-phone-pair-card .primary-button{width:max-content;max-width:100%}
+.ax-map-picker{display:grid;gap:10px;flex:1 1 100%;min-width:0;padding:12px;border:1px solid #2a6071;border-radius:11px;background:#071827}
+.ax-map-search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end}
+.ax-map-search label{display:grid;gap:5px;min-width:0;color:#a5bdcc;font-size:10px;font-weight:800}
+.ax-map-search input{width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid #294c64;border-radius:9px;background:#091d2d;color:#eef8ff;font:inherit}
+.ax-map-search button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ax-record-map{width:100%;height:340px;min-height:260px;overflow:hidden;border:1px solid #294e65;border-radius:9px;background:#d8e2e8;z-index:0}
+.ax-record-map .leaflet-control-attribution{font-size:9px}
+.ax-map-coordinates{display:flex;align-items:flex-start;gap:7px;margin:0;color:#9be8ed;font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.ax-map-status{margin:0;color:#9ab6c9;font-size:10px;line-height:1.55}
+.ax-map-picker-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ax-map-picker-actions small{color:#7797ab;font-size:9px;line-height:1.5}
+.wa-chat-message-row.has-location{border-color:#3e6578;background:#132e40}
+.wa-chat-location-use{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+@media(max-width:650px){
+  .ax-map-search{grid-template-columns:1fr 1fr}
+  .ax-map-search label{grid-column:1/-1}
+  .ax-map-search button{justify-content:center}
+  .ax-record-map{height:300px;min-height:240px}
+  .wa-phone-pair-card{padding:13px}
+  .wa-phone-pair-card .primary-button{width:100%}
+}
