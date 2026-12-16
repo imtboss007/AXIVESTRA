@@ -167,12 +167,14 @@ const allowedDocumentSenders = (process.env.AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SEN
 const documentAgentUrl = String(process.env.AXIVESTRA_DOCUMENT_AGENT_URL || "http://127.0.0.1:8765").replace(/\/+$/, "");
 const documentAgentToken = String(process.env.AXIVESTRA_DOCUMENT_AGENT_TOKEN || "");
 
-provider.setIncomingHandler?.(async ({ remoteJid, phone, media, unsupportedMedia, oversizedMedia }) => {
+provider.setIncomingHandler?.(async ({ remoteJid, phone, media, fromMe, unsupportedMedia, oversizedMedia }) => {
   const destination = String(remoteJid || "");
-  if (destination.endsWith("@g.us")) {
-    void queue.recordReply(destination).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
-  } else if (phone) {
-    void queue.recordReply(phone).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
+  if (!fromMe) {
+    if (destination.endsWith("@g.us")) {
+      void queue.recordReply(destination).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
+    } else if (phone) {
+      void queue.recordReply(phone).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
+    }
   }
 
   if (unsupportedMedia || oversizedMedia) return;
