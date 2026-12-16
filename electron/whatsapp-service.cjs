@@ -480,6 +480,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     try {
       const saved = JSON.parse(await fs.readFile(whatsappMessagesPath, "utf8"));
       whatsappMessagesCache = Array.isArray(saved.messages) ? saved.messages.filter(item => item && typeof item === "object").slice(-10000) : [];
+      for (const item of whatsappMessagesCache) if (item.rawMessage && item.jid && item.id) whatsappRawMessages.set(item.jid + "|" + item.id, item.rawMessage);
     } catch (error) {
       if (error && error.code !== "ENOENT") status.error = "Could not read the WhatsApp chat cache: " + error.message;
       whatsappMessagesCache = [];
@@ -532,7 +533,8 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         pushName: String(message.pushName || ""), timestamp: Number(message.messageTimestamp || 0) * 1000,
         text: whatsappMessageText(content), hasMedia: Boolean(media),
         isDocument: Boolean(media), mediaKind: media?.kind || "", fileName: media?.fileName || "",
-        mimeType: media?.mimetype || "", fileLength: media?.fileLength || 0
+        mimeType: media?.mimetype || "", fileLength: media?.fileLength || 0,
+        ...(media ? { rawMessage: message } : {})
       };
       const existing = whatsappMessagesCache.findIndex(item => item.id === messageId && item.jid === jid);
       if (existing >= 0) whatsappMessagesCache[existing] = { ...whatsappMessagesCache[existing], ...record };
@@ -593,7 +595,8 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     const jid = String(jidInput || "").trim();
     if (!/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid)) throw new Error("Choose a valid WhatsApp personal chat or group.");
     return whatsappMessagesCache.filter(item => item.jid === jid)
-      .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0)).slice(0, 300);
+      .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0)).slice(0, 300)
+      .map(({ rawMessage, ...item }) => item);
   }
 
   async function downloadWhatsAppChatMedia(jidInput, messageIdInput) {
