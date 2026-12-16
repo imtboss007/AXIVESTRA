@@ -1,0 +1,233 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any, TypedDict
+
+import httpx
+from langgraph.graph import END, START, StateGraph
+
+MODULES = [
+    "Property Sale", "Property Loans", "JV / JDA / JD", "SR Rate Settlement",
+    "Agricultural Land", "Commercial Land", "Startup", "Equity",
+    "Unsecured Company Loan", "Personal Loan", "Housing Loan", "House Purchase",
+    "Litigation", "Fund & Portfolio Management", "Investor Relations",
+    "Compliance & KYC", "Sharing Property", "Financials", "Contacts"
+]
+
+class AgentState(TypedDict, total=False):
+    source_files: list[dict[str, Any]]
+    requested_module: str
+    parsed_items: list[dict[str, Any]]
+    classified_items: list[dict[str, Any]]
+    extracted_items: list[dict[str, Any]]
+    verified_items: list[dict[str, Any]]
+    result: list[dict[str, Any]]
+
+
+def _local_model_config() -> tuple[str, str]:
+    return os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/"), os.getenv("OLLAMA_MODEL", "").strip()
+
+
+async def _ollama_json(prompt: str, system: str) -> dict[str, Any] | None:
+    base, model = _local_model_config()
+    if not base or not model:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=3.0)) as client:
+            response = await client.post(base + "/api/chat", json={
+                "model": model, "stream": False, "format": "json",
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt[:24000]}
+                ]
+            })
+            response.raise_for_status()
+            parsed = json.loads(response.json().get("message", {}).get("content", ""))
+            return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
+
+
+def _heuristic_module(text: str, filename: str) -> tuple[str, float]:
+    source = (filename + "\\n" + text[:12000]).lower()
+    rules = [
+        ("Litigation", ["petition", "plaint", "written statement", "court", "case no", "fir", "affidavit", "order", "judgment", "high court"]),
+        ("Property Loans", ["loan agreement", "sanction letter", "mortgage", "hypothecation", "loan account", "borrower", "lender", "interest rate"]),
+        ("Property Sale", ["sale deed", "absolute sale", "purchaser", "vendor", "consideration", "registration"]),
+        ("Sharing Property", ["partition deed", "gift deed", "release deed", "co-owner", "undivided share"]),
+        ("SR Rate Settlement", ["guidance value", "guidance rate", "settlement amount", "sr rate"]),
+        ("Agricultural Land", ["rtc", "pahani", "survey number", "agricultural land"]),
+        ("Commercial Land", ["commercial property", "commercial land", "lease deed"]),
+        ("Compliance & KYC", ["pan card", "aadhaar", "kyc", "beneficial owner", "identity proof"]),
+        ("Financials", ["bank statement", "ledger", "account statement", "debit", "credit", "transaction"]),
+        ("Contacts", ["passport", "contact details", "telephone", "address proof"])
+    ]
+    scores = [(module, sum(1 for term in terms if term in source)) for module, terms in rules]
+    best = max(scores, key=lambda row: row[1])
+    if best[1] == 0:
+        return "All Properties", 0.25
+    return best[0], min(0.95, 0.45 + best[1] * 0.1)
+
+
+def _fallback_fields(text: str) -> list[dict[str, Any]]:
+    fields: list[dict[str, Any]] = []
+    patterns = [
+        ("document_date", r"\\b(?:date|dated)\\s*[:\\-]?\\s*((?:\\d{1,2}[./-]){2}\\d{2,4}|(?:19|20)\\d{2}-\\d{2}-\\d{2})"),
+        ("survey_number", r"\\b(?:survey|sy\\.?|s\\.?\\s*no\\.?)\\s*(?:no\\.?)?\\s*[:#\\-]?\\s*([A-Z0-9/ -]{1,30})"),
+        ("case_number", r"\\b(?:case|petition|o\\.?\\s*s\\.?|w\\.?\\s*p\\.?)\\s*(?:no\\.?)?\\s*[:#\\-]?\\s*([A-Z0-9/(). -]{2,40})"),
+        ("interest_rate", r"\\b(?:interest|rate)\\s*(?:@|of|is|:)?\\s*(\\d+(?:\\.\\d+)?)\\s*%"),
+        ("amount", r"(?:₹|INR\\b|Rs\\.?\\s*)\\s*([\\d,]+(?:\\.\\d{1,2})?)")
+    ]
+    for key, pattern in patterns:
+        for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+            value = match.group(1).strip(" .,:;-")
+            if not value:
+                continue
+            start, end = max(0, match.start() - 90), min(len(text), match.end() + 90)
+            fields.append({
+                "key": key, "value": value,
+                "evidence": re.sub(r"\\s+", " ", text[start:end]).strip(),
+                "confidence": 0.62, "method": "pattern"
+            })
+            if len(fields) >= 40:
+                return fields
+    return fields
+
+
+async def _parse_one(source: dict[str, Any]) -> dict[str, Any]:
+    path = Path(source["path"])
+    try:
+        from docling.document_converter import DocumentConverter
+        converter = DocumentConverter()
+        converted = await asyncio.to_thread(converter.convert, str(path))
+        markdown = converted.document.export_to_markdown()
+        return {**source, "text": markdown[:150000], "parse_status": "parsed", "warnings": []}
+    except Exception as exc:
+        return {**source, "text": "", "parse_status": "failed", "warnings": ["Docling could not parse this file: " + str(exc)[:300]]}
+
+
+async def parse_agent(state: AgentState) -> dict[str, Any]:
+    parsed = await asyncio.gather(*[_parse_one(item) for item in state.get("source_files", [])])
+    return {"parsed_items": parsed}
+
+
+async def classification_agent(state: AgentState) -> dict[str, Any]:
+    rows = []
+    for item in state.get("parsed_items", []):
+        module, confidence = _heuristic_module(item.get("text", ""), item.get("filename", ""))
+        local = await _ollama_json(
+            "Classify this document into exactly one AXIVESTRA module from this list: "
+            + json.dumps(MODULES + ["All Properties"]) + ". Return JSON with keys module and confidence.\\nFilename: "
+            + item.get("filename", "") + "\\nText:\\n" + item.get("text", "")[:12000],
+            "You are the AXIVESTRA document classification specialist. Use only the supplied text. Do not invent facts."
+        )
+        if local and local.get("module") in MODULES + ["All Properties"]:
+            module = local["module"]
+            try:
+                confidence = max(0.0, min(1.0, float(local.get("confidence", confidence))))
+            except (ValueError, TypeError):
+                pass
+        rows.append({**item, "suggested_module": module, "classification_confidence": confidence})
+    return {"classified_items": rows}
+
+
+async def extraction_agent(state: AgentState) -> dict[str, Any]:
+    rows = []
+    for item in state.get("parsed_items", []):
+        text = item.get("text", "")
+        fields = _fallback_fields(text)
+        local = await _ollama_json(
+            "Extract only facts explicitly present in the document. Return JSON {"
+            '\\"fields\\":[{\\"key\\":\\"snake_case\\",\\"value\\":\\"string\\",\\"evidence\\":\\"short exact supporting excerpt\\",\\"confidence\\":0.0}]}'
+            "}. Do not infer missing values. Include parties, property address, survey number, dates, amounts, deed number, lender, borrower and case number only when visible.\\n"
+            "Filename: " + item.get("filename", "") + "\\nDocument text:\\n" + text[:18000],
+            "You are the AXIVESTRA evidence extraction specialist. Evidence must be copied from the source text. Never guess or calculate."
+        )
+        if local and isinstance(local.get("fields"), list):
+            clean = []
+            for field in local["fields"][:60]:
+                if not isinstance(field, dict) or not str(field.get("value", "")).strip():
+                    continue
+                try:
+                    confidence = max(0.0, min(1.0, float(field.get("confidence", 0.5) or 0.5)))
+                except (ValueError, TypeError):
+                    confidence = 0.5
+                clean.append({
+                    "key": re.sub(r"[^a-z0-9_]+", "_", str(field.get("key", "field")).lower()).strip("_")[:60] or "field",
+                    "value": str(field["value"])[:2000], "evidence": str(field.get("evidence", ""))[:1200],
+                    "confidence": confidence, "method": "local_model"
+                })
+            if clean:
+                fields = clean
+        rows.append({**item, "fields": fields})
+    return {"extracted_items": rows}
+
+
+async def evidence_verification_agent(state: AgentState) -> dict[str, Any]:
+    classified = {item["file_id"]: item for item in state.get("classified_items", [])}
+    verified = []
+    for item in state.get("extracted_items", []):
+        classification = classified.get(item["file_id"], {})
+        source_text = item.get("text", "")
+        fields = []
+        for field in item.get("fields", []):
+            evidence = str(field.get("evidence", "")).strip()
+            grounded = bool(evidence and evidence.lower() in source_text.lower())
+            confidence = float(field.get("confidence", 0.5) or 0.5)
+            if field.get("method") == "local_model" and not grounded:
+                confidence = min(confidence, 0.25)
+            fields.append({**field, "evidence_verified": grounded if evidence else False, "confidence": confidence})
+        full_text = re.sub(r"\\s+", " ", source_text).strip()
+        verified.append({
+            "file_id": item["file_id"], "filename": item["filename"], "sha256": item["sha256"],
+            "document_type": classification.get("suggested_module", "Unclassified"),
+            "suggested_module": classification.get("suggested_module", "All Properties"),
+            "confidence": classification.get("classification_confidence", 0.0),
+            "parse_status": item.get("parse_status", "failed"),
+            "text_preview": full_text[:1200], "fields": fields, "warnings": item.get("warnings", [])
+        })
+    return {"verified_items": verified}
+
+
+async def routing_agent(state: AgentState) -> dict[str, Any]:
+    requested = str(state.get("requested_module", "")).strip()
+    result = []
+    for item in state.get("verified_items", []):
+        row = dict(item)
+        if requested in MODULES:
+            row["suggested_module"] = requested
+            row["routing_reason"] = "User-selected destination"
+        else:
+            row["routing_reason"] = "Suggested from document content; user approval required"
+        row["approval_required"] = True
+        result.append(row)
+    return {"result": result}
+
+
+def build_graph():
+    graph = StateGraph(AgentState)
+    graph.add_node("parse_agent", parse_agent)
+    graph.add_node("classification_agent", classification_agent)
+    graph.add_node("extraction_agent", extraction_agent)
+    graph.add_node("evidence_verification_agent", evidence_verification_agent)
+    graph.add_node("routing_agent", routing_agent)
+    graph.add_edge(START, "parse_agent")
+    graph.add_edge("parse_agent", "classification_agent")
+    graph.add_edge("parse_agent", "extraction_agent")
+    graph.add_edge("classification_agent", "evidence_verification_agent")
+    graph.add_edge("extraction_agent", "evidence_verification_agent")
+    graph.add_edge("evidence_verification_agent", "routing_agent")
+    graph.add_edge("routing_agent", END)
+    return graph.compile()
+
+
+DOCUMENT_GRAPH = build_graph()
+
+
+async def run_document_agents(source_files: list[dict[str, Any]], requested_module: str = "") -> list[dict[str, Any]]:
+    output = await DOCUMENT_GRAPH.ainvoke({"source_files": source_files, "requested_module": requested_module})
+    return output.get("result", [])
