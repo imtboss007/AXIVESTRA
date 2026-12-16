@@ -13,7 +13,7 @@ type PropertyOption = { id: string; title: string };
 type WhatsAppGroupOption = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string; source?: string; lastSyncedAt?: string };
 type WhatsAppChatOption = { id: string; jid: string; name: string; isGroup: boolean; lastMessageAt: number; messageCount: number };
-type WhatsAppChatMessage = { id: string; jid: string; fromMe: boolean; participant?: string; pushName?: string; timestamp: number; text: string; hasMedia: boolean; isDocument: boolean; mediaKind?: string; fileName?: string; mimeType?: string; fileLength?: number };
+type WhatsAppChatMessage = { id: string; jid: string; fromMe: boolean; participant?: string; pushName?: string; timestamp: number; text: string; hasMedia: boolean; isDocument: boolean; isLocation?: boolean; locationLatitude?: number; locationLongitude?: number; locationAddress?: string; mediaKind?: string; fileName?: string; mimeType?: string; fileLength?: number };
 type WhatsAppDownloadedMedia = { jid: string; messageId: string; fileName: string; mimeType: string; sizeBytes: number; base64: string };
 type WhatsAppAddressBook = { contacts: SyncedWhatsAppContact[]; groups: WhatsAppGroupOption[]; lastSyncedAt: string; connected: boolean; accountNumber?: string; activeGroupJids?: string[]; counts?: { contacts: number; groups: number }; duplicatesRemoved?: { contacts: number; groups: number }; warnings?: string[]; note?: string };
 type ScheduleRow = {
@@ -150,7 +150,7 @@ function createCloudApi(companyId: string): WhatsAppApi {
   };
 }
 
-type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
+type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; pcCompanionConnected?: boolean; onPairWithWindows?: () => void; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; onImportWhatsAppLocation?: (location: { latitude: string; longitude: string; address: string; source: "whatsapp" }) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
 const localDate = () => {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -245,16 +245,17 @@ function mergeAddressBookCache(previous: WhatsAppAddressBook, incoming: WhatsApp
   };
 }
 
-export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], onImportContacts, onImportGroups, onImportWhatsAppDocuments, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
+export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], pcCompanionConnected = false, onPairWithWindows, onImportContacts, onImportGroups, onImportWhatsAppDocuments, onImportWhatsAppLocation, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
   const localApi = window.estateflowWhatsApp;
   const [cloudMode, setCloudMode] = useState(false);
   const [companionHost] = useState(() => readSaved("estateflow.whatsapp.host"));
   const [companionToken] = useState(() => readSaved("estateflow.whatsapp.token"));
   const api = useMemo<WhatsAppApi | undefined>(() => {
-    // Use the hosted sender when configured; otherwise retain the existing local/companion path.
-    if (cloudMode) return createCloudApi(companyId);
+    // Prefer the user's personal linked-device session when a PC companion is paired.
+    // The Meta cloud sender remains available for business-number messaging.
     if (companionHost.trim() && companionToken.trim()) return createRemoteApi(companionHost, companionToken);
     if (localApi) return localApi;
+    if (cloudMode) return createCloudApi(companyId);
     return undefined;
   }, [cloudMode, localApi, companionHost, companionToken, companyId]);
   const supported = Boolean(api);
