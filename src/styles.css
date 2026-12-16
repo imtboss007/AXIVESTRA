@@ -222,7 +222,8 @@ h1 { font: 800 clamp(25px, 3vw, 34px)/1.2 "Manrope", sans-serif; letter-spacing:
 .wa-form{max-width:650px;border:1px solid #e9ece7;border-radius:16px;padding:20px}
 .primary-button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:800px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.data-panel{padding:17px}.record-card{align-items:flex-start}.record-side{max-width:120px}}
-@media(max-width:520px){.stats-grid{gap:8px}.stat-card{padding:12px;gap:9px}.stat-card strong{font-size:21px}.stat-card>span{width:34px;height:34px}.form-two{grid-template-columns:1fr}.modal{padding:17px}.record-card{gap:10px;padding:12px}.record-symbol{width:36px;height:36px}.record-side strong{font-size:11px}.record-main h3{font-size:14px}}
+@media(max-width:760px){.form-two{grid-template-columns:minmax(0,1fr)}.document-upload-card .form-two>*{min-width:0;width:100%}.document-upload-card .form-two input,.document-upload-card .form-two select{box-sizing:border-box;width:100%;min-width:0;max-width:100%}}
+@media(max-width:520px){.stats-grid{gap:8px}.stat-card{padding:12px;gap:9px}.stat-card strong{font-size:21px}.stat-card>span{width:34px;height:34px}.modal{padding:17px}.record-card{gap:10px;padding:12px}.record-symbol{width:36px;height:36px}.record-side strong{font-size:11px}.record-main h3{font-size:14px}}
 
 
 /* Secure shared-backend sign-in */
