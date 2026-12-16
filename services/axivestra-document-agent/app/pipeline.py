@@ -53,7 +53,7 @@ async def _ollama_json(prompt: str, system: str) -> dict[str, Any] | None:
 
 
 def _heuristic_module(text: str, filename: str) -> tuple[str, float]:
-    source = (filename + "\\n" + text[:12000]).lower()
+    source = (filename + "\n" + text[:12000]).lower()
     rules = [
         ("Litigation", ["petition", "plaint", "written statement", "court", "case no", "fir", "affidavit", "order", "judgment", "high court"]),
         ("Property Loans", ["loan agreement", "sanction letter", "mortgage", "hypothecation", "loan account", "borrower", "lender", "interest rate"]),
@@ -76,11 +76,11 @@ def _heuristic_module(text: str, filename: str) -> tuple[str, float]:
 def _fallback_fields(text: str) -> list[dict[str, Any]]:
     fields: list[dict[str, Any]] = []
     patterns = [
-        ("document_date", r"\\b(?:date|dated)\\s*[:\\-]?\\s*((?:\\d{1,2}[./-]){2}\\d{2,4}|(?:19|20)\\d{2}-\\d{2}-\\d{2})"),
-        ("survey_number", r"\\b(?:survey|sy\\.?|s\\.?\\s*no\\.?)\\s*(?:no\\.?)?\\s*[:#\\-]?\\s*([A-Z0-9/ -]{1,30})"),
-        ("case_number", r"\\b(?:case|petition|o\\.?\\s*s\\.?|w\\.?\\s*p\\.?)\\s*(?:no\\.?)?\\s*[:#\\-]?\\s*([A-Z0-9/(). -]{2,40})"),
-        ("interest_rate", r"\\b(?:interest|rate)\\s*(?:@|of|is|:)?\\s*(\\d+(?:\\.\\d+)?)\\s*%"),
-        ("amount", r"(?:₹|INR\\b|Rs\\.?\\s*)\\s*([\\d,]+(?:\\.\\d{1,2})?)")
+        ("document_date", r"\b(?:date|dated)\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("survey_number", r"\b(?:survey|sy\.?|s\.?\s*no\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/ -]{1,30})"),
+        ("case_number", r"\b(?:case|petition|o\.?\s*s\.?|w\.?\s*p\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/(). -]{2,40})"),
+        ("interest_rate", r"\b(?:interest|rate)\s*(?:@|of|is|:)?\s*(\d+(?:\.\d+)?)\s*%"),
+        ("amount", r"(?:₹|INR\b|Rs\.?\s*)\s*([\d,]+(?:\.\d{1,2})?)")
     ]
     for key, pattern in patterns:
         for match in re.finditer(pattern, text, flags=re.IGNORECASE):
@@ -90,7 +90,7 @@ def _fallback_fields(text: str) -> list[dict[str, Any]]:
             start, end = max(0, match.start() - 90), min(len(text), match.end() + 90)
             fields.append({
                 "key": key, "value": value,
-                "evidence": re.sub(r"\\s+", " ", text[start:end]).strip(),
+                "evidence": re.sub(r"\s+", " ", text[start:end]).strip(),
                 "confidence": 0.62, "method": "pattern"
             })
             if len(fields) >= 40:
@@ -121,8 +121,8 @@ async def classification_agent(state: AgentState) -> dict[str, Any]:
         module, confidence = _heuristic_module(item.get("text", ""), item.get("filename", ""))
         local = await _ollama_json(
             "Classify this document into exactly one AXIVESTRA module from this list: "
-            + json.dumps(MODULES + ["All Properties"]) + ". Return JSON with keys module and confidence.\\nFilename: "
-            + item.get("filename", "") + "\\nText:\\n" + item.get("text", "")[:12000],
+            + json.dumps(MODULES + ["All Properties"]) + ". Return JSON with keys module and confidence.\nFilename: "
+            + item.get("filename", "") + "\nText:\n" + item.get("text", "")[:12000],
             "You are the AXIVESTRA document classification specialist. Use only the supplied text. Do not invent facts."
         )
         if local and local.get("module") in MODULES + ["All Properties"]:
@@ -142,9 +142,9 @@ async def extraction_agent(state: AgentState) -> dict[str, Any]:
         fields = _fallback_fields(text)
         local = await _ollama_json(
             "Extract only facts explicitly present in the document. Return JSON {"
-            '\\"fields\\":[{\\"key\\":\\"snake_case\\",\\"value\\":\\"string\\",\\"evidence\\":\\"short exact supporting excerpt\\",\\"confidence\\":0.0}]}'
-            "}. Do not infer missing values. Include parties, property address, survey number, dates, amounts, deed number, lender, borrower and case number only when visible.\\n"
-            "Filename: " + item.get("filename", "") + "\\nDocument text:\\n" + text[:18000],
+            '\"fields\":[{\"key\":\"snake_case\",\"value\":\"string\",\"evidence\":\"short exact supporting excerpt\",\"confidence\":0.0}]}'
+            "}. Do not infer missing values. Include parties, property address, survey number, dates, amounts, deed number, lender, borrower and case number only when visible.\n"
+            "Filename: " + item.get("filename", "") + "\nDocument text:\n" + text[:18000],
             "You are the AXIVESTRA evidence extraction specialist. Evidence must be copied from the source text. Never guess or calculate."
         )
         if local and isinstance(local.get("fields"), list):
@@ -181,7 +181,7 @@ async def evidence_verification_agent(state: AgentState) -> dict[str, Any]:
             if field.get("method") == "local_model" and not grounded:
                 confidence = min(confidence, 0.25)
             fields.append({**field, "evidence_verified": grounded if evidence else False, "confidence": confidence})
-        full_text = re.sub(r"\\s+", " ", source_text).strip()
+        full_text = re.sub(r"\s+", " ", source_text).strip()
         verified.append({
             "file_id": item["file_id"], "filename": item["filename"], "sha256": item["sha256"],
             "document_type": classification.get("suggested_module", "Unclassified"),
