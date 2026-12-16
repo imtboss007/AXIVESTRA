@@ -80,7 +80,10 @@ def _fallback_fields(text: str) -> list[dict[str, Any]]:
         ("survey_number", r"\b(?:survey|sy\.?|s\.?\s*no\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/ -]{1,30})"),
         ("case_number", r"\b(?:case|petition|o\.?\s*s\.?|w\.?\s*p\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/(). -]{2,40})"),
         ("interest_rate", r"\b(?:interest|rate)\s*(?:@|of|is|:)?\s*(\d+(?:\.\d+)?)\s*%"),
-        ("amount", r"(?:₹|INR\b|Rs\.?\s*)\s*([\d,]+(?:\.\d{1,2})?)")
+        ("amount", r"(?:₹|INR\b|Rs\.?\s*)\s*([\d,]+(?:\.\d{1,2})?)"),
+        ("party_name", r"\b(?:seller|buyer|borrower|lender|vendor|purchaser|applicant|beneficiary|account holder)\s*[:\-]\s*([A-Za-z][A-Za-z .,'()-]{2,80})"),
+        ("phone_number", r"((?:\+?91[\s-]?)?[6-9]\d{9})"),
+        ("email", r"(\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b)")
     ]
     for key, pattern in patterns:
         for match in re.finditer(pattern, text, flags=re.IGNORECASE):
