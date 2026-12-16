@@ -55,6 +55,8 @@ services:
     depends_on:
       ollama:
         condition: service_healthy
+      ollama-model-init:
+        condition: service_completed_successfully
 
   estateflow-whatsapp-hub:
     build: .
