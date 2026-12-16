@@ -1,4 +1,4 @@
-from app.pipeline import _fallback_fields, _heuristic_module
+from app.pipeline import _fallback_fields, _heuristic_document_type, _heuristic_module, _suggested_filename
 
 
 def test_sale_deed_classification():
@@ -33,3 +33,20 @@ def test_extracts_module_specific_party_roles_and_deed_number():
     assert values["seller"] == "Jane Smith"
     assert values["buyer"] == "John Brown"
     assert values["deed_number"] == "ABC/2024/123"
+
+
+def test_detects_sale_deed_as_document_type_separately_from_module():
+    assert _heuristic_document_type("ABSOLUTE SALE DEED and sale consideration", "scan.pdf") == "Sale deed"
+
+
+def test_detects_property_tax_receipt_category():
+    assert _heuristic_document_type("Property tax paid receipt for assessment", "tax.pdf") == "Tax receipt"
+
+
+def test_suggested_filename_uses_only_extracted_values_and_original_extension():
+    fields = [{"key": "seller", "value": "Mohan Kumar"}, {"key": "deed_number", "value": "ABC/2024/15"}]
+    name = _suggested_filename("Sale deed", "uploaded-scan.PDF", fields)
+    assert name.startswith("Sale_deed_")
+    assert name.endswith(".pdf")
+    assert "Mohan_Kumar" in name
+    assert "/" not in name
