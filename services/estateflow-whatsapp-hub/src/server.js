@@ -163,21 +163,21 @@ await queue.ensureLoaded();
 // Direct Baileys mode receives replies locally without needing a separate webhook provider.
 const seenDocumentMessages = new Set();
 const allowedDocumentSenders = (process.env.AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SENDERS || "")
-  .split(",").map(value => value.replace(/\\D/g, "")).filter(Boolean);
-const documentAgentUrl = String(process.env.AXIVESTRA_DOCUMENT_AGENT_URL || "http://127.0.0.1:8765").replace(/\\/+$/, "");
+  .split(",").map(value => value.replace(/\D/g, "")).filter(Boolean);
+const documentAgentUrl = String(process.env.AXIVESTRA_DOCUMENT_AGENT_URL || "http://127.0.0.1:8765").replace(/\/+$/, "");
 const documentAgentToken = String(process.env.AXIVESTRA_DOCUMENT_AGENT_TOKEN || "");
 
 provider.setIncomingHandler?.(async ({ remoteJid, phone, media, unsupportedMedia, oversizedMedia }) => {
   const destination = String(remoteJid || "");
   if (destination.endsWith("@g.us")) {
-    void queue.recordReply(destination).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\\n"));
+    void queue.recordReply(destination).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
   } else if (phone) {
-    void queue.recordReply(phone).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\\n"));
+    void queue.recordReply(phone).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
   }
 
   if (unsupportedMedia || oversizedMedia) return;
   if (!media?.buffer || !media.filename) return;
-  const sender = String(phone || "").replace(/\\D/g, "");
+  const sender = String(phone || "").replace(/\D/g, "");
   if (allowedDocumentSenders.length && !allowedDocumentSenders.includes(sender)) return;
   // Group intake is disabled by default. Add a group JID allowlist in a later scoped configuration.
   if (destination.endsWith("@g.us")) return;
@@ -213,7 +213,7 @@ provider.setIncomingHandler?.(async ({ remoteJid, phone, media, unsupportedMedia
       "Batch: " + String(result.batch_id || "").slice(0, 8).toUpperCase()
     );
   } catch (error) {
-    process.stderr.write("[estateflow-whatsapp-hub] document agent intake failed: " + String(error?.message || error).slice(0, 400) + "\\n");
+    process.stderr.write("[estateflow-whatsapp-hub] document agent intake failed: " + String(error?.message || error).slice(0, 400) + "\n");
     try {
       await provider.sendText(destination, "AXIVESTRA received the attachment, but local analysis did not complete. Check the Document Agent service connection and try again.");
     } catch (_) {}
