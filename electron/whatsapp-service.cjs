@@ -740,6 +740,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         nextSocket.ev.on("contacts.update", records => { void upsertWhatsAppContacts(records).catch(error => { status.error = "Contact update failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("messaging-history.set", batch => {
           void (async () => {
+            if (Array.isArray(batch?.messages)) await cacheWhatsAppMessages(batch.messages);
             if (Array.isArray(batch?.contacts)) await upsertWhatsAppContacts(batch.contacts);
             if (Array.isArray(batch?.chats)) {
               await upsertWhatsAppGroups(batch.chats.filter(chat => String(chat.id || "").endsWith("@g.us")).map(chat => ({
@@ -751,6 +752,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         nextSocket.ev.on("groups.upsert", records => { void upsertWhatsAppGroups(records).catch(error => { status.error = "Group sync failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("groups.update", records => { void upsertWhatsAppGroups(records).catch(error => { status.error = "Group update failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("messages.upsert", event => {
+          void cacheWhatsAppMessages(event.messages || []).catch(error => { status.error = "WhatsApp chat cache update failed: " + error.message; publish("chat-cache-error"); });
           if (event.type !== "notify") return;
           void handleIncomingMessages(event.messages || []);
         });
@@ -1427,6 +1429,19 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         bridgeReply(response, 200, { ok: true, addressBook: await getAddressBook() });
         return;
       }
+      if (request.method === "GET" && route === "/api/whatsapp/chats") {
+        bridgeReply(response, 200, { ok: true, chats: await listWhatsAppChats() });
+        return;
+      }
+      if (request.method === "GET" && route === "/api/whatsapp/messages") {
+        bridgeReply(response, 200, { ok: true, messages: await listWhatsAppChatMessages(url.searchParams.get("jid")) });
+        return;
+      }
+      if (request.method === "GET" && route === "/api/whatsapp/media") {
+        const attachment = await downloadWhatsAppChatMedia(url.searchParams.get("jid"), url.searchParams.get("messageId"));
+        bridgeReply(response, 200, { ok: true, ...attachment });
+        return;
+      }
       if (request.method !== "POST") {
         bridgeReply(response, 405, { ok: false, error: "Method not allowed." });
         return;
@@ -1495,6 +1510,9 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   ipcMain.handle("estateflow:wa:get-status", getStatus);
   ipcMain.handle("estateflow:wa:get-queue", getQueue);
   ipcMain.handle("estateflow:wa:get-address-book", getAddressBook);
+  ipcMain.handle("estateflow:wa:list-chats", listWhatsAppChats);
+  ipcMain.handle("estateflow:wa:list-chat-messages", async (_event, jid) => listWhatsAppChatMessages(jid));
+  ipcMain.handle("estateflow:wa:download-chat-media", async (_event, jid, messageId) => downloadWhatsAppChatMedia(jid, messageId));
   ipcMain.handle("estateflow:wa:sync-address-book", syncAddressBook);
   ipcMain.handle("estateflow:wa:get-bridge-info", async () => { await startBridge(); return bridgeInfo(); });
   ipcMain.handle("estateflow:wa:get-local-sync-connection", async () => {
