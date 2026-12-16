@@ -2024,11 +2024,18 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
     const recordId = uid();
     const fileId = uid();
-    const title = item.filename.replace(/\.[^.]+$/, "") || item.filename;
+    const titleFromFile = item.filename.replace(/\.[^.]+$/, "") || item.filename;
     const createdAt = new Date().toISOString();
     const fieldValues: Record<string, string> = {};
+    const moduleDataValues: Record<string, string> = {};
     for (const field of item.fields || []) {
-      if (field?.key && field.value) fieldValues[field.key] = String(field.value);
+      if (!field?.key || !field.value) continue;
+      const key = String(field.key);
+      const value = String(field.value);
+      fieldValues[key] = value;
+      moduleDataValues[key] = value;
+      const camelKey = key.replace(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+      if (!(camelKey in moduleDataValues)) moduleDataValues[camelKey] = value;
     }
     const evidence = JSON.stringify((item.fields || []).map(field => ({
       key: field.key, value: field.value, evidence: field.evidence,
@@ -2036,39 +2043,70 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     })));
     let linkedContactId = "";
     if (destinationModule === "Financials") {
-      const partyName = fieldValues.party_name || fieldValues.borrower || fieldValues.lender || fieldValues.beneficiary || "";
+      const partyName = fieldValues.party_name || moduleDataValues.partyName
+        || fieldValues.borrower || fieldValues.lender || fieldValues.beneficiary || "";
       const matched = contacts.find(contact => partyName && contact.name.toLocaleLowerCase() === partyName.toLocaleLowerCase());
       linkedContactId = matched?.id || "";
       const financialRecord: FinancialRecord = {
         id: recordId, propertyId: "", property: "", contactId: linkedContactId || undefined,
-        sourceFileId: item.file_id, type: fieldValues.transaction_type || item.document_type || "Document",
-        amount: fieldValues.amount || fieldValues.total_amount || "",
-        date: fieldValues.document_date || "", party: partyName,
-        reference: item.filename,
+        sourceFileId: item.file_id,
+        type: fieldValues.transaction_type || moduleDataValues.transactionType || item.document_type || "Document",
+        amount: fieldValues.amount || moduleDataValues.totalAmount || fieldValues.total_amount || "",
+        date: fieldValues.document_date || moduleDataValues.documentDate || "",
+        party: partyName, reference: item.filename,
         notes: "Imported from Document Intelligence Centre. Verify amount, transaction date and party against source evidence.\n" + evidence
       };
       setFinancials(previous => [financialRecord, ...previous]);
     } else if (destinationModule === "Contacts") {
-      const personName = fieldValues.full_name || fieldValues.person_name || fieldValues.name || fieldValues.party_name || "";
+      const personName = fieldValues.full_name || moduleDataValues.fullName
+        || fieldValues.person_name || moduleDataValues.personName || fieldValues.name || fieldValues.party_name || "";
       if (!personName.trim()) throw new Error("No verified person name was extracted. Choose another module or review the document manually.");
-      const phone = fieldValues.phone_number || fieldValues.phone || "";
+      const phone = fieldValues.phone_number || moduleDataValues.phoneNumber || fieldValues.phone || "";
       const email = fieldValues.email || "";
-      const address = fieldValues.address || fieldValues.property_address || "";
+      const address = fieldValues.address || fieldValues.property_address || moduleDataValues.propertyAddress || "";
       const contact: ContactRecord = {
-        id: recordId, name: personName, phone, role: fieldValues.role || "Document-derived contact",
+        id: recordId, name: personName, phone,
+        role: fieldValues.role || "Document-derived contact",
         email, address, sourceFileId: item.file_id,
         notes: "Imported from Document Intelligence Centre. Verify contact details against the original document.\n" + evidence
       };
       setContacts(previous => [contact, ...previous]);
       linkedContactId = recordId;
     } else {
+      const mappedModuleData: Record<string, string> = { ...moduleDataValues };
+      let primaryContact: ContactRecord | undefined;
+      for (const roleField of moduleContactFields[destinationModule] || []) {
+        const roleName = roleField.key.replace(/^__contact_/, "");
+        const snakeRole = roleName.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase());
+        const party = moduleDataValues[roleName] || fieldValues[snakeRole]
+          || moduleDataValues[roleName + "Name"] || fieldValues[snakeRole + "_name"] || "";
+        const match = contacts.find(contact => party && contact.name.toLocaleLowerCase() === party.toLocaleLowerCase());
+        if (match) {
+          mappedModuleData[roleField.key] = match.id;
+          if (!primaryContact) primaryContact = match;
+        }
+      }
+      const extractedSummary = (item.fields || []).slice(0, 25)
+        .map(field => String(field.key).replace(/_/g, " ") + ": " + String(field.value)).join("\n");
+      const recordTitle = fieldValues.property_name || moduleDataValues.propertyName
+        || fieldValues.asset_name || moduleDataValues.assetName || titleFromFile;
       const record: PropertyRecord = {
-        id: recordId, title, module: destinationModule, location: fieldValues.property_address || "", value: "",
-        status: "Needs review", contact: fieldValues.party_name || "", notes: "Created from Document Intelligence Centre. Verify every extracted value against the retained source document before relying on it.",
-        createdAt, surveyNumber: fieldValues.survey_number || "", ownershipDetails: "",
-        areaValue: "", areaUnit: "", dimensions: "", ratePerUnit: "",
+        id: recordId, title: recordTitle, module: destinationModule,
+        location: fieldValues.property_address || moduleDataValues.propertyAddress || "",
+        value: fieldValues.property_value || moduleDataValues.propertyValue || fieldValues.amount || "",
+        status: "Needs review",
+        contact: primaryContact?.name || fieldValues.party_name || moduleDataValues.partyName || "",
+        primaryContactId: primaryContact?.id,
+        notes: "Created from Document Intelligence Centre. Verify every extracted value against the retained source document before relying on it.\n\nExtracted fields (source review required):\n" + extractedSummary,
+        createdAt,
+        surveyNumber: fieldValues.survey_number || moduleDataValues.surveyNumber || "",
+        ownershipDetails: fieldValues.ownership_details || moduleDataValues.ownershipDetails || "",
+        areaValue: fieldValues.area_value || moduleDataValues.areaValue || "",
+        areaUnit: fieldValues.area_unit || moduleDataValues.areaUnit || "",
+        dimensions: fieldValues.dimensions || "",
+        ratePerUnit: fieldValues.rate_per_unit || moduleDataValues.ratePerUnit || "",
         moduleData: {
-          ...fieldValues,
+          ...mappedModuleData,
           __sourceFileId: item.file_id,
           __sourceSha256: item.sha256,
           __sourceFileName: item.filename,
@@ -2081,7 +2119,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
     const documentRecord: DocumentRecord = {
       id: fileId, propertyId: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : recordId,
-      property: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : title,
+      property: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : titleFromFile,
       contactId: linkedContactId,
       name: original.name || item.filename, category: item.document_type || "Other",
       storagePath: fileId, mimeType: original.type || "application/octet-stream",
