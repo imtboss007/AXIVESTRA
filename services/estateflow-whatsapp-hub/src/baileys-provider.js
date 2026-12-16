@@ -126,7 +126,10 @@ export function createBaileysProvider(config) {
         for (const message of event?.messages || []) {
           const key = message?.key || {};
           const remoteJid = String(key.remoteJid || "");
-          if (key.fromMe || !remoteJid || remoteJid === "status@broadcast" || remoteJid.endsWith("@broadcast")) continue;
+          const fromMe = Boolean(key.fromMe);
+          const isSelfChat = fromMe && Boolean(senderNumber) &&
+            phoneFromJid(remoteJid).replace(/\\D/g, "") === String(senderNumber).replace(/\\D/g, "");
+          if ((fromMe && !isSelfChat) || !remoteJid || remoteJid === "status@broadcast" || remoteJid.endsWith("@broadcast")) continue;
           const messageName = String(message?.pushName || "");
           if (!remoteJid.endsWith("@g.us")) publishContact({ id: remoteJid, pushName: messageName });
 
@@ -143,7 +146,7 @@ export function createBaileysProvider(config) {
             const caption = String(media.caption || content.extendedTextMessage?.text || "");
             if (!supported) {
               void Promise.resolve(incomingHandler({
-                remoteJid, phone: phoneFromJid(remoteJid), fromMe: false,
+                remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
                 pushName: messageName, unsupportedMedia: { filename, mimetype }
               })).catch(() => {});
               continue;
@@ -151,7 +154,7 @@ export function createBaileysProvider(config) {
             const declaredSize = Number(media.fileLength || 0);
             if (declaredSize > 50 * 1024 * 1024) {
               void Promise.resolve(incomingHandler({
-                remoteJid, phone: phoneFromJid(remoteJid), fromMe: false,
+                remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
                 pushName: messageName, oversizedMedia: { filename, sizeBytes: declaredSize }
               })).catch(() => {});
               continue;
@@ -159,7 +162,7 @@ export function createBaileysProvider(config) {
             void downloadMediaMessage(message, "buffer", {}, {
               reuploadRequest: socket?.updateMediaMessage
             }).then(buffer => incomingHandler({
-              remoteJid, phone: phoneFromJid(remoteJid), fromMe: false,
+              remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
               pushName: messageName,
               media: { buffer, filename, mimetype, caption, messageId: String(key.id || "") }
             })).catch(error => {
@@ -169,7 +172,7 @@ export function createBaileysProvider(config) {
           }
           try {
             incomingHandler({
-              remoteJid, phone: phoneFromJid(remoteJid), fromMe: Boolean(key.fromMe),
+              remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
               pushName: messageName
             });
           } catch (_) {}
