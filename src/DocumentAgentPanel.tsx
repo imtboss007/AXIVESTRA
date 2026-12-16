@@ -15,6 +15,7 @@ type AgentField = {
 type AgentDocument = {
   file_id: string;
   filename: string;
+  suggested_filename?: string;
   sha256: string;
   document_type: string;
   suggested_module: string;
@@ -172,7 +173,8 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
           const module = selectedModules[item.file_id] || item.suggested_module;
           const approved = (item as AgentDocument & { status?: string }).status === "approved";
           return <article className="document-agent-item" key={item.file_id}>
-            <div className="document-agent-item-top"><div><strong>{item.filename}</strong><small>{item.document_type} · {(item.confidence * 100).toFixed(0)}% routing confidence · {item.parse_status}</small></div>{approved ? <span className="document-agent-approved"><CheckCircle2 size={14}/> Approved</span> : <span className="document-agent-review">Review required</span>}</div>
+            <div className="document-agent-item-top"><div><strong>{item.filename}</strong><small>{item.document_type} · suggested destination: {item.suggested_module} · {(item.confidence * 100).toFixed(0)}% routing confidence · {item.parse_status}</small></div>{approved ? <span className="document-agent-approved"><CheckCircle2 size={14}/> Approved</span> : <span className="document-agent-review">Review required</span>}</div>
+            {item.suggested_filename && <div className="document-agent-suggested-name"><strong>Suggested saved filename:</strong> {item.suggested_filename}</div>}
             {item.warnings?.length > 0 && <div className="document-agent-warning">{item.warnings.join(" ")}</div>}
             <label className="document-agent-route">Add extracted data to<select value={module} disabled={approved || readOnly || !!busyItem} onChange={event => setSelectedModules(current => ({ ...current, [item.file_id]: event.target.value }))}>
               {modules.map(name => <option key={name} value={name}>{name}</option>)}
