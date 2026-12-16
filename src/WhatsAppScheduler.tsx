@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   MessageCircle, CalendarClock, CheckCircle2, QrCode, RefreshCw, Smartphone,
-  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search
+  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileText, FileDown
 } from "lucide-react";
 import {
   cancelCloudWhatsAppMessage, getCloudWhatsAppStatus, listCloudWhatsAppMessages,
@@ -12,6 +12,9 @@ type ContactOption = { id: string; name: string; phone: string; role?: string; w
 type PropertyOption = { id: string; title: string };
 type WhatsAppGroupOption = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string; source?: string; lastSyncedAt?: string };
+type WhatsAppChatOption = { id: string; jid: string; name: string; isGroup: boolean; lastMessageAt: number; messageCount: number };
+type WhatsAppChatMessage = { id: string; jid: string; fromMe: boolean; participant?: string; pushName?: string; timestamp: number; text: string; hasMedia: boolean; isDocument: boolean; mediaKind?: string; fileName?: string; mimeType?: string; fileLength?: number };
+type WhatsAppDownloadedMedia = { jid: string; messageId: string; fileName: string; mimeType: string; sizeBytes: number; base64: string };
 type WhatsAppAddressBook = { contacts: SyncedWhatsAppContact[]; groups: WhatsAppGroupOption[]; lastSyncedAt: string; connected: boolean; accountNumber?: string; activeGroupJids?: string[]; counts?: { contacts: number; groups: number }; duplicatesRemoved?: { contacts: number; groups: number }; warnings?: string[]; note?: string };
 type ScheduleRow = {
   id: string; seriesId?: string; sequence?: number; repeatCount?: number;
@@ -30,7 +33,7 @@ type DirectStatus = {
 };
 type BridgeUpdate = { reason?: string; status?: DirectStatus; queue?: ScheduleRow[] };
 type BridgeInfo = { port: number; urls: string[]; pairCode: string; pairExpiresAt: number };
-type CompanionResponse = { ok?: boolean; error?: string; status?: DirectStatus; queue?: ScheduleRow[]; rows?: ScheduleRow[]; code?: string; message?: string; addressBook?: WhatsAppAddressBook; contacts?: SyncedWhatsAppContact[]; groups?: WhatsAppGroupOption[]; lastSyncedAt?: string; connected?: boolean; accountNumber?: string; activeGroupJids?: string[]; counts?: { contacts: number; groups: number }; duplicatesRemoved?: { contacts: number; groups: number }; warnings?: string[]; note?: string };
+type CompanionResponse = { ok?: boolean; error?: string; status?: DirectStatus; queue?: ScheduleRow[]; rows?: ScheduleRow[]; code?: string; message?: string; addressBook?: WhatsAppAddressBook; contacts?: SyncedWhatsAppContact[]; groups?: WhatsAppGroupOption[]; chats?: WhatsAppChatOption[]; messages?: WhatsAppChatMessage[]; fileName?: string; mimeType?: string; sizeBytes?: number; base64?: string; lastSyncedAt?: string; connected?: boolean; accountNumber?: string; activeGroupJids?: string[]; counts?: { contacts: number; groups: number }; duplicatesRemoved?: { contacts: number; groups: number }; warnings?: string[]; note?: string };
 type WhatsAppApi = {
   getStatus: () => Promise<DirectStatus>;
   getBridgeInfo?: () => Promise<BridgeInfo>;
@@ -40,6 +43,9 @@ type WhatsAppApi = {
   getQueue: () => Promise<ScheduleRow[]>;
   getAddressBook: () => Promise<WhatsAppAddressBook>;
   syncAddressBook: () => Promise<WhatsAppAddressBook>;
+  listChats: () => Promise<WhatsAppChatOption[]>;
+  listChatMessages: (jid: string) => Promise<WhatsAppChatMessage[]>;
+  downloadChatMedia: (jid: string, messageId: string) => Promise<WhatsAppDownloadedMedia>;
   connect: () => Promise<{ ok: boolean }>;
   requestPairingCode: (phone: string) => Promise<{ ok: boolean; code: string }>;
   disconnect: () => Promise<{ ok: boolean }>;
@@ -84,6 +90,13 @@ function createRemoteApi(host: string, token: string): WhatsAppApi {
       const data = await request("/api/sync-address-book", "POST");
       return data.addressBook || { contacts: data.contacts || [], groups: data.groups || [], lastSyncedAt: data.lastSyncedAt || "", connected: Boolean(data.connected), accountNumber: data.accountNumber || "", activeGroupJids: data.activeGroupJids || [], counts: data.counts, duplicatesRemoved: data.duplicatesRemoved, warnings: data.warnings, note: data.note };
     },
+    listChats: async () => (await request("/api/whatsapp/chats")).chats || [],
+    listChatMessages: async jid => (await request("/api/whatsapp/messages?jid=" + encodeURIComponent(jid))).messages || [],
+    downloadChatMedia: async (jid, messageId) => {
+      const data = await request("/api/whatsapp/media?jid=" + encodeURIComponent(jid) + "&messageId=" + encodeURIComponent(messageId));
+      if (!data.base64 || !data.fileName) throw new Error("WhatsApp did not return a readable attachment.");
+      return { jid, messageId, fileName: data.fileName, mimeType: data.mimeType || "application/octet-stream", sizeBytes: Number(data.sizeBytes || 0), base64: data.base64 };
+    },
     connect: async () => { const data = await request("/api/connect", "POST"); return { ok: Boolean(data.ok) }; },
     requestPairingCode: async phone => { const data = await request("/api/pairing-code", "POST", { phone }); return { ok: Boolean(data.ok), code: String(data.code || "") }; },
     disconnect: async () => { const data = await request("/api/disconnect", "POST"); return { ok: Boolean(data.ok) }; },
@@ -123,6 +136,9 @@ function createCloudApi(companyId: string): WhatsAppApi {
     syncAddressBook: async () => {
       throw new Error("The official cloud sender cannot import a personal WhatsApp address book. Save contacts in AXIVESTRA; they sync with your company cloud.");
     },
+    listChats: async () => [],
+    listChatMessages: async () => [],
+    downloadChatMedia: async () => { throw new Error("The Meta Business cloud API does not expose personal WhatsApp chats or groups."); },
     connect: async () => { throw new Error("Cloud WhatsApp connection is managed securely by the workspace administrator."); },
     requestPairingCode: async () => { throw new Error("The official cloud sender uses WhatsApp Business Platform onboarding, not a linked-device pairing code."); },
     disconnect: async () => { throw new Error("Manage the business sender connection in the workspace's Meta/WhatsApp settings."); },
@@ -134,7 +150,7 @@ function createCloudApi(companyId: string): WhatsAppApi {
   };
 }
 
-type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
+type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
 const localDate = () => {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
