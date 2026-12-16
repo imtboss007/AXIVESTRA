@@ -177,12 +177,12 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         options: { temperature: 0.15 }
       };
       const usePairedPc = Boolean(companionHost.trim() && companionToken.trim());
-      const pointsToPhoneLoopback = /^https?:\/\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/i.test(endpointBase);
+      const pointsToPhoneLoopback = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(endpointBase);
       if (!usePairedPc && /Android/i.test(navigator.userAgent) && pointsToPhoneLoopback) {
         throw new Error("127.0.0.1 points to this Android phone, not your Windows PC. Pair this phone with Windows from WhatsApp Automation, then the document agent will use Ollama on that PC. A separate phone-only AI runtime is not bundled yet.");
       }
       const response = await fetch(usePairedPc
-        ? companionHost.replace(/\\/+$/, "") + "/api/ai/document-agent"
+        ? companionHost.replace(/\/+$/, "") + "/api/ai/document-agent"
         : endpointBase + "/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(usePairedPc ? { "X-EstateFlow-Token": companionToken } : {}) },
