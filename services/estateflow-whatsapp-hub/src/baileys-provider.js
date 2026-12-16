@@ -127,8 +127,10 @@ export function createBaileysProvider(config) {
           const key = message?.key || {};
           const remoteJid = String(key.remoteJid || "");
           const fromMe = Boolean(key.fromMe);
-          const isSelfChat = fromMe && Boolean(senderNumber) &&
-            phoneFromJid(remoteJid).replace(/\D/g, "") === String(senderNumber).replace(/\D/g, "");
+          const selfChatNumber = phoneFromJid(remoteJid).replace(/\D/g, "");
+          const ownerNumber = String(senderNumber).replace(/\D/g, "");
+          // WhatsApp can report self-chat sends as either fromMe=true or false on a linked device.
+          const isSelfChat = Boolean(ownerNumber && selfChatNumber && selfChatNumber === ownerNumber);
           if ((fromMe && !isSelfChat) || !remoteJid || remoteJid === "status@broadcast" || remoteJid.endsWith("@broadcast")) continue;
           const messageName = String(message?.pushName || "");
           if (!remoteJid.endsWith("@g.us")) publishContact({ id: remoteJid, pushName: messageName });
