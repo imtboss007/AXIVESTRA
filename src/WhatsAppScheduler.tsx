@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   MessageCircle, CalendarClock, CheckCircle2, QrCode, RefreshCw, Smartphone,
-  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileText, FileDown
+  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileDown
 } from "lucide-react";
 import {
   cancelCloudWhatsAppMessage, getCloudWhatsAppStatus, listCloudWhatsAppMessages,
