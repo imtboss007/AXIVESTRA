@@ -3236,6 +3236,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       setGpsStatus(reason);
     },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
   };
+  const applyMapLocation=(location:SelectedRecordLocation)=>{setForm(previous=>({...previous,location:location.address || previous.location,moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:new Date().toISOString()}}));setGpsStatus(location.source==="whatsapp"?"WhatsApp-shared location attached to this record.":location.source==="address"?"Address selected from the map.":location.source==="device"?"Current device location selected from the map.":"Map point selected for this record.");};
   const clearGps=()=>{
     setForm(previous=>{const moduleData={...previous.moduleData};delete moduleData.__gpsLatitude;delete moduleData.__gpsLongitude;delete moduleData.__gpsAccuracyMeters;delete moduleData.__gpsCapturedAt;return {...previous,moduleData};});
     setGpsStatus("GPS coordinates removed from this record.");
@@ -3332,8 +3333,10 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     <div className="ax-gps-capture">
       <div><strong>GPS site / meeting location</strong><small>Capture coordinates from this device for this {form.module} record. Your permission is requested only when you tap the button.</small></div>
       <button type="button" className="secondary-button" onClick={captureGps}><MapPin size={14}/> Capture GPS location</button>
+      <button type="button" className="secondary-button" onClick={()=>setMapPickerOpen(open=>!open)}><MapPin size={14}/>{mapPickerOpen?"Hide map":"Open map & choose address"}</button>
       {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>Accuracy ±{gpsAccuracy || "—"} m{gpsCapturedAt ? " · Captured " + new Date(gpsCapturedAt).toLocaleString() : ""}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
       {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
+      {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
     </div>
     <div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
       <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
