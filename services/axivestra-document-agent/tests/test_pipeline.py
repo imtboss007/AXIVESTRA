@@ -1,4 +1,6 @@
-from app.pipeline import _fallback_fields, _heuristic_document_type, _heuristic_module, _suggested_filename
+import asyncio
+
+from app.pipeline import _fallback_fields, _heuristic_document_type, _heuristic_module, _suggested_filename, routing_agent
 
 
 def test_sale_deed_classification():
@@ -57,3 +59,12 @@ def test_fallback_extracts_expiry_and_renewal_dates():
     values = {row["key"]: row["value"] for row in fields}
     assert values["expiry_date"] == "31.12.2027"
     assert values["renewal_date"] == "01.01.2028"
+
+
+def test_selected_custom_module_is_preserved_for_approval():
+    result = asyncio.run(routing_agent({
+        "requested_module": "Custom Litigation Review",
+        "verified_items": [{"file_id": "f1", "suggested_module": "Litigation"}]
+    }))
+    assert result["result"][0]["suggested_module"] == "Custom Litigation Review"
+    assert result["result"][0]["routing_reason"] == "User-selected destination"
