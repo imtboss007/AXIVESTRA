@@ -116,3 +116,12 @@ Interactive OpenAPI docs are available at http://127.0.0.1:8899/docs.
 - The repository must be public for the current anonymous clone stage. Private-repository checkout needs a separate read-only credential boundary.
 - No existing AXIVESTRA PR is merged or modified by this service.
 - This initial bridge intentionally has no E20 integration, no automatic issue-triggered dispatch, no arbitrary remote command endpoint and no automatic PR merge.
+
+
+## Ready-made AXIVESTRA document-work batch
+
+After the bridge is running, submit the five independent coding tasks prepared for the missing WhatsApp document browser and in-app Synopsis Creator:
+
+    .\submit-axivestra-document-work.ps1
+
+The batch contains separate WhatsApp backend, WhatsApp UI, synopsis backend, synopsis UI and security-review tasks. It creates independent branches and draft PRs. The UI/backend tasks use a documented shared API contract and may need human reconciliation if an agent finds an existing contract that differs. Review the actual source and CI results before merging any PR.
