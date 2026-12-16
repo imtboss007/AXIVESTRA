@@ -3180,6 +3180,32 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     ].filter(row=>row.contactId||row.sharePercent.trim());
   });
   const [amountError,setAmountError]=useState("");
+  const [gpsStatus,setGpsStatus]=useState("");
+  const gpsLatitude=form.moduleData.__gpsLatitude || "";
+  const gpsLongitude=form.moduleData.__gpsLongitude || "";
+  const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
+  const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
+  const captureGps=()=>{
+    if(!navigator.geolocation){setGpsStatus("GPS location is unavailable in this browser or app.");return;}
+    setGpsStatus("Requesting permission and capturing device location…");
+    navigator.geolocation.getCurrentPosition(position=>{
+      const latitude=position.coords.latitude.toFixed(7);
+      const longitude=position.coords.longitude.toFixed(7);
+      const accuracy=String(Math.round(position.coords.accuracy));
+      const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
+      setForm(previous=>({...previous,moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsCapturedAt:capturedAt}}));
+      setGpsStatus("GPS coordinates captured. Review the location before saving the record.");
+    },error=>{
+      const reason=error.code===1?"Location permission was denied. Allow location access in your device settings."
+        :error.code===2?"The device could not determine its location. Check GPS and try again."
+        :"Location request timed out. Move to an open area and try again.";
+      setGpsStatus(reason);
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  };
+  const clearGps=()=>{
+    setForm(previous=>{const moduleData={...previous.moduleData};delete moduleData.__gpsLatitude;delete moduleData.__gpsLongitude;delete moduleData.__gpsAccuracyMeters;delete moduleData.__gpsCapturedAt;return {...previous,moduleData};});
+    setGpsStatus("GPS coordinates removed from this record.");
+  };
   const update=(key:string,value:string)=>{setForm(previous=>({...previous,[key]:value}));if(key==="value" || key==="ratePerUnit")setAmountError("");};
   const selectedFields=moduleFields[form.module] ?? customModules.find(item=>item.name===form.module)?.fields ?? [];
   const isCustomModule=customModules.some(item=>item.name===form.module);
@@ -3269,6 +3295,12 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
     <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
     <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div>
+    <div className="ax-gps-capture">
+      <div><strong>GPS site / meeting location</strong><small>Capture coordinates from this device for this {form.module} record. Your permission is requested only when you tap the button.</small></div>
+      <button type="button" className="secondary-button" onClick={captureGps}><Map size={14}/> Capture GPS location</button>
+      {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>Accuracy ±{gpsAccuracy || "—"} m{gpsCapturedAt ? " · Captured " + new Date(gpsCapturedAt).toLocaleString() : ""}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
+      {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
+    </div>
     <div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
       <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
       <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>
