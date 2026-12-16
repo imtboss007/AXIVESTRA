@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from .pipeline import MODULES, run_document_agents
-from .safety import MAX_BATCH_BYTES, MAX_FILE_BYTES, safe_extract_zip, safe_filename, validate_batch_sizes, validate_document_name
+from .safety import MAX_BATCH_BYTES, MAX_FILE_BYTES, MAX_EXPANDED_BYTES, safe_extract_zip, safe_filename, validate_batch_sizes, validate_document_name
 
 DATA_DIR = Path(os.getenv("AXIVESTRA_AGENT_DATA_DIR", "./data")).resolve()
 INBOX_DIR = DATA_DIR / "inbox"
@@ -115,12 +115,16 @@ async def intake(files: Annotated[list[UploadFile], File(...)], requested_module
             raise ValueError("Combined upload exceeds 120 MB.")
 
         sources = []
+        expanded_total = 0
         for filename, payload in payloads:
             validate_document_name(filename)
             if filename.lower().endswith(".zip"):
                 archive_id = str(uuid.uuid4())
                 (sources_dir / f"{archive_id}_{filename}").write_bytes(payload)
                 for extracted in safe_extract_zip(payload, work_dir / archive_id):
+                    expanded_total += extracted.stat().st_size
+                    if expanded_total > MAX_EXPANDED_BYTES:
+                        raise ValueError("Combined ZIP contents exceed the 180 MB batch expansion limit.")
                     file_id, name = str(uuid.uuid4()), safe_filename(extracted.name)
                     persisted = sources_dir / f"{file_id}_{name}"
                     shutil.copyfile(extracted, persisted)
