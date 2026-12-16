@@ -12,7 +12,7 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
     ports:
-      - "127.0.0.1:8765:8765"
+      - "${AXIVESTRA_DOCUMENT_AGENT_BIND_IP:-127.0.0.1}:8765:8765"
     volumes:
       - axivestra-document-agent-data:/data
       - docling-model-cache:/home/agent/.cache
