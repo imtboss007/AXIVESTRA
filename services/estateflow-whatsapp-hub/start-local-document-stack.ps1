@@ -16,7 +16,8 @@ if (-not (Test-Path $envPath)) {
 
 function New-LocalSecret {
   $bytes = New-Object byte[] 48
-  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()\n  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
   return [Convert]::ToBase64String($bytes).TrimEnd("=").Replace("+", "-").Replace("/", "_")
 }
 
@@ -65,7 +66,9 @@ Write-Host "Agent endpoint: http://127.0.0.1:8765"
 Write-Host "Hub endpoint:   http://127.0.0.1:47822"
 Write-Host ""
 Write-Host "Paste this token into AXIVESTRA > Documents > Document Intelligence Centre > Agent access token:" -ForegroundColor Green
-$agentTokenLine = Get-Content -LiteralPath $envPath | Where-Object { $_ -like "AXIVESTRA_DOCUMENT_AGENT_TOKEN=*" } | Select-Object -First 1\n$agentToken = $agentTokenLine -replace "^AXIVESTRA_DOCUMENT_AGENT_TOKEN=", ""\nWrite-Host $agentToken
+$agentTokenLine = Get-Content -LiteralPath $envPath | Where-Object { $_ -like "AXIVESTRA_DOCUMENT_AGENT_TOKEN=*" } | Select-Object -First 1
+$agentToken = $agentTokenLine -replace "^AXIVESTRA_DOCUMENT_AGENT_TOKEN=", ""
+Write-Host $agentToken
 Write-Host ""
 Write-Host "To use WhatsApp linked-device intake, set ESTATEFLOW_GATEWAY_PROVIDER=baileys in this .env and restart the hub. Use your WhatsApp 'Message yourself' chat by default." -ForegroundColor Cyan
 Write-Host "Check container status with: docker compose ps"
