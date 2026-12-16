@@ -140,7 +140,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
     </div>
     <div className="document-agent-config">
       <label>Local agent address<input value={endpoint} onChange={event => setEndpoint(event.target.value)} placeholder={DEFAULT_ENDPOINT}/></label>
-      <label>Local access token <input type="password" value={token} onChange={event => setToken(event.target.value)} placeholder="Only required when configured for LAN access"/></label>
+      <label>Agent access token <input type="password" value={token} onChange={event => setToken(event.target.value)} placeholder="Paste AXIVESTRA_DOCUMENT_AGENT_TOKEN from your local .env"/></label>
       <button type="button" className="secondary-button" onClick={() => void refreshInbox()}><RefreshCw size={14}/> Refresh inbox</button>
     </div>
     <label className={"document-agent-drop" + (busy || readOnly ? " is-disabled" : "")}>
