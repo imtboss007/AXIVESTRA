@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const app = read("src/App.tsx");
+const panel = read("src/DocumentAgentPanel.tsx");
+const pipeline = read("services/axivestra-document-agent/app/pipeline.py");
+const service = read("services/axivestra-document-agent/app/main.py");
+const safety = read("services/axivestra-document-agent/app/safety.py");
+const provider = read("services/estateflow-whatsapp-hub/src/baileys-provider.js");
+const hub = read("services/estateflow-whatsapp-hub/src/server.js");
+const compose = read("services/estateflow-whatsapp-hub/docker-compose.yml");
+
+assert.match(app, /import DocumentAgentPanel from "\.\/DocumentAgentPanel"/);
+assert.match(app, /<DocumentAgentPanel[\s\S]*onApprove=\{acceptDocumentAgentDocument\}/);
+assert.match(app, /localDb\.documents\.put\(\{ \.\.\.documentRecord[\s\S]*file: original/);
+assert.match(app, /__documentAgentEvidence/);
+assert.match(app, /destinationModule === "Financials"/);
+assert.match(app, /destinationModule === "Contacts"/);
+assert.match(panel, /Nothing is written to a workspace until you approve/);
+assert.match(panel, /POST",\s*headers:[\s\S]*"\/decision"/);
+assert.match(pipeline, /StateGraph/);
+assert.match(pipeline, /def parse_agent/);
+assert.match(pipeline, /def classification_agent/);
+assert.match(pipeline, /def extraction_agent/);
+assert.match(pipeline, /def evidence_verification_agent/);
+assert.match(pipeline, /def routing_agent/);
+assert.match(pipeline, /OLLAMA_BASE_URL/);
+assert.match(service, /@app\.post\("\/v1\/intake"/);
+assert.match(service, /@app\.post\("\/v1\/inbox\/\{batch_id\}\/items\/\{file_id\}\/decision"/);
+assert.match(safety, /MAX_ZIP_RATIO/);
+assert.match(safety, /S_ISLNK/);
+assert.match(safety, /target\.resolve\(\) not in destination\.parents/);
+assert.match(provider, /downloadMediaMessage/);
+assert.match(provider, /isSelfChat/);
+assert.match(hub, /AXIVESTRA_DOCUMENT_AGENT_URL/);
+assert.match(hub, /allowedDocumentSenders\.includes\(sender\)/);
+assert.match(hub, /destination\.endsWith\("@g\.us"\)\) return/);
+assert.match(compose, /axivestra-document-agent:/);
+assert.match(compose, /127\.0\.0\.1:8765:8765/);
+assert.match(compose, /http:\/\/axivestra-document-agent:8765/);
+assert.doesNotMatch(pipeline + service, /api\.openai\.com|api\.anthropic\.com|api\.mistral\.ai|reducto\.ai/i);
+
+process.stdout.write("AXIVESTRA document-agent integration contracts: PASS\n");
