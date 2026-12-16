@@ -82,6 +82,15 @@ def _fallback_fields(text: str) -> list[dict[str, Any]]:
         ("interest_rate", r"\b(?:interest|rate)\s*(?:@|of|is|:)?\s*(\d+(?:\.\d+)?)\s*%"),
         ("amount", r"(?:₹|INR\b|Rs\.?\s*)\s*([\d,]+(?:\.\d{1,2})?)"),
         ("party_name", r"\b(?:seller|buyer|borrower|lender|vendor|purchaser|applicant|beneficiary|account holder)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("seller", r"\b(?:seller|vendor)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("buyer", r"\b(?:buyer|purchaser)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("borrower", r"\b(?:borrower|applicant)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("lender", r"\b(?:lender|mortgagee)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("landowner", r"\blandowner\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("developer", r"\bdeveloper\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("beneficiary", r"\bbeneficiary\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{2,80})"),
+        ("property_address", r"\b(?:property address|address of property|property situated at)\s*[:\-]\s*([^\n;]{5,160})"),
+        ("deed_number", r"\b(?:deed|document|registration)\s*(?:no\.?|number)\s*[:#\-]?\s*([A-Z0-9/ -]{2,40})"),
         ("phone_number", r"((?:\+?91[\s-]?)?[6-9]\d{9})"),
         ("email", r"(\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b)")
     ]
