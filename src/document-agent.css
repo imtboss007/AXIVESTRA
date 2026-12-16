@@ -27,3 +27,8 @@
 .document-agent-suggested-name{font-size:11px;color:#9eb8c8;overflow-wrap:anywhere}
 .document-agent-suggested-name strong{color:#d8e9f2}
 @media(max-width:700px){.document-agent-destination select{min-height:44px}.document-agent-whatsapp{font-size:11px}}
+
+
+.document-agent-destination input,.document-agent-filename input{box-sizing:border-box;width:100%;min-height:40px;padding:9px 11px;border:1px solid #36556a;border-radius:8px;background:#0a1927;color:#f0f6fa;font:inherit}
+.document-agent-filename{display:grid;gap:6px;color:#abc0ce;font-size:11px}
+.document-agent-filename input:disabled{opacity:.7}
