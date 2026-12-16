@@ -174,9 +174,11 @@ async def evidence_verification_agent(state: AgentState) -> dict[str, Any]:
         classification = classified.get(item["file_id"], {})
         source_text = item.get("text", "")
         fields = []
+        normalized_source = re.sub(r"\s+", " ", source_text).casefold()
         for field in item.get("fields", []):
             evidence = str(field.get("evidence", "")).strip()
-            grounded = bool(evidence and evidence.lower() in source_text.lower())
+            normalized_evidence = re.sub(r"\s+", " ", evidence).casefold()
+            grounded = bool(normalized_evidence and normalized_evidence in normalized_source)
             confidence = float(field.get("confidence", 0.5) or 0.5)
             if field.get("method") == "local_model" and not grounded:
                 confidence = min(confidence, 0.25)
