@@ -257,7 +257,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       <span className="document-agent-count">{selectedIds.length} / {documents.length} selected</span>
     </div>
     <div className="document-agent-setup">
-      <label>Local AI endpoint<input value={endpoint} onChange={event => setEndpoint(event.target.value)} placeholder="http://127.0.0.1:11434"/></label>
+      {!companionHost && <label>Local AI endpoint<input value={endpoint} onChange={event => setEndpoint(event.target.value)} placeholder="http://127.0.0.1:11434"/></label>}
       <label>Ollama model<input value={model} onChange={event => setModel(event.target.value)} placeholder="qwen2.5:7b"/></label>
       <button type="button" className="secondary-button" onClick={saveSettings} disabled={busy}><Save size={14}/> Save connection</button>
     </div>
