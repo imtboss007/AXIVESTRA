@@ -514,6 +514,97 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     return { kind, mimetype, fileName, fileLength: Number(media.fileLength || 0) };
   }
 
+
+  async function cacheWhatsAppMessages(messages) {
+    await ensureWhatsAppChatCacheLoaded();
+    await ensureAddressBookLoaded();
+    let changed = false;
+    for (const message of Array.isArray(messages) ? messages : []) {
+      const key = message?.key || {};
+      const jid = String(key.remoteJidAlt || key.remoteJid || "").trim();
+      const messageId = String(key.id || "").trim();
+      if (!jid || !messageId || jid === "status@broadcast" || jid.endsWith("@broadcast")
+        || !/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid)) continue;
+      const content = unwrapWhatsAppContent(message);
+      const media = whatsappMediaDetails(content, messageId);
+      const record = {
+        id: messageId, jid, fromMe: Boolean(key.fromMe), participant: String(key.participant || ""),
+        pushName: String(message.pushName || ""), timestamp: Number(message.messageTimestamp || 0) * 1000,
+        text: whatsappMessageText(content), hasMedia: Boolean(media),
+        isDocument: Boolean(media), mediaKind: media?.kind || "", fileName: media?.fileName || "",
+        mimeType: media?.mimetype || "", fileLength: media?.fileLength || 0
+      };
+      const existing = whatsappMessagesCache.findIndex(item => item.id === messageId && item.jid === jid);
+      if (existing >= 0) whatsappMessagesCache[existing] = { ...whatsappMessagesCache[existing], ...record };
+      else whatsappMessagesCache.push(record);
+      whatsappRawMessages.set(jid + "|" + messageId, message);
+      changed = true;
+    }
+    if (whatsappMessagesCache.length > 10000) {
+      whatsappMessagesCache.sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+      whatsappMessagesCache = whatsappMessagesCache.slice(-10000);
+    }
+    if (whatsappRawMessages.size > 2500) {
+      const keep = new Set(whatsappMessagesCache.slice(-1500).map(item => item.jid + "|" + item.id));
+      for (const key of whatsappRawMessages.keys()) if (!keep.has(key)) whatsappRawMessages.delete(key);
+    }
+    if (changed) {
+      const tempPath = whatsappMessagesPath + ".tmp";
+      await fs.writeFile(tempPath, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), messages: whatsappMessagesCache }, null, 2), { encoding: "utf8", mode: 0o600 });
+      await fs.rename(tempPath, whatsappMessagesPath);
+      publish("whatsapp-chat-cache-updated");
+    }
+  }
+
+  async function listWhatsAppChats() {
+    await ensureWhatsAppChatCacheLoaded();
+    await ensureAddressBookLoaded();
+    const byJid = new Map();
+    for (const message of whatsappMessagesCache) {
+      const jid = String(message.jid || "");
+      const previous = byJid.get(jid) || { jid, id: jid, name: "", isGroup: jid.endsWith("@g.us"), lastMessageAt: 0, messageCount: 0 };
+      previous.messageCount += 1;
+      if (Number(message.timestamp || 0) >= Number(previous.lastMessageAt || 0)) previous.lastMessageAt = Number(message.timestamp || 0);
+      byJid.set(jid, previous);
+    }
+    const chats = [];
+    for (const chat of byJid.values()) {
+      const known = chat.isGroup
+        ? whatsappGroups.find(item => item.jid === chat.jid || item.id === chat.jid)
+        : whatsappContacts.find(item => item.jid === chat.jid || item.id === chat.jid);
+      chat.name = String(known?.name || known?.whatsappName || known?.subject || chat.jid);
+      chats.push(chat);
+    }
+    return chats.sort((a, b) => Number(b.lastMessageAt || 0) - Number(a.lastMessageAt || 0)).slice(0, 500);
+  }
+
+  async function listWhatsAppChatMessages(jidInput) {
+    await ensureWhatsAppChatCacheLoaded();
+    const jid = String(jidInput || "").trim();
+    if (!/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid)) throw new Error("Choose a valid WhatsApp personal chat or group.");
+    return whatsappMessagesCache.filter(item => item.jid === jid)
+      .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0)).slice(0, 300);
+  }
+
+  async function downloadWhatsAppChatMedia(jidInput, messageIdInput) {
+    const jid = String(jidInput || "").trim();
+    const messageId = String(messageIdInput || "").trim();
+    if (!/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid) || !/^[a-zA-Z0-9_-]{1,200}$/.test(messageId)) throw new Error("Invalid WhatsApp chat or message reference.");
+    await ensureWhatsAppChatCacheLoaded();
+    const item = whatsappMessagesCache.find(row => row.jid === jid && row.id === messageId);
+    if (!item || !item.isDocument) throw new Error("This message does not contain an importable document or image.");
+    const message = whatsappRawMessages.get(jid + "|" + messageId);
+    if (!message) throw new Error("The attachment bytes are not in the current linked-device session cache. Reconnect WhatsApp and wait for this message to sync, then retry.");
+    const media = whatsappMediaDetails(unwrapWhatsAppContent(message), messageId);
+    if (!media) throw new Error("No downloadable attachment was found in this WhatsApp message.");
+    if (media.fileLength > 25 * 1024 * 1024) throw new Error("This WhatsApp attachment exceeds AXIVESTRA's 25 MB per-file vault limit.");
+    if (typeof baileys?.downloadMediaMessage !== "function") throw new Error("The WhatsApp media downloader is unavailable in this desktop build.");
+    const buffer = await baileys.downloadMediaMessage(message, "buffer", {});
+    if (!buffer || !buffer.length) throw new Error("WhatsApp returned an empty attachment.");
+    if (buffer.length > 25 * 1024 * 1024) throw new Error("This WhatsApp attachment exceeds AXIVESTRA's 25 MB per-file vault limit.");
+    return { jid, messageId, fileName: media.fileName, mimeType: media.mimetype, sizeBytes: buffer.length, base64: buffer.toString("base64") };
+  }
+
   async function loadBaileys() {
     if (baileys) return baileys;
     const module = await import("@whiskeysockets/baileys");
