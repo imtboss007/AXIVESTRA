@@ -58,7 +58,7 @@ type ContactRecord = { id: string; name: string; phone: string; role: string; so
 type SavedWhatsAppGroup = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string };
 type TaskRecord = { id: string; title: string; date: string; time: string; type: string; property: string; propertyId?: string; contactId?: string; contactName?: string; notes: string; done: boolean; followUpContactIds?: string[]; priority?: "Low"|"Normal"|"High"|"Urgent"; nextAction?: string; createdAt?: string };
-type DocumentRecord = { id: string; propertyId: string; property: string; contactId?: string; name: string; category: string; storagePath: string; mimeType: string; sizeBytes: number; expiresOn: string; notes: string; createdAt: string };
+type DocumentRecord = { id: string; propertyId: string; property: string; contactId?: string; name: string; category: string; folderPath?: string; storagePath: string; mimeType: string; sizeBytes: number; expiresOn: string; notes: string; createdAt: string };
 
 type FinancialRecord = { id: string; propertyId: string; property: string; contactId?: string; sourceFileId?: string; sourceSha256?: string; type: string; amount: string; date: string; party: string; reference: string; notes: string };
 type RiskRecord = { id: string; title: string; category: string; severity: string; status: string; owner: string; dueDate: string; entity: string; propertyId?: string; contactId?: string; mitigation: string; createdAt: string };
@@ -2014,7 +2014,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const acceptDocumentAgentDocument = async (item: {
     file_id: string; filename: string; suggested_filename?: string; sha256: string; document_type: string;
     confidence: number; fields: Array<{ key: string; value: string; evidence: string; confidence: number; evidence_verified?: boolean }>;
-  }, destinationModule: string, original: File) => {
+  }, destinationModule: string, original: File, savedFilenameInput?: string, folderPathInput?: string) => {
     if (company?.role === "read_only") throw new Error("Read-only company access cannot create module records.");
     if (properties.some(record => record.moduleData?.__sourceFileId === item.file_id || record.moduleData?.__sourceSha256 === item.sha256)
       || financials.some(record => record.sourceFileId === item.file_id || record.sourceSha256 === item.sha256)
@@ -2024,7 +2024,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
     const recordId = uid();
     const fileId = uid();
-    const storedFilename = item.suggested_filename || item.filename;
+    const originalExtension = item.filename.match(/\.[^.]+$/)?.[0] || "";
+    const rawSavedFilename = String(savedFilenameInput || item.suggested_filename || item.filename).trim();
+    const cleanSavedFilename = rawSavedFilename.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, "_").slice(0, 140);
+    const storedFilename = cleanSavedFilename
+      ? (/\.[A-Za-z0-9]{1,8}$/.test(cleanSavedFilename) ? cleanSavedFilename : cleanSavedFilename + originalExtension)
+      : item.filename;
+    const rawFolderPath = String(folderPathInput || "").trim().replace(/\\/g, "/");
+    const folderSegments = rawFolderPath.split("/").map(segment => segment.trim()).filter(Boolean);
+    if (folderSegments.some(segment => segment === "." || segment === "..")) throw new Error("Folder paths cannot contain . or .. segments.");
+    const safeFolderPath = folderSegments.map(segment => segment.replace(/[<>:"|?*\u0000-\u001f]/g, "_").slice(0, 64)).join("/").slice(0, 240);
     const titleFromFile = storedFilename.replace(/\.[^.]+$/, "") || storedFilename;
     const createdAt = new Date().toISOString();
     let documentPropertyName = titleFromFile;
@@ -2059,7 +2068,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         amount: fieldValues.amount || moduleDataValues.totalAmount || fieldValues.total_amount || "",
         date: fieldValues.document_date || moduleDataValues.documentDate || "",
         party: partyName, reference: storedFilename,
-        notes: "Imported from Document Intelligence Centre. Verify amount, transaction date and party against source evidence.\n" + evidence
+        notes: "Imported from Document Intelligence Centre. Verify amount, transaction date and party against source evidence.\n"
+          + (safeFolderPath ? "Target folder: " + safeFolderPath + "\n" : "") + evidence
       };
       setFinancials(previous => [financialRecord, ...previous]);
     } else if (destinationModule === "Contacts") {
@@ -2073,7 +2083,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         id: recordId, name: personName, phone,
         role: fieldValues.role || "Document-derived contact",
         email, address, sourceFileId: item.file_id, sourceSha256: item.sha256,
-        notes: "Imported from Document Intelligence Centre. Verify contact details against the original document.\n" + evidence
+        notes: "Imported from Document Intelligence Centre. Verify contact details against the original document.\n"
+          + (safeFolderPath ? "Target folder: " + safeFolderPath + "\n" : "") + evidence
       };
       setContacts(previous => [contact, ...previous]);
       linkedContactId = recordId;
@@ -2114,6 +2125,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           __sourceFileId: item.file_id,
           __sourceSha256: item.sha256,
           __sourceFileName: item.filename,
+          __sourceSavedFilename: storedFilename,
+          __documentFolderPath: safeFolderPath,
           __sourceDocumentType: item.document_type,
           __documentAgentConfidence: String(item.confidence),
           __documentAgentEvidence: evidence
@@ -2125,7 +2138,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       id: fileId, propertyId: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : recordId,
       property: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : documentPropertyName,
       contactId: linkedContactId,
-      name: storedFilename, category: item.document_type || "Other",
+      name: storedFilename, category: item.document_type || "Other", folderPath: safeFolderPath,
       storagePath: fileId, mimeType: original.type || "application/octet-stream",
       sizeBytes: original.size,
       expiresOn: fieldValues.expiry_date || fieldValues.renewal_date || fieldValues.document_expiry_date
@@ -3267,7 +3280,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               </div>
               <label className="upload-picker">Select a document (PDF, image, DOC/DOCX · max 25 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" disabled={uploadingDocument} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadDocument(file);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving locally…" : "Save document on this device"}</span></label>
             </div>
-            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
+            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.folderPath&&<small>Folder: {record.folderPath}</small>}{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
           {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">
