@@ -33,6 +33,7 @@ def init_store() -> None:
                 scope_json TEXT NOT NULL DEFAULT '[]',
                 status TEXT NOT NULL DEFAULT 'queued',
                 worker_id TEXT,
+                base_sha TEXT,
                 branch_name TEXT,
                 pull_request_url TEXT,
                 validation_summary TEXT,
@@ -42,6 +43,9 @@ def init_store() -> None:
             )
             """
         )
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(agent_tasks)")}
+        if "base_sha" not in columns:
+            conn.execute("ALTER TABLE agent_tasks ADD COLUMN base_sha TEXT")
         conn.execute("CREATE INDEX IF NOT EXISTS agent_tasks_status_created ON agent_tasks(status, created_at)")
 
 
@@ -85,13 +89,13 @@ def list_tasks(limit: int = 50) -> list[dict[str, Any]]:
     return [_decode(row) for row in rows if row is not None]
 
 
-def claim_task(worker_id: str) -> dict[str, Any] | None:
-    """Atomically claim one queued task; safe across multiple worker replicas."""
+def _claim(status: str, next_status: str, worker_id: str) -> dict[str, Any] | None:
     conn = _connect()
     try:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute(
-            "SELECT task_id FROM agent_tasks WHERE status='queued' ORDER BY created_at LIMIT 1"
+            "SELECT task_id FROM agent_tasks WHERE status=? ORDER BY created_at LIMIT 1",
+            (status,),
         ).fetchone()
         if row is None:
             conn.execute("COMMIT")
@@ -100,10 +104,10 @@ def claim_task(worker_id: str) -> dict[str, Any] | None:
         changed = conn.execute(
             """
             UPDATE agent_tasks
-               SET status='running', worker_id=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-             WHERE task_id=? AND status='queued'
+               SET status=?, worker_id=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+             WHERE task_id=? AND status=?
             """,
-            (worker_id, task_id),
+            (next_status, worker_id, task_id, status),
         ).rowcount
         conn.execute("COMMIT")
         return get_task(task_id) if changed == 1 else None
@@ -114,8 +118,21 @@ def claim_task(worker_id: str) -> dict[str, Any] | None:
         conn.close()
 
 
+def claim_task(worker_id: str) -> dict[str, Any] | None:
+    """Atomically claim one queued coding task; safe across worker replicas."""
+    return _claim("queued", "running", worker_id)
+
+
+def claim_publish_task(worker_id: str) -> dict[str, Any] | None:
+    """Atomically claim an agent artifact for isolated GitHub publication."""
+    return _claim("agent_done", "publishing", worker_id)
+
+
 def update_task(task_id: str, **fields: Any) -> None:
-    allowed = {"status", "branch_name", "pull_request_url", "validation_summary", "error"}
+    allowed = {
+        "status", "base_sha", "branch_name", "pull_request_url",
+        "validation_summary", "error",
+    }
     updates = {key: value for key, value in fields.items() if key in allowed}
     if not updates:
         return
