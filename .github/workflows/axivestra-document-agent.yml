@@ -34,7 +34,7 @@ jobs:
         working-directory: services/axivestra-document-agent
         run: |
           python -m compileall -q app
-          pytest -q tests
+          PYTHONPATH=. pytest -q tests
 
       - name: Set up Node
         uses: actions/setup-node@v4
