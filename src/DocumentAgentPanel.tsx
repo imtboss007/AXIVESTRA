@@ -34,11 +34,12 @@ type AgentBatch = {
   documents: AgentDocument[];
   original_files_retained: boolean;
   requested_module?: string;
+  requested_directory?: string;
 };
 
 type Props = {
   modules: string[];
-  onApprove: (item: AgentDocument, module: string, original: File) => Promise<void>;
+  onApprove: (item: AgentDocument, module: string, original: File, savedFilename?: string, directoryPath?: string) => Promise<void>;
   readOnly?: boolean;
 };
 
@@ -46,11 +47,14 @@ const DEFAULT_ENDPOINT = "http://127.0.0.1:8765";
 const KEY_ENDPOINT = "axivestra.documentAgent.endpoint";
 const KEY_TOKEN = "axivestra.documentAgent.token";
 const KEY_MODULE = "axivestra.documentAgent.destinationModule";
+const KEY_DIRECTORY = "axivestra.documentAgent.targetDirectory";
 
 export default function DocumentAgentPanel({ modules, onApprove, readOnly = false }: Props) {
   const [endpoint, setEndpoint] = useState(() => localStorage.getItem(KEY_ENDPOINT) || DEFAULT_ENDPOINT);
   const [token, setToken] = useState(() => localStorage.getItem(KEY_TOKEN) || "");
   const [selectedDestination, setSelectedDestination] = useState(() => localStorage.getItem(KEY_MODULE) || "");
+  const [targetDirectory, setTargetDirectory] = useState(() => localStorage.getItem(KEY_DIRECTORY) || "");
+  const [selectedFilenames, setSelectedFilenames] = useState<Record<string, string>>({});
   const [batches, setBatches] = useState<AgentBatch[]>([]);
   const [busy, setBusy] = useState(false);
   const [busyItem, setBusyItem] = useState("");
@@ -70,6 +74,9 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
   useEffect(() => {
     localStorage.setItem(KEY_MODULE, selectedDestination);
   }, [selectedDestination]);
+  useEffect(() => {
+    localStorage.setItem(KEY_DIRECTORY, targetDirectory);
+  }, [targetDirectory]);
 
   const refreshInbox = async () => {
     try {
@@ -100,6 +107,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
     try {
       const body = new FormData();
       body.append("requested_module", selectedDestination);
+      if (targetDirectory.trim()) body.append("requested_directory", targetDirectory.trim());
       files.forEach(file => body.append("files", file, file.name));
       const response = await fetch(cleanEndpoint + "/v1/intake", {
         method: "POST", headers: headers(), body
@@ -129,11 +137,13 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
       if (!response.ok) throw new Error("The retained source file could not be retrieved.");
       const blob = await response.blob();
       const original = new File([blob], item.filename, { type: blob.type || "application/octet-stream" });
-      await onApprove(item, module, original);
+      const savedFilename = (selectedFilenames[item.file_id] || item.suggested_filename || item.filename).trim();
+      const directoryPath = (batch.requested_directory || targetDirectory).trim();
+      await onApprove(item, module, original, savedFilename, directoryPath);
       const decision = await fetch(cleanEndpoint + "/v1/inbox/" + encodeURIComponent(batch.batch_id) + "/items/" + encodeURIComponent(item.file_id) + "/decision", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...headers() },
-        body: JSON.stringify({ module })
+        body: JSON.stringify({ module, saved_filename: savedFilename, directory_path: directoryPath })
       });
       if (!decision.ok) throw new Error("The AXIVESTRA record was saved, but the agent inbox decision could not be recorded. Refresh before retrying.");
       await refreshInbox();
@@ -159,6 +169,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
     </div>
     {androidLoopback && <div className="document-agent-warning" role="alert">This address points to the Android phone, not your Windows PC. Set the agent address to your PC private Wi-Fi IP (for example, http://192.168.x.x:8765), bind the agent to the trusted LAN with a strong token, and allow port 8765 only on the private network.</div>}
     <label className="document-agent-destination">Choose the destination module first<select value={selectedDestination} disabled={busy || readOnly} onChange={event => setSelectedDestination(event.target.value)}><option value="">Select an AXIVESTRA module</option>{modules.map(name => <option key={name} value={name}>{name}</option>)}</select><small>The agents identify the document type and extract details. The selected module controls where approved data is routed.</small></label>
+    <label className="document-agent-destination">Target folder / directory (optional)<input value={targetDirectory} disabled={busy || readOnly} onChange={event => setTargetDirectory(event.target.value)} placeholder="e.g. Title Deeds / Tax / FY 2026-27"/><small>This is the folder path you choose inside the selected AXIVESTRA module. It is stored as vault metadata, not as an unrestricted PC filesystem path.</small></label>
     <div className="document-agent-whatsapp"><strong>Import selected PDFs from WhatsApp chats or groups</strong><span>In WhatsApp, select the PDF attachments you want from any individual or group chat, tap Forward, and send them to the linked AXIVESTRA account Message yourself chat. Only files you deliberately forward are processed; AXIVESTRA does not crawl old chats or ingest every group attachment.</span></div>
     <label className={"document-agent-drop" + (busy || readOnly || !selectedDestination ? " is-disabled" : "")}>
       {busy ? <Loader2 size={22} className="document-agent-spin"/> : <UploadCloud size={23}/>}
@@ -174,7 +185,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
           const approved = (item as AgentDocument & { status?: string }).status === "approved";
           return <article className="document-agent-item" key={item.file_id}>
             <div className="document-agent-item-top"><div><strong>{item.filename}</strong><small>{item.document_type} · suggested destination: {item.suggested_module} · {(item.confidence * 100).toFixed(0)}% routing confidence · {item.parse_status}</small></div>{approved ? <span className="document-agent-approved"><CheckCircle2 size={14}/> Approved</span> : <span className="document-agent-review">Review required</span>}</div>
-            {item.suggested_filename && <div className="document-agent-suggested-name"><strong>Suggested saved filename:</strong> {item.suggested_filename}</div>}
+            <label className="document-agent-filename">Saved filename (editable)<input value={selectedFilenames[item.file_id] ?? item.suggested_filename ?? item.filename} disabled={approved || readOnly || !!busyItem} onChange={event => setSelectedFilenames(current => ({ ...current, [item.file_id]: event.target.value }))}/></label>
             {item.warnings?.length > 0 && <div className="document-agent-warning">{item.warnings.join(" ")}</div>}
             <label className="document-agent-route">Add extracted data to<select value={module} disabled={approved || readOnly || !!busyItem} onChange={event => setSelectedModules(current => ({ ...current, [item.file_id]: event.target.value }))}>
               {modules.map(name => <option key={name} value={name}>{name}</option>)}
