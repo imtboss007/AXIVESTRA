@@ -1,0 +1,89 @@
+services:
+  api:
+    build: .
+    command: ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8080"]
+    ports:
+      - "127.0.0.1:8899:8080"
+    environment:
+      BRIDGE_DB_PATH: /state/dev-agent-bridge.sqlite3
+      DEV_BRIDGE_TOKEN_FILE: /run/secrets/dev_bridge_token
+      ALLOWED_REPOSITORIES: ${ALLOWED_REPOSITORIES:-imtboss007/AXIVESTRA}
+    secrets:
+      - dev_bridge_token
+    volumes:
+      - bridge_state:/state
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+  agent-worker:
+    build: .
+    command: ["python", "-m", "app.worker"]
+    environment:
+      BRIDGE_DB_PATH: /state/dev-agent-bridge.sqlite3
+      WORKSPACES_PATH: /workspaces
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      MAX_AGENT_ITERATIONS: ${MAX_AGENT_ITERATIONS:-60}
+      LLM_MODEL: ${LLM_MODEL:-ollama_chat/qwen2.5-coder:7b}
+      LLM_API_KEY: ollama
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - bridge_state:/state
+      - bridge_workspaces:/workspaces
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 12g
+    cpus: 4
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+  publisher:
+    build: .
+    command: ["python", "-m", "app.publisher"]
+    environment:
+      BRIDGE_DB_PATH: /state/dev-agent-bridge.sqlite3
+      WORKSPACES_PATH: /workspaces
+      PUBLISHER_CONCURRENCY: ${PUBLISHER_CONCURRENCY:-1}
+    secrets:
+      - github_token
+    volumes:
+      - bridge_state:/state
+      - bridge_workspaces:/workspaces
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  bridge_state:
+  bridge_workspaces:
+
+secrets:
+  dev_bridge_token:
+    file: ./secrets/dev_bridge_token
+  github_token:
+    file: ./secrets/github_token
