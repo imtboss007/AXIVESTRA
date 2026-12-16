@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import os
+import re
 import uuid
 from pathlib import Path
 from typing import Literal
@@ -36,12 +37,39 @@ class TaskInput(BaseModel):
             raise ValueError("Value must not be blank.")
         return value
 
+    @field_validator("repository")
+    @classmethod
+    def safe_repository(cls, value: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value):
+            raise ValueError("Repository must be a safe owner/name identifier.")
+        return value
+
+    @field_validator("base_branch")
+    @classmethod
+    def safe_branch(cls, value: str) -> str:
+        if (
+            not re.fullmatch(r"[A-Za-z0-9._/-]+", value)
+            or value.startswith(("-", ".", "/"))
+            or value.endswith(("/", "."))
+            or ".." in value
+            or "//" in value
+            or "@{" in value
+            or value.endswith(".lock")
+        ):
+            raise ValueError("Invalid Git branch name.")
+        return value
+
     @field_validator("scope")
     @classmethod
     def clean_scope(cls, values: list[str]) -> list[str]:
         clean = [item.strip() for item in values if item.strip()]
-        if any(len(item) > 180 for item in clean):
-            raise ValueError("Each scope path must be 180 characters or fewer.")
+        if any(
+            len(item) > 180
+            or item.startswith(("/", "\\"))
+            or ".." in item.replace("\\", "/").split("/")
+            for item in clean
+        ):
+            raise ValueError("Scope entries must be relative repository paths.")
         return clean
 
 
@@ -87,10 +115,6 @@ def submit_batch(payload: BatchInput) -> dict:
     for request in payload.tasks:
         if request.repository not in allowed:
             raise HTTPException(status_code=403, detail=f"Repository is not allow-listed: {request.repository}")
-        if "/" not in request.repository or request.repository.count("/") != 1:
-            raise HTTPException(status_code=422, detail="Repository must use owner/name format.")
-        if request.base_branch.startswith(("-", ".")) or ".." in request.base_branch:
-            raise HTTPException(status_code=422, detail="Invalid base branch.")
 
     batch_id = uuid.uuid4().hex
     created = []
