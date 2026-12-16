@@ -661,7 +661,7 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
   return <section className="data-panel whatsapp-workspace">
     <div className="section-heading">
       <div><span className="section-kicker">AXIVESTRA COMMUNICATIONS</span><h2>Message command centre</h2>
-        <p>Link your account, import your directory, choose an individual or group, then automate consent-based conversations linked to your portfolio records.</p>
+        <p>Connect a personal WhatsApp number, open individual or group chats, select documents or shared locations, and send consent-based follow-ups.</p>
       </div>
       <MessageCircle size={22}/>
     </div>
@@ -687,6 +687,15 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
             {Boolean(status.error) && <button className="secondary-button" disabled={busy} onClick={() => void resetPairingSession()}><RotateCcw size={15}/>Reset saved link</button>}
           </div>)}
     </section>
+
+    {!supported && !cloudMode && onPairWithWindows && <section className="wa-phone-pair-card">
+      <div className="section-kicker">PHONE CONNECTION</div>
+      <h3><Smartphone size={18}/> Connect WhatsApp from this phone</h3>
+      <p>Pair AXIVESTRA with your Windows sender once. Then enter the personal WhatsApp number on this phone and request the WhatsApp linked-device code here. The Windows computer and phone must be on the same trusted Wi-Fi network for this companion route.</p>
+      <ol><li>On Windows AXIVESTRA, open <strong>Settings → Sync WhatsApp + data</strong> and display the phone-link QR.</li><li>Tap the button below on this phone and scan that AXIVESTRA QR.</li><li>After pairing, use <strong>Generate pairing code</strong> below to link the personal WhatsApp account.</li></ol>
+      <button type="button" className="primary-button" disabled={busy} onClick={()=>onPairWithWindows()}><QrCode size={16}/> Pair this phone with Windows</button>
+      <small>Phone-only WhatsApp hosting is a separate mode and is not bundled in this APK yet. This button makes the existing PC-linked personal WhatsApp connection available on the phone.</small>
+    </section>}
 
     {supported && !cloudMode && !status.connected && <div className="wa-link-options">
       <div className="wa-qr-panel">
