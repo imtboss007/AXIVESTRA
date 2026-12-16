@@ -3164,7 +3164,7 @@ function parseShareAllocations(raw?: string): ShareAllocationDraft[] {
 }
 function PropertyForm({defaultModule,availableModules,customModules=[],properties=[],contacts,groups,initial,locationPrefill,onSave,onCancel}:{defaultModule:string;availableModules:Array<{name:string;description?:string}>;customModules?:CustomModuleDefinition[];properties?:PropertyRecord[];contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;locationPrefill?:SelectedRecordLocation|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState({
-    title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? "",
+    title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? locationPrefill?.address ?? "",
     value:initial?.value ?? "",status:initial?.status ?? "Active",contact:initial?.contact ?? "",
     primaryContactId:initial?.primaryContactId ?? contacts.find(item=>item.name.trim().toLowerCase()===(initial?.contact ?? "").trim().toLowerCase())?.id ?? "",
     targetDeadline:initial?.targetDeadline ?? "",nextFollowUpDate:initial?.nextFollowUpDate ?? "",
@@ -3182,7 +3182,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
         lender:initial.moduleData.lender || initial.moduleData.lenderName || "",
         deedNumber:initial.moduleData.deedNumber || initial.moduleData.registrationNumber || ""
       } : {})
-    } : {}) as Record<string,string>
+    } : locationPrefill ? { __gpsLatitude: locationPrefill.latitude, __gpsLongitude: locationPrefill.longitude, __gpsSource: locationPrefill.source, __gpsCapturedAt: new Date().toISOString() } : {}) as Record<string,string>
   });
   const [shareAllocations,setShareAllocations]=useState<ShareAllocationDraft[]>(()=>{
     const saved=parseShareAllocations(initial?.moduleData?.__shareAllocations);
@@ -3195,6 +3195,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   });
   const [amountError,setAmountError]=useState("");
   const [gpsStatus,setGpsStatus]=useState("");
+  const [mapPickerOpen,setMapPickerOpen]=useState(false);
   const gpsLatitude=form.moduleData.__gpsLatitude || "";
   const gpsLongitude=form.moduleData.__gpsLongitude || "";
   const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
