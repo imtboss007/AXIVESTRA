@@ -560,6 +560,16 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     await ensureWhatsAppChatCacheLoaded();
     await ensureAddressBookLoaded();
     const byJid = new Map();
+    for (const group of whatsappGroups) {
+      const jid = String(group.jid || group.id || "");
+      if (jid.endsWith("@g.us")) byJid.set(jid, { jid, id: jid, name: String(group.name || group.subject || jid), isGroup: true, lastMessageAt: 0, messageCount: 0 });
+    }
+    for (const contact of whatsappContacts) {
+      const jid = String(contact.jid || contact.id || "");
+      if (/@(s\.whatsapp\.net|c\.us|lid)$/i.test(jid) && !byJid.has(jid)) {
+        byJid.set(jid, { jid, id: jid, name: String(contact.name || contact.whatsappName || jid), isGroup: false, lastMessageAt: 0, messageCount: 0 });
+      }
+    }
     for (const message of whatsappMessagesCache) {
       const jid = String(message.jid || "");
       const previous = byJid.get(jid) || { jid, id: jid, name: "", isGroup: jid.endsWith("@g.us"), lastMessageAt: 0, messageCount: 0 };
