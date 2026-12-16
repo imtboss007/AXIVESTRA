@@ -171,6 +171,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   const authDir = path.join(userData, "whatsapp-linked-device");
   const queuePath = path.join(userData, "whatsapp-scheduled-messages.json");
   const addressBookPath = path.join(userData, "whatsapp-address-book.json");
+  const whatsappMessagesPath = path.join(userData, "whatsapp-chat-document-cache.json");
   const dataSyncPath = path.join(userData, "axivestra-data-sync.json");
   const documentIndexPath = path.join(userData, "axivestra-document-vault.json");
   const documentFilesDir = path.join(userData, "axivestra-document-vault");
@@ -199,6 +200,9 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   let addressBookWrite = Promise.resolve();
   let whatsappContacts = [];
   let whatsappGroups = [];
+  let whatsappMessagesCache = [];
+  let whatsappChatCacheLoaded = false;
+  const whatsappRawMessages = new Map();
   let addressBookMeta = { lastSyncedAt: "", accountNumber: "", activeGroupJids: [] };
   let addressBookDuplicatesRemoved = { contacts: 0, groups: 0 };
   let sending = false;
@@ -482,7 +486,8 @@ function createWhatsAppService({ app, ipcMain, notify }) {
       Browsers: module.Browsers || {},
       DisconnectReason: module.DisconnectReason || {},
       fetchLatestBaileysVersion: module.fetchLatestBaileysVersion,
-      fetchLatestWaWebVersion: module.fetchLatestWaWebVersion
+      fetchLatestWaWebVersion: module.fetchLatestWaWebVersion,
+      downloadMediaMessage: module.downloadMediaMessage
     };
     return baileys;
   }
