@@ -245,7 +245,7 @@ function mergeAddressBookCache(previous: WhatsAppAddressBook, incoming: WhatsApp
   };
 }
 
-export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], onImportContacts, onImportGroups, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
+export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], onImportContacts, onImportGroups, onImportWhatsAppDocuments, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
   const localApi = window.estateflowWhatsApp;
   const [cloudMode, setCloudMode] = useState(false);
   const [companionHost] = useState(() => readSaved("estateflow.whatsapp.host"));
@@ -749,6 +749,44 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
         </section>
       </div>
       <p className="wa-local-storage-note">AXIVESTRA does not create or delete WhatsApp groups. Create or manage groups in WhatsApp, then sync them here. Previously synced group names remain saved even when the WhatsApp account is offline.</p>
+    </section>
+
+    <section className="data-panel wa-chat-document-browser">
+      <div className="section-heading">
+        <div><span className="section-kicker">DOCUMENT INTAKE</span><h2>Import documents from WhatsApp chats & groups</h2>
+          <p>Open a personal conversation or group, select its document attachments, and add those files to AXIVESTRA Document Vault for analysis.</p>
+        </div><FileDown size={22}/>
+      </div>
+      <div className="wa-chat-document-controls">
+        <label>Search chats / groups<input type="search" value={chatSearch} onChange={event=>setChatSearch(event.target.value)} placeholder="Find a person or group…"/></label>
+        <label>Choose WhatsApp conversation<select value={selectedChatJid} onChange={event=>void chooseWhatsAppChat(event.target.value)} disabled={!whatsAppChats.length || chatBrowserBusy}>
+          <option value="">Select a personal chat or group…</option>
+          {filteredWhatsAppChats.map(chat=><option key={chat.jid} value={chat.jid}>{chat.isGroup ? "Group · " : "Person · "}{chat.name} ({chat.messageCount})</option>)}
+        </select></label>
+      </div>
+      <div className="form-actions wa-chat-document-actions">
+        <button type="button" className="secondary-button" disabled={!api || cloudMode || !status.connected || chatBrowserBusy} onClick={()=>void loadWhatsAppChats()}><RefreshCw size={15}/>{chatBrowserBusy?"Loading…":"Load / refresh chats"}</button>
+        <button type="button" className="primary-button" disabled={!selectedAttachmentIds.length || chatBrowserBusy || !onImportWhatsAppDocuments} onClick={()=>void importWhatsAppAttachments()}><FileDown size={15}/>Import {selectedAttachmentIds.length} selected attachment(s)</button>
+      </div>
+      {!api || cloudMode
+        ? <p className="wa-muted">Select the existing linked-device connection to browse personal chats and groups. Meta Business cloud sending does not expose personal chat history.</p>
+        : !status.connected
+          ? <p className="wa-muted">Connect WhatsApp above first. On Android, connect to the existing Windows companion on the same trusted network.</p>
+          : whatsAppChats.length === 0
+            ? <p className="wa-muted">No chat cache loaded. Tap “Load / refresh chats”. WhatsApp may provide only partial history to a linked device; AXIVESTRA will not pretend unavailable older messages are present.</p>
+            : <div className="wa-chat-message-list">
+              {whatsAppChatMessages.length === 0
+                ? <p className="wa-muted">No messages are currently cached for this conversation.</p>
+                : whatsAppChatMessages.map(item=><label className={"wa-chat-message-row "+(item.isDocument?"has-attachment":"")} key={item.id}>
+                    {item.isDocument ? <input type="checkbox" checked={selectedAttachmentIds.includes(item.id)} disabled={chatBrowserBusy} onChange={event=>setSelectedAttachmentIds(current=>event.target.checked?[...current,item.id]:current.filter(id=>id!==item.id))}/> : <span className="wa-chat-message-spacer"/>}
+                    <span className="wa-chat-message-copy"><strong>{item.fileName || (item.fromMe ? "You" : item.pushName || "WhatsApp message")}</strong>
+                      <small>{item.text || item.fileName || (item.hasMedia ? "Attachment" : "No text preview")} {item.timestamp ? " · "+new Date(item.timestamp).toLocaleString() : ""}</small>
+                      {item.isDocument&&<small>{item.mimeType||"File"}{item.fileLength?" · "+(item.fileLength/1024/1024).toFixed(2)+" MB":""}</small>}
+                    </span>
+                    {item.isDocument&&<span className="wa-chat-attachment-tag">Select file</span>}
+                  </label>)}
+            </div>}
+      <p className="wa-local-storage-note">Only the files you select are downloaded. Attachment bytes are fetched from your linked WhatsApp session, then copied into the AXIVESTRA local document vault. The linked-device cache is local to the Windows companion; this is not a PC-free connection.</p>
     </section>
 
     <div className="notice notice-warn">
