@@ -10,6 +10,7 @@ import {
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type CompanyRole, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
@@ -1518,46 +1519,45 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const remoteUpdateTask = (_id: string, _payload: Record<string, unknown>) => {};
   const remoteDelete = (_table: string, _id: string) => {};
 
-  const uploadDocument = async (file: File) => {
-    if (company?.role === "read_only") {
-      setNotice("Read-only company access cannot add or replace documents.");
-      return;
-    }
-    const maxBytes = 25 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      setNotice("This file exceeds the 25 MB local-vault limit. Compress it or choose a smaller file.");
-      return;
-    }
+  const uploadDocuments = async (files: File[]) => {
+    if (company?.role === "read_only") { setNotice("Read-only company access cannot add or replace documents."); return; }
+    const chosen = files.filter(Boolean);
+    if (!chosen.length) return;
+    if (chosen.length > 100) { setNotice("Select up to 100 files in one batch."); return; }
+    const maxBytes = 25 * 1024 * 1024, batchLimit = 100 * 1024 * 1024;
     const allowedMimeTypes = new Set([
       "application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "text/plain", "text/csv", "application/csv"
     ]);
-    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?)$/i;
-    if (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)) {
-      setNotice("Choose a PDF, JPEG, PNG, WebP, DOC or DOCX file.");
+    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?|pptx|txt|csv|md)$/i;
+    const totalBytes = chosen.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > batchLimit) { setNotice("This selection exceeds the 100 MB batch limit. Split it into smaller batches; each file may be up to 25 MB."); return; }
+    const invalid = chosen.filter(file => file.size > maxBytes || (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)));
+    if (invalid.length) {
+      setNotice(invalid.map(file => file.name + (file.size > maxBytes ? " exceeds 25 MB" : " has an unsupported format")).join("; ")
+        + ". Supported: PDF, images, DOC/DOCX, PPTX, TXT, CSV and Markdown. No files were saved.");
       return;
     }
     setUploadingDocument(true);
-    const id = uid();
     const property = properties.find(item => item.id === documentProperty);
-    const record: DocumentRecord = {
-      id, propertyId: property?.id ?? "", property: property?.title ?? "", contactId: documentContact || "",
-      name: file.name, category: documentCategory, storagePath: id,
-      mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
-      notes: documentNotes, createdAt: new Date().toISOString()
-    };
+    const stored: Array<DocumentRecord & { companyId: string; file: File }> = chosen.map(file => {
+      const id = uid();
+      return { id, companyId: company?.id || "", propertyId: property?.id ?? "", property: property?.title ?? "",
+        contactId: documentContact || "", name: file.name, category: documentCategory, storagePath: id,
+        mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
+        notes: documentNotes, createdAt: new Date().toISOString(), file };
+    });
     try {
-      await localDb.documents.put({ ...record, companyId: company?.id || "", file });
-      setDocuments(previous => [record, ...previous.filter(item => item.id !== id)]);
-      setDocumentNotes("");
-      setDocumentExpiry("");
-      setDocumentContact("");
-      setNotice("Document saved. It will sync with your linked device automatically.");
+      await localDb.documents.bulkPut(stored);
+      const metadata = stored.map(({ file: _file, companyId: _companyId, ...record }) => record);
+      setDocuments(previous => [...metadata, ...previous.filter(item => !metadata.some(next => next.id === item.id))]);
+      setDocumentNotes(""); setDocumentExpiry(""); setDocumentContact("");
+      setNotice(chosen.length + " document" + (chosen.length === 1 ? "" : "s") + " saved to this device's vault. Select files below for analysis or a combined synopsis.");
     } catch (error) {
-      setNotice("Local document save failed: " + (error instanceof Error ? error.message : String(error)));
-    } finally {
-      setUploadingDocument(false);
-    }
+      setNotice("Document batch could not be saved. Existing vault files were preserved: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setUploadingDocument(false); }
   };
 
   const downloadDocument = async (record: DocumentRecord) => {
@@ -2902,9 +2902,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <label>Expiry / renewal date<input type="date" value={documentExpiry} onChange={event=>setDocumentExpiry(event.target.value)}/></label>
                 <label>Notes<input value={documentNotes} onChange={event=>setDocumentNotes(event.target.value)} placeholder="Document number, authority, comments"/></label>
               </div>
-              <label className="upload-picker">Select a document (PDF, image, DOC/DOCX · max 25 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" disabled={uploadingDocument} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadDocument(file);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving locally…" : "Save document on this device"}</span></label>
+              <label className="upload-picker">Select multiple documents (PDF, image, DOC/DOCX, PPTX, TXT, CSV · max 25 MB each)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.pptx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
             </div>
-            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} onNotice={setNotice}/>
+             {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
           {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">
