@@ -167,7 +167,7 @@ const allowedDocumentSenders = (process.env.AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SEN
 const documentAgentUrl = String(process.env.AXIVESTRA_DOCUMENT_AGENT_URL || "http://127.0.0.1:8765").replace(/\/+$/, "");
 const documentAgentToken = String(process.env.AXIVESTRA_DOCUMENT_AGENT_TOKEN || "");
 
-provider.setIncomingHandler?.(async ({ remoteJid, phone, media, fromMe, unsupportedMedia, oversizedMedia }) => {
+provider.setIncomingHandler?.(async ({ remoteJid, phone, media, fromMe, isSelfChat, unsupportedMedia, oversizedMedia }) => {
   const destination = String(remoteJid || "");
   if (!fromMe) {
     if (destination.endsWith("@g.us")) {
@@ -180,8 +180,9 @@ provider.setIncomingHandler?.(async ({ remoteJid, phone, media, fromMe, unsuppor
   if (unsupportedMedia || oversizedMedia) return;
   if (!media?.buffer || !media.filename) return;
   const sender = String(phone || "").replace(/\D/g, "");
-  if (allowedDocumentSenders.length && !allowedDocumentSenders.includes(sender)) return;
-  // Group intake is disabled by default. Add a group JID allowlist in a later scoped configuration.
+  // Default to the owner's WhatsApp self-chat. Other senders must be explicitly allow-listed.
+  if (fromMe ? !isSelfChat : !allowedDocumentSenders.includes(sender)) return;
+  // Group intake is disabled by default to avoid ingesting unrelated group attachments.
   if (destination.endsWith("@g.us")) return;
   const messageId = String(media.messageId || "");
   if (messageId && seenDocumentMessages.has(messageId)) return;
