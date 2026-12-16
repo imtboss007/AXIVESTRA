@@ -23,7 +23,7 @@ DATA_DIR = Path(os.getenv("AXIVESTRA_AGENT_DATA_DIR", "./data")).resolve()
 INBOX_DIR = DATA_DIR / "inbox"
 INBOX_DIR.mkdir(parents=True, exist_ok=True)
 TOKEN = os.getenv("AXIVESTRA_AGENT_TOKEN", "").strip()
-ALLOWED_ORIGINS = [v.strip() for v in os.getenv("AXIVESTRA_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost").split(",") if v.strip()]
+ALLOWED_ORIGINS = [v.strip() for v in os.getenv("AXIVESTRA_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost,null").split(",") if v.strip()]
 
 app = FastAPI(title="AXIVESTRA Local Document Agent", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=False,
