@@ -293,6 +293,12 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
   const [pairPhone, setPairPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [localNotice, setLocalNotice] = useState("");
+  const [whatsAppChats, setWhatsAppChats] = useState<WhatsAppChatOption[]>([]);
+  const [selectedChatJid, setSelectedChatJid] = useState("");
+  const [whatsAppChatMessages, setWhatsAppChatMessages] = useState<WhatsAppChatMessage[]>([]);
+  const [selectedAttachmentIds, setSelectedAttachmentIds] = useState<string[]>([]);
+  const [chatBrowserBusy, setChatBrowserBusy] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
 
   const selectedContact = useMemo(
     () => contacts.find(contact => contact.id === selectedContactId),
@@ -573,6 +579,76 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     failed: queue.filter(row => row.status === "failed").length,
     cancelled: queue.filter(row => row.status === "cancelled").length
   }), [queue]);
+
+  const filteredWhatsAppChats = useMemo(() => {
+    const query = chatSearch.trim().toLocaleLowerCase();
+    return whatsAppChats.filter(chat => !query || (chat.name + " " + chat.jid).toLocaleLowerCase().includes(query));
+  }, [whatsAppChats, chatSearch]);
+
+  const loadWhatsAppChats = async () => {
+    if (!api || cloudMode) {
+      inform("Personal WhatsApp chat import uses the existing linked-device connection, not the official Meta business cloud sender.");
+      return;
+    }
+    if (!status.connected) { inform("Connect the linked WhatsApp account first."); return; }
+    setChatBrowserBusy(true);
+    try {
+      const chats = await api.listChats();
+      setWhatsAppChats(chats);
+      const nextJid = selectedChatJid && chats.some(chat => chat.jid === selectedChatJid) ? selectedChatJid : chats[0]?.jid || "";
+      if (nextJid) {
+        setSelectedChatJid(nextJid);
+        setWhatsAppChatMessages(await api.listChatMessages(nextJid));
+        setSelectedAttachmentIds([]);
+      } else {
+        setSelectedChatJid("");
+        setWhatsAppChatMessages([]);
+        setSelectedAttachmentIds([]);
+      }
+      inform(chats.length ? "Loaded " + chats.length + " available WhatsApp chats and groups. Only messages provided to the linked device are shown."
+        : "No chat messages are cached yet. New messages and any history WhatsApp provides to this linked device will appear after sync.");
+    } catch (error) {
+      inform("Could not load WhatsApp chats: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setChatBrowserBusy(false); }
+  };
+
+  const chooseWhatsAppChat = async (jid: string) => {
+    setSelectedChatJid(jid);
+    setSelectedAttachmentIds([]);
+    if (!api || !jid) { setWhatsAppChatMessages([]); return; }
+    setChatBrowserBusy(true);
+    try { setWhatsAppChatMessages(await api.listChatMessages(jid)); }
+    catch (error) { inform("Could not open this WhatsApp chat: " + (error instanceof Error ? error.message : String(error))); }
+    finally { setChatBrowserBusy(false); }
+  };
+
+  const importWhatsAppAttachments = async () => {
+    if (!api || !onImportWhatsAppDocuments) { inform("Document import is not available in this connection."); return; }
+    const selected = whatsAppChatMessages.filter(message => message.isDocument && selectedAttachmentIds.includes(message.id));
+    if (!selected.length) { inform("Select one or more document attachments first."); return; }
+    if (selected.length > 20 || selected.reduce((sum, item) => sum + Number(item.fileLength || 0), 0) > 100 * 1024 * 1024) {
+      inform("Select up to 20 attachments and keep the total below 100 MB per import batch.");
+      return;
+    }
+    setChatBrowserBusy(true);
+    try {
+      const files: File[] = [];
+      for (const message of selected) {
+        const downloaded = await api.downloadChatMedia(selectedChatJid, message.id);
+        const binary = atob(downloaded.base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        files.push(new File([bytes], downloaded.fileName, { type: downloaded.mimeType || "application/octet-stream" }));
+      }
+      const chat = whatsAppChats.find(item => item.jid === selectedChatJid);
+      onImportWhatsAppDocuments(files, (chat?.name || selectedChatJid) + (chat?.isGroup ? " (WhatsApp group)" : " (WhatsApp chat)"));
+      setSelectedAttachmentIds([]);
+      inform(files.length + " attachment(s) passed to AXIVESTRA Document Vault. Review the imported files there and run the document agent.");
+    } catch (error) {
+      inform("WhatsApp attachment import failed: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setChatBrowserBusy(false); }
+  };
+
   const duplicateCleanupMessage = useMemo(() => {
     const removedContacts = Number(addressBook.duplicatesRemoved?.contacts || 0);
     const removedGroups = Number(addressBook.duplicatesRemoved?.groups || 0);
