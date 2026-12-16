@@ -23,6 +23,11 @@ DATA_DIR = Path(os.getenv("AXIVESTRA_AGENT_DATA_DIR", "./data")).resolve()
 INBOX_DIR = DATA_DIR / "inbox"
 INBOX_DIR.mkdir(parents=True, exist_ok=True)
 TOKEN = os.getenv("AXIVESTRA_AGENT_TOKEN", "").strip()
+REQUIRE_TOKEN = os.getenv("AXIVESTRA_REQUIRE_AGENT_TOKEN", "").strip().lower() in {"1", "true", "yes"}
+if TOKEN and (len(TOKEN) < 32 or TOKEN.lower().startswith(("replace_", "change_me", "your_"))):
+    raise RuntimeError("AXIVESTRA_AGENT_TOKEN must be a private random secret of at least 32 characters; replace the example placeholder.")
+if REQUIRE_TOKEN and not TOKEN:
+    raise RuntimeError("AXIVESTRA_AGENT_TOKEN is required for the integrated WhatsApp/Docker deployment.")
 ALLOWED_ORIGINS = [v.strip() for v in os.getenv("AXIVESTRA_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost,null").split(",") if v.strip()]
 
 app = FastAPI(title="AXIVESTRA Local Document Agent", version="0.1.0")
