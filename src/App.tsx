@@ -12,6 +12,7 @@ import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/l
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type CompanyRole, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
 import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
+import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
@@ -710,6 +711,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null);
   const [taskPrefill, setTaskPrefill] = useState<Partial<TaskRecord> | null>(null);
   const [whatsAppPrefill, setWhatsAppPrefill] = useState<{ contactId?: string; propertyId?: string; taskId?: string; taskTitle?: string } | null>(null);
+  const [whatsAppLocationPrefill, setWhatsAppLocationPrefill] = useState<SelectedRecordLocation | null>(null);
+  const [waCompanionRevision, setWaCompanionRevision] = useState(0);
   const [documentContact, setDocumentContact] = useState("");
   const [notice, setNotice] = useState("");
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>(() => load("estateflow.auditEvents", []));
