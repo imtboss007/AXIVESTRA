@@ -37,7 +37,7 @@ assert.match(hub, /AXIVESTRA_DOCUMENT_AGENT_URL/);
 assert.match(hub, /allowedDocumentSenders\.includes\(sender\)/);
 assert.match(hub, /destination\.endsWith\("@g\.us"\)\) return/);
 assert.match(compose, /axivestra-document-agent:/);
-assert.match(compose, /127\.0\.0\.1:8765:8765/);
+assert.match(compose, /AXIVESTRA_DOCUMENT_AGENT_BIND_IP:-127\.0\.0\.1.*8765:8765/);
 assert.match(compose, /http:\/\/axivestra-document-agent:8765/);
 assert.doesNotMatch(pipeline + service, /api\.openai\.com|api\.anthropic\.com|api\.mistral\.ai|reducto\.ai/i);
 
