@@ -29,5 +29,13 @@ jobs:
         run: python -m pip install fastapi==0.115.12 uvicorn==0.34.2 httpx==0.28.1 pydantic==2.11.4 pytest==8.3.5
       - name: Compile bridge modules
         run: python -m compileall -q app
-      - name: Run bridge queue and API tests
+      - name: Run bridge queue, API and publisher tests
         run: python -m pytest -q
+      - name: Validate Docker Compose topology
+        run: |
+          mkdir -p secrets
+          printf 'ci-only-token' > secrets/dev_bridge_token
+          printf 'ci-only-token' > secrets/github_token
+          docker compose config --quiet
+      - name: Build isolated OpenHands bridge image
+        run: docker build --tag axivestra-dev-agent-bridge:ci .
