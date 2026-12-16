@@ -18,6 +18,18 @@ assert.match(app, /__documentAgentEvidence/);
 assert.match(app, /destinationModule === "Financials"/);
 assert.match(app, /destinationModule === "Contacts"/);
 assert.match(panel, /Nothing is written to a workspace until you approve/);
+assert.match(panel, /Choose the destination module first/);
+assert.match(panel, /body.append\("requested_module", selectedDestination\)/);
+assert.match(panel, /Message yourself/);
+assert.match(panel, /does not crawl old chats/);
+assert.match(panel, /androidLoopback/);
+assert.match(panel, /suggested_filename/);
+assert.match(pipeline, /DOCUMENT_TYPES/);
+assert.match(pipeline, /def _heuristic_document_type/);
+assert.match(pipeline, /def _suggested_filename/);
+assert.match(pipeline, /suggested_filename/);
+assert.match(app, /name: storedFilename, category: item.document_type/);
+
 assert.match(panel, /POST",\s*headers:[\s\S]*"\/decision"/);
 assert.match(pipeline, /StateGraph/);
 assert.match(pipeline, /def parse_agent/);
