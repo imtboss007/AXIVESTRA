@@ -66,9 +66,16 @@ def safe_extract_zip(payload: bytes, target: Path) -> list[Path]:
             if item.compress_size and item.file_size / item.compress_size > MAX_ZIP_RATIO:
                 raise ValueError("ZIP compression ratio exceeds the safety limit.")
             destination = (target / name).resolve()
+            suffix = Path(name).suffix
+            stem = Path(name).stem
+            collision = 1
+            while destination.exists():
+                collision += 1
+                name = f"{stem}-{collision}{suffix}"
+                destination = (target / name).resolve()
             if target.resolve() not in destination.parents:
                 raise ValueError("ZIP entry escapes the extraction directory.")
-            with archive.open(item, "r") as source, destination.open("wb") as output:
+            with archive.open(item, "r") as source, destination.open("xb") as output:
                 copied = 0
                 while True:
                     chunk = source.read(1024 * 1024)
