@@ -691,8 +691,9 @@ function createWhatsAppService({ app, ipcMain, notify }) {
               : undefined,
           printQRInTerminal: false,
           markOnlineOnConnect: false,
-          // Avoid forcing a full history download during first-time device linking.
-          // Contacts/groups are still synced from events and the explicit sync action.
+          // Request the recent history WhatsApp makes available to this linked device,
+          // allowing the personal-chat/group browser to open conversations. AXIVESTRA
+          // caches at most 10,000 message records and downloads media only after selection.
           syncFullHistory: true,
           generateHighQualityLinkPreview: false
         });
