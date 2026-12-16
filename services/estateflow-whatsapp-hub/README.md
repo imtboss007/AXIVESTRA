@@ -92,3 +92,16 @@ The hub forwards media only when the active transport is Baileys; select ESTATEF
 ### Optional Android review from the same private LAN
 
 The document-agent port is bound to 127.0.0.1 by default. For an Android AXIVESTRA client on the same trusted Wi-Fi, set AXIVESTRA_DOCUMENT_AGENT_BIND_IP in the Hub .env to the Windows PC's private LAN IP (for example, 192.168.1.20), allow TCP 8765 only from that LAN in the Windows firewall, recreate the Compose stack, and enter `http://192.168.1.20:8765` plus the same Agent access token in the Android Document Intelligence Centre. Do not bind to 0.0.0.0 or expose this port to the public internet. Android cleartext/LAN permission behaviour must be verified on the target build; the desktop loopback route is the default supported path.
+
+
+### One-command Windows setup
+
+From PowerShell in this folder, run:
+
+```powershell
+.\start-local-document-stack.ps1
+```
+
+The script creates `.env` from the example if needed, generates separate random secrets for the Hub and Document Agent, and starts the three local services with Docker Compose. It prints the Document Agent token to paste into AXIVESTRA. Review and keep the generated `.env` private; never commit it. The first startup downloads the Docling dependencies and the local Qwen model into persistent volumes. After the services start, open AXIVESTRA → Documents → Document Intelligence Centre, use `http://127.0.0.1:8765`, paste the printed token, then upload a small test PDF before relying on the WhatsApp route.
+
+For WhatsApp attachment intake, configure `ESTATEFLOW_GATEWAY_PROVIDER=baileys` in `.env` and restart the Hub, then pair the intended linked device. The script does not silently switch an existing OpenWA/WA-AKG transport.
