@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, Command, Plus, Search, Star, X } from "lucide-react";
+import { normalizeSearchText } from "./lib/normalize-search.mjs";
 
 export type UniversalEntity = {
   id: string;
@@ -75,9 +76,12 @@ export default function UniversalInterface({ activeSection, sections, entities, 
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const term = query.trim().toLocaleLowerCase();
-  const results = useMemo(() => entities.filter(entity => !term || [entity.title, entity.kind, entity.subtitle, ...(entity.details || []).map(detail => detail.value)].filter(Boolean).join(" ").toLocaleLowerCase().includes(term)).slice(0, 12), [entities, term]);
-  const matchingSections = useMemo(() => sections.filter(section => !term || section.toLocaleLowerCase().includes(term)).slice(0, 8), [sections, term]);
+  const term = normalizeSearchText(query);
+  const results = useMemo(() => entities.filter(entity => {
+    const searchable = [entity.title, entity.kind, entity.subtitle, ...(entity.details || []).map(detail => detail.value)].filter(Boolean).join(" ");
+    return !term || normalizeSearchText(searchable).includes(term);
+  }).slice(0, 12), [entities, term]);
+  const matchingSections = useMemo(() => sections.filter(section => !term || normalizeSearchText(section).includes(term)).slice(0, 8), [sections, term]);
   const activeNotices = notifications.filter(item => item.count > 0);
   const totalAlerts = activeNotices.reduce((sum, item) => sum + item.count, 0);
   const isPinned = pinned.includes(activeSection);

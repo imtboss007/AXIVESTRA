@@ -21,7 +21,7 @@ Only message people who have opted in or otherwise expect the communication. The
 
 1. Run one gateway server. Do not create two sessions for the same WhatsApp number in both gateways.
 2. Copy the example environment file to a real .env file.
-3. Generate two different random secrets, each at least 32 characters long. Put one in ESTATEFLOW_BRIDGE_TOKEN and the other in ESTATEFLOW_WEBHOOK_TOKEN.
+3. Generate different random secrets, each at least 32 characters long. Set ESTATEFLOW_BRIDGE_TOKEN, ESTATEFLOW_WEBHOOK_TOKEN and AXIVESTRA_DOCUMENT_AGENT_TOKEN; never reuse them.
 4. Put the gateway API address and key in the matching settings below:
    - OpenWA API base URL usually ends in /api and its default port is 2785.
    - WA-AKG API base URL usually ends in /api and its default port is 3000.
@@ -70,3 +70,42 @@ A verified private one-to-one inbound message cancels pending follow-ups for tha
 ## Scope and deployment status
 
 This adapter implements the unified interface and local queue. It still requires a running upstream gateway, server credentials, webhook configuration, and live end-to-end testing. No gateway has been deployed or linked by committing these files. See the official Meta WhatsApp Business Platform documentation for its separate compliant integration path.
+
+
+## Free local document-agent intake
+
+The Baileys linked-device transport can forward supported direct-chat PDF, ZIP, Office, text and image attachments to AXIVESTRA's independent local document-agent service.
+
+1. Start `services/axivestra-document-agent` on the same PC first. Follow that service's README and keep its default API bound to `127.0.0.1:8765`.
+2. Add the `AXIVESTRA_DOCUMENT_AGENT_*` entries from `.env.example` to this hub's real `.env`.
+3. With the default sender policy, send documents to your WhatsApp **Message yourself** chat. This is the owner's self-chat and is the only accepted source until other senders are explicitly allow-listed.
+4. To accept direct-message attachments from another number, add that number in international digits-only format to `AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SENDERS`; separate multiple numbers with commas. Group attachment intake is disabled.
+
+To bring a document from an existing one-to-one or group conversation, select only the required PDF or files inside WhatsApp, tap **Forward**, and send the selected files to the linked account's **Message yourself** chat. The bridge receives only the deliberately forwarded attachment(s); it does not crawl historical chats or ingest every group attachment. WhatsApp may deliver each forwarded file as a separate message, so one multi-file forward can appear as separate intake batches. The original group/chat origin is not guaranteed to be preserved by forwarding.
+5. Open AXIVESTRA → Documents → Document Intelligence Centre to review each extraction and choose the destination module. The agent never creates module records until the user approves them in AXIVESTRA.
+
+The Hub Compose stack now starts two isolated containers: the WhatsApp Hub and the independent document-agent service. The agent API is published only on host loopback at 127.0.0.1:8765 and is also reachable from the Hub over the private Compose network. Before starting, replace AXIVESTRA_DOCUMENT_AGENT_TOKEN in .env with a random secret of at least 32 characters. The same token is passed to both containers; paste it into the Document Intelligence Centre's Agent access token field in AXIVESTRA.
+
+For Android on the same Wi-Fi as the Windows PC, do not enter `127.0.0.1` or `localhost` in the phone's agent address. Those names resolve to the phone. Configure `AXIVESTRA_DOCUMENT_AGENT_BIND_IP` in `.env` to the PC's private LAN interface address, set a random agent token, allow the Android `capacitor://localhost` origin (already in the example), restrict inbound TCP 8765 in Windows Firewall to the trusted Private network, then enter `http://<PC-LAN-IP>:8765` in the Android Document Intelligence Centre. Do not expose this service to the public internet. Leave AXIVESTRA_DOCUMENT_AGENT_URL blank when using this Compose file so its private service-name URL is selected automatically.
+
+Run docker compose up -d --build from services/estateflow-whatsapp-hub. The first image build downloads and installs the Docling parser and Python dependencies; the first document can also download local parser weights. Those are open-source/free downloads, not paid APIs. The Compose stack also runs a private Ollama container and pulls the default `qwen3.5:2b` model once into a persistent volume. The model is served only inside the Docker network and is not exposed on a host port. Its Ollama library entry identifies Apache License 2.0 and a roughly 2.7–3.1 GB quantized download. This first download requires internet bandwidth and local RAM/CPU; it is not a paid API. You can change OLLAMA_MODEL in .env to another model available in your own Ollama environment. If the model is not yet available, the agent keeps the parsed evidence and uses deterministic fallback rules until the local model is ready. LangGraph tracing to LangSmith is explicitly disabled.
+
+The hub forwards media only when the active transport is Baileys; select ESTATEFLOW_GATEWAY_PROVIDER=baileys in .env to use its linked-device transport. OpenWA/WA-AKG do not yet forward attachment bytes. By default, use the WhatsApp Message yourself chat; direct messages from other senders require AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SENDERS, and group attachments remain disabled. No file is sent to a hosted AI service. The agent retains original uploads in its own data volume, while each approved source file is also preserved in AXIVESTRA's existing local Document Vault.
+
+
+### Optional Android review from the same private LAN
+
+The document-agent port is bound to 127.0.0.1 by default. For an Android AXIVESTRA client on the same trusted Wi-Fi, set AXIVESTRA_DOCUMENT_AGENT_BIND_IP in the Hub .env to the Windows PC's private LAN IP (for example, 192.168.1.20), allow TCP 8765 only from that LAN in the Windows firewall, recreate the Compose stack, and enter `http://192.168.1.20:8765` plus the same Agent access token in the Android Document Intelligence Centre. Do not bind to 0.0.0.0 or expose this port to the public internet. Android cleartext/LAN permission behaviour must be verified on the target build; the desktop loopback route is the default supported path.
+
+
+### One-command Windows setup
+
+From PowerShell in this folder, run:
+
+```powershell
+.\start-local-document-stack.ps1
+```
+
+The script creates `.env` from the example if needed, generates separate random secrets for the Hub and Document Agent, and starts the three local services with Docker Compose. It prints the Document Agent token to paste into AXIVESTRA. Review and keep the generated `.env` private; never commit it. The first startup downloads the Docling dependencies and the local Qwen model into persistent volumes. After the services start, open AXIVESTRA → Documents → Document Intelligence Centre, use `http://127.0.0.1:8765`, paste the printed token, then upload a small test PDF before relying on the WhatsApp route.
+
+For WhatsApp attachment intake, configure `ESTATEFLOW_GATEWAY_PROVIDER=baileys` in `.env` and restart the Hub, then pair the intended linked device. The script does not silently switch an existing OpenWA/WA-AKG transport.

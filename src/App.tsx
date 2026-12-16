@@ -10,6 +10,7 @@ import {
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import DocumentAgentPanel from "./DocumentAgentPanel";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import { OverviewCommandDeck, ContactsRelationshipSnapshot, FinancialsFlowPanel } from "./WorkspaceInsightPanels";
 import IntentCanvas from "./IntentCanvas";
@@ -53,13 +54,13 @@ type PropertyRecord = {
   surveyNumber: string; ownershipDetails: string; areaValue: string; areaUnit: string; dimensions: string; ratePerUnit: string;
   moduleData: Record<string, string>;
 };
-type ContactRecord = { id: string; name: string; phone: string; role: string; roles?: string[]; customRoles?: string; email?: string; address?: string; profession?: string; employer?: string; designation?: string; businessType?: string; incomeSources?: string; associatedCompany?: string; relationshipNotes?: string; notes: string; whatsappName?: string; whatsappJid?: string };
+type ContactRecord = { id: string; name: string; phone: string; role: string; sourceFileId?: string; sourceSha256?: string; roles?: string[]; customRoles?: string; email?: string; address?: string; profession?: string; employer?: string; designation?: string; businessType?: string; incomeSources?: string; associatedCompany?: string; relationshipNotes?: string; notes: string; whatsappName?: string; whatsappJid?: string };
 type SavedWhatsAppGroup = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string };
 type TaskRecord = { id: string; title: string; date: string; time: string; type: string; property: string; propertyId?: string; contactId?: string; contactName?: string; notes: string; done: boolean; followUpContactIds?: string[]; priority?: "Low"|"Normal"|"High"|"Urgent"; nextAction?: string; createdAt?: string };
-type DocumentRecord = { id: string; propertyId: string; property: string; contactId?: string; name: string; category: string; storagePath: string; mimeType: string; sizeBytes: number; expiresOn: string; notes: string; createdAt: string };
+type DocumentRecord = { id: string; propertyId: string; property: string; contactId?: string; name: string; category: string; folderPath?: string; storagePath: string; mimeType: string; sizeBytes: number; expiresOn: string; notes: string; createdAt: string };
 
-type FinancialRecord = { id: string; propertyId: string; property: string; contactId?: string; type: string; amount: string; date: string; party: string; reference: string; notes: string };
+type FinancialRecord = { id: string; propertyId: string; property: string; contactId?: string; sourceFileId?: string; sourceSha256?: string; type: string; amount: string; date: string; party: string; reference: string; notes: string };
 type RiskRecord = { id: string; title: string; category: string; severity: string; status: string; owner: string; dueDate: string; entity: string; propertyId?: string; contactId?: string; mitigation: string; createdAt: string };
 type ApprovalRequest = { id: string; title: string; area: string; entity: string; propertyId?: string; contactId?: string; requestedBy: string; approver: string; priority: string; status: string; rationale: string; decisionNotes: string; requestedAt: string; decidedAt: string };
 type AuditEvent = { id: string; at: string; action: "created" | "updated" | "deleted"; entity: string; recordId: string; label: string };
@@ -2010,6 +2011,148 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     closePropertyForm();
     setNotice("Property record saved on this device.");
   };
+  const acceptDocumentAgentDocument = async (item: {
+    file_id: string; filename: string; suggested_filename?: string; sha256: string; document_type: string;
+    confidence: number; fields: Array<{ key: string; value: string; evidence: string; confidence: number; evidence_verified?: boolean }>;
+  }, destinationModule: string, original: File, savedFilenameInput?: string, folderPathInput?: string) => {
+    if (company?.role === "read_only") throw new Error("Read-only company access cannot create module records.");
+    if (properties.some(record => record.moduleData?.__sourceFileId === item.file_id || record.moduleData?.__sourceSha256 === item.sha256)
+      || financials.some(record => record.sourceFileId === item.file_id || record.sourceSha256 === item.sha256)
+      || contacts.some(record => record.sourceFileId === item.file_id || record.sourceSha256 === item.sha256)) {
+      setNotice("This source file has already been imported into AXIVESTRA.");
+      return;
+    }
+    const recordId = uid();
+    const fileId = uid();
+    const originalExtension = item.filename.match(/\.[^.]+$/)?.[0] || "";
+    const rawSavedFilename = String(savedFilenameInput || item.suggested_filename || item.filename).trim();
+    const cleanSavedBase = rawSavedFilename.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, "_").slice(0, 120);
+    const storedFilename = cleanSavedBase ? cleanSavedBase + originalExtension : item.filename;
+    const rawFolderPath = String(folderPathInput || "").trim().replace(/\\/g, "/");
+    const folderSegments = rawFolderPath.split("/").map(segment => segment.trim()).filter(Boolean);
+    if (folderSegments.some(segment => segment === "." || segment === "..")) throw new Error("Folder paths cannot contain . or .. segments.");
+    const safeFolderPath = folderSegments.map(segment => segment.replace(/[<>:"|?*\u0000-\u001f]/g, "_").slice(0, 64)).join("/").slice(0, 240);
+    const titleFromFile = storedFilename.replace(/\.[^.]+$/, "") || storedFilename;
+    const createdAt = new Date().toISOString();
+    let documentPropertyName = titleFromFile;
+    const fieldValues: Record<string, string> = {};
+    const moduleDataValues: Record<string, string> = {};
+    for (const field of item.fields || []) {
+      if (!field?.key || !field.value) continue;
+      const key = String(field.key);
+      if (!/^[a-z][a-z0-9_]{0,59}$/.test(key) || ["__proto__", "prototype", "constructor"].includes(key)) continue;
+      const value = String(field.value);
+      fieldValues[key] = value;
+      moduleDataValues[key] = value;
+      const camelKey = key.replace(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+      if (!(camelKey in moduleDataValues)) moduleDataValues[camelKey] = value;
+    }
+    const evidence = JSON.stringify((item.fields || []).map(field => ({
+      key: field.key, value: field.value, evidence: field.evidence,
+      confidence: field.confidence, evidenceVerified: Boolean(field.evidence_verified)
+    })));
+    const extractedSummary = (item.fields || []).slice(0, 40)
+      .map(field => String(field.key).replace(/_/g, " ") + ": " + String(field.value)).join("\n");
+    let linkedContactId = "";
+    if (destinationModule === "Financials") {
+      const partyName = fieldValues.party_name || moduleDataValues.partyName
+        || fieldValues.borrower || fieldValues.lender || fieldValues.beneficiary || "";
+      const matched = contacts.find(contact => partyName && contact.name.toLocaleLowerCase() === partyName.toLocaleLowerCase());
+      linkedContactId = matched?.id || "";
+      const financialRecord: FinancialRecord = {
+        id: recordId, propertyId: "", property: "", contactId: linkedContactId || undefined,
+        sourceFileId: item.file_id, sourceSha256: item.sha256,
+        type: fieldValues.transaction_type || moduleDataValues.transactionType || item.document_type || "Document",
+        amount: fieldValues.amount || moduleDataValues.totalAmount || fieldValues.total_amount || "",
+        date: fieldValues.document_date || moduleDataValues.documentDate || "",
+        party: partyName, reference: storedFilename,
+        notes: "Imported from Document Intelligence Centre. Verify amount, transaction date and party against source evidence.\n"
+          + (safeFolderPath ? "Target folder: " + safeFolderPath + "\n" : "") + evidence
+      };
+      setFinancials(previous => [financialRecord, ...previous]);
+    } else if (destinationModule === "Contacts") {
+      const personName = fieldValues.full_name || moduleDataValues.fullName
+        || fieldValues.person_name || moduleDataValues.personName || fieldValues.name || fieldValues.party_name || "";
+      if (!personName.trim()) throw new Error("No verified person name was extracted. Choose another module or review the document manually.");
+      const phone = fieldValues.phone_number || moduleDataValues.phoneNumber || fieldValues.phone || "";
+      const email = fieldValues.email || "";
+      const address = fieldValues.address || fieldValues.property_address || moduleDataValues.propertyAddress || "";
+      const contact: ContactRecord = {
+        id: recordId, name: personName, phone,
+        role: fieldValues.role || "Document-derived contact",
+        email, address, sourceFileId: item.file_id, sourceSha256: item.sha256,
+        notes: "Imported from Document Intelligence Centre. Verify contact details against the original document.\n"
+          + (safeFolderPath ? "Target folder: " + safeFolderPath + "\n" : "") + evidence
+      };
+      setContacts(previous => [contact, ...previous]);
+      linkedContactId = recordId;
+    } else {
+      const mappedModuleData: Record<string, string> = { ...moduleDataValues };
+      let primaryContact: ContactRecord | undefined;
+      for (const roleField of moduleContactFields[destinationModule] || []) {
+        const roleName = roleField.key.replace(/^__contact_/, "");
+        const snakeRole = roleName.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase());
+        const party = moduleDataValues[roleName] || fieldValues[snakeRole]
+          || moduleDataValues[roleName + "Name"] || fieldValues[snakeRole + "_name"] || "";
+        const match = contacts.find(contact => party && contact.name.toLocaleLowerCase() === party.toLocaleLowerCase());
+        if (match) {
+          mappedModuleData[roleField.key] = match.id;
+          if (!primaryContact) primaryContact = match;
+        }
+      }
+      const recordTitle = fieldValues.property_name || moduleDataValues.propertyName
+        || fieldValues.asset_name || moduleDataValues.assetName || titleFromFile;
+      documentPropertyName = recordTitle;
+      const record: PropertyRecord = {
+        id: recordId, title: recordTitle, module: destinationModule,
+        location: fieldValues.property_address || moduleDataValues.propertyAddress || "",
+        value: fieldValues.property_value || moduleDataValues.propertyValue || fieldValues.amount || "",
+        status: "Needs review",
+        contact: primaryContact?.name || fieldValues.party_name || moduleDataValues.partyName || "",
+        primaryContactId: primaryContact?.id,
+        notes: "Created from Document Intelligence Centre. Verify every extracted value against the retained source document before relying on it.\n\nExtracted fields (source review required):\n" + extractedSummary,
+        createdAt,
+        surveyNumber: fieldValues.survey_number || moduleDataValues.surveyNumber || "",
+        ownershipDetails: fieldValues.ownership_details || moduleDataValues.ownershipDetails || "",
+        areaValue: fieldValues.area_value || moduleDataValues.areaValue || "",
+        areaUnit: fieldValues.area_unit || moduleDataValues.areaUnit || "",
+        dimensions: fieldValues.dimensions || "",
+        ratePerUnit: fieldValues.rate_per_unit || moduleDataValues.ratePerUnit || "",
+        moduleData: {
+          ...mappedModuleData,
+          __sourceFileId: item.file_id,
+          __sourceSha256: item.sha256,
+          __sourceFileName: item.filename,
+          __sourceSavedFilename: storedFilename,
+          __documentFolderPath: safeFolderPath,
+          __sourceDocumentType: item.document_type,
+          __documentAgentConfidence: String(item.confidence),
+          __documentAgentEvidence: evidence
+        }
+      };
+      setProperties(previous => [record, ...previous]);
+    }
+    const documentRecord: DocumentRecord = {
+      id: fileId, propertyId: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : recordId,
+      property: destinationModule === "Financials" || destinationModule === "Contacts" ? "" : documentPropertyName,
+      contactId: linkedContactId,
+      name: storedFilename, category: item.document_type || "Other", folderPath: safeFolderPath,
+      storagePath: fileId, mimeType: original.type || "application/octet-stream",
+      sizeBytes: original.size,
+      expiresOn: fieldValues.expiry_date || fieldValues.renewal_date || fieldValues.document_expiry_date
+        || moduleDataValues.expiryDate || moduleDataValues.renewalDate || moduleDataValues.documentExpiryDate || "",
+      notes: "Source retained from Document Intelligence Centre · SHA-256 " + item.sha256
+        + (extractedSummary ? "\n\nAI-extracted fields (verify against original):\n" + extractedSummary : ""),
+      createdAt
+    };
+    await localDb.documents.put({ ...documentRecord, companyId: company?.id || "", file: original });
+    setDocuments(previous => [documentRecord, ...previous.filter(row => row.id !== fileId)]);
+    setAuditEvents(previous => [{
+      id: uid(), at: createdAt, action: "created" as const, entity: "Document Agent import",
+      recordId, label: "Document extracted and added to " + destinationModule + " · " + item.filename
+    }, ...previous].slice(0, 500));
+    setNotice("Approved source saved in Documents and added to " + destinationModule + ". Review extracted fields and source evidence.");
+  };
   const saveFollowUp = ({ propertyId, entry }: FollowUpDraft) => {
     if (company?.role === "read_only") {
       setNotice("Read-only company access cannot add or change follow-ups.");
@@ -3122,6 +3265,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           {active === "Documents" && <section className="data-panel">
             <div className="section-heading"><div><h2>Document vault</h2><p>{documents.length} saved documents · documents sync with your linked PC</p></div><div className="finance-actions"><button className="secondary-button" disabled={documentVaultBusy} onClick={()=>void exportDocumentVault()}>{documentVaultBusy?"Working…":"Export vault backup"}</button><label className={"secondary-button "+(documentVaultBusy?"disabled":"")}>Import vault backup<input type="file" accept=".json,application/json" disabled={documentVaultBusy} hidden onChange={event=>{const file=event.target.files?.[0];if(file)void importDocumentVault(file);event.currentTarget.value="";}}/></label></div></div>
             <div className="notice notice-warn">Documents are saved in this browser/app's local database. They do not sync to your PC or other phone automatically. Download important files separately before changing devices or clearing app data.</div>
+            <DocumentAgentPanel modules={[...modules.map(item => item.name), "Financials", "Contacts", "All Properties"]} readOnly={company?.role === "read_only"} onApprove={acceptDocumentAgentDocument}/>
             <div className="document-upload-card">
               <div className="form-two">
                 <label>Document category<select value={documentCategory} onChange={event=>setDocumentCategory(event.target.value)}>{["Sale deed","Encumbrance Certificate","RTC / Pahani","Khata","Tax receipt","Loan document","JV / JDA agreement","Legal opinion","Identity / KYC","Other"].map(value=><option key={value}>{value}</option>)}</select></label>
@@ -3134,7 +3278,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               </div>
               <label className="upload-picker">Select a document (PDF, image, DOC/DOCX · max 25 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" disabled={uploadingDocument} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadDocument(file);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving locally…" : "Save document on this device"}</span></label>
             </div>
-            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
+            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.folderPath&&<small>Folder: {record.folderPath}</small>}{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
           {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">

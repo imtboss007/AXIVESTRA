@@ -161,12 +161,65 @@ const queue = createQueueStore({ dataDir: config.dataDir });
 await queue.ensureLoaded();
 
 // Direct Baileys mode receives replies locally without needing a separate webhook provider.
-provider.setIncomingHandler?.(({ remoteJid, phone }) => {
+const seenDocumentMessages = new Set();
+const allowedDocumentSenders = (process.env.AXIVESTRA_DOCUMENT_AGENT_ALLOWED_SENDERS || "")
+  .split(",").map(value => value.replace(/\D/g, "")).filter(Boolean);
+const documentAgentUrl = String(process.env.AXIVESTRA_DOCUMENT_AGENT_URL || "http://127.0.0.1:8765").replace(/\/+$/, "");
+const documentAgentToken = String(process.env.AXIVESTRA_DOCUMENT_AGENT_TOKEN || "");
+
+provider.setIncomingHandler?.(async ({ remoteJid, phone, media, fromMe, isSelfChat, unsupportedMedia, oversizedMedia }) => {
   const destination = String(remoteJid || "");
-  if (destination.endsWith("@g.us")) {
-    void queue.recordReply(destination).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\\n"));
-  } else if (phone) {
-    void queue.recordReply(phone).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\\n"));
+  if (!fromMe && !isSelfChat) {
+    if (destination.endsWith("@g.us")) {
+      void queue.recordReply(destination).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
+    } else if (phone) {
+      void queue.recordReply(phone).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
+    }
+  }
+
+  if (unsupportedMedia || oversizedMedia) return;
+  if (!media?.buffer || !media.filename) return;
+  const sender = String(phone || "").replace(/\D/g, "");
+  // Default to the owner's WhatsApp self-chat. Other senders must be explicitly allow-listed.
+  if (!isSelfChat && (fromMe || !allowedDocumentSenders.includes(sender))) return;
+  // Group intake is disabled by default to avoid ingesting unrelated group attachments.
+  if (destination.endsWith("@g.us")) return;
+  const messageId = String(media.messageId || "");
+  if (messageId && seenDocumentMessages.has(messageId)) return;
+  if (messageId) {
+    seenDocumentMessages.add(messageId);
+    if (seenDocumentMessages.size > 2000) seenDocumentMessages.delete(seenDocumentMessages.values().next().value);
+  }
+
+  try {
+    const form = new FormData();
+    form.append("files", new Blob([media.buffer], { type: media.mimetype || "application/octet-stream" }), media.filename);
+    const caption = String(media.caption || "").trim();
+    const moduleOptions = [
+      "Property Sale", "Property Loans", "JV / JDA / JD", "SR Rate Settlement",
+      "Agricultural Land", "Commercial Land", "Startup", "Equity",
+      "Unsecured Company Loan", "Personal Loan", "Housing Loan", "House Purchase",
+      "Litigation", "Fund & Portfolio Management", "Investor Relations", "Compliance & KYC", "Sharing Property"
+    ];
+    const requestedModule = moduleOptions.find(name => caption.toLocaleLowerCase().includes(name.toLocaleLowerCase()));
+    if (requestedModule) form.append("requested_module", requestedModule);
+    const headers = documentAgentToken ? { "X-AXIVESTRA-Agent-Token": documentAgentToken } : {};
+    const response = await fetch(documentAgentUrl + "/v1/intake", {
+      method: "POST", headers, body: form, signal: AbortSignal.timeout(180000)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.detail || "Document agent returned HTTP " + response.status);
+    const count = Array.isArray(result.documents) ? result.documents.length : 0;
+    await provider.sendText(destination,
+      "AXIVESTRA received " + media.filename + " and processed " + count + " document(s). " +
+      "It is waiting for your review. Open Documents → Document Intelligence Centre to choose the module and approve the records. " +
+      "Batch: " + String(result.batch_id || "").slice(0, 8).toUpperCase()
+    );
+  } catch (error) {
+    process.stderr.write("[estateflow-whatsapp-hub] document agent intake failed: " + String(error?.message || error).slice(0, 400) + "\n");
+    try {
+      await provider.sendText(destination, "AXIVESTRA received the attachment, but local analysis did not complete. Check the Document Agent service connection and try again.");
+    } catch (_) {}
   }
 });
 

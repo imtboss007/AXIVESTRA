@@ -1,0 +1,28 @@
+services:
+  document-agent:
+    build: .
+    container_name: axivestra-document-agent
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    env_file:
+      - .env
+    environment:
+      AXIVESTRA_AGENT_DATA_DIR: /data
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      AXIVESTRA_AGENT_TOKEN: ${AXIVESTRA_AGENT_TOKEN:-}
+      AXIVESTRA_ALLOWED_ORIGINS: ${AXIVESTRA_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost}
+    volumes:
+      - ./data:/data
+      - docling-model-cache:/home/agent/.cache
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp:size=512m
+    mem_limit: 8g
+    cpus: 4
+
+volumes:
+  docling-model-cache:

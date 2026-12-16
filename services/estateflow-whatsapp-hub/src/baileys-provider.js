@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import makeWASocket, { Browsers, DisconnectReason, useMultiFileAuthState } from "@whiskeysockets/baileys";
+import makeWASocket, { Browsers, DisconnectReason, useMultiFileAuthState, downloadMediaMessage } from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
 
 function digits(raw) {
@@ -126,13 +126,57 @@ export function createBaileysProvider(config) {
         for (const message of event?.messages || []) {
           const key = message?.key || {};
           const remoteJid = String(key.remoteJid || "");
-          if (key.fromMe || !remoteJid || remoteJid === "status@broadcast" || remoteJid.endsWith("@broadcast")) continue;
+          const fromMe = Boolean(key.fromMe);
+          const selfChatNumber = phoneFromJid(remoteJid).replace(/\D/g, "");
+          const ownerNumber = String(senderNumber).replace(/\D/g, "");
+          // WhatsApp can report self-chat sends as either fromMe=true or false on a linked device.
+          const isSelfChat = Boolean(ownerNumber && selfChatNumber && selfChatNumber === ownerNumber);
+          if ((fromMe && !isSelfChat) || !remoteJid || remoteJid === "status@broadcast" || remoteJid.endsWith("@broadcast")) continue;
           const messageName = String(message?.pushName || "");
-          if (!remoteJid.endsWith("@g.us")) {
-            publishContact({ id: remoteJid, pushName: messageName });
+          if (!remoteJid.endsWith("@g.us")) publishContact({ id: remoteJid, pushName: messageName });
+
+          const root = message?.message || {};
+          const content = root.documentWithCaptionMessage?.message ||
+            root.ephemeralMessage?.message || root.viewOnceMessage?.message || root;
+          const media = content.documentMessage || content.imageMessage || null;
+          if (media) {
+            const mimetype = String(media.mimetype || (content.imageMessage ? "image/jpeg" : "application/octet-stream")).toLowerCase();
+            const supported = /^(application\/pdf|application\/zip|application\/x-zip-compressed|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation)|text\/(plain|csv)|image\/(jpeg|png|webp|tiff|bmp))$/i.test(mimetype);
+            const filename = String(media.fileName || media.file_name || (
+              "whatsapp-" + Date.now() + (mimetype === "image/png" ? ".png" : mimetype === "image/webp" ? ".webp" : mimetype === "image/tiff" ? ".tiff" : mimetype === "image/bmp" ? ".bmp" : mimetype.startsWith("image/") ? ".jpg" : mimetype === "application/zip" || mimetype === "application/x-zip-compressed" ? ".zip" : mimetype === "application/pdf" ? ".pdf" : mimetype.includes("wordprocessingml") ? ".docx" : mimetype.includes("spreadsheetml") ? ".xlsx" : mimetype.includes("presentationml") ? ".pptx" : ".txt")
+            ));
+            const caption = String(media.caption || content.extendedTextMessage?.text || "");
+            if (!supported) {
+              void Promise.resolve(incomingHandler({
+                remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
+                pushName: messageName, unsupportedMedia: { filename, mimetype }
+              })).catch(() => {});
+              continue;
+            }
+            const declaredSize = Number(media.fileLength || 0);
+            if (declaredSize > 50 * 1024 * 1024) {
+              void Promise.resolve(incomingHandler({
+                remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
+                pushName: messageName, oversizedMedia: { filename, sizeBytes: declaredSize }
+              })).catch(() => {});
+              continue;
+            }
+            void downloadMediaMessage(message, "buffer", {}, {
+              reuploadRequest: socket?.updateMediaMessage
+            }).then(buffer => incomingHandler({
+              remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
+              pushName: messageName,
+              media: { buffer, filename, mimetype, caption, messageId: String(key.id || "") }
+            })).catch(error => {
+              lastError = "WhatsApp attachment download failed: " + String(error?.message || error).slice(0, 300);
+            });
+            continue;
           }
           try {
-            incomingHandler({ remoteJid, phone: phoneFromJid(remoteJid), fromMe: Boolean(key.fromMe), pushName: messageName });
+            incomingHandler({
+              remoteJid, phone: phoneFromJid(remoteJid), fromMe, isSelfChat,
+              pushName: messageName
+            });
           } catch (_) {}
         }
       });
