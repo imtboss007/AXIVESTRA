@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import { BarcodeFormat, BarcodeScanner } from "@capacitor-mlkit/barcode-scanning";
 import QRCode from "qrcode";
 import {
@@ -10,6 +11,7 @@ import {
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type CompanyRole, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
@@ -35,7 +37,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, FolderPlus
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import { loadUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
@@ -1518,46 +1520,45 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const remoteUpdateTask = (_id: string, _payload: Record<string, unknown>) => {};
   const remoteDelete = (_table: string, _id: string) => {};
 
-  const uploadDocument = async (file: File) => {
-    if (company?.role === "read_only") {
-      setNotice("Read-only company access cannot add or replace documents.");
-      return;
-    }
-    const maxBytes = 25 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      setNotice("This file exceeds the 25 MB local-vault limit. Compress it or choose a smaller file.");
-      return;
-    }
+  const uploadDocuments = async (files: File[], importMeta?: { category?: string; notes?: string }) => {
+    if (company?.role === "read_only") { setNotice("Read-only company access cannot add or replace documents."); return; }
+    const chosen = files.filter(Boolean);
+    if (!chosen.length) return;
+    if (chosen.length > 100) { setNotice("Select up to 100 files in one batch."); return; }
+    const maxBytes = 25 * 1024 * 1024, batchLimit = 100 * 1024 * 1024;
     const allowedMimeTypes = new Set([
       "application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "text/plain", "text/csv", "application/csv"
     ]);
-    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?)$/i;
-    if (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)) {
-      setNotice("Choose a PDF, JPEG, PNG, WebP, DOC or DOCX file.");
+    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?|pptx|txt|csv|md)$/i;
+    const totalBytes = chosen.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > batchLimit) { setNotice("This selection exceeds the 100 MB batch limit. Split it into smaller batches; each file may be up to 25 MB."); return; }
+    const invalid = chosen.filter(file => file.size > maxBytes || (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)));
+    if (invalid.length) {
+      setNotice(invalid.map(file => file.name + (file.size > maxBytes ? " exceeds 25 MB" : " has an unsupported format")).join("; ")
+        + ". Supported: PDF, images, DOC/DOCX, PPTX, TXT, CSV and Markdown. No files were saved.");
       return;
     }
     setUploadingDocument(true);
-    const id = uid();
     const property = properties.find(item => item.id === documentProperty);
-    const record: DocumentRecord = {
-      id, propertyId: property?.id ?? "", property: property?.title ?? "", contactId: documentContact || "",
-      name: file.name, category: documentCategory, storagePath: id,
-      mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
-      notes: documentNotes, createdAt: new Date().toISOString()
-    };
+    const stored: Array<DocumentRecord & { companyId: string; file: File }> = chosen.map(file => {
+      const id = uid();
+      return { id, companyId: company?.id || "", propertyId: property?.id ?? "", property: property?.title ?? "",
+        contactId: documentContact || "", name: file.name, category: importMeta?.category || documentCategory, storagePath: id,
+        mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
+        notes: importMeta?.notes ?? documentNotes, createdAt: new Date().toISOString(), file };
+    });
     try {
-      await localDb.documents.put({ ...record, companyId: company?.id || "", file });
-      setDocuments(previous => [record, ...previous.filter(item => item.id !== id)]);
-      setDocumentNotes("");
-      setDocumentExpiry("");
-      setDocumentContact("");
-      setNotice("Document saved. It will sync with your linked device automatically.");
+      await localDb.documents.bulkPut(stored);
+      const metadata = stored.map(({ file: _file, companyId: _companyId, ...record }) => record);
+      setDocuments(previous => [...metadata, ...previous.filter(item => !metadata.some(next => next.id === item.id))]);
+      setDocumentNotes(""); setDocumentExpiry(""); setDocumentContact("");
+      setNotice(chosen.length + " document" + (chosen.length === 1 ? "" : "s") + " saved to this device's vault. Select files below for analysis or a combined synopsis.");
     } catch (error) {
-      setNotice("Local document save failed: " + (error instanceof Error ? error.message : String(error)));
-    } finally {
-      setUploadingDocument(false);
-    }
+      setNotice("Document batch could not be saved. Existing vault files were preserved: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setUploadingDocument(false); }
   };
 
   const downloadDocument = async (record: DocumentRecord) => {
@@ -2902,11 +2903,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <label>Expiry / renewal date<input type="date" value={documentExpiry} onChange={event=>setDocumentExpiry(event.target.value)}/></label>
                 <label>Notes<input value={documentNotes} onChange={event=>setDocumentNotes(event.target.value)} placeholder="Document number, authority, comments"/></label>
               </div>
-              <label className="upload-picker">Select a document (PDF, image, DOC/DOCX · max 25 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" disabled={uploadingDocument} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadDocument(file);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving locally…" : "Save document on this device"}</span></label>
+              <label className="upload-picker">Select multiple documents (PDF, image, DOC/DOCX, PPTX, TXT, CSV · max 25 MB each)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.pptx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
             </div>
-            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} onNotice={setNotice}/>
+             {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
-          {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
+          {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">CONTROL FRAMEWORK</span><h2>Risk & compliance register</h2><p>Track risks, owners, mitigation and time-bound actions.</p></div><button className="primary-button" onClick={()=>setShowRiskForm(true)}><Plus size={16}/> Log risk</button></div>
             <div className="risk-overview-grid"><div className="risk-overview-card"><span>High / critical open risks</span><strong>{highRiskCount}</strong></div><div className="risk-overview-card"><span>Open litigation matters</span><strong>{openLitigationCount}</strong></div><div className="risk-overview-card"><span>Overdue tasks</span><strong>{overdueTaskCount}</strong></div><div className="risk-overview-card"><span>Documents expiring in 30 days</span><strong>{expiringDocumentCount}</strong></div></div>
@@ -3179,6 +3181,51 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     ].filter(row=>row.contactId||row.sharePercent.trim());
   });
   const [amountError,setAmountError]=useState("");
+  const [gpsStatus,setGpsStatus]=useState("");
+  const gpsLatitude=form.moduleData.__gpsLatitude || "";
+  const gpsLongitude=form.moduleData.__gpsLongitude || "";
+  const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
+  const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
+  const captureGps=async()=>{
+    const applyPosition=(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
+      const latitude=position.coords.latitude.toFixed(7);
+      const longitude=position.coords.longitude.toFixed(7);
+      const accuracy=String(Math.round(position.coords.accuracy));
+      const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
+      setForm(previous=>({...previous,moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsCapturedAt:capturedAt}}));
+      setGpsStatus("GPS coordinates captured. Review the location before saving the record.");
+    };
+    const describeError=(error:unknown)=>{
+      const message=error instanceof Error ? error.message : String(error);
+      setGpsStatus(message || "The device could not determine its location. Check location permission and GPS, then try again.");
+    };
+    if(Capacitor.isNativePlatform()){
+      try{
+        let permission=await Geolocation.checkPermissions();
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted"){
+          permission=await Geolocation.requestPermissions();
+        }
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted"){
+          throw new Error("Location permission was denied. Allow location access for AXIVESTRA in Android settings.");
+        }
+        const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
+        applyPosition(position);
+      }catch(error){describeError(error);}
+      return;
+    }
+    if(!navigator.geolocation){setGpsStatus("GPS location is unavailable in this browser.");return;}
+    setGpsStatus("Requesting browser location permission and capturing device location…");
+    navigator.geolocation.getCurrentPosition(applyPosition,error=>{
+      const reason=error.code===1?"Location permission was denied. Allow location access in your device settings."
+        :error.code===2?"The device could not determine its location. Check GPS and try again."
+        :"Location request timed out. Move to an open area and try again.";
+      setGpsStatus(reason);
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  };
+  const clearGps=()=>{
+    setForm(previous=>{const moduleData={...previous.moduleData};delete moduleData.__gpsLatitude;delete moduleData.__gpsLongitude;delete moduleData.__gpsAccuracyMeters;delete moduleData.__gpsCapturedAt;return {...previous,moduleData};});
+    setGpsStatus("GPS coordinates removed from this record.");
+  };
   const update=(key:string,value:string)=>{setForm(previous=>({...previous,[key]:value}));if(key==="value" || key==="ratePerUnit")setAmountError("");};
   const selectedFields=moduleFields[form.module] ?? customModules.find(item=>item.name===form.module)?.fields ?? [];
   const isCustomModule=customModules.some(item=>item.name===form.module);
@@ -3268,6 +3315,12 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
     <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
     <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div>
+    <div className="ax-gps-capture">
+      <div><strong>GPS site / meeting location</strong><small>Capture coordinates from this device for this {form.module} record. Your permission is requested only when you tap the button.</small></div>
+      <button type="button" className="secondary-button" onClick={captureGps}><MapPin size={14}/> Capture GPS location</button>
+      {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>Accuracy ±{gpsAccuracy || "—"} m{gpsCapturedAt ? " · Captured " + new Date(gpsCapturedAt).toLocaleString() : ""}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
+      {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
+    </div>
     <div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
       <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
       <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>

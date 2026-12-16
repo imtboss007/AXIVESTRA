@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   MessageCircle, CalendarClock, CheckCircle2, QrCode, RefreshCw, Smartphone,
-  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search
+  Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileDown
 } from "lucide-react";
 import {
   cancelCloudWhatsAppMessage, getCloudWhatsAppStatus, listCloudWhatsAppMessages,
@@ -12,6 +12,9 @@ type ContactOption = { id: string; name: string; phone: string; role?: string; w
 type PropertyOption = { id: string; title: string };
 type WhatsAppGroupOption = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string; source?: string; lastSyncedAt?: string };
+type WhatsAppChatOption = { id: string; jid: string; name: string; isGroup: boolean; lastMessageAt: number; messageCount: number };
+type WhatsAppChatMessage = { id: string; jid: string; fromMe: boolean; participant?: string; pushName?: string; timestamp: number; text: string; hasMedia: boolean; isDocument: boolean; mediaKind?: string; fileName?: string; mimeType?: string; fileLength?: number };
+type WhatsAppDownloadedMedia = { jid: string; messageId: string; fileName: string; mimeType: string; sizeBytes: number; base64: string };
 type WhatsAppAddressBook = { contacts: SyncedWhatsAppContact[]; groups: WhatsAppGroupOption[]; lastSyncedAt: string; connected: boolean; accountNumber?: string; activeGroupJids?: string[]; counts?: { contacts: number; groups: number }; duplicatesRemoved?: { contacts: number; groups: number }; warnings?: string[]; note?: string };
 type ScheduleRow = {
   id: string; seriesId?: string; sequence?: number; repeatCount?: number;
@@ -30,7 +33,7 @@ type DirectStatus = {
 };
 type BridgeUpdate = { reason?: string; status?: DirectStatus; queue?: ScheduleRow[] };
 type BridgeInfo = { port: number; urls: string[]; pairCode: string; pairExpiresAt: number };
-type CompanionResponse = { ok?: boolean; error?: string; status?: DirectStatus; queue?: ScheduleRow[]; rows?: ScheduleRow[]; code?: string; message?: string; addressBook?: WhatsAppAddressBook; contacts?: SyncedWhatsAppContact[]; groups?: WhatsAppGroupOption[]; lastSyncedAt?: string; connected?: boolean; accountNumber?: string; activeGroupJids?: string[]; counts?: { contacts: number; groups: number }; duplicatesRemoved?: { contacts: number; groups: number }; warnings?: string[]; note?: string };
+type CompanionResponse = { ok?: boolean; error?: string; status?: DirectStatus; queue?: ScheduleRow[]; rows?: ScheduleRow[]; code?: string; message?: string; addressBook?: WhatsAppAddressBook; contacts?: SyncedWhatsAppContact[]; groups?: WhatsAppGroupOption[]; chats?: WhatsAppChatOption[]; messages?: WhatsAppChatMessage[]; fileName?: string; mimeType?: string; sizeBytes?: number; base64?: string; lastSyncedAt?: string; connected?: boolean; accountNumber?: string; activeGroupJids?: string[]; counts?: { contacts: number; groups: number }; duplicatesRemoved?: { contacts: number; groups: number }; warnings?: string[]; note?: string };
 type WhatsAppApi = {
   getStatus: () => Promise<DirectStatus>;
   getBridgeInfo?: () => Promise<BridgeInfo>;
@@ -40,6 +43,9 @@ type WhatsAppApi = {
   getQueue: () => Promise<ScheduleRow[]>;
   getAddressBook: () => Promise<WhatsAppAddressBook>;
   syncAddressBook: () => Promise<WhatsAppAddressBook>;
+  listChats: () => Promise<WhatsAppChatOption[]>;
+  listChatMessages: (jid: string) => Promise<WhatsAppChatMessage[]>;
+  downloadChatMedia: (jid: string, messageId: string) => Promise<WhatsAppDownloadedMedia>;
   connect: () => Promise<{ ok: boolean }>;
   requestPairingCode: (phone: string) => Promise<{ ok: boolean; code: string }>;
   disconnect: () => Promise<{ ok: boolean }>;
@@ -84,6 +90,13 @@ function createRemoteApi(host: string, token: string): WhatsAppApi {
       const data = await request("/api/sync-address-book", "POST");
       return data.addressBook || { contacts: data.contacts || [], groups: data.groups || [], lastSyncedAt: data.lastSyncedAt || "", connected: Boolean(data.connected), accountNumber: data.accountNumber || "", activeGroupJids: data.activeGroupJids || [], counts: data.counts, duplicatesRemoved: data.duplicatesRemoved, warnings: data.warnings, note: data.note };
     },
+    listChats: async () => (await request("/api/whatsapp/chats")).chats || [],
+    listChatMessages: async jid => (await request("/api/whatsapp/messages?jid=" + encodeURIComponent(jid))).messages || [],
+    downloadChatMedia: async (jid, messageId) => {
+      const data = await request("/api/whatsapp/media?jid=" + encodeURIComponent(jid) + "&messageId=" + encodeURIComponent(messageId));
+      if (!data.base64 || !data.fileName) throw new Error("WhatsApp did not return a readable attachment.");
+      return { jid, messageId, fileName: data.fileName, mimeType: data.mimeType || "application/octet-stream", sizeBytes: Number(data.sizeBytes || 0), base64: data.base64 };
+    },
     connect: async () => { const data = await request("/api/connect", "POST"); return { ok: Boolean(data.ok) }; },
     requestPairingCode: async phone => { const data = await request("/api/pairing-code", "POST", { phone }); return { ok: Boolean(data.ok), code: String(data.code || "") }; },
     disconnect: async () => { const data = await request("/api/disconnect", "POST"); return { ok: Boolean(data.ok) }; },
@@ -123,6 +136,9 @@ function createCloudApi(companyId: string): WhatsAppApi {
     syncAddressBook: async () => {
       throw new Error("The official cloud sender cannot import a personal WhatsApp address book. Save contacts in AXIVESTRA; they sync with your company cloud.");
     },
+    listChats: async () => [],
+    listChatMessages: async () => [],
+    downloadChatMedia: async () => { throw new Error("The Meta Business cloud API does not expose personal WhatsApp chats or groups."); },
     connect: async () => { throw new Error("Cloud WhatsApp connection is managed securely by the workspace administrator."); },
     requestPairingCode: async () => { throw new Error("The official cloud sender uses WhatsApp Business Platform onboarding, not a linked-device pairing code."); },
     disconnect: async () => { throw new Error("Manage the business sender connection in the workspace's Meta/WhatsApp settings."); },
@@ -134,7 +150,7 @@ function createCloudApi(companyId: string): WhatsAppApi {
   };
 }
 
-type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
+type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
 const localDate = () => {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -229,7 +245,7 @@ function mergeAddressBookCache(previous: WhatsAppAddressBook, incoming: WhatsApp
   };
 }
 
-export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], onImportContacts, onImportGroups, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
+export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], onImportContacts, onImportGroups, onImportWhatsAppDocuments, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
   const localApi = window.estateflowWhatsApp;
   const [cloudMode, setCloudMode] = useState(false);
   const [companionHost] = useState(() => readSaved("estateflow.whatsapp.host"));
@@ -277,6 +293,12 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
   const [pairPhone, setPairPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [localNotice, setLocalNotice] = useState("");
+  const [whatsAppChats, setWhatsAppChats] = useState<WhatsAppChatOption[]>([]);
+  const [selectedChatJid, setSelectedChatJid] = useState("");
+  const [whatsAppChatMessages, setWhatsAppChatMessages] = useState<WhatsAppChatMessage[]>([]);
+  const [selectedAttachmentIds, setSelectedAttachmentIds] = useState<string[]>([]);
+  const [chatBrowserBusy, setChatBrowserBusy] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
 
   const selectedContact = useMemo(
     () => contacts.find(contact => contact.id === selectedContactId),
@@ -557,6 +579,76 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     failed: queue.filter(row => row.status === "failed").length,
     cancelled: queue.filter(row => row.status === "cancelled").length
   }), [queue]);
+
+  const filteredWhatsAppChats = useMemo(() => {
+    const query = chatSearch.trim().toLocaleLowerCase();
+    return whatsAppChats.filter(chat => !query || (chat.name + " " + chat.jid).toLocaleLowerCase().includes(query));
+  }, [whatsAppChats, chatSearch]);
+
+  const loadWhatsAppChats = async () => {
+    if (!api || cloudMode) {
+      inform("Personal WhatsApp chat import uses the existing linked-device connection, not the official Meta business cloud sender.");
+      return;
+    }
+    if (!status.connected) { inform("Connect the linked WhatsApp account first."); return; }
+    setChatBrowserBusy(true);
+    try {
+      const chats = await api.listChats();
+      setWhatsAppChats(chats);
+      const nextJid = selectedChatJid && chats.some(chat => chat.jid === selectedChatJid) ? selectedChatJid : chats[0]?.jid || "";
+      if (nextJid) {
+        setSelectedChatJid(nextJid);
+        setWhatsAppChatMessages(await api.listChatMessages(nextJid));
+        setSelectedAttachmentIds([]);
+      } else {
+        setSelectedChatJid("");
+        setWhatsAppChatMessages([]);
+        setSelectedAttachmentIds([]);
+      }
+      inform(chats.length ? "Loaded " + chats.length + " available WhatsApp chats and groups. Only messages provided to the linked device are shown."
+        : "No chat messages are cached yet. New messages and any history WhatsApp provides to this linked device will appear after sync.");
+    } catch (error) {
+      inform("Could not load WhatsApp chats: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setChatBrowserBusy(false); }
+  };
+
+  const chooseWhatsAppChat = async (jid: string) => {
+    setSelectedChatJid(jid);
+    setSelectedAttachmentIds([]);
+    if (!api || !jid) { setWhatsAppChatMessages([]); return; }
+    setChatBrowserBusy(true);
+    try { setWhatsAppChatMessages(await api.listChatMessages(jid)); }
+    catch (error) { inform("Could not open this WhatsApp chat: " + (error instanceof Error ? error.message : String(error))); }
+    finally { setChatBrowserBusy(false); }
+  };
+
+  const importWhatsAppAttachments = async () => {
+    if (!api || !onImportWhatsAppDocuments) { inform("Document import is not available in this connection."); return; }
+    const selected = whatsAppChatMessages.filter(message => message.isDocument && selectedAttachmentIds.includes(message.id));
+    if (!selected.length) { inform("Select one or more document attachments first."); return; }
+    if (selected.length > 20 || selected.reduce((sum, item) => sum + Number(item.fileLength || 0), 0) > 100 * 1024 * 1024) {
+      inform("Select up to 20 attachments and keep the total below 100 MB per import batch.");
+      return;
+    }
+    setChatBrowserBusy(true);
+    try {
+      const files: File[] = [];
+      for (const message of selected) {
+        const downloaded = await api.downloadChatMedia(selectedChatJid, message.id);
+        const binary = atob(downloaded.base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        files.push(new File([bytes], downloaded.fileName, { type: downloaded.mimeType || "application/octet-stream" }));
+      }
+      const chat = whatsAppChats.find(item => item.jid === selectedChatJid);
+      onImportWhatsAppDocuments(files, (chat?.name || selectedChatJid) + (chat?.isGroup ? " (WhatsApp group)" : " (WhatsApp chat)"));
+      setSelectedAttachmentIds([]);
+      inform(files.length + " attachment(s) passed to AXIVESTRA Document Vault. Review the imported files there and run the document agent.");
+    } catch (error) {
+      inform("WhatsApp attachment import failed: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setChatBrowserBusy(false); }
+  };
+
   const duplicateCleanupMessage = useMemo(() => {
     const removedContacts = Number(addressBook.duplicatesRemoved?.contacts || 0);
     const removedGroups = Number(addressBook.duplicatesRemoved?.groups || 0);
@@ -657,6 +749,44 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
         </section>
       </div>
       <p className="wa-local-storage-note">AXIVESTRA does not create or delete WhatsApp groups. Create or manage groups in WhatsApp, then sync them here. Previously synced group names remain saved even when the WhatsApp account is offline.</p>
+    </section>
+
+    <section className="data-panel wa-chat-document-browser">
+      <div className="section-heading">
+        <div><span className="section-kicker">DOCUMENT INTAKE</span><h2>Import documents from WhatsApp chats & groups</h2>
+          <p>Open a personal conversation or group, select its document attachments, and add those files to AXIVESTRA Document Vault for analysis.</p>
+        </div><FileDown size={22}/>
+      </div>
+      <div className="wa-chat-document-controls">
+        <label>Search chats / groups<input type="search" value={chatSearch} onChange={event=>setChatSearch(event.target.value)} placeholder="Find a person or group…"/></label>
+        <label>Choose WhatsApp conversation<select value={selectedChatJid} onChange={event=>void chooseWhatsAppChat(event.target.value)} disabled={!whatsAppChats.length || chatBrowserBusy}>
+          <option value="">Select a personal chat or group…</option>
+          {filteredWhatsAppChats.map(chat=><option key={chat.jid} value={chat.jid}>{chat.isGroup ? "Group · " : "Person · "}{chat.name} ({chat.messageCount})</option>)}
+        </select></label>
+      </div>
+      <div className="form-actions wa-chat-document-actions">
+        <button type="button" className="secondary-button" disabled={!api || cloudMode || !status.connected || chatBrowserBusy} onClick={()=>void loadWhatsAppChats()}><RefreshCw size={15}/>{chatBrowserBusy?"Loading…":"Load / refresh chats"}</button>
+        <button type="button" className="primary-button" disabled={!selectedAttachmentIds.length || chatBrowserBusy || !onImportWhatsAppDocuments} onClick={()=>void importWhatsAppAttachments()}><FileDown size={15}/>Import {selectedAttachmentIds.length} selected attachment(s)</button>
+      </div>
+      {!api || cloudMode
+        ? <p className="wa-muted">Select the existing linked-device connection to browse personal chats and groups. Meta Business cloud sending does not expose personal chat history.</p>
+        : !status.connected
+          ? <p className="wa-muted">Connect WhatsApp above first. On Android, connect to the existing Windows companion on the same trusted network.</p>
+          : whatsAppChats.length === 0
+            ? <p className="wa-muted">No chat cache loaded. Tap “Load / refresh chats”. WhatsApp may provide only partial history to a linked device; AXIVESTRA will not pretend unavailable older messages are present.</p>
+            : <div className="wa-chat-message-list">
+              {whatsAppChatMessages.length === 0
+                ? <p className="wa-muted">No messages are currently cached for this conversation.</p>
+                : whatsAppChatMessages.map(item=><label className={"wa-chat-message-row "+(item.isDocument?"has-attachment":"")} key={item.id}>
+                    {item.isDocument ? <input type="checkbox" checked={selectedAttachmentIds.includes(item.id)} disabled={chatBrowserBusy} onChange={event=>setSelectedAttachmentIds(current=>event.target.checked?[...current,item.id]:current.filter(id=>id!==item.id))}/> : <span className="wa-chat-message-spacer"/>}
+                    <span className="wa-chat-message-copy"><strong>{item.fileName || (item.fromMe ? "You" : item.pushName || "WhatsApp message")}</strong>
+                      <small>{item.text || item.fileName || (item.hasMedia ? "Attachment" : "No text preview")} {item.timestamp ? " · "+new Date(item.timestamp).toLocaleString() : ""}</small>
+                      {item.isDocument&&<small>{item.mimeType||"File"}{item.fileLength?" · "+(item.fileLength/1024/1024).toFixed(2)+" MB":""}</small>}
+                    </span>
+                    {item.isDocument&&<span className="wa-chat-attachment-tag">Select file</span>}
+                  </label>)}
+            </div>}
+      <p className="wa-local-storage-note">Only the files you select are downloaded. Attachment bytes are fetched from your linked WhatsApp session, then copied into the AXIVESTRA local document vault. The linked-device cache is local to the Windows companion; this is not a PC-free connection.</p>
     </section>
 
     <div className="notice notice-warn">
