@@ -67,6 +67,19 @@ def read_manifest(batch_id: str) -> dict:
 
 class DecisionBody(BaseModel):
     module: str
+    saved_filename: str = ""
+    directory_path: str = ""
+
+
+def normalize_folder_path(value: str) -> str:
+    raw = str(value or "").strip().replace(chr(92), "/")
+    if len(raw) > 500 or any(ord(char) < 32 for char in raw):
+        raise ValueError("Folder path is too long or contains control characters.")
+    parts = [part.strip() for part in raw.split("/") if part.strip()]
+    if any(part in {".", ".."} for part in parts):
+        raise ValueError("Folder paths cannot contain . or .. segments.")
+    clean = [re.sub(r"[^A-Za-z0-9._() -]+", "_", part).strip(" .")[:64] for part in parts]
+    return "/".join(part for part in clean if part)[:240]
 
 
 @app.get("/health")
@@ -96,13 +109,14 @@ async def list_inbox():
 
 
 @app.post("/v1/intake", dependencies=[Depends(authorize)])
-async def intake(files: Annotated[list[UploadFile], File(...)], requested_module: Annotated[str, Form()] = ""):
+async def intake(files: Annotated[list[UploadFile], File(...)], requested_module: Annotated[str, Form()] = "", requested_directory: Annotated[str, Form()] = ""):
     batch_id = str(uuid.uuid4())
     batch_dir = INBOX_DIR / batch_id
     sources_dir, work_dir = batch_dir / "sources", batch_dir / "work"
     sources_dir.mkdir(parents=True, mode=0o700)
     work_dir.mkdir(parents=True, mode=0o700)
     try:
+        requested_directory = normalize_folder_path(requested_directory)
         payloads, sizes, total = [], [], 0
         for upload in files:
             payload = await upload.read(MAX_FILE_BYTES + 1)
@@ -146,7 +160,7 @@ async def intake(files: Annotated[list[UploadFile], File(...)], requested_module
         for row in results:
             row.pop("stored_path", None)
         manifest = {"batch_id": batch_id, "created_at": now(), "status": "pending_review",
-                    "requested_module": requested_module, "documents": results,
+                    "requested_module": requested_module, "requested_directory": requested_directory, "documents": results,
                     "original_files_retained": True, "approval_required": True}
         (batch_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), "utf-8")
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -175,11 +189,19 @@ async def decide_item(batch_id: str, file_id: str, body: DecisionBody):
     selected_module = str(body.module or "").strip()
     if not selected_module or len(selected_module) > 128 or any(ord(char) < 32 for char in selected_module):
         raise HTTPException(status_code=400, detail="Choose a valid AXIVESTRA workspace name.")
+    try:
+        directory_path = normalize_folder_path(body.directory_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    saved_filename = safe_filename(body.saved_filename) if str(body.saved_filename or "").strip() else ""
     manifest = read_manifest(batch_id)
     item = next((row for row in manifest.get("documents", []) if row.get("file_id") == file_id), None)
     if not item:
         raise HTTPException(status_code=404, detail="Document not found.")
     item["approved_module"], item["status"], item["approved_at"] = selected_module, "approved", now()
+    item["directory_path"] = directory_path
+    if saved_filename:
+        item["saved_filename"] = saved_filename
     if all(row.get("status") == "approved" for row in manifest.get("documents", [])):
         manifest["status"] = "reviewed"
     manifest_path(batch_id).write_text(json.dumps(manifest, ensure_ascii=False, indent=2), "utf-8")
