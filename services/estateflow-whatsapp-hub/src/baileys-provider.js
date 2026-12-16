@@ -128,7 +128,7 @@ export function createBaileysProvider(config) {
           const remoteJid = String(key.remoteJid || "");
           const fromMe = Boolean(key.fromMe);
           const isSelfChat = fromMe && Boolean(senderNumber) &&
-            phoneFromJid(remoteJid).replace(/\D/g, "") === String(senderNumber).replace(/\\D/g, "");
+            phoneFromJid(remoteJid).replace(/\D/g, "") === String(senderNumber).replace(/\D/g, "");
           if ((fromMe && !isSelfChat) || !remoteJid || remoteJid === "status@broadcast" || remoteJid.endsWith("@broadcast")) continue;
           const messageName = String(message?.pushName || "");
           if (!remoteJid.endsWith("@g.us")) publishContact({ id: remoteJid, pushName: messageName });
