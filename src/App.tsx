@@ -36,7 +36,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, FolderPlus
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import { loadUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
@@ -3297,7 +3297,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div>
     <div className="ax-gps-capture">
       <div><strong>GPS site / meeting location</strong><small>Capture coordinates from this device for this {form.module} record. Your permission is requested only when you tap the button.</small></div>
-      <button type="button" className="secondary-button" onClick={captureGps}><Map size={14}/> Capture GPS location</button>
+      <button type="button" className="secondary-button" onClick={captureGps}><MapPin size={14}/> Capture GPS location</button>
       {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>Accuracy ±{gpsAccuracy || "—"} m{gpsCapturedAt ? " · Captured " + new Date(gpsCapturedAt).toLocaleString() : ""}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
       {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
     </div>
