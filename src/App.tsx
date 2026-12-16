@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import { BarcodeFormat, BarcodeScanner } from "@capacitor-mlkit/barcode-scanning";
 import QRCode from "qrcode";
 import {
@@ -3185,17 +3186,36 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const gpsLongitude=form.moduleData.__gpsLongitude || "";
   const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
   const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
-  const captureGps=()=>{
-    if(!navigator.geolocation){setGpsStatus("GPS location is unavailable in this browser or app.");return;}
-    setGpsStatus("Requesting permission and capturing device location…");
-    navigator.geolocation.getCurrentPosition(position=>{
+  const captureGps=async()=>{
+    const applyPosition=(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
       const latitude=position.coords.latitude.toFixed(7);
       const longitude=position.coords.longitude.toFixed(7);
       const accuracy=String(Math.round(position.coords.accuracy));
       const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
       setForm(previous=>({...previous,moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsCapturedAt:capturedAt}}));
       setGpsStatus("GPS coordinates captured. Review the location before saving the record.");
-    },error=>{
+    };
+    const describeError=(error:unknown)=>{
+      const message=error instanceof Error ? error.message : String(error);
+      setGpsStatus(message || "The device could not determine its location. Check location permission and GPS, then try again.");
+    };
+    if(Capacitor.isNativePlatform()){
+      try{
+        let permission=await Geolocation.checkPermissions();
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted"){
+          permission=await Geolocation.requestPermissions();
+        }
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted"){
+          throw new Error("Location permission was denied. Allow location access for AXIVESTRA in Android settings.");
+        }
+        const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
+        applyPosition(position);
+      }catch(error){describeError(error);}
+      return;
+    }
+    if(!navigator.geolocation){setGpsStatus("GPS location is unavailable in this browser.");return;}
+    setGpsStatus("Requesting browser location permission and capturing device location…");
+    navigator.geolocation.getCurrentPosition(applyPosition,error=>{
       const reason=error.code===1?"Location permission was denied. Allow location access in your device settings."
         :error.code===2?"The device could not determine its location. Check GPS and try again."
         :"Location request timed out. Move to an open area and try again.";
