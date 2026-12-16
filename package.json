@@ -31,7 +31,8 @@
     "@capacitor-mlkit/barcode-scanning": "^6.2.0",
     "jszip": "^3.10.1",
     "pdfjs-dist": "^4.10.38",
-    "@capacitor/geolocation": "^6.0.2"
+    "@capacitor/geolocation": "^6.0.2",
+    "leaflet": "^1.9.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
@@ -43,7 +44,8 @@
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "@types/qrcode": "^1.5.5",
-    "@playwright/test": "^1.56.1"
+    "@playwright/test": "^1.56.1",
+    "@types/leaflet": "^1.9.21"
   },
   "build": {
     "appId": "com.estateflow.propertymanagement",
