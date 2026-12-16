@@ -129,6 +129,9 @@ async def intake(files: Annotated[list[UploadFile], File(...)], requested_module
                 sources.append({"file_id": file_id, "filename": name, "path": str(work_path),
                                 "sha256": hashlib.sha256(payload).hexdigest(), "stored_path": str(persisted)})
 
+        if not sources:
+            raise ValueError("The upload did not contain any supported documents.")
+
         results = await run_document_agents(sources, requested_module)
         # The parser's internal temp paths must never be returned to the browser.
         for row in results:
