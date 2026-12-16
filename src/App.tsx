@@ -2026,10 +2026,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const fileId = uid();
     const originalExtension = item.filename.match(/\.[^.]+$/)?.[0] || "";
     const rawSavedFilename = String(savedFilenameInput || item.suggested_filename || item.filename).trim();
-    const cleanSavedFilename = rawSavedFilename.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, "_").slice(0, 140);
-    const storedFilename = cleanSavedFilename
-      ? (/\.[A-Za-z0-9]{1,8}$/.test(cleanSavedFilename) ? cleanSavedFilename : cleanSavedFilename + originalExtension)
-      : item.filename;
+    const cleanSavedBase = rawSavedFilename.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, "_").slice(0, 120);
+    const storedFilename = cleanSavedBase ? cleanSavedBase + originalExtension : item.filename;
     const rawFolderPath = String(folderPathInput || "").trim().replace(/\\/g, "/");
     const folderSegments = rawFolderPath.split("/").map(segment => segment.trim()).filter(Boolean);
     if (folderSegments.some(segment => segment === "." || segment === "..")) throw new Error("Folder paths cannot contain . or .. segments.");
