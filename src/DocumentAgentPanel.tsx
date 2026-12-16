@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Bot, BrainCircuit, CheckCircle2, ChevronDown, CircleAlert, FileSearch, Loader2, RefreshCw, ShieldCheck, UploadCloud } from "lucide-react";
 import "./document-agent.css";
 
@@ -14,6 +15,7 @@ type AgentField = {
 type AgentDocument = {
   file_id: string;
   filename: string;
+  suggested_filename?: string;
   sha256: string;
   document_type: string;
   suggested_module: string;
@@ -31,6 +33,7 @@ type AgentBatch = {
   status: string;
   documents: AgentDocument[];
   original_files_retained: boolean;
+  requested_module?: string;
 };
 
 type Props = {
@@ -42,10 +45,12 @@ type Props = {
 const DEFAULT_ENDPOINT = "http://127.0.0.1:8765";
 const KEY_ENDPOINT = "axivestra.documentAgent.endpoint";
 const KEY_TOKEN = "axivestra.documentAgent.token";
+const KEY_MODULE = "axivestra.documentAgent.destinationModule";
 
 export default function DocumentAgentPanel({ modules, onApprove, readOnly = false }: Props) {
   const [endpoint, setEndpoint] = useState(() => localStorage.getItem(KEY_ENDPOINT) || DEFAULT_ENDPOINT);
   const [token, setToken] = useState(() => localStorage.getItem(KEY_TOKEN) || "");
+  const [selectedDestination, setSelectedDestination] = useState(() => localStorage.getItem(KEY_MODULE) || "");
   const [batches, setBatches] = useState<AgentBatch[]>([]);
   const [busy, setBusy] = useState(false);
   const [busyItem, setBusyItem] = useState("");
@@ -54,6 +59,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
 
   const cleanEndpoint = endpoint.trim().replace(/\/+$/, "");
   const headers = (): Record<string, string> => token.trim() ? { "X-AXIVESTRA-Agent-Token": token.trim() } : {};
+  const androidLoopback = Capacitor.getPlatform() === "android" && (cleanEndpoint.includes("127.0.0.1") || cleanEndpoint.includes("localhost"));
 
   useEffect(() => {
     localStorage.setItem(KEY_ENDPOINT, endpoint);
@@ -61,6 +67,9 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
   useEffect(() => {
     localStorage.setItem(KEY_TOKEN, token);
   }, [token]);
+  useEffect(() => {
+    localStorage.setItem(KEY_MODULE, selectedDestination);
+  }, [selectedDestination]);
 
   const refreshInbox = async () => {
     try {
@@ -78,6 +87,10 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
 
   const analyzeFiles = async (files: File[]) => {
     if (!files.length) return;
+    if (!selectedDestination || !modules.includes(selectedDestination)) {
+      setNotice("Choose the AXIVESTRA destination module before selecting documents.");
+      return;
+    }
     if (readOnly) {
       setNotice("Read-only access cannot submit documents for analysis.");
       return;
@@ -86,6 +99,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
     setNotice("Sending files to the local document agents…");
     try {
       const body = new FormData();
+      body.append("requested_module", selectedDestination);
       files.forEach(file => body.append("files", file, file.name));
       const response = await fetch(cleanEndpoint + "/v1/intake", {
         method: "POST", headers: headers(), body
@@ -102,7 +116,7 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
   };
 
   const approve = async (batch: AgentBatch, item: AgentDocument) => {
-    const module = selectedModules[item.file_id] || item.suggested_module;
+    const module = selectedModules[item.file_id] || batch.requested_module || selectedDestination || item.suggested_module;
     if (!module || !modules.includes(module)) {
       setNotice("Choose a valid destination module before approving.");
       return;
@@ -143,10 +157,13 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
       <label>Agent access token <input type="password" value={token} onChange={event => setToken(event.target.value)} placeholder="Paste AXIVESTRA_DOCUMENT_AGENT_TOKEN from your local .env"/></label>
       <button type="button" className="secondary-button" onClick={() => void refreshInbox()}><RefreshCw size={14}/> Refresh inbox</button>
     </div>
-    <label className={"document-agent-drop" + (busy || readOnly ? " is-disabled" : "")}>
+    {androidLoopback && <div className="document-agent-warning" role="alert">This address points to the Android phone, not your Windows PC. Set the agent address to your PC private Wi-Fi IP (for example, http://192.168.x.x:8765), bind the agent to the trusted LAN with a strong token, and allow port 8765 only on the private network.</div>}
+    <label className="document-agent-destination">Choose the destination module first<select value={selectedDestination} disabled={busy || readOnly} onChange={event => setSelectedDestination(event.target.value)}><option value="">Select an AXIVESTRA module</option>{modules.map(name => <option key={name} value={name}>{name}</option>)}</select><small>The agents identify the document type and extract details. The selected module controls where approved data is routed.</small></label>
+    <div className="document-agent-whatsapp"><strong>Import selected PDFs from WhatsApp chats or groups</strong><span>In WhatsApp, select the PDF attachments you want from any individual or group chat, tap Forward, and send them to the linked AXIVESTRA account Message yourself chat. Only files you deliberately forward are processed; AXIVESTRA does not crawl old chats or ingest every group attachment.</span></div>
+    <label className={"document-agent-drop" + (busy || readOnly || !selectedDestination ? " is-disabled" : "")}>
       {busy ? <Loader2 size={22} className="document-agent-spin"/> : <UploadCloud size={23}/>}
-      <span><strong>{busy ? "Processing document batch…" : "Upload documents for analysis"}</strong><small>Choose multiple PDFs, scanned images, Office files or ZIP archives · up to 40 files</small></span>
-      <input type="file" multiple hidden disabled={busy || readOnly} accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp,.docx,.pptx,.xlsx,.csv,.txt,.md,.html,.zip" onChange={event => { const files = Array.from(event.target.files || []); event.currentTarget.value = ""; void analyzeFiles(files); }}/>
+      <span><strong>{busy ? "Processing document batch…" : "Select multiple documents for analysis"}</strong><small>Choose multiple PDFs, scanned images, Office files or ZIP archives · up to 40 files. Destination is selected above.</small></span>
+      <input type="file" multiple hidden disabled={busy || readOnly || !selectedDestination} accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp,.docx,.pptx,.xlsx,.csv,.txt,.md,.html,.zip" onChange={event => { const files = Array.from(event.target.files || []); event.currentTarget.value = ""; void analyzeFiles(files); }}/>
     </label>
     {notice && <div className="document-agent-notice" role="status"><CircleAlert size={15}/><span>{notice}</span></div>}
     {batches.length === 0 ? <div className="document-agent-empty"><FileSearch size={23}/><strong>No pending documents</strong><span>Upload files here or connect your WhatsApp intake to this local agent service.</span></div> : <div className="document-agent-batches">
@@ -156,7 +173,8 @@ export default function DocumentAgentPanel({ modules, onApprove, readOnly = fals
           const module = selectedModules[item.file_id] || item.suggested_module;
           const approved = (item as AgentDocument & { status?: string }).status === "approved";
           return <article className="document-agent-item" key={item.file_id}>
-            <div className="document-agent-item-top"><div><strong>{item.filename}</strong><small>{item.document_type} · {(item.confidence * 100).toFixed(0)}% routing confidence · {item.parse_status}</small></div>{approved ? <span className="document-agent-approved"><CheckCircle2 size={14}/> Approved</span> : <span className="document-agent-review">Review required</span>}</div>
+            <div className="document-agent-item-top"><div><strong>{item.filename}</strong><small>{item.document_type} · suggested destination: {item.suggested_module} · {(item.confidence * 100).toFixed(0)}% routing confidence · {item.parse_status}</small></div>{approved ? <span className="document-agent-approved"><CheckCircle2 size={14}/> Approved</span> : <span className="document-agent-review">Review required</span>}</div>
+            {item.suggested_filename && <div className="document-agent-suggested-name"><strong>Suggested saved filename:</strong> {item.suggested_filename}</div>}
             {item.warnings?.length > 0 && <div className="document-agent-warning">{item.warnings.join(" ")}</div>}
             <label className="document-agent-route">Add extracted data to<select value={module} disabled={approved || readOnly || !!busyItem} onChange={event => setSelectedModules(current => ({ ...current, [item.file_id]: event.target.value }))}>
               {modules.map(name => <option key={name} value={name}>{name}</option>)}
