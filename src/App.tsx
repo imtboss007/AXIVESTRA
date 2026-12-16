@@ -1264,6 +1264,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setDeviceSyncQr("");
   };
 
+  const pairWhatsAppPhoneWithPc = async () => {
+    await scanAndPairWithPc();
+    const host = localStorage.getItem("estateflow.whatsapp.host") || "";
+    const token = localStorage.getItem("estateflow.whatsapp.token") || "";
+    if (host && token) {
+      setWaCompanionRevision(value => value + 1);
+      setNotice("This phone is linked to the Windows WhatsApp sender. You can now connect your personal WhatsApp number and browse chats/groups here.");
+    }
+  };
+
   const scanAndPairWithPc = async () => {
     if (Capacitor.getPlatform() !== "android") {
       setSyncStatus("Open AXIVESTRA on the Android phone to scan the PC code.");
