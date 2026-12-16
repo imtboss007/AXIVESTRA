@@ -693,7 +693,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
           markOnlineOnConnect: false,
           // Avoid forcing a full history download during first-time device linking.
           // Contacts/groups are still synced from events and the explicit sync action.
-          syncFullHistory: false,
+          syncFullHistory: true,
           generateHighQualityLinkPreview: false
         });
         socket = nextSocket;
