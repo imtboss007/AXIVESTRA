@@ -18,6 +18,12 @@ MODULES = [
     "Compliance & KYC", "Sharing Property", "Financials", "Contacts"
 ]
 
+DOCUMENT_TYPES = [
+    "Sale deed", "Tax receipt", "Encumbrance Certificate", "RTC / Pahani", "Khata",
+    "Loan / Mortgage document", "JV / JDA agreement", "Legal opinion", "Court order / filing",
+    "Identity / KYC", "Bank statement", "Payment receipt", "Other"
+]
+
 class AgentState(TypedDict, total=False):
     source_files: list[dict[str, Any]]
     requested_module: str
@@ -73,10 +79,50 @@ def _heuristic_module(text: str, filename: str) -> tuple[str, float]:
     return best[0], min(0.95, 0.45 + best[1] * 0.1)
 
 
+
+def _heuristic_document_type(text: str, filename: str) -> str:
+    source = (filename + "\n" + text[:12000]).casefold()
+    rules = [
+        ("Sale deed", ["sale deed", "absolute sale", "sale consideration", "vendor and purchaser", "purchaser and vendor"]),
+        ("Tax receipt", ["property tax receipt", "tax paid receipt", "property tax", "tax challan", "municipal tax"]),
+        ("Encumbrance Certificate", ["encumbrance certificate", "form 15", "form 16", "nil encumbrance"]),
+        ("RTC / Pahani", ["rtc", "pahani", "record of rights", "mutation extract"]),
+        ("Khata", ["khata certificate", "khata extract", "e-khata", "khatha"]),
+        ("Loan / Mortgage document", ["loan agreement", "sanction letter", "mortgage deed", "hypothecation", "loan account"]),
+        ("JV / JDA agreement", ["joint development agreement", " jda", "joint venture agreement", "development agreement"]),
+        ("Legal opinion", ["legal opinion", "title opinion", "advocate opinion", "title search report"]),
+        ("Court order / filing", ["court order", "judgment", "petition", "plaint", "written statement", "high court", "district court"]),
+        ("Identity / KYC", ["aadhaar", "pan card", "passport", "know your customer", "kyc"]),
+        ("Bank statement", ["bank statement", "account statement", "statement of account", "passbook"]),
+        ("Payment receipt", ["payment receipt", "money receipt", "receipt voucher", "acknowledgement of payment"]),
+    ]
+    scored = [(kind, sum(1 for term in terms if term in source)) for kind, terms in rules]
+    best = max(scored, key=lambda row: row[1])
+    return best[0] if best[1] else "Other"
+
+
+def _suggested_filename(document_type: str, original_filename: str, fields: list[dict[str, Any]]) -> str:
+    values = {str(row.get("key", "")): str(row.get("value", "")).strip() for row in fields if row.get("value")}
+    parts = [document_type]
+    for key in ("property_name", "asset_name", "party_name", "seller", "buyer", "deed_number", "document_number", "survey_number", "document_date"):
+        value = values.get(key, "")
+        if value and value.casefold() not in {part.casefold() for part in parts}:
+            parts.append(value)
+        if len(parts) >= 4:
+            break
+    stem = "_".join(parts)
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_-")[:100] or "AXIVESTRA_Document"
+    suffix = Path(original_filename).suffix.lower() or ".pdf"
+    return stem + suffix
+
 def _fallback_fields(text: str) -> list[dict[str, Any]]:
     fields: list[dict[str, Any]] = []
     patterns = [
-        ("document_date", r"\b(?:date|dated)\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("document_date", r"\b(?:date|dated|executed on|registered on)\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("expiry_date", r"\b(?:expiry|expires|valid until|valid up to)\s*(?:date)?\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("renewal_date", r"\b(?:renewal|renew by|renewal due)\s*(?:date)?\s*[:\-]?\s*((?:\d{1,2}[./-]){2}\d{2,4}|(?:19|20)\d{2}-\d{2}-\d{2})"),
+        ("property_name", r"\b(?:property name|name of property|property known as)\s*[:\-]\s*([^\n;]{3,120})"),
+        ("document_number", r"\b(?:document|registration|instrument)\s*(?:no\.?|number)\s*[:#\-]?\s*([A-Z0-9/ -]{2,40})"),
         ("survey_number", r"\b(?:survey|sy\.?|s\.?\s*no\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/ -]{1,30})"),
         ("case_number", r"\b(?:case|petition|o\.?\s*s\.?|w\.?\s*p\.?)\s*(?:no\.?)?\s*[:#\-]?\s*([A-Z0-9/(). -]{2,40})"),
         ("interest_rate", r"\b(?:interest|rate)\s*(?:@|of|is|:)?\s*(\d+(?:\.\d+)?)\s*%"),
@@ -144,19 +190,25 @@ async def classification_agent(state: AgentState) -> dict[str, Any]:
     rows = []
     for item in state.get("parsed_items", []):
         module, confidence = _heuristic_module(item.get("text", ""), item.get("filename", ""))
+        document_type = _heuristic_document_type(item.get("text", ""), item.get("filename", ""))
         local = await _ollama_json(
-            "Classify this document into exactly one AXIVESTRA module from this list: "
-            + json.dumps(MODULES + ["All Properties"]) + ". Return JSON with keys module and confidence.\nFilename: "
+            "Classify this document. Return JSON keys document_type, module, confidence. Choose document_type from "
+            + json.dumps(DOCUMENT_TYPES) + " and module from " + json.dumps(MODULES + ["All Properties"])
+            + ". Document type is the actual paper (for example Sale deed or Tax receipt), not the AXIVESTRA workspace.\nFilename: "
             + item.get("filename", "") + "\nText:\n" + item.get("text", "")[:12000],
-            "You are the AXIVESTRA document classification specialist. Use only the supplied text. Do not invent facts."
+            "You are the AXIVESTRA document classification specialist. Use only supplied text. Never invent facts."
         )
         if local and local.get("module") in MODULES + ["All Properties"]:
             module = local["module"]
+        if local and local.get("document_type") in DOCUMENT_TYPES:
+            document_type = local["document_type"]
+        if local:
             try:
                 confidence = max(0.0, min(1.0, float(local.get("confidence", confidence))))
             except (ValueError, TypeError):
                 pass
-        rows.append({**item, "suggested_module": module, "classification_confidence": confidence})
+        rows.append({**item, "suggested_module": module, "suggested_document_type": document_type,
+                     "classification_confidence": confidence})
     return {"classified_items": rows}
 
 
@@ -209,9 +261,11 @@ async def evidence_verification_agent(state: AgentState) -> dict[str, Any]:
                 confidence = min(confidence, 0.25)
             fields.append({**field, "evidence_verified": grounded if evidence else False, "confidence": confidence})
         full_text = re.sub(r"\s+", " ", source_text).strip()
+        document_type = classification.get("suggested_document_type", "Other")
+        suggested_filename = _suggested_filename(document_type, item["filename"], fields)
         verified.append({
-            "file_id": item["file_id"], "filename": item["filename"], "sha256": item["sha256"],
-            "document_type": classification.get("suggested_module", "Unclassified"),
+            "file_id": item["file_id"], "filename": item["filename"], "suggested_filename": suggested_filename,
+            "sha256": item["sha256"], "document_type": document_type,
             "suggested_module": classification.get("suggested_module", "All Properties"),
             "confidence": classification.get("classification_confidence", 0.0),
             "parse_status": item.get("parse_status", "failed"),
