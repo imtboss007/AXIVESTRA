@@ -21,7 +21,8 @@ On Android, `127.0.0.1` and `localhost` identify the phone itself, not the Windo
 ## Target user journey
 
 1. Open **Documents** and select the AXIVESTRA destination module first. Examples include Property Sale, Property Loans, Litigation, Financials, Contacts and other configured modules.
-2. Select multiple PDFs or supported files from the device. The module selection is sent with the batch to the document agent.
+2. Enter an optional logical folder/directory path inside that module (for example, `Title Deeds / FY 2026-27`). This is saved as vault/module metadata, not used as a raw filesystem path.
+3. Select multiple PDFs or supported files from the device. The module and optional folder path are sent with the batch to the document agent.
 3. For WhatsApp intake, open any one-to-one chat or group, select only the PDFs/files required, tap **Forward**, and send them to the linked account's **Message yourself** chat.
 4. The linked-device bridge receives the deliberately forwarded attachment(s), not every file in the originating group. Each forwarded WhatsApp attachment may arrive as its own message and therefore may create an individual intake batch.
 5. The document agent parses the source, identifies its actual document type, extracts visible values, checks whether evidence excerpts can be matched to the parsed content, and proposes a descriptive filename.
