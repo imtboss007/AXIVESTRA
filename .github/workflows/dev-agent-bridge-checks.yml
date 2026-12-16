@@ -1,0 +1,33 @@
+name: AXIVESTRA Developer Agent Bridge Checks
+
+on:
+  pull_request:
+    paths:
+      - "services/dev-agent-bridge/**"
+      - ".github/workflows/dev-agent-bridge-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/dev-agent-bridge/**"
+      - ".github/workflows/dev-agent-bridge-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bridge-unit-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/dev-agent-bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install bridge API and test dependencies
+        run: python -m pip install fastapi==0.115.12 uvicorn==0.34.2 httpx==0.28.1 pydantic==2.11.4 pytest==8.3.5
+      - name: Compile bridge modules
+        run: python -m compileall -q app
+      - name: Run bridge queue and API tests
+        run: pytest -q
