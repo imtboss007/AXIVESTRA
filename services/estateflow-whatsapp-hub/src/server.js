@@ -169,7 +169,7 @@ const documentAgentToken = String(process.env.AXIVESTRA_DOCUMENT_AGENT_TOKEN || 
 
 provider.setIncomingHandler?.(async ({ remoteJid, phone, media, fromMe, isSelfChat, unsupportedMedia, oversizedMedia }) => {
   const destination = String(remoteJid || "");
-  if (!fromMe) {
+  if (!fromMe && !isSelfChat) {
     if (destination.endsWith("@g.us")) {
       void queue.recordReply(destination).catch(error => process.stderr.write("[estateflow-whatsapp-hub] reply handling failed: " + String(error?.message || error) + "\n"));
     } else if (phone) {
@@ -181,7 +181,7 @@ provider.setIncomingHandler?.(async ({ remoteJid, phone, media, fromMe, isSelfCh
   if (!media?.buffer || !media.filename) return;
   const sender = String(phone || "").replace(/\D/g, "");
   // Default to the owner's WhatsApp self-chat. Other senders must be explicitly allow-listed.
-  if (fromMe ? !isSelfChat : !allowedDocumentSenders.includes(sender)) return;
+  if (!isSelfChat && (fromMe || !allowedDocumentSenders.includes(sender))) return;
   // Group intake is disabled by default to avoid ingesting unrelated group attachments.
   if (destination.endsWith("@g.us")) return;
   const messageId = String(media.messageId || "");
