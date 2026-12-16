@@ -279,7 +279,7 @@ async def routing_agent(state: AgentState) -> dict[str, Any]:
     result = []
     for item in state.get("verified_items", []):
         row = dict(item)
-        if requested in MODULES:
+        if requested:
             row["suggested_module"] = requested
             row["routing_reason"] = "User-selected destination"
         else:
