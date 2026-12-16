@@ -7,7 +7,7 @@ type DocumentItem = {
   id: string; name: string; category: string; sizeBytes: number; mimeType: string;
   property?: string; createdAt: string; notes?: string;
 };
-type Props = { documents: DocumentItem[]; companyId: string; onNotice: (message: string) => void };
+type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; onNotice: (message: string) => void };
 type ExtractedSource = { name: string; content: string; pages: number; kind: string };
 
 const MAX_SOURCE_CHARS = 90000;
@@ -90,7 +90,7 @@ async function extractDocument(name: string, blob: Blob): Promise<ExtractedSourc
   return { ...result, name };
 }
 
-export default function DocumentSynopsisStudio({ documents, companyId, onNotice }: Props) {
+export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", onNotice }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [endpoint, setEndpoint] = useState(() => {
     try { return localStorage.getItem("axivestra.documentAgent.endpoint") || "http://127.0.0.1:11434"; } catch { return "http://127.0.0.1:11434"; }
@@ -167,23 +167,37 @@ export default function DocumentSynopsisStudio({ documents, companyId, onNotice 
       const instruction = mode === "synopsis"
         ? "Create one combined, evidence-grounded synopsis using ONLY the source files below. Organize it as: executive synopsis; parties/entities; key facts and terms; amounts/dates; chronology; obligations/rights; risks, gaps and contradictions; questions requiring human verification; file-by-file source index. Keep separate source attribution for each fact. Cite the filename and PDF page number where available. Do not invent missing data. Clearly label inference and uncertainty."
         : "Analyze ONLY the selected source files below. Return: document identity/type; concise summary; parties/entities; dates and amounts; clauses/terms or key points; obligations and deadlines; risks and inconsistencies; missing evidence; recommended human review actions; source references by filename and PDF page where available. Do not invent facts or silently reconcile conflicting files.";
-      const response = await fetch(endpointBase + "/api/chat", {
+      const requestBody = {
+        model: model.trim(),
+        stream: false,
+        messages: [
+          { role: "system", content: "You are AXIVESTRA's evidence-first document analyst. Never claim a fact unless supported by the supplied source text. Preserve exact names, dates, amounts and source distinctions. Mark anything uncertain or absent." },
+          { role: "user", content: instruction + "\n\n" + sourceText }
+        ],
+        options: { temperature: 0.15 }
+      };
+      const usePairedPc = Boolean(companionHost.trim() && companionToken.trim());
+      const pointsToPhoneLoopback = /^https?:\/\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/i.test(endpointBase);
+      if (!usePairedPc && /Android/i.test(navigator.userAgent) && pointsToPhoneLoopback) {
+        throw new Error("127.0.0.1 points to this Android phone, not your Windows PC. Pair this phone with Windows from WhatsApp Automation, then the document agent will use Ollama on that PC. A separate phone-only AI runtime is not bundled yet.");
+      }
+      const response = await fetch(usePairedPc
+        ? companionHost.replace(/\\/+$/, "") + "/api/ai/document-agent"
+        : endpointBase + "/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: model.trim(),
-          stream: false,
-          messages: [
-            { role: "system", content: "You are AXIVESTRA's evidence-first document analyst. Never claim a fact unless supported by the supplied source text. Preserve exact names, dates, amounts and source distinctions. Mark anything uncertain or absent." },
-            { role: "user", content: instruction + "\n\n" + sourceText }
-          ],
-          options: { temperature: 0.15 }
-        })
+        headers: { "Content-Type": "application/json", ...(usePairedPc ? { "X-EstateFlow-Token": companionToken } : {}) },
+        body: JSON.stringify(requestBody)
       });
-      if (!response.ok) throw new Error("Ollama returned HTTP " + response.status + ". Confirm the local service is running and the model is available.");
-      const payload = await response.json() as { message?: { content?: string }; error?: string };
+      if (!response.ok) {
+        let detail = "";
+        try { detail = String((await response.json() as { error?: string }).error || ""); } catch {}
+        throw new Error(detail || (usePairedPc
+          ? "The paired Windows AI service returned HTTP " + response.status + ". Confirm Ollama is running on that PC."
+          : "Ollama returned HTTP " + response.status + ". Confirm the local service is running and the model is available."));
+      }
+      const payload = await response.json() as { message?: string | { content?: string }; error?: string };
       if (payload.error) throw new Error(payload.error);
-      const text = String(payload.message?.content || "").trim();
+      const text = String(typeof payload.message === "string" ? payload.message : payload.message?.content || "").trim();
       if (!text) throw new Error("The AI service returned an empty answer.");
       setResult(text);
       setSourceReport("Read successfully: " + extracted.map(item => item.name).join(", ")
@@ -228,7 +242,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, onNotice 
       <label>Ollama model<input value={model} onChange={event => setModel(event.target.value)} placeholder="qwen2.5:7b"/></label>
       <button type="button" className="secondary-button" onClick={saveSettings} disabled={busy}><Save size={14}/> Save connection</button>
     </div>
-    <div className="document-agent-note"><Sparkles size={16}/><span>Runs against your configured Ollama service. It does not silently upload documents to a paid API. On a phone, point the endpoint to an AI service reachable on that device/network. Scanned-image OCR is not enabled yet.</span></div>
+    <div className="document-agent-note"><Sparkles size={16}/><span>{companionHost ? "Connected to the paired Windows PC ("+companionHost+"). Selected document text is sent over the authenticated local companion to Ollama running on that PC; it is not sent to a paid AI API." : "On Windows, run Ollama locally. On Android, pair with the Windows companion from WhatsApp Automation so the phone uses the PC Ollama service. 127.0.0.1 on the phone is the phone itself, not the PC. A phone-only model runtime is not yet bundled."} Scanned-image OCR is not enabled yet.</span></div>
     <div className="document-agent-file-head">
       <div><strong>Vault source files</strong><small>PDF, DOCX, PPTX, TXT, CSV and Markdown text extraction</small></div>
       <button type="button" className="secondary-button" disabled={!documents.length || busy} onClick={toggleAll}>{allSelected ? <CheckSquare size={15}/> : <Square size={15}/>} {allSelected ? "Clear all" : "Select all files"}</button>
