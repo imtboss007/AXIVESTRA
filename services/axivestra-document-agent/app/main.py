@@ -172,13 +172,14 @@ async def get_source_file(batch_id: str, file_id: str):
 
 @app.post("/v1/inbox/{batch_id}/items/{file_id}/decision", dependencies=[Depends(authorize)])
 async def decide_item(batch_id: str, file_id: str, body: DecisionBody):
-    if body.module not in MODULES + ["All Properties"]:
-        raise HTTPException(status_code=400, detail="Choose a valid AXIVESTRA workspace.")
+    selected_module = str(body.module or "").strip()
+    if not selected_module or len(selected_module) > 128 or any(ord(char) < 32 for char in selected_module):
+        raise HTTPException(status_code=400, detail="Choose a valid AXIVESTRA workspace name.")
     manifest = read_manifest(batch_id)
     item = next((row for row in manifest.get("documents", []) if row.get("file_id") == file_id), None)
     if not item:
         raise HTTPException(status_code=404, detail="Document not found.")
-    item["approved_module"], item["status"], item["approved_at"] = body.module, "approved", now()
+    item["approved_module"], item["status"], item["approved_at"] = selected_module, "approved", now()
     if all(row.get("status") == "approved" for row in manifest.get("documents", [])):
         manifest["status"] = "reviewed"
     manifest_path(batch_id).write_text(json.dumps(manifest, ensure_ascii=False, indent=2), "utf-8")
