@@ -212,6 +212,13 @@ export function buildProfessionalSynopsis(sources, failures = []) {
     const weakPages = pages.filter(page => !page.reliable);
     const trustedText = trustedPages.map(page => page.content).join("\n");
     const category = classifyDocumentType({ ...source, content });
+    const vaultCategory = String(source.vaultCategory || "").trim();
+    const normalizedVaultCategory = vaultCategory.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const normalizedDetectedCategory = category.type.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const categoryMismatch = Boolean(normalizedVaultCategory
+      && !["other", "document", "general", "unknown"].includes(normalizedVaultCategory)
+      && !normalizedDetectedCategory.includes(normalizedVaultCategory)
+      && !normalizedVaultCategory.includes(normalizedDetectedCategory));
     const isIdentity = IDENTITY_TYPE_PATTERN.test(category.type);
     const dates = isIdentity
       ? collectIdentityDates(trustedPages, 30)
@@ -225,6 +232,8 @@ export function buildProfessionalSynopsis(sources, failures = []) {
     lines.push("## " + source.name, "");
     lines.push("**Detected type:** " + category.type + "  ");
     lines.push("**Detection confidence:** " + category.confidence + " · based on " + category.basis + "  ");
+    if (vaultCategory) lines.push("**Saved vault category:** " + vaultCategory + "  ");
+    if (categoryMismatch) lines.push("**CATEGORY MISMATCH — REVIEW:** the saved vault category differs from the content-based detection (" + category.type + "). Verify the original file before relying on either label.  ");
     lines.push("**Pages:** " + (source.pages || pages.length) + " · **Readable pages:** " + trustedPages.length + " · **Pages needing review:** " + weakPages.length + "  ");
     lines.push("**Text extracted:** " + trustedText.length.toLocaleString("en-IN") + " trusted characters");
     if (category.evidence && category.evidence.length) lines.push("**Text cues:** " + category.evidence.join(", "));
