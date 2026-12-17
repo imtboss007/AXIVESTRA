@@ -716,13 +716,13 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       };
 
       for (const chunk of chunks) {
-        setProgress("Four text specialists · source chunk " + chunk.index + " of " + chunks.length + "…");
+        setProgress("Two AI specialists · source section " + chunk.index + " of " + chunks.length + "…");
         const messages: AgentMessage[] = [
           { role: "system", content: "You are part of AXIVESTRA's evidence-first multi-agent document team. Use only supplied source text. Preserve exact names, dates, amounts and source markers. Mark uncertainty and low-confidence OCR." },
           { role: "user", content: instruction + "\n\n" + chunk.text }
         ];
         try {
-          const payload = await runAgentSet(textAgents, messages);
+          const payload = await runAgentSet(fastTextAgents, messages);
           for (const status of payload.agents || []) {
             const key = status.role + " · " + status.model;
             const target = status.ok ? agentSuccesses : agentFailures;
@@ -739,9 +739,9 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         }
       }
 
-      if (visualAgent) {
+      if (visualReview && visualAgent) {
         for (const source of extracted) {
-          const pages = source.visualPages || [];
+          const pages = (source.visualPages || []).slice(0, 12);
           for (let offset = 0; offset < pages.length; offset += 2) {
             const batch = pages.slice(offset, offset + 2);
             const pageDescription = batch.map(page =>
