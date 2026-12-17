@@ -37,6 +37,41 @@ function response(content, status = 200) {
     assert.match(completed.message, /Financial & numerical audit/);
     assert.match(completed.message, /Cross-document contradiction audit/);
 
+    const visionAgent = {
+      id: "visual",
+      role: "Visual document & layout analysis",
+      provider: "ollama",
+      endpoint: "http://127.0.0.1:11434",
+      model: "qwen2.5vl:3b"
+    };
+    const visionMessages = [
+      { role: "system", content: "Inspect the scanned page image." },
+      { role: "user", content: "Review page 1. OCR text: GOVERNMENT OF INDIA.", images: ["ZmFrZS1qcGVnLWJhc2U2NA=="] }
+    ];
+    const imageRequests = [];
+    global.fetch = async (url, options = {}) => {
+      if (String(url).endsWith("/api/tags")) {
+        return response(JSON.stringify({ models: [{ name: visionAgent.model }, { name: agents[0].model }] }));
+      }
+      const body = JSON.parse(options.body);
+      imageRequests.push({ model: body.model, messages: body.messages });
+      return response(JSON.stringify({ message: { content: "Image reviewed by " + body.model } }));
+    };
+    const visualRun = await runMultiAgentDocumentAnalysis({ agents: [visionAgent, agents[0]], messages: visionMessages });
+    assert.equal(visualRun.ok, true);
+    const visualRequest = imageRequests.find(item => item.model === visionAgent.model);
+    const textRequest = imageRequests.find(item => item.model === agents[0].model);
+    assert.deepEqual(visualRequest.messages[1].images, visionMessages[1].images, "Ollama vision agent must receive page image bytes.");
+    assert.equal(textRequest.messages[1].images, undefined, "Text-only agent must not receive image bytes.");
+
+    await assert.rejects(
+      runMultiAgentDocumentAnalysis({
+        agents: [visionAgent, agents[0]],
+        messages: [{ role: "system", content: "system" }, { role: "user", content: "oversized", images: ["A".repeat(6 * 1024 * 1024 + 1)] }]
+      }),
+      /invalid, oversized or misplaced image/
+    );
+
     let call = 0;
     global.fetch = async (url, options = {}) => {
       if (String(url).endsWith("/api/tags")) return response(JSON.stringify({ models: agents.map(agent => ({ name: agent.model })) }));
@@ -79,7 +114,7 @@ function response(content, status = 200) {
     global.fetch = async () => response(JSON.stringify({ models: [{ name: "qwen2.5:7b" }] }));
     await assert.rejects(ensureOllamaModel(agents[1]), /Model deepseek-r1:8b is not installed.*ollama pull deepseek-r1:8b/);
 
-    console.log("Multi-agent document engine (parallel specialists, partial failures, distinct-model gate and endpoint safety): PASS");
+    console.log("Multi-agent document engine (text specialists, vision images, partial failures, distinct-model gate and endpoint safety): PASS");
   } finally {
     global.fetch = originalFetch;
   }
