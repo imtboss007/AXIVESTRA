@@ -50,6 +50,7 @@ assert.ok(scoreTextLayerQuality(noisyText).score < 65,
 
 const lowConfidenceId = {
   name: "aadhar.pdf",
+  vaultCategory: "Sale deed",
   kind: "PDF",
   pages: 2,
   ocrPages: 2,
@@ -63,6 +64,7 @@ const lowConfidenceId = {
 };
 const idReport = buildProfessionalSynopsis([lowConfidenceId]);
 assert.match(idReport, /Aadhaar \/ UIDAI identity proof/);
+assert.match(idReport, /CATEGORY MISMATCH — REVIEW/);
 assert.match(idReport, /financial amounts are deliberately not extracted from identity documents/i);
 assert.match(idReport, /Page 2: OCR confidence 33% is below the 60% trust threshold/);
 assert.match(idReport, /05\/01\/1980/);
