@@ -3530,6 +3530,53 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     ].filter(row=>row.contactId||row.sharePercent.trim());
   });
   const [amountError,setAmountError]=useState("");
+  const [gpsStatus,setGpsStatus]=useState("");
+  const [mapPickerOpen,setMapPickerOpen]=useState(false);
+  const gpsLatitude=form.moduleData.__gpsLatitude || "";
+  const gpsLongitude=form.moduleData.__gpsLongitude || "";
+  const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
+  const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
+  const applyGpsPosition=(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
+    const latitude=position.coords.latitude.toFixed(7);
+    const longitude=position.coords.longitude.toFixed(7);
+    const accuracy=String(Math.round(position.coords.accuracy));
+    const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
+    setForm(previous=>({...previous,moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsSource:"device",__gpsCapturedAt:capturedAt}}));
+    setGpsStatus("GPS coordinates captured. Review the location before saving the record.");
+  };
+  const captureGps=async()=>{
+    setGpsStatus("Requesting device location…");
+    try{
+      if(Capacitor.isNativePlatform()){
+        let permission=await Geolocation.checkPermissions();
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted") permission=await Geolocation.requestPermissions();
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted") throw new Error("Location permission was denied. Allow location access for AXIVESTRA in Android settings.");
+        const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
+        applyGpsPosition(position);
+      }else{
+        if(!navigator.geolocation) throw new Error("Device location is unavailable in this browser.");
+        const position=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));
+        applyGpsPosition(position);
+      }
+    }catch(error){
+      setGpsStatus(error instanceof Error ? error.message : "Could not capture device location. Check permission and GPS settings.");
+    }
+  };
+  const applyMapLocation=(location:SelectedRecordLocation)=>{
+    const capturedAt=new Date().toISOString();
+    setForm(previous=>({...previous,location:location.address || previous.location,moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:capturedAt}}));
+    setMapPickerOpen(false);
+    setGpsStatus("Location selected. Coordinates and address will be saved with this module record.");
+  };
+  const clearGps=()=>{
+    setForm(previous=>{
+      const moduleData={...previous.moduleData};
+      ["__gpsLatitude","__gpsLongitude","__gpsAccuracyMeters","__gpsSource","__gpsCapturedAt"].forEach(key=>delete moduleData[key]);
+      return {...previous,moduleData};
+    });
+    setGpsStatus("GPS location removed from this record.");
+  };
+
   const [formStep,setFormStep]=useState(0);
   const [showBlankFieldsOnly,setShowBlankFieldsOnly]=useState(false);
   const [focusModuleFieldKey,setFocusModuleFieldKey]=useState("");
@@ -3739,6 +3786,14 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     </div>
     {amountError && <p className="ax-inr-amount-error" role="alert">{amountError}</p>}
 {formStep===0 && <section className="ax-property-wizard-page" data-wizard-step="overview"><div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Use the same contact record across every business module. This creates a reusable link across the workspace.</p></div>
+    <div className="ax-gps-capture" data-testid="module-gps-capture">
+      <div><strong>GPS site / meeting location</strong><small>Capture coordinates for this {form.module} record, or choose a site from the map. Permission is requested only when you tap the button.</small></div>
+      <button type="button" className="secondary-button" onClick={()=>void captureGps()}><MapPin size={14}/> Capture GPS location</button>
+      <button type="button" className="secondary-button" onClick={()=>setMapPickerOpen(open=>!open)}><MapPin size={14}/>{mapPickerOpen?"Hide map":"Open map & choose address"}</button>
+      {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>{gpsAccuracy ? "Accuracy ±"+gpsAccuracy+" m · " : ""}{gpsCapturedAt ? "Captured "+new Date(gpsCapturedAt).toLocaleString() : "Location saved"}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
+      {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
+      {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
+    </div>
     <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
     <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));setFormStep(0);setLinkedPropertyQuery("");setShowBlankFieldsOnly(false);setFocusModuleFieldKey("");}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
     <div className="form-two">
