@@ -1,5 +1,7 @@
 "use strict";
 
+const { spawn } = require("node:child_process");
+
 const MAX_AGENTS = 4;
 const MAX_MESSAGE_CHARS = 180000;
 const MAX_AGENT_OUTPUT_CHARS = 24000;
@@ -58,6 +60,75 @@ function normalizeAgent(agent, index) {
   return { id: String(agent.id || "agent-" + (index + 1)).slice(0, 60), role, provider, endpoint, model, apiKey };
 }
 
+let localOllamaStart = null;
+
+async function readOllamaTags(endpoint, timeoutMs = 1800) {
+  const response = await fetch(endpoint + "/api/tags", { signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) throw new Error("Ollama model-list request returned HTTP " + response.status + ".");
+  const result = await response.json();
+  return Array.isArray(result && result.models) ? result.models : [];
+}
+
+function startLocalOllama() {
+  if (localOllamaStart) return localOllamaStart;
+  localOllamaStart = new Promise((resolve, reject) => {
+    let child;
+    try {
+      child = spawn("ollama", ["serve"], { detached: true, stdio: "ignore", windowsHide: true });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    child.once("error", error => reject(new Error("Ollama is not installed or could not be started from PATH. Install Ollama for Windows, then reopen AXIVESTRA. " + (error && error.message || error))));
+    child.once("spawn", () => {
+      child.unref();
+      resolve();
+    });
+  }).finally(() => { localOllamaStart = null; });
+  return localOllamaStart;
+}
+
+async function ensureOllamaModel(agent) {
+  const parsed = new URL(agent.endpoint);
+  const host = parsed.hostname.toLowerCase();
+  const loopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(host);
+  let models;
+  try {
+    models = await readOllamaTags(agent.endpoint);
+  } catch (initialError) {
+    if (!loopback) {
+      throw new Error("Cannot reach the configured Ollama endpoint " + agent.endpoint + ". Check that Ollama is running and reachable from this device. " + (initialError && initialError.message || initialError));
+    }
+    try {
+      await startLocalOllama();
+    } catch (startError) {
+      throw new Error("AXIVESTRA could not start Ollama automatically. " + (startError && startError.message || startError));
+    }
+    let lastError = initialError;
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      try {
+        models = await readOllamaTags(agent.endpoint, 2200);
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (lastError) {
+      throw new Error("Ollama was launched but did not become ready at " + agent.endpoint + ". Start the Ollama desktop app and retry. " + (lastError.message || lastError));
+    }
+  }
+  const wanted = agent.model.toLowerCase();
+  const installed = models.some(item => {
+    const name = String(item && (item.name || item.model) || "").toLowerCase();
+    return name === wanted || name.replace(/:latest$/, "") === wanted || wanted.replace(/:latest$/, "") === name;
+  });
+  if (!installed) {
+    throw new Error("Model " + agent.model + " is not installed in Ollama. Open PowerShell and run: ollama pull " + agent.model);
+  }
+}
+
 function makeMessages(baseMessages, role) {
   const system = baseMessages.find(message => message.role === "system");
   const user = baseMessages.find(message => message.role === "user");
@@ -79,6 +150,7 @@ function makeMessages(baseMessages, role) {
 }
 
 async function callAgent(agent, messages) {
+  if (agent.provider === "ollama") await ensureOllamaModel(agent);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5 * 60 * 1000);
   try {
@@ -170,4 +242,4 @@ async function runMultiAgentDocumentAnalysis(payload) {
   };
 }
 
-module.exports = { runMultiAgentDocumentAnalysis, validateEndpoint, AGENT_ROLES };
+module.exports = { runMultiAgentDocumentAnalysis, validateEndpoint, AGENT_ROLES, ensureOllamaModel };
