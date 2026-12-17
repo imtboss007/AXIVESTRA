@@ -9,6 +9,7 @@ const assignment = read("src/WorkAssignmentDirectory.tsx");
 const whatsapp = read("src/WhatsAppScheduler.tsx");
 const intelligenceDocs = read("docs/DOCUMENT-INTELLIGENCE.md");
 const androidWorkflow = read(".github/workflows/axivestra-stacked-validation.yml");
+const documentAgentEngine = read("electron/document-agent-engine.cjs");
 
 const propertyStart = app.indexOf("function PropertyForm(");
 const propertyEnd = app.indexOf("function ContactForm(", propertyStart);
@@ -23,7 +24,16 @@ assert.match(synopsis, /Analyze selected files/, "AI document analysis action mu
 assert.match(synopsis, /Create combined synopsis/, "Combined synopsis action must exist.");
 assert.match(synopsis, /selectedIds/, "Source selection must be explicit.");
 assert.match(synopsis, /allSelected/, "The operator must be able to select all vault files.");
-assert.match(synopsis, /MAX_SOURCE_CHARS = 90000/, "Analysis input must have a bounded source-text limit.");
+assert.match(synopsis, /MAX_AGENT_CHUNK_CHARS = 18000/, "Large sources must be split into bounded chunks without a combined fixed truncation.");
+assert.match(synopsis, /Four-agent review team/, "The document analyzer must expose four specialist agents.");
+assert.match(synopsis, /openai-compatible/, "The analyzer must support OpenAI-compatible providers as well as Ollama.");
+assert.match(synopsis, /buildOfflineEvidenceReport/, "An offline source evidence index must be available without an AI server.");
+assert.match(synopsis, /chunkExtractedSources/, "All extracted document text must be chunked and retained.");
+assert.match(synopsis, /distinct provider\/endpoint\/model configurations/, "Multi-AI mode must require distinct model configurations.");
+assert.doesNotMatch(synopsis, /MAX_SOURCE_CHARS|Source text clipped because the analysis context limit was reached/, "The previous 90,000-character silent clipping path must be removed.");
+assert.match(documentAgentEngine, /runMultiAgentDocumentAnalysis/, "Desktop and paired-PC inference must run through the multi-agent orchestrator.");
+assert.match(documentAgentEngine, /distinct.size < 2/, "One model cannot be counted as multiple independent AI agents.");
+assert.match(documentAgentEngine, /openai-compatible/, "Server-side inference must support compatible hosted/local endpoints.");
 assert.match(synopsis, /extractPdf/, "Text PDF extraction must exist.");
 assert.match(synopsis, /extractOffice/, "DOCX/PPTX extraction must exist.");
 assert.match(synopsis, /extractTextFile/, "TXT/CSV/Markdown extraction must exist.");
@@ -31,7 +41,11 @@ assert.match(synopsis, /Image OCR is not available yet/, "Unsupported image OCR 
 assert.match(synopsis, /Legacy \.doc extraction is not enabled/, "Unsupported legacy DOC extraction must be disclosed.");
 assert.match(synopsis, /downloadMarkdown/, "Synopsis Markdown export must exist.");
 assert.match(synopsis, /window\.print\(\)/, "Synopsis print/PDF flow must exist.");
-assert.match(intelligenceDocs, /Ollama connection, not an embedded model/, "Local inference dependency must be disclosed.");
+assert.match(intelligenceDocs, /Four independent specialist agents/, "Four document-analysis specialists must be documented.");
+assert.match(intelligenceDocs, /at least two distinct provider\/endpoint\/model configurations/, "Multi-AI minimum must be documented.");
+assert.match(intelligenceDocs, /deterministic offline evidence index/, "Offline fallback must be documented.");
+assert.match(intelligenceDocs, /18,000 characters/, "Large-file chunking must be documented.");
+assert.match(intelligenceDocs, /Ollama/, "Open-source local inference must be documented.");
 
 // GPS is provided by the single shared record form, with explicit permission and saved metadata.
 assert.match(androidWorkflow, /ACCESS_COARSE_LOCATION/, "Android APK workflow must add coarse location permission.");
