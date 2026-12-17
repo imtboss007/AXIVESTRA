@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { createWorker } from "tesseract.js";
 import * as XLSX from "xlsx";
 import { localDb } from "./lib/local-db";
-import { buildOfflineEvidenceReport, buildProfessionalSynopsis, chunkExtractedSources } from "./lib/document-evidence-index.mjs";
+import { buildProfessionalSynopsis, chunkExtractedSources } from "./lib/document-evidence-index.mjs";
 import { Bot, CheckSquare, FileSearch, FileText, Printer, RefreshCw, Save, Sparkles, Square, Layers, ShieldCheck } from "lucide-react";
 
 type DocumentItem = {
@@ -838,8 +838,8 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const offline = (() => {
-        try { return buildOfflineEvidenceReport(extractedForFallback, [...failuresForFallback, message]); }
-        catch { return "# Offline evidence index unavailable\n\n" + message; }
+        try { return buildProfessionalSynopsis(extractedForFallback, [...failuresForFallback, message]); }
+        catch { return "# Professional synopsis unavailable\n\n" + message; }
       })();
       setResult(offline);
       setSourceReport(extractedForFallback.length
