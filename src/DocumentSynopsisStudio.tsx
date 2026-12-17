@@ -285,10 +285,16 @@ async function extractPdf(
   };
 }
 
-async function extractImage(name: string, blob: Blob, ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
-  onProgress?.("Preparing image " + name + " for OCR and visual review…");
+async function extractImage(
+  name: string,
+  blob: Blob,
+  ensureOcrWorker: EnsureOcrWorker,
+  includeVisual: boolean,
+  onProgress?: (message: string) => void
+): Promise<ExtractedSource> {
+  onProgress?.("Reading image " + name + "…");
   const bitmap = await createImageBitmap(blob);
-  const scale = Math.min(2, 1800 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1.5, 1500 / Math.max(bitmap.width, bitmap.height));
   const width = Math.max(1, Math.round(bitmap.width * scale));
   const height = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");
@@ -301,15 +307,24 @@ async function extractImage(name: string, blob: Blob, ocrWorker: OcrWorker | nul
   }
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
+  const ocrWorker = await ensureOcrWorker();
   const ocr = await recognizeCanvas(ocrWorker, canvas);
-  const text = ocr.text || (ocr.used ? "[No readable text found in this image.]" : "[OCR unavailable; image retained for visual AI review.]");
-  const visualPages: VisualPage[] = [{ page: 1, imageBase64: canvasJpegBase64(canvas), ocrText: text }];
+  const text = ocr.text || (ocr.used ? "[No readable text found in this image.]" : "[OCR unavailable; no text was extracted.]");
+  const visualPages: VisualPage[] = includeVisual
+    ? [{ page: 1, imageBase64: canvasJpegBase64(canvas), ocrText: text }]
+    : [];
   canvas.width = 0;
   canvas.height = 0;
   return { name, content: "PAGE 1 [multilingual OCR; confidence " + ocr.confidence + "%]\n" + text, pages: 1, kind: "Image", ocrPages: ocr.used ? 1 : 0, visualPages };
 }
 
-async function extractOffice(blob: Blob, kind: "DOCX" | "PPTX", ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
+async function extractOffice(
+  blob: Blob,
+  kind: "DOCX" | "PPTX",
+  ensureOcrWorker: EnsureOcrWorker,
+  includeVisual: boolean,
+  onProgress?: (message: string) => void
+): Promise<ExtractedSource> {
   const zip = await JSZip.loadAsync(blob);
   const names = Object.keys(zip.files).filter(name => kind === "DOCX"
     ? /^word\/(document|footnotes|endnotes)\.xml$/.test(name) || /^word\/header\d+\.xml$/.test(name) || /^word\/footer\d+\.xml$/.test(name)
@@ -329,14 +344,14 @@ async function extractOffice(blob: Blob, kind: "DOCX" | "PPTX", ocrWorker: OcrWo
     const mediaName = mediaNames[index];
     onProgress?.("Reading embedded " + kind + " image " + (index + 1) + " of " + mediaNames.length + "…");
     const imageBlob = await zip.file(mediaName)!.async("blob");
-    const image = await extractImage(mediaName, imageBlob, ocrWorker, onProgress);
+    const image = await extractImage(mediaName, imageBlob, ensureOcrWorker, includeVisual, onProgress);
     visualPages.push(...(image.visualPages || []).map(page => ({ ...page, page: index + 1 })));
     ocrPages += image.ocrPages || 0;
     if (image.content) sections.push("EMBEDDED IMAGE " + (index + 1) + " OCR\n" + image.content);
   }
-  if (!sections.length && !visualPages.length) throw new Error("No readable text or embedded images were found in this " + kind + " file.");
-  if (!sections.length && visualPages.length) {
-    sections.push("VISUAL-ONLY " + kind + " FILE\n" + visualPages.map(page => "PAGE " + page.page + " [embedded image; OCR may be empty]").join("\n"));
+  if (!sections.length && !mediaNames.length) throw new Error("No readable text or embedded images were found in this " + kind + " file.");
+  if (!sections.length && mediaNames.length) {
+    sections.push("VISUAL-ONLY " + kind + " FILE\n" + mediaNames.map((name, index) => "EMBEDDED IMAGE " + (index + 1) + ": " + name).join("\n"));
   }
   return {
     name: "",
@@ -367,15 +382,21 @@ async function extractTextFile(blob: Blob): Promise<ExtractedSource> {
   return { name: "", content: text, pages: 0, kind: "Text" };
 }
 
-async function extractDocument(name: string, blob: Blob, ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
+async function extractDocument(
+  name: string,
+  blob: Blob,
+  ensureOcrWorker: EnsureOcrWorker,
+  includeVisual: boolean,
+  onProgress?: (message: string) => void
+): Promise<ExtractedSource> {
   const ext = extensionOf(name);
   let result: ExtractedSource;
-  if (ext === "pdf") result = await extractPdf(blob, ocrWorker, onProgress);
-  else if (ext === "docx") result = await extractOffice(blob, "DOCX", ocrWorker, onProgress);
-  else if (ext === "pptx") result = await extractOffice(blob, "PPTX", ocrWorker, onProgress);
+  if (ext === "pdf") result = await extractPdf(blob, ensureOcrWorker, includeVisual, onProgress);
+  else if (ext === "docx") result = await extractOffice(blob, "DOCX", ensureOcrWorker, includeVisual, onProgress);
+  else if (ext === "pptx") result = await extractOffice(blob, "PPTX", ensureOcrWorker, includeVisual, onProgress);
   else if (["xls", "xlsx"].includes(ext)) result = await extractSpreadsheet(blob);
   else if (["txt", "md", "csv"].includes(ext)) result = await extractTextFile(blob);
-  else if (["jpg", "jpeg", "png", "webp", "bmp"].includes(ext)) result = await extractImage(name, blob, ocrWorker, onProgress);
+  else if (["jpg", "jpeg", "png", "webp", "bmp"].includes(ext)) result = await extractImage(name, blob, ensureOcrWorker, includeVisual, onProgress);
   else if (ext === "doc") {
     throw new Error("Legacy .doc extraction is not enabled. Save it as .docx or PDF and add that copy.");
   } else {
