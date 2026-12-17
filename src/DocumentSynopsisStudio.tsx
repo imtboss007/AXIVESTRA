@@ -578,43 +578,42 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     setRunLabel(mode === "synopsis" ? "Multi-AI combined synopsis" : "Multi-AI selected-file analysis");
     const extractedForFallback: ExtractedSource[] = [];
     const failuresForFallback: string[] = [];
-    let ocrWorker: OcrWorker | null = null;
+    const languages = ocrLanguages.trim().replace(/[^a-zA-Z0-9_+]/g, "") || DEFAULT_OCR_LANGUAGES;
+    const ocr = makeLazyOcrWorker(
+      languages,
+      message => setProgress("Local OCR · " + message),
+      error => failuresForFallback.push("OCR could not initialise: " + (error instanceof Error ? error.message : String(error)))
+    );
     try {
-      const languages = ocrLanguages.trim().replace(/[^a-zA-Z0-9_+]/g, "") || DEFAULT_OCR_LANGUAGES;
-      try {
-        ocrWorker = await createWorker(languages, undefined, {
-          logger: message => {
-            if (message.status) setProgress("Local multilingual OCR · " + message.status
-              + (typeof message.progress === "number" ? " · " + Math.round(message.progress * 100) + "%" : ""));
-          }
-        });
-      } catch (error) {
-        failuresForFallback.push("Multilingual OCR could not initialise: " + (error instanceof Error ? error.message : String(error))
-          + ". Text-layer extraction and visual AI review will still be attempted.");
-      }
-
-      for (const item of selectedDocuments) {
-        const saved = await localDb.documents.get(item.id);
-        if (!saved || String(saved.companyId || "") !== companyId) {
-          failuresForFallback.push(item.name + ": file not found in the active workspace vault.");
+      for (let index = 0; index < selectedDocuments.length; index += 1) {
+        const item = selectedDocuments[index];
+        const key = sourceCacheKey(companyId, item);
+        const cached = sourceExtractionCache.get(key);
+        if (cached && !visualReview) {
+          extractedForFallback.push(cached);
+          setProgress("Using cached extraction · " + item.name + " · " + (index + 1) + "/" + selectedDocuments.length);
           continue;
         }
-        if (!saved.file) {
-          failuresForFallback.push(item.name + ": file bytes are missing on this device; restore it from backup.");
+        const saved = await localDb.documents.get(item.id);
+        if (!saved || String(saved.companyId || "") !== companyId || !saved.file) {
+          failuresForFallback.push(item.name + ": file bytes are missing from the active workspace vault.");
           continue;
         }
         try {
-          const extracted = await extractDocument(item.name, saved.file, ocrWorker,
-            message => setProgress(item.name + " · " + message));
+          const extracted = await extractDocument(
+            item.name,
+            saved.file,
+            ocr.get,
+            visualReview,
+            message => setProgress(item.name + " · " + message)
+          );
           extractedForFallback.push(extracted);
+          cacheSource(key, extracted);
         } catch (error) {
           failuresForFallback.push(item.name + ": " + (error instanceof Error ? error.message : String(error)));
         }
       }
-      if (ocrWorker) {
-        await ocrWorker.terminate();
-        ocrWorker = null;
-      }
+      await ocr.terminate();
       if (!extractedForFallback.length) throw new Error("No selected file could be read. " + failuresForFallback.join(" "));
       const extracted = extractedForFallback;
       const failures = failuresForFallback;
