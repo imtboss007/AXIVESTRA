@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildOfflineEvidenceReport, chunkExtractedSources, classifyDocumentType } from "../src/lib/document-evidence-index.mjs";
+import { buildOfflineEvidenceReport, buildProfessionalSynopsis, chunkExtractedSources, classifyDocumentType } from "../src/lib/document-evidence-index.mjs";
 
 const sources = [
   { name: "sale-deed.pdf", kind: "PDF", pages: 2, content: "PAGE 1\nSeller: A Person\nSale deed dated 31/12/2024\nConsideration Rs. 4,34,00,000.00\nPAGE 2\nMortgage and interest terms." },
@@ -30,5 +30,13 @@ assert.equal(classifyDocumentType({ name: "gst.pdf", content: "Goods and Service
   "GST registration / GST return", "GST registrations and returns must be recognized.");
 assert.match(report, /Likely document category: Sale deed/);
 assert.match(report, /OCR pages: 0/);
+const professional = buildProfessionalSynopsis(sources);
+assert.match(professional, /Professional document synopsis/);
+assert.match(professional, /Likely document type: Sale deed/);
+assert.match(professional, /Parties and entities/);
+assert.match(professional, /Important dates/);
+assert.match(professional, /Financial figures/);
+assert.match(professional, /Combined source coverage/);
+assert.match(professional, /not an AI legal opinion/);
 
 console.log("Document evidence index, document classification and lossless source chunking: PASS");
