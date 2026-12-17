@@ -1516,19 +1516,19 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     if (chosen.length > 100) { setNotice("Select up to 100 files in one batch."); return; }
     const maxBytes = 250 * 1024 * 1024, batchLimit = 500 * 1024 * 1024;
     const allowedMimeTypes = new Set([
-      "application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword",
+      "application/pdf", "image/jpeg", "image/png", "image/webp", "image/bmp", "application/bmp", "application/msword",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "text/plain", "text/csv", "application/csv"
     ]);
-    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?|pptx|xls|xlsx|txt|csv|md)$/i;
+    const allowedExtensions = /\.(pdf|jpe?g|png|webp|bmp|docx?|pptx|xls|xlsx|txt|csv|md)$/i;
     const totalBytes = chosen.reduce((sum, file) => sum + file.size, 0);
     if (totalBytes > batchLimit) { setNotice("This selection exceeds the 500 MB batch limit. Split it into smaller batches; each file may be up to 250 MB."); return; }
     const invalid = chosen.filter(file => file.size > maxBytes || (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)));
     if (invalid.length) {
       setNotice(invalid.map(file => file.name + (file.size > maxBytes ? " exceeds 250 MB" : " has an unsupported format")).join("; ")
-        + ". Supported: PDF, images, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV and Markdown. No files were saved.");
+        + ". Supported: PDF, JPG/PNG/WebP/BMP, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV and Markdown. No files were saved.");
       return;
     }
     setUploadingDocument(true);
@@ -3194,7 +3194,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <label>Expiry / renewal date<input type="date" value={documentExpiry} onChange={event=>setDocumentExpiry(event.target.value)}/></label>
                 <label>Notes<input value={documentNotes} onChange={event=>setDocumentNotes(event.target.value)} placeholder="Document number, authority, comments"/></label>
               </div>
-              <label className="upload-picker">Select multiple documents (PDF, images, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV · max 250 MB each · 500 MB per batch)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.pptx,.xls,.xlsx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
+              <label className="upload-picker">Select multiple documents (PDF, JPG/PNG/WebP/BMP, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV · max 250 MB each · 500 MB per batch)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.doc,.docx,.pptx,.xls,.xlsx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
             </div>
             <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} onNotice={setNotice}/>
              {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
