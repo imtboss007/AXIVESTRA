@@ -169,7 +169,7 @@ jobs:
           for permission in permissions:
               declaration = f'<uses-permission android:name="{permission}" />'
               if declaration not in content:
-                  content = content.replace("<application", declaration + "\\n    <application", 1)
+                  content = content.replace("<application", declaration + "\n    <application", 1)
           if "android:usesCleartextTraffic=" not in content:
               content = content.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
           manifest.write_text(content, encoding="utf-8")
