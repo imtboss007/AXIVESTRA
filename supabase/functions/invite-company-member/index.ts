@@ -112,13 +112,37 @@ Deno.serve(async request => {
     return jsonResponse(409, { error: "This user is already an owner. Owner roles cannot be changed by invitations." });
   }
 
-  const membershipQuery = existingMembership
-    ? admin.from("company_memberships").update({ role, updated_by: caller.id }).eq("company_id", companyId).eq("user_id", invitedUserId)
-    : admin.from("company_memberships").insert({ company_id: companyId, user_id: invitedUserId, role, created_by: caller.id, updated_by: caller.id });
-  const { error: saveMembershipError } = await membershipQuery;
-  if (saveMembershipError) {
-    console.error("invite-company-member: membership save failed", saveMembershipError.message);
-    return jsonResponse(500, { error: "Invitation email was sent, but company access could not be saved. Review the Supabase function logs before retrying." });
+  if (existingMembership) {
+    return jsonResponse(409, { error: "This account already has access to the company. Ask an owner or admin to change its existing role instead." });
+  }
+
+
+  const invitationLookup = await admin.from("company_invitations")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("email", email)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (invitationLookup.error) {
+    console.error("invite-company-member: invitation tracking lookup failed", invitationLookup.error.message);
+    return jsonResponse(500, { error: "The invitation was sent, but its access record could not be saved. Apply the company-invitations migration and review the function logs." });
+  }
+
+  const invitationPayload = {
+    company_id: companyId,
+    email,
+    invited_user_id: invitedUserId,
+    role,
+    status: "pending",
+    invited_by: caller.id,
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  };
+  const invitationWrite = invitationLookup.data?.id
+    ? await admin.from("company_invitations").update(invitationPayload).eq("id", invitationLookup.data.id).select("id").single()
+    : await admin.from("company_invitations").insert(invitationPayload).select("id").single();
+  if (invitationWrite.error || !invitationWrite.data?.id) {
+    console.error("invite-company-member: invitation tracking write failed", invitationWrite.error?.message || "No invitation row returned");
+    return jsonResponse(500, { error: "The invitation email was sent, but invitation tracking could not be saved. Review the Supabase function logs before retrying." });
   }
 
   return jsonResponse(200, {
@@ -126,6 +150,7 @@ Deno.serve(async request => {
     userId: invitedUserId,
     email,
     role,
+    invitationId: invitationWrite.data.id,
     message: "Invitation sent to " + email + ". Access is limited to " + role.replace("_", " ") + " in this company."
   });
 });

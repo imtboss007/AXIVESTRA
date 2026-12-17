@@ -15,3 +15,8 @@ No Lighthouse score, Android GPU frame-time benchmark, memory profile, bundle-si
 ## 9 December 2026 update
 
 The configurable preview is CSS transform/opacity only and adds no runtime dependency or GPU renderer. The global motion-duration token now inversely scales with the speed preference. No frame-time, bundle-size, memory or physical-device benchmark has yet been recorded for this increment. Canvas2D quality remains manually selected and bounded as previously documented.
+
+
+## Background and surface lab — 13 December 2026
+
+The new visual-systems lab uses CSS-only gradients, clip-path geometry, borders and shadows. It adds no canvas, WebGL, WebGPU, image assets or runtime dependency. The preview contains a bounded number of static surfaces; only short state transitions are used and those transitions are suppressed by OS/in-app reduced-motion settings. No GPU benchmark or frame-time claim is made.

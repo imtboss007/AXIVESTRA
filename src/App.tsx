@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent, ReactNode, MouseEvent } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import { BarcodeFormat, BarcodeScanner } from "@capacitor-mlkit/barcode-scanning";
 import QRCode from "qrcode";
 import {
@@ -8,15 +9,19 @@ import {
   type DeviceSyncSnapshot
 } from "./lib/device-sync";
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
-import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type CompanyRole, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
+import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
+import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
 import PortfolioAnalytics from "./PortfolioAnalytics";
+import { OverviewCommandDeck, ContactsRelationshipSnapshot, FinancialsFlowPanel } from "./WorkspaceInsightPanels";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
 import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
 import CrossWorkspaceNetworkPanel from "./CrossWorkspaceNetworkPanel";
 import CapitalIntelligence from "./CapitalIntelligence";
 import ModuleWorkbench from "./ModuleWorkbench";
+import SharingPropertyWorkspace from "./SharingPropertyWorkspace";
 import CustomModuleBuilder from "./CustomModuleBuilder";
 import { normalizeCustomModules, type CustomModuleDefinition, type CustomModuleFieldType } from "./lib/custom-modules";
 import UniversalInterface, { type UniversalEntity, type QuickAddAction } from "./UniversalInterface";
@@ -26,19 +31,38 @@ import { isFollowUpClosed, legacyRecordFollowUp, parseFollowUps, serializeFollow
 import AxivestraOrbitalHub from "./AxivestraOrbitalHub";
 import { parsePropertyRangeQueries, propertyMatchesRange, getPropertyPriceForRangeSearch, getPropertyAreaInSquareFeet } from "./lib/property-range-search";
 import { parseIndianAmount, normalizeIndianAmount, formatIndianCompactAmount } from "./lib/indian-amount.mjs";
+import { normalizeSearchText } from "./lib/normalize-search.mjs";
 import { canonicalContactPhone, deduplicateMasterContacts, remapWorkspaceContactReferences } from "./lib/contact-directory.mjs";
 import { parseContactImport, contactsToVCard } from "./lib/contact-portability.mjs";
-import { createWorkspaceBackup, parseWorkspaceBackup } from "./lib/workspace-backup.mjs";
+import { createWorkspaceBackup, parseWorkspaceBackup, mergeWorkspaceRecords, normalizeWorkspaceModuleRecords, groupWorkspaceRecordsByModule } from "./lib/workspace-backup.mjs";
+import { downloadExcelWorkbook } from "./lib/report-export.mjs";
 import {
   Building2, LayoutDashboard, LandPlot, HandCoins, Handshake, Calculator,
   Wheat, Store, CalendarClock, MessageCircle, Users, FileText, Settings,
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, FileSearch, FolderPlus, Share2
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
-import { loadUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
+import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
+import AxivestraSpotlight from "./AxivestraSpotlight";
+import AxivestraGlare from "./AxivestraGlare";
+import SharingCenter from "./SharingCenter";
+import { loadUIExperienceSettings, normalizeUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
+
+function jumpToSettingsSection(event: MouseEvent<HTMLAnchorElement>) {
+  const href = event.currentTarget.getAttribute("href") || "";
+  if (!href.startsWith("#")) return;
+  const target = document.getElementById(href.slice(1));
+  if (!target) return;
+  event.preventDefault();
+  window.history.replaceState(null, "", href);
+  target.scrollIntoView({
+    behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    block: "start"
+  });
+}
 
 type PropertyRecord = {
   id: string; title: string; module: string; location: string; value: string;
@@ -49,7 +73,7 @@ type PropertyRecord = {
 type ContactRecord = { id: string; name: string; phone: string; role: string; roles?: string[]; customRoles?: string; email?: string; address?: string; profession?: string; employer?: string; designation?: string; businessType?: string; incomeSources?: string; associatedCompany?: string; relationshipNotes?: string; notes: string; whatsappName?: string; whatsappJid?: string };
 type SavedWhatsAppGroup = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string };
-type TaskRecord = { id: string; title: string; date: string; time: string; type: string; property: string; propertyId?: string; contactId?: string; contactName?: string; notes: string; done: boolean; followUpContactIds?: string[]; priority?: "Low"|"Normal"|"High"|"Urgent"; nextAction?: string; createdAt?: string };
+type TaskRecord = { id: string; title: string; date: string; time: string; type: string; property: string; propertyId?: string; contactId?: string; contactName?: string; notes: string; done: boolean; followUpContactIds?: string[]; priority?: "Low"|"Normal"|"High"|"Urgent"; nextAction?: string; createdAt?: string; assignedAt?: string; assignedTo?: string; moduleName?: string; assignmentHistory?: Array<{ assignedTo: string; assignedAt: string }> };
 type DocumentRecord = { id: string; propertyId: string; property: string; contactId?: string; name: string; category: string; storagePath: string; mimeType: string; sizeBytes: number; expiresOn: string; notes: string; createdAt: string };
 
 type FinancialRecord = { id: string; propertyId: string; property: string; contactId?: string; type: string; amount: string; date: string; party: string; reference: string; notes: string };
@@ -131,6 +155,7 @@ const standardModules = [
 ];
 const navigation = [
   { name: "Overview", label: "Asset Intelligence", icon: LayoutDashboard },
+  { name: "Work Assignment Directory", icon: ListTodo },
   { name: "Workspace Explorer", icon: Orbit },
   { name: "Intelligence Hub", icon: BrainCircuit },
   { name: "Capital Intelligence", icon: Network },
@@ -142,6 +167,8 @@ const navigation = [
   { name: "Client & Deal Hub", icon: Handshake },
   { name: "Financials", icon: Calculator },
   { name: "Documents", icon: FileText },
+  { name: "Synopsis Creator", icon: FileSearch },
+  { name: "Sharing & Access", icon: Share2 },
   { name: "Schedule & Tasks", icon: CalendarClock },
   { name: "Risk & Compliance", icon: ShieldCheck },
   { name: "Approvals", icon: ClipboardCheck },
@@ -494,6 +521,10 @@ const load = <T,>(key: string, fallback: T): T => {
 const saveLocal = (key: string, value: unknown) => {
   try { localStorage.setItem(storageKey(key), JSON.stringify(value)); } catch { /* browser quota errors are handled by explicit backups */ }
 };
+const localDateInputValue = () => {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+};
 
 type SyncSnapshot = DeviceSyncSnapshot;
 type DeviceSyncReply = {
@@ -653,10 +684,19 @@ type AppProps = { company?: WorkspaceCompany; userId?: string; personalUserId?: 
 
 export default function App({ company, userId, personalUserId, onSignOut, onSwitchCompany }: AppProps = {}) {
   const [active, setActive] = useState<Section>("Overview");
+  const [recentSections, setRecentSections] = useState<string[]>(() => {
+    const stored = load<unknown>("estateflow.recentSections", []);
+    return Array.isArray(stored) ? stored.filter((item): item is string => typeof item === "string").slice(0, 8) : [];
+  });
   const [customModules, setCustomModules] = useState<CustomModuleDefinition[]>(() => normalizeCustomModules(load("estateflow.customModules", [])));
   const [customModuleBuilderOpen, setCustomModuleBuilderOpen] = useState(false);
   const [editingCustomModule, setEditingCustomModule] = useState<CustomModuleDefinition | null>(null);
   const modules = useMemo(() => [...standardModules, ...customModules.map(item => ({ ...item, icon: FolderPlus }))], [customModules]);
+  const recentWorkspaceNames = useMemo(() => {
+    const available = new Set([...navigation.map(item => item.name), ...modules.map(item => item.name)]);
+    return recentSections.filter(name => available.has(name) && name !== "Overview" && name !== "Settings").slice(0, 5);
+  }, [recentSections, modules]);
+  useEffect(() => { saveLocal("estateflow.recentSections", recentSections); }, [recentSections]);
   const moduleFieldsFor = (name: string): ModuleField[] => moduleFields[name] || customModules.find(item => item.name === name)?.fields || [];
   const [experienceSettings, setExperienceSettings] = useState<UIExperienceSettings>(() => loadUIExperienceSettings());
   useEffect(() => {
@@ -664,6 +704,15 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     try { window.localStorage.setItem("axivestra.ui-experience.v1", JSON.stringify(experienceSettings)); } catch { /* Preference storage may be unavailable in restricted contexts. */ }
   }, [experienceSettings]);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [topbarCompact, setTopbarCompact] = useState(false);
+  useEffect(() => {
+    const updateTopbarDensity = () => setTopbarCompact(window.scrollY > 28);
+    window.addEventListener("scroll", updateTopbarDensity, { passive: true });
+    updateTopbarDensity();
+    return () => window.removeEventListener("scroll", updateTopbarDensity);
+  }, []);
+  const mobileMenuToggleRef = useRef<HTMLButtonElement | null>(null);
+  const mobileMenuWasOpenRef = useRef(false);
   const [search, setSearch] = useState("");
   const [contactRoleFilters, setContactRoleFilters] = useState<string[]>([]);
   const [contactProfessionFilter, setContactProfessionFilter] = useState("");
@@ -671,7 +720,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const contactImportInputRef = useRef<HTMLInputElement>(null);
   const [contactImportBusy, setContactImportBusy] = useState(false);
   const [rangeSort, setRangeSort] = useState<"best" | "price-low" | "price-high" | "area-low" | "area-high">("best");
-  const [properties, setProperties] = useState<PropertyRecord[]>(() => load("estateflow.properties", []));
+  const [properties, setProperties] = useState<PropertyRecord[]>(() => normalizeWorkspaceModuleRecords(load("estateflow.properties", [])) as PropertyRecord[]);
+  const propertiesByModule = useMemo(() => groupWorkspaceRecordsByModule(properties) as Map<string, PropertyRecord[]>, [properties]);
+  const moduleRecordsFor = (name: string): PropertyRecord[] => propertiesByModule.get(name) || [];
+  const moduleRecordCount = (name: string): number => moduleRecordsFor(name).length;
   const [contacts, setContacts] = useState<ContactRecord[]>(() => load("estateflow.contacts", []));
   const [savedWhatsAppGroups, setSavedWhatsAppGroups] = useState<SavedWhatsAppGroup[]>(() => load("estateflow.whatsappGroups", []));
   // Mutable references let background cache restoration merge with the latest records, never an initial render snapshot.
@@ -708,6 +760,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null);
   const [taskPrefill, setTaskPrefill] = useState<Partial<TaskRecord> | null>(null);
   const [whatsAppPrefill, setWhatsAppPrefill] = useState<{ contactId?: string; propertyId?: string; taskId?: string; taskTitle?: string } | null>(null);
+  const [whatsAppLocationPrefill, setWhatsAppLocationPrefill] = useState<SelectedRecordLocation | null>(null);
+  const [waCompanionRevision, setWaCompanionRevision] = useState(0);
   const [documentContact, setDocumentContact] = useState("");
   const [notice, setNotice] = useState("");
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>(() => load("estateflow.auditEvents", []));
@@ -730,23 +784,24 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const deviceSyncBusyRef = useRef(false);
   const deviceSyncPendingRef = useRef<(() => void) | null>(null);
   const deviceSyncRunRef = useRef<((manual?: boolean) => Promise<void>) | null>(null);
-  const [memberUserId, setMemberUserId] = useState("");
-  const [memberInviteEmail, setMemberInviteEmail] = useState("");
-  const [memberRole, setMemberRole] = useState<CompanyRole>("staff");
-  const [memberRows, setMemberRows] = useState<Array<{ user_id: string; role: CompanyRole; created_at: string }>>([]);
-  const [memberBusy, setMemberBusy] = useState(false);
-  const [memberStatus, setMemberStatus] = useState("");
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && mobileMenu) {
+        event.preventDefault();
         setMobileMenu(false);
-        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [mobileMenu]);
+
+  useEffect(() => {
+    if (mobileMenuWasOpenRef.current && !mobileMenu) {
+      mobileMenuToggleRef.current?.focus();
+    }
+    mobileMenuWasOpenRef.current = mobileMenu;
+  }, [mobileMenu]);
 
   // Local-first mode keeps the existing estateflow.* browser keys for backward compatibility.
 
@@ -867,7 +922,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           : await syncPersonalWorkspace(personalUserId!, collections);
         if (disposed || cloudSyncSequenceRef.current !== sequence) return;
 
-        if (JSON.stringify(collections.properties) !== JSON.stringify(synced.properties)) setProperties(synced.properties as PropertyRecord[]);
+        const syncedProperties = normalizeWorkspaceModuleRecords(synced.properties as PropertyRecord[]) as PropertyRecord[];
+        if (JSON.stringify(collections.properties) !== JSON.stringify(syncedProperties)) setProperties(syncedProperties);
         if (JSON.stringify(collections.contacts) !== JSON.stringify(synced.contacts)) setContacts(synced.contacts as ContactRecord[]);
         if (JSON.stringify(collections.whatsappGroups) !== JSON.stringify(synced.whatsappGroups)) setSavedWhatsAppGroups(synced.whatsappGroups as SavedWhatsAppGroup[]);
         if (JSON.stringify(collections.tasks) !== JSON.stringify(synced.tasks)) setTasks(synced.tasks as TaskRecord[]);
@@ -965,7 +1021,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       riskRecords, approvalRequests, auditEvents, capitalIntelligence: capitalIntelligenceRecords, customModules
     };
     const applySnapshot = (snapshot: Partial<SyncSnapshot>) => {
-      setProperties(current => JSON.stringify(current) === JSON.stringify(snapshot.properties || []) ? current : (snapshot.properties || []) as PropertyRecord[]);
+      const snapshotProperties = normalizeWorkspaceModuleRecords((snapshot.properties || []) as PropertyRecord[]) as PropertyRecord[];
+      setProperties(current => JSON.stringify(current) === JSON.stringify(snapshotProperties) ? current : snapshotProperties);
       setContacts(current => JSON.stringify(current) === JSON.stringify(snapshot.contacts || []) ? current : (snapshot.contacts || []) as ContactRecord[]);
       setSavedWhatsAppGroups(current => JSON.stringify(current) === JSON.stringify(snapshot.whatsappGroups || []) ? current : (snapshot.whatsappGroups || []) as SavedWhatsAppGroup[]);
       setTasks(current => JSON.stringify(current) === JSON.stringify(snapshot.tasks || []) ? current : (snapshot.tasks || []) as TaskRecord[]);
@@ -1259,6 +1316,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setDeviceSyncQr("");
   };
 
+  const pairWhatsAppPhoneWithPc = async () => {
+    await scanAndPairWithPc();
+    const host = localStorage.getItem("estateflow.whatsapp.host") || "";
+    const token = localStorage.getItem("estateflow.whatsapp.token") || "";
+    if (host && token) {
+      setWaCompanionRevision(value => value + 1);
+      setNotice("This phone is linked to the Windows WhatsApp sender. You can now connect your personal WhatsApp number and browse chats/groups here.");
+    }
+  };
+
   const scanAndPairWithPc = async () => {
     if (Capacitor.getPlatform() !== "android") {
       setSyncStatus("Open AXIVESTRA on the Android phone to scan the PC code.");
@@ -1319,101 +1386,25 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
   };
 
-  const loadCompanyMembers = useCallback(async () => {
-    if (!company || !userId || !supabase || !["owner", "admin"].includes(company.role)) return;
-    const { data, error } = await supabase.from("company_memberships")
-      .select("user_id,role,created_at").eq("company_id", company.id).order("created_at", { ascending: true });
-    if (error) { setMemberStatus("Could not load members: " + error.message); return; }
-    setMemberRows((data || []) as Array<{ user_id: string; role: CompanyRole; created_at: string }>);
-  }, [company?.id, company?.role, userId]);
-
-  useEffect(() => {
-    if (company && ["owner", "admin"].includes(company.role)) void loadCompanyMembers();
-  }, [company?.id, company?.role, loadCompanyMembers]);
-
-  const addCompanyMember = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!company || !userId || !supabase) return;
-    const targetId = memberUserId.trim();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
-      setMemberStatus("Enter a valid Supabase Auth user UUID. Email invitations are not configured yet.");
-      return;
-    }
-    if (memberRows.some(row => row.user_id === targetId && row.role === memberRole)) {
-      setMemberStatus("This user already has this role in the company.");
-      return;
-    }
-    setMemberBusy(true); setMemberStatus("");
-    try {
-      const existing = memberRows.find(row => row.user_id === targetId);
-      if (existing) {
-        if (existing.role === "owner") throw new Error("Owner membership cannot be edited through this screen.");
-        const { error } = await supabase.from("company_memberships")
-          .update({ role: memberRole }).eq("company_id", company.id).eq("user_id", targetId);
-        if (error) throw error;
-        setMemberStatus("Company role updated.");
-      } else {
-        const { error } = await supabase.from("company_memberships")
-          .insert({ company_id: company.id, user_id: targetId, role: memberRole, created_by: userId });
-        if (error) throw error;
-        setMemberStatus("Member added. They can sign in with their own account.");
-      }
-      setMemberUserId("");
-      await loadCompanyMembers();
-    } catch (cause) {
-      setMemberStatus("Member change failed: " + (cause instanceof Error ? cause.message : String(cause)));
-    } finally { setMemberBusy(false); }
-  };
-
-  const inviteCompanyMember = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!company || !userId || !supabase) return;
-    const emailAddress = memberInviteEmail.trim().toLowerCase();
-    if (!emailAddress || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) {
-      setMemberStatus("Enter a valid email address.");
-      return;
-    }
-    setMemberBusy(true); setMemberStatus("");
-    try {
-      const { data, error } = await supabase.functions.invoke("invite-company-member", {
-        body: { companyId: company.id, email: emailAddress, role: memberRole }
-      });
-      if (error) throw new Error(error.message || "Invitation function request failed.");
-      if (!data?.ok) throw new Error(String(data?.error || "The invitation could not be sent."));
-      setMemberInviteEmail("");
-      setMemberStatus(String(data.message || "Invitation sent."));
-      await loadCompanyMembers();
-    } catch (cause) {
-      setMemberStatus("Invite failed: " + (cause instanceof Error ? cause.message : String(cause)) + " If the Edge Function is not deployed yet, use the existing user UUID option or deploy the function from the setup guide.");
-    } finally { setMemberBusy(false); }
-  };
-
-  const removeCompanyMember = async (targetId: string, role: CompanyRole) => {
-    if (!company || !userId || !supabase || role === "owner") return;
-    if (!window.confirm("Remove this user's access to " + company.name + "? This does not delete their account or personal data.")) return;
-    setMemberBusy(true); setMemberStatus("");
-    try {
-      const { error } = await supabase.from("company_memberships").delete().eq("company_id", company.id).eq("user_id", targetId);
-      if (error) throw error;
-      setMemberStatus("Member access removed.");
-      await loadCompanyMembers();
-    } catch (cause) {
-      setMemberStatus("Could not remove member: " + (cause instanceof Error ? cause.message : String(cause)));
-    } finally { setMemberBusy(false); }
-  };
-
+  const normalizedSearch = normalizeSearchText(search);
   const rangeSearches = useMemo(() => parsePropertyRangeQueries(search), [search]);
   const rangeSearch = rangeSearches[0] ?? null;
-  const filteredModules = rangeSearches.length ? modules : modules.filter(m => m.name.toLowerCase().includes(search.toLowerCase()));
+  const filteredModules = rangeSearches.length ? modules : modules.filter(m => normalizeSearchText(m.name).includes(normalizedSearch));
+  const filteredModuleGroups = Array.from(filteredModules.reduce((groups,module)=>{
+    const members=groups.get(module.group) ?? [];
+    members.push(module);
+    groups.set(module.group,members);
+    return groups;
+  },new Map<string,typeof filteredModules>()));
   const filteredProperties = useMemo(() => properties.filter(property => {
     if (rangeSearches.length) return rangeSearches.every(range => propertyMatchesRange(property, range));
     const searchableText = [
       property.title, property.module, property.location, property.contact, property.status,
       property.surveyNumber, property.areaValue, property.areaUnit, property.dimensions,
       property.ownershipDetails, property.notes, ...Object.values(property.moduleData ?? {})
-    ].join(" ").toLowerCase();
-    return searchableText.includes(search.toLowerCase());
-  }), [properties, search, rangeSearches]);
+    ].join(" ");
+    return normalizeSearchText(searchableText).includes(normalizedSearch);
+  }), [properties, normalizedSearch, rangeSearches]);
   const rangeSortedProperties = useMemo(() => {
     if (!rangeSearches.length || rangeSort === "best") return filteredProperties;
     const getSortValue = (property: PropertyRecord) => rangeSort.startsWith("price")
@@ -1468,8 +1459,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const contactProfessionOptions = [...new Set(contacts.flatMap(contact => [contact.profession, contact.designation]).filter((value): value is string => Boolean(value?.trim())).map(value=>value.trim()))].sort((a,b)=>a.localeCompare(b));
   const contactCompanyOptions = [...new Set(contacts.flatMap(contact => [contact.associatedCompany, contact.employer]).filter((value): value is string => Boolean(value?.trim())).map(value=>value.trim()))].sort((a,b)=>a.localeCompare(b));
   const filteredContacts = contacts.filter(contact => {
-    const text = [contact.name, contact.phone, contact.email, contact.role, ...contactRolesOf(contact), contact.customRoles, contact.profession, contact.designation, contact.employer, contact.associatedCompany, contact.relationshipNotes, contact.notes].filter(Boolean).join(" ").toLowerCase();
-    const matchesSearch = text.includes(search.toLowerCase().trim());
+    const text = [contact.name, contact.phone, contact.email, contact.role, ...contactRolesOf(contact), contact.customRoles, contact.profession, contact.designation, contact.employer, contact.associatedCompany, contact.relationshipNotes, contact.notes].filter(Boolean).join(" ");
+    const matchesSearch = normalizeSearchText(text).includes(normalizedSearch);
     const roles = contactRolesOf(contact).map(role=>role.toLowerCase());
     const matchesRole = contactRoleFilters.length === 0 || contactRoleFilters.some(role=>roles.includes(role.toLowerCase()));
     const matchesProfession = !contactProfessionFilter || [contact.profession,contact.designation].some(value=>value?.trim()===contactProfessionFilter);
@@ -1486,7 +1477,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const universalEntities: UniversalEntity[] = [
     ...properties.slice(0,300).map(record => ({ id: record.id, kind: record.module, title: record.title, section: "All Properties", subtitle: [record.location, record.status].filter(Boolean).join(" · "), details: [{label:"Module",value:record.module},{label:"Location",value:record.location},{label:"Value / exposure",value:record.value ? formatIndianCompactAmount(record.value) : ""},{label:"Status",value:record.status},{label:"Primary contact",value:record.contact},{label:"Next action",value:record.nextAction || ""},...moduleFieldsFor(record.module).map(field=>({label:field.label,value:moduleFieldDisplayValue(record,field)})),{label:"Notes",value:record.notes}] })),
     ...contacts.slice(0,300).map(record => ({ id: record.id, kind: "Contact", title: record.name, section: "Contacts", subtitle: [record.role,record.phone].filter(Boolean).join(" · "), details: [{label:"Role",value:record.role},{label:"Phone",value:record.phone},{label:"Email",value:record.email || ""},{label:"Organisation",value:record.associatedCompany || ""},{label:"Notes",value:record.notes}] })),
-    ...tasks.slice(0,250).map(record => ({ id: record.id, kind: "Task", title: record.title, section: "Schedule & Tasks", subtitle: [record.date,record.time,record.done?"Completed":"Open"].filter(Boolean).join(" · "), details: [{label:"Date",value:record.date},{label:"Time",value:record.time},{label:"Related property",value:record.property},{label:"Contact",value:record.contactName || ""},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
+    ...tasks.slice(0,250).map(record => ({ id: record.id, kind: "Task", title: record.title, section: "Schedule & Tasks", subtitle: [record.date,record.time,record.done?"Completed":"Open"].filter(Boolean).join(" · "), details: [{label:"Assigned to",value:record.assignedTo || ""},{label:"Module",value:record.moduleName || ""},{label:"Assigned date",value:record.assignedAt || record.createdAt || ""},{label:"Assignment history",value:(record.assignmentHistory || []).map(item=>item.assignedTo+" · "+item.assignedAt).join(" → ")},{label:"Date",value:record.date},{label:"Time",value:record.time},{label:"Related property",value:record.property},{label:"Contact",value:record.contactName || ""},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
     ...documents.slice(0,250).map(record => ({ id: record.id, kind: "Document", title: record.name, section: "Documents", subtitle: [record.category,record.property].filter(Boolean).join(" · "), details: [{label:"Category",value:record.category},{label:"Property",value:record.property},{label:"Expiry",value:record.expiresOn},{label:"Notes",value:record.notes}] })),
     ...financials.slice(0,250).map(record => ({ id: record.id, kind: "Financial", title: record.reference || record.type, section: "Financials", subtitle: [record.type,record.party,formatIndianCompactAmount(record.amount||0)].filter(Boolean).join(" · "), details: [{label:"Type",value:record.type},{label:"Amount",value:formatIndianCompactAmount(record.amount||0)},{label:"Date",value:record.date},{label:"Party",value:record.party},{label:"Reference",value:record.reference},{label:"Notes",value:record.notes}] })),
     ...riskRecords.slice(0,150).map(record => ({ id: record.id, kind: "Risk", title: record.title, section: "Risk & Compliance", subtitle: [record.category,record.severity,record.status].filter(Boolean).join(" · "), details: [{label:"Category",value:record.category},{label:"Severity",value:record.severity},{label:"Status",value:record.status},{label:"Owner",value:record.owner},{label:"Due date",value:record.dueDate},{label:"Mitigation",value:record.mitigation}] })),
@@ -1502,9 +1493,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const totalOutflow = financials.filter(item => outflowTypes.includes(item.type)).reduce((sum, item) => sum + (parseIndianAmount(item.amount) || 0), 0);
   const portfolioValue = properties.reduce((sum, item) => sum + (parseIndianAmount(item.value) || 0), 0);
   const activeRecordCount = properties.filter(item => !["Completed", "Closed"].includes(item.status)).length;
-  const openLitigationCount = properties.filter(item => item.module === "Litigation" && !["Completed", "Closed"].includes(item.status)).length;
-  const startupCount = properties.filter(item => item.module === "Startup" && !["Completed", "Closed"].includes(item.status)).length;
-  const equityCount = properties.filter(item => item.module === "Equity").length;
+  const openLitigationCount = moduleRecordsFor("Litigation").filter(item => !["Completed", "Closed"].includes(item.status)).length;
+  const startupCount = moduleRecordsFor("Startup").filter(item => !["Completed", "Closed"].includes(item.status)).length;
+  const equityCount = moduleRecordCount("Equity");
   const pendingApprovalCount = approvalRequests.filter(item => item.status === "pending").length;
   const highRiskCount = riskRecords.filter(item => ["High", "Critical"].includes(item.severity) && item.status !== "Closed").length;
   const overdueTaskCount = upcomingTasks.filter(item => item.date < today).length;
@@ -1518,46 +1509,51 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const remoteUpdateTask = (_id: string, _payload: Record<string, unknown>) => {};
   const remoteDelete = (_table: string, _id: string) => {};
 
-  const uploadDocument = async (file: File) => {
-    if (company?.role === "read_only") {
-      setNotice("Read-only company access cannot add or replace documents.");
-      return;
-    }
-    const maxBytes = 25 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      setNotice("This file exceeds the 25 MB local-vault limit. Compress it or choose a smaller file.");
-      return;
-    }
+  const uploadDocuments = async (files: File[], importMeta?: { category?: string; notes?: string }) => {
+    if (company?.role === "read_only") { setNotice("Read-only company access cannot add or replace documents."); return; }
+    const chosen = files.filter(Boolean);
+    if (!chosen.length) return;
+    if (chosen.length > 100) { setNotice("Select up to 100 files in one batch."); return; }
+    const maxBytes = 250 * 1024 * 1024, batchLimit = 500 * 1024 * 1024;
     const allowedMimeTypes = new Set([
-      "application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "application/pdf", "image/jpeg", "image/png", "image/webp", "image/bmp", "application/bmp", "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "text/plain", "text/csv", "application/csv"
     ]);
-    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?)$/i;
-    if (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)) {
-      setNotice("Choose a PDF, JPEG, PNG, WebP, DOC or DOCX file.");
+    const allowedExtensions = /\.(pdf|jpe?g|png|webp|bmp|docx?|pptx|xls|xlsx|txt|csv|md)$/i;
+    const totalBytes = chosen.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > batchLimit) { setNotice("This selection exceeds the 500 MB batch limit. Split it into smaller batches; each file may be up to 250 MB."); return; }
+    const invalid = chosen.filter(file => file.size > maxBytes || (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)));
+    if (invalid.length) {
+      setNotice(invalid.map(file => file.name + (file.size > maxBytes ? " exceeds 250 MB" : " has an unsupported format")).join("; ")
+        + ". Supported: PDF, JPG/PNG/WebP/BMP, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV and Markdown. No files were saved.");
       return;
     }
     setUploadingDocument(true);
-    const id = uid();
     const property = properties.find(item => item.id === documentProperty);
-    const record: DocumentRecord = {
-      id, propertyId: property?.id ?? "", property: property?.title ?? "", contactId: documentContact || "",
-      name: file.name, category: documentCategory, storagePath: id,
-      mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
-      notes: documentNotes, createdAt: new Date().toISOString()
-    };
+    const stored: Array<DocumentRecord & { companyId: string; file: File }> = chosen.map(file => {
+      const id = uid();
+      return { id, companyId: company?.id || "", propertyId: property?.id ?? "", property: property?.title ?? "",
+        contactId: documentContact || "", name: file.name, category: importMeta?.category || documentCategory, storagePath: id,
+        mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
+        notes: importMeta?.notes ?? documentNotes, createdAt: new Date().toISOString(), file };
+    });
     try {
-      await localDb.documents.put({ ...record, companyId: company?.id || "", file });
-      setDocuments(previous => [record, ...previous.filter(item => item.id !== id)]);
-      setDocumentNotes("");
-      setDocumentExpiry("");
-      setDocumentContact("");
-      setNotice("Document saved. It will sync with your linked device automatically.");
+      await localDb.documents.bulkPut(stored);
+      const metadata = stored.map(({ file: _file, companyId: _companyId, ...record }) => record);
+      setDocuments(previous => [...metadata, ...previous.filter(item => !metadata.some(next => next.id === item.id))]);
+      setDocumentNotes(""); setDocumentExpiry(""); setDocumentContact("");
+      setNotice(chosen.length + " document" + (chosen.length === 1 ? "" : "s") + " saved to this device's vault. Select files below for analysis or a combined synopsis.");
     } catch (error) {
-      setNotice("Local document save failed: " + (error instanceof Error ? error.message : String(error)));
-    } finally {
-      setUploadingDocument(false);
-    }
+      const detail = error instanceof Error ? error.message : String(error);
+      const quotaExceeded = (error instanceof DOMException && error.name === "QuotaExceededError")
+        || /quota|storage full|disk full|not enough space/i.test(detail);
+      setNotice(quotaExceeded
+        ? "This device does not have enough local storage for the selected document batch. No existing vault files were replaced. Free device/app storage or select fewer/smaller files, then retry. The 250 MB per-file limit is a maximum intake size, not a guarantee that this device can store a file that large."
+        : "Document batch could not be saved. Existing vault files were preserved: " + detail);
+    } finally { setUploadingDocument(false); }
   };
 
   const downloadDocument = async (record: DocumentRecord) => {
@@ -1702,11 +1698,31 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     } finally { setDocumentVaultBusy(false); }
   };
 
+  const selectDocumentVaultBackup = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.setAttribute("aria-label", "Choose AXIVESTRA document-vault backup");
+    input.style.position = "fixed";
+    input.style.left = "-10000px";
+    input.style.top = "0";
+    document.body.appendChild(input);
+    input.onchange = () => {
+      const file = input.files?.[0] || null;
+      input.remove();
+      if (file) void importDocumentVault(file);
+    };
+    input.click();
+    window.setTimeout(() => { if (input.isConnected) input.remove(); }, 120000);
+  };
+
   const exportWorkspaceBackup = () => {
     try {
       const backup = createWorkspaceBackup({
         properties, contacts, whatsappGroups: savedWhatsAppGroups, tasks,
-        financials, riskRecords, approvalRequests, auditEvents, customModules
+        financials, riskRecords, approvalRequests, auditEvents, customModules,
+        capitalIntelligence: capitalIntelligenceRecords, documents,
+        preferences: experienceSettings
       });
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1717,12 +1733,81 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       document.body.appendChild(link);
       link.click();
       link.remove();
-      // Keep the Blob URL alive long enough for desktop browsers and Android WebViews
-      // to hand the download to their download manager.
       window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-      setNotice("Workspace JSON backup started. Original document files are backed up separately from the Documents workspace.");
+      setNotice("Full workspace JSON export started. Record data includes all module workspaces and capital intelligence. Original document files are backed up separately from Documents.");
     } catch (error) {
       setNotice("Workspace backup export failed: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
+  const exportWorkspaceExcel = () => {
+    try {
+      const coreColumns = [
+        { key: "id", label: "Record ID" }, { key: "title", label: "Record title" },
+        { key: "module", label: "Module" }, { key: "location", label: "Location" },
+        { key: "value", label: "Value / exposure (INR)" }, { key: "status", label: "Status" },
+        { key: "contact", label: "Contact" }, { key: "primaryContactId", label: "Primary contact ID" },
+        { key: "targetDeadline", label: "Target deadline" }, { key: "nextFollowUpDate", label: "Next follow-up" },
+        { key: "nextAction", label: "Next action" }, { key: "notes", label: "Notes" },
+        { key: "surveyNumber", label: "Survey / reference number" }, { key: "ownershipDetails", label: "Ownership details" },
+        { key: "areaValue", label: "Area" }, { key: "areaUnit", label: "Area unit" },
+        { key: "dimensions", label: "Dimensions" }, { key: "ratePerUnit", label: "Rate per unit" },
+        { key: "createdAt", label: "Created at" }
+      ];
+      const sheets = modules.map(module => {
+        const fields = moduleFieldsFor(module.name);
+        const moduleRecords = moduleRecordsFor(module.name);
+        const rows = moduleRecords.map(record => {
+          const { moduleData = {}, ...core } = record;
+          const values = Object.fromEntries(fields.map(field => [field.label, moduleData[field.key] ?? ""]));
+          const extra = Object.fromEntries(Object.entries(moduleData)
+            .filter(([key]) => !key.startsWith("__") && !fields.some(field => field.key === key))
+            .map(([key, value]) => ["Additional: " + key, value]));
+          return { ...core, ...values, ...extra };
+        });
+        const additionalKeys = Array.from(new Set(rows.flatMap(row => Object.keys(row).filter(key => key.startsWith("Additional: ")))));
+        return {
+          name: module.name,
+          columns: [...coreColumns, ...fields.map(field => ({ key: field.label, label: field.label })),
+            ...additionalKeys.map(key => ({ key, label: key.replace(/^Additional: /, "") }))],
+          rows
+        };
+      });
+      const configuredModuleNames = new Set(modules.map(module => module.name));
+      const unassignedRecords = properties.filter(record => !configuredModuleNames.has(record.module));
+      if (unassignedRecords.length) {
+        const orphanRows = unassignedRecords.map(record => {
+          const { moduleData = {}, ...core } = record;
+          const extra = Object.fromEntries(Object.entries(moduleData)
+            .filter(([key]) => !key.startsWith("__"))
+            .map(([key, value]) => ["Additional: " + key, value]));
+          return { ...core, ...extra };
+        });
+        const extraColumns = Array.from(new Set(orphanRows.flatMap(row =>
+          Object.keys(row).filter(key => key.startsWith("Additional: "))
+        )));
+        sheets.push({
+          name: "Unassigned Records",
+          columns: [...coreColumns, ...extraColumns.map(key => ({ key, label: key.replace(/^Additional: /, "") }))],
+          rows: orphanRows
+        });
+      }
+      const sharedSheets = [
+        { name: "Contacts", rows: contacts },
+        { name: "WhatsApp Groups", rows: savedWhatsAppGroups },
+        { name: "Tasks", rows: tasks },
+        { name: "Financials", rows: financials },
+        { name: "Risks", rows: riskRecords },
+        { name: "Approvals", rows: approvalRequests },
+        { name: "Audit Events", rows: auditEvents },
+        { name: "Capital Intelligence", rows: capitalIntelligenceRecords },
+        { name: "Custom Workspaces", rows: customModules },
+        { name: "Document Index", rows: documents.map(({ ...record }) => record) }
+      ];
+      downloadExcelWorkbook("complete-workspace", [...sheets, ...sharedSheets]);
+      setNotice("Excel workbook export started: " + modules.length + " module sheets plus " + sharedSheets.length + " shared-data sheets.");
+    } catch (error) {
+      setNotice("Excel export failed: " + (error instanceof Error ? error.message : String(error)));
     }
   };
 
@@ -1730,7 +1815,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const input = document.createElement("input");
     input.type = "file";
     input.accept = ".json,application/json";
-    input.setAttribute("aria-label", "Choose AXIVESTRA workspace backup");
+    input.setAttribute("aria-label", "Choose AXIVESTRA workspace JSON file");
     input.style.position = "fixed";
     input.style.left = "-10000px";
     input.style.top = "0";
@@ -1741,43 +1826,135 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       if (!file) return;
       void (async () => {
         try {
-          if (file.size > 150 * 1024 * 1024) throw new Error("This JSON backup exceeds the 150 MB import limit.");
+          if (file.size > 150 * 1024 * 1024) throw new Error("This JSON file exceeds the 150 MB import limit.");
           const parsed = JSON.parse(await readBrowserFileText(file)) as unknown;
           const collections = parseWorkspaceBackup(parsed);
-          const counts = [
-            "Properties: " + collections.properties.length,
-            "Contacts: " + collections.contacts.length,
-            "WhatsApp groups: " + (collections.whatsappGroups?.length ?? "not included"),
-            "Tasks: " + collections.tasks.length,
-            "Financials: " + (collections.financials?.length ?? "not included"),
-            "Risks: " + (collections.riskRecords?.length ?? "not included"),
-            "Approvals: " + (collections.approvalRequests?.length ?? "not included"),
-            "Audit events: " + (collections.auditEvents?.length ?? "not included")
-          ].join("\n");
-          if (!window.confirm("Importing this backup replaces the matching record collections in the current workspace. Collections omitted by an older backup will be left unchanged.\n\n" + counts + "\n\nExport a backup of the current workspace first. Continue?")) return;
-          // All collections are parsed and validated before any state changes are committed.
-          setProperties(collections.properties as unknown as PropertyRecord[]);
-          setContacts(collections.contacts as unknown as ContactRecord[]);
-          setTasks(collections.tasks as unknown as TaskRecord[]);
-          if (collections.whatsappGroups) setSavedWhatsAppGroups(collections.whatsappGroups as unknown as SavedWhatsAppGroup[]);
-          if (collections.financials) setFinancials(collections.financials as unknown as FinancialRecord[]);
-          if (collections.riskRecords) setRiskRecords(collections.riskRecords as unknown as RiskRecord[]);
-          if (collections.approvalRequests) setApprovalRequests(collections.approvalRequests as unknown as ApprovalRequest[]);
-          if (collections.auditEvents) setAuditEvents(collections.auditEvents as unknown as AuditEvent[]);
-          const data = collections;
-          if (Array.isArray(data.customModules)) setCustomModules(normalizeCustomModules(data.customModules));
-          setNotice("Workspace backup imported successfully. Restore original document files separately from the Documents workspace.");
+          const definitions = [
+            ["Module records", collections.properties], ["Contacts", collections.contacts],
+            ["WhatsApp groups", collections.whatsappGroups], ["Tasks", collections.tasks],
+            ["Financials", collections.financials], ["Risks", collections.riskRecords],
+            ["Approvals", collections.approvalRequests], ["Audit events", collections.auditEvents],
+            ["Capital intelligence", collections.capitalIntelligence], ["Custom workspaces", collections.customModules],
+            ["Document index", collections.documents]
+          ] as const;
+          const present = definitions.filter(([, rows]) => Array.isArray(rows));
+          const incomingTotal = present.reduce((sum, [, rows]) => sum + (rows?.length || 0), 0);
+          const hasPreferences = Boolean(collections.preferences);
+          if (!incomingTotal && !hasPreferences) throw new Error("The selected JSON contains no workspace records or preferences to import.");
+          const summary = present.map(([label, rows]) => label + ": " + (rows?.length || 0)).join("\n");
+          const moduleCounts = new Map<string, number>();
+          for (const record of collections.properties || []) {
+            const moduleName = String((record as Record<string, unknown>).module || "Unassigned").trim() || "Unassigned";
+            moduleCounts.set(moduleName, (moduleCounts.get(moduleName) || 0) + 1);
+          }
+          const moduleSummary = Array.from(moduleCounts.entries())
+            .sort(([left], [right]) => left.localeCompare(right))
+            .map(([name, count]) => name + ": " + count)
+            .join("\n");
+          const knownModuleNames = new Set([
+            ...standardModules.map(module => module.name),
+            ...(collections.customModules || []).map(module => String((module as Record<string, unknown>).name || "")).filter(Boolean)
+          ]);
+          const unconfiguredModules = Array.from(moduleCounts.keys()).filter(name => name !== "Unassigned" && !knownModuleNames.has(name));
+          const details = [
+            summary,
+            moduleSummary ? "Module-by-module record preview:\n" + moduleSummary : "",
+            unconfiguredModules.length ? "Module names without an imported workspace definition (records will remain in All Properties): " + unconfiguredModules.join(", ") : "",
+            hasPreferences ? "UI / theme preferences: included" : ""
+          ].filter(Boolean).join("\n\n");
+          if (!window.confirm(
+            "AXIVESTRA found " + incomingTotal + " records across " + present.length + " data groups" +
+            (hasPreferences ? " plus UI preferences" : "") + ".\n\n" +
+            details + "\n\nImport will merge by record ID: matching IDs will be updated and other existing records will be kept. Blank/default placeholder values do not erase existing details. Collections missing from the file remain unchanged. Document entries contain metadata only; restore original file bytes using the separate Document Vault backup. Export a backup first. Continue?"
+          )) return;
+
+          // Persist imported collections synchronously before exposing the success state.
+          // A rapid tab close/reload must not beat the normal post-render save effects.
+          const mergeAndPersist = <T extends { id: string },>(key: string, current: T[], incoming: T[]): T[] => {
+            const latestStored = load<T[]>(key, current);
+            const merged = mergeWorkspaceRecords(latestStored, incoming);
+            saveLocal(key, merged);
+            return merged;
+          };
+          if (collections.properties) setProperties(mergeAndPersist("estateflow.properties", properties, normalizeWorkspaceModuleRecords(collections.properties as unknown as PropertyRecord[]) as PropertyRecord[]));
+          if (collections.contacts) setContacts(mergeAndPersist("estateflow.contacts", contacts, collections.contacts as unknown as ContactRecord[]));
+          if (collections.whatsappGroups) setSavedWhatsAppGroups(mergeAndPersist("estateflow.whatsappGroups", savedWhatsAppGroups, collections.whatsappGroups as unknown as SavedWhatsAppGroup[]));
+          if (collections.tasks) setTasks(mergeAndPersist("estateflow.tasks", tasks, collections.tasks as unknown as TaskRecord[]));
+          if (collections.financials) setFinancials(mergeAndPersist("estateflow.financials", financials, collections.financials as unknown as FinancialRecord[]));
+          if (collections.riskRecords) setRiskRecords(mergeAndPersist("estateflow.risks", riskRecords, collections.riskRecords as unknown as RiskRecord[]));
+          if (collections.approvalRequests) setApprovalRequests(mergeAndPersist("estateflow.approvals", approvalRequests, collections.approvalRequests as unknown as ApprovalRequest[]));
+          if (collections.auditEvents) setAuditEvents(mergeAndPersist("estateflow.auditEvents", auditEvents, collections.auditEvents as unknown as AuditEvent[]));
+          if (collections.capitalIntelligence) setCapitalIntelligenceRecords(mergeAndPersist("estateflow.capitalIntelligence", capitalIntelligenceRecords, collections.capitalIntelligence as unknown as CapitalIntelligenceCollectionRecord[]));
+          if (collections.customModules) setCustomModules(normalizeCustomModules(mergeAndPersist("estateflow.customModules", customModules, collections.customModules as unknown as CustomModuleDefinition[])));
+          let documentMetadataMatched = 0;
+          if (collections.documents) {
+            const metadata = collections.documents as unknown as DocumentRecord[];
+            // Keep each existing Blob intact. A workspace JSON file contains document metadata,
+            // while original binary files are restored by the separately verified Document Vault backup.
+            const activeCompanyId = company?.id || "";
+            const stored = await localDb.documents.toArray();
+            const storedById = new Map(stored
+              .filter(record => (record.companyId || "") === activeCompanyId)
+              .map(record => [record.id, record]));
+            const matched = metadata.flatMap(record => {
+              const existing = storedById.get(record.id);
+              return existing ? [{ ...existing, ...record, companyId: activeCompanyId, file: existing.file }] : [];
+            });
+            documentMetadataMatched = matched.length;
+            if (matched.length) await localDb.documents.bulkPut(matched);
+            const savedDocuments = await localDb.documents.orderBy("createdAt").reverse().toArray();
+            setDocuments(savedDocuments.filter(record => (record.companyId || "") === activeCompanyId).map(({ file: _file, ...record }) => record));
+          }
+          if (collections.preferences) setExperienceSettings(normalizeUIExperienceSettings(collections.preferences as Partial<UIExperienceSettings>));
+          const preferenceLabel = hasPreferences ? " UI/theme preferences were restored." : "";
+          const documentLabel = collections.documents ? " Document metadata matched to existing local files: " + documentMetadataMatched + "/" + collections.documents.length + ". Restore unmatched original files from the separate Document Vault backup." : "";
+          setNotice("Imported " + incomingTotal + " records across " + present.length + " groups. Existing records were preserved; matching IDs were updated." + preferenceLabel + documentLabel + " Check each module and run Sync now when using cloud mode.");
         } catch (error) {
-          setNotice("Workspace backup import failed: " + (error instanceof Error ? error.message : String(error)));
+          setNotice("Workspace JSON import failed: " + (error instanceof Error ? error.message : String(error)));
         }
       })();
     };
-    // Append before opening: this is more reliable in desktop browsers and Android WebViews.
     input.click();
     window.setTimeout(() => { if (input.isConnected) input.remove(); }, 120000);
   };
 
-  const go = (section: Section) => { setActive(section); setMobileMenu(false); setNotice(""); if (section !== "WhatsApp Automation") setWhatsAppPrefill(null); };
+  const go = (section: Section) => {
+    const applyNavigation = () => {
+      if (section !== "Overview" && section !== "Settings" && section !== "UI Experience Studio") {
+        setRecentSections(current => current[0] === section ? current : [String(section), ...current.filter(item => item !== section)].slice(0, 8));
+      }
+      setActive(section);
+      setMobileMenu(false);
+      setNotice("");
+      if (section !== "WhatsApp Automation") setWhatsAppPrefill(null);
+    };
+    if (section === active) { applyNavigation(); return; }
+    const prefersReducedMotion = experienceSettings.reducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const compactViewport = window.matchMedia("(max-width: 720px)").matches;
+    const transitionDocument = document as Document & {
+      startViewTransition?: (callback: () => void) => { finished?: Promise<unknown> };
+    };
+    if (prefersReducedMotion || !transitionDocument.startViewTransition) {
+      applyNavigation();
+      return;
+    }
+    // Mobile browser chrome and the soft keyboard can resize the viewport while a
+    // document transition is running. Use direct navigation on compact screens.
+    if (compactViewport) {
+      applyNavigation();
+      return;
+    }
+    try {
+      const transition = transitionDocument.startViewTransition(applyNavigation);
+      // A desktop resize/rotation may still abort a transition after it starts.
+      // The route update is idempotent, so retain a safe fallback without an
+      // unhandled promise rejection.
+      void transition.finished?.catch(() => applyNavigation());
+    } catch {
+      applyNavigation();
+    }
+  };
   const addCustomModule = () => {
     if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
     setEditingCustomModule(null);
@@ -1805,7 +1982,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setAuditEvents(current => [{ id: uid(), at: new Date().toISOString(), action: (previous ? "updated" : "created") as AuditEvent["action"], entity: "Custom module", recordId: item.id, label: item.name }, ...current].slice(0, 500));
   };
   const deleteCustomModule = (item: CustomModuleDefinition) => {
-    const linkedRecords = properties.filter(record => record.module === item.name);
+    const linkedRecords = moduleRecordsFor(item.name);
     if (linkedRecords.length) { setNotice("This workspace has " + linkedRecords.length + " record(s). Move or delete those records first; the workspace cannot be removed while records are linked to it."); return; }
     if (company?.role === "read_only") { setNotice("This account has read-only company access."); return; }
     if (!window.confirm("Delete the empty custom workspace '" + item.name + "'? This cannot be undone.")) return;
@@ -2299,9 +2476,21 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   }, [company?.id, company?.role]);
 
   const saveTask = (data: Omit<TaskRecord, "id" | "done">) => {
+    const now = new Date().toISOString();
+    const priorAssignee = editingTask?.assignedTo?.trim() || "";
+    const nextAssignee = data.assignedTo?.trim() || "";
+    const assignmentChanged = Boolean(editingTask && priorAssignee !== nextAssignee);
+    const assignmentHistory = [...(editingTask?.assignmentHistory || [])];
+    if (editingTask && priorAssignee && assignmentHistory.length === 0) {
+      assignmentHistory.push({ assignedTo: priorAssignee, assignedAt: editingTask.assignedAt || editingTask.createdAt || now });
+    }
+    if (!editingTask && nextAssignee) assignmentHistory.push({ assignedTo: nextAssignee, assignedAt: now });
+    if (editingTask && assignmentChanged && nextAssignee) assignmentHistory.push({ assignedTo: nextAssignee, assignedAt: now });
+    const latestAssignmentAt = assignmentHistory[assignmentHistory.length - 1]?.assignedAt || editingTask?.assignedAt || editingTask?.createdAt || now;
     const record: TaskRecord = editingTask
-      ? { ...editingTask, ...data }
-      : { ...data, id: uid(), done: false };
+      ? { ...editingTask, ...data, assignedTo: nextAssignee, createdAt: editingTask.createdAt || now,
+          assignedAt: latestAssignmentAt, assignmentHistory }
+      : { ...data, assignedTo: nextAssignee, id: uid(), done: false, createdAt: now, assignedAt: latestAssignmentAt, assignmentHistory };
     setTasks(prev => (editingTask
       ? prev.map(item => item.id === record.id ? record : item)
       : [...prev, record]).sort((a,b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)));
@@ -2405,6 +2594,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   return (
     <main
       className={company?.role === "read_only" ? "app-shell ax-modern-shell workspace-readonly" : "app-shell ax-modern-shell"}
+      onPointerDownCapture={event => {
+        if (experienceSettings.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const target = event.target instanceof Element
+          ? event.target.closest(".nav-item,.primary-button,.secondary-button,.ax-action-primary,.ax-action-ghost,.icon-button")
+          : null;
+        if (!(target instanceof HTMLElement)) return;
+        const rect = target.getBoundingClientRect();
+        target.style.setProperty("--ax-origin-x", Math.max(0, Math.min(rect.width, event.clientX - rect.left)) + "px");
+        target.style.setProperty("--ax-origin-y", Math.max(0, Math.min(rect.height, event.clientY - rect.top)) + "px");
+      }}
       onClickCapture={event => {
         if (!company) return;
         const target = event.target instanceof Element ? event.target : null;
@@ -2443,26 +2642,34 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         }
       }}
     >
-      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+      <aside id="axivestra-primary-sidebar" className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`} role="complementary" aria-label="Primary navigation" aria-hidden={!mobileMenu && window.matchMedia("(max-width: 720px)").matches}>
         <div className="brand"><div className="brand-mark ax-brand-mark"><img src="./axivestra-mark.svg" alt="" /></div><div><strong>AXIVESTRA</strong><span>ASSET INTELLIGENCE</span></div>
-          <button className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={19} /></button></div>
+          <button type="button" className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={19} /></button></div>
         <div className="workspace-label">WORKSPACE</div>
-        <nav className="nav-list">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} onClick={() => go(name)}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
-        <details className="ax-sidebar-modules" open><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><div className="ax-sidebar-module-list">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</div><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
+        <nav className="nav-list" aria-label="Primary workspace navigation">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} aria-current={active === name ? "page" : undefined} onClick={() => go(name)}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
+        <details className="ax-sidebar-modules" open><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
         <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Clock3 size={18} /></span><strong>Stay ahead</strong><p>Keep every deal and deadline in one place.</p></div>
-          <button className={`nav-item ${active === "Settings" ? "active" : ""}`} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
+          <button type="button" className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
           <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div><span className="online-dot" /></div></div>
       </aside>
-      {mobileMenu && <button className="scrim" onClick={() => setMobileMenu(false)} aria-label="Close menu" />}
+      {mobileMenu && <button type="button" className="scrim" onClick={() => setMobileMenu(false)} aria-label="Close menu" />}
+      <nav className="ax-mobile-dock" aria-label="Mobile quick navigation">
+        <button type="button" className="ax-mobile-dock__button" aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}><LayoutDashboard size={18}/><span>Home</span></button>
+        <button type="button" className={"ax-mobile-dock__button" + (mobileMenu ? " active" : "")} aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu} onClick={() => setMobileMenu(open => !open)}><Orbit size={18}/><span>Modules</span></button>
+        <button type="button" className="ax-mobile-dock__button" aria-current={active === "Contacts" ? "page" : undefined} onClick={() => go("Contacts")}><Users size={18}/><span>Contacts</span></button>
+        <button type="button" className="ax-mobile-dock__button" aria-current={active === "Schedule & Tasks" ? "page" : undefined} onClick={() => go("Schedule & Tasks")}><CalendarClock size={18}/><span>Tasks</span></button>
+      </nav>
       <section className="main-panel">
-        <header className="topbar"><button className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={21} /></button>
-          <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active}</strong></div>
-          <div className="top-actions"><label className="search-box"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search records..." /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : String(active)} sections={[...navigation.map(item=>item.label || item.name),...modules.map(item=>item.name)]} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
+        <header className={"topbar" + (topbarCompact ? " is-compact" : "")}><button ref={mobileMenuToggleRef} type="button" className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu" aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu}><Menu size={21} /></button>
+          <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active === "Sharing Property" ? "Property Sharing" : active}</strong></div>
+          <div className="top-actions"><label className="search-box"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
         </header>
         <div className="content">
-          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore the 16 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
-            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button></div>
-          {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
+          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore all 17 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
+            <AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare">
+            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" || active === "Work Assignment Directory" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Work Assignment Directory" ? "New assignment" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button>
+            </AxivestraGlare></div>
+          {notice && <div className="notice" role="status" aria-live="polite"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
           {rangeSearches.length > 0 && <section className="ax-property-range-results" aria-live="polite">
             <div className="ax-property-range-results__head">
               <div>
@@ -2519,12 +2726,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 items={modules.map(item => ({
                   name: item.name,
                   group: item.group,
-                  count: properties.filter(record => record.module === item.name).length,
+                  count: moduleRecordCount(item.name),
                   color: item.color,
                   icon: <item.icon size={17} strokeWidth={1.8} />
                 }))}
                 details={modules.map(module => {
-                  const moduleRecords = properties.filter(record => record.module === module.name);
+                  const moduleRecords = moduleRecordsFor(module.name);
                   const recordIds = new Set(moduleRecords.map(record => record.id));
                   const linkedContactIds = new Set(moduleRecords.flatMap(record => [
                     record.primaryContactId || "",
@@ -2569,36 +2776,92 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 totalRecords={properties.length}
                 portfolioValue={portfolioValue}
                 openActions={upcomingTasks.length}
-                activeModules={modules.filter(item => properties.some(record => record.module === item.name && !["Completed", "Closed"].includes(record.status))).length}
+                activeModules={modules.filter(item => moduleRecordsFor(item.name).some(record => !["Completed", "Closed"].includes(record.status))).length}
                 onOpen={name => go(name)}
               />
           </>}
 
           {active === "UI Experience Studio" && <UIExperienceStudio settings={experienceSettings} onChange={setExperienceSettings} />}
+          
+          {active === "Work Assignment Directory" && <WorkAssignmentDirectory
+            tasks={tasks.map(task=>({...task,moduleName:task.moduleName || properties.find(property=>property.id===task.propertyId)?.module || ""}))}
+            properties={properties.map(({id,title,module})=>({id,title,module}))}
+            modules={modules.map(item=>item.name)} today={today}
+            onQuickAdd={data=>saveTask(data)} onAdd={()=>openTaskForm()}
+            onEdit={task=>openTaskForm(task as TaskRecord)} onToggle={toggleTask}
+            onDelete={deleteTask} readOnly={company?.role === "read_only"}
+          />}
+          {active === "Synopsis Creator" && <section className="data-panel">
+            <div className="section-heading"><div><span className="section-kicker">DOCUMENT INTELLIGENCE</span><h2>Synopsis Creator</h2><p>Select source documents, generate an evidence-linked synopsis, then download or print the result.</p></div><button className="secondary-button" onClick={()=>go("Documents")}>Open Document Vault</button></div>
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} onNotice={setNotice}/>
+          </section>}
+
 
           {active === "Overview" && !rangeSearch && <>
-            <section className="institutional-banner">
-              <div className="institutional-copy">
-                <span className="institutional-label"><span className="live-dot"/> AXIVESTRA ASSET INTELLIGENCE</span>
-                <h2>Every asset. Every obligation. One intelligence layer.</h2>
-                <p>Unify property operations, lending, investments, legal matters and follow-ups in one connected operating and intelligence system.</p>
-                <div className="banner-actions"><button className="hero-button" onClick={()=>go("All Properties")}>Open deal pipeline <ArrowUpRight size={16}/></button><button className="banner-ghost" onClick={()=>go("Risk & Compliance")}>Review risk signals <ShieldCheck size={15}/></button></div>
-              </div>
-              <div className="banner-aside">
-                <span>RECORDED VALUE / EXPOSURE</span>
-                <strong>{formatIndianCompactAmount(portfolioValue)}</strong>
-                <small>Sum of entered record values across all workspaces; not a net asset valuation</small>
-                <div className="banner-divider"/>
-                <div className="banner-aside-row"><span>Last refreshed</span><strong>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</strong></div>
-                <div className="banner-aside-row"><span>Data mode</span><strong>{company ? "Company cloud" : personalUserId ? "Personal cloud" : "Local-only"}</strong></div>
-              </div>
-            </section>
+            <AxivestraSpotlight enabled={!experienceSettings.reducedMotion} className="ax-dashboard-summary-effect">
+              <section className="ax-dashboard-summary" aria-label="Portfolio summary">
+                <div className="ax-dashboard-summary__main">
+                  <span className="section-kicker">PORTFOLIO VALUE / EXPOSURE</span>
+                  <strong>{formatIndianCompactAmount(portfolioValue)}</strong>
+                  <small>Sum of entered record values; not a net asset valuation.</small>
+                </div>
+                <div className="ax-dashboard-summary__meta">
+                  <span><b>Workspace</b>{company ? "Company cloud" : personalUserId ? "Personal cloud" : "Local-only"}</span>
+                  <span><b>As of</b>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
+                </div>
+              </section>
+            </AxivestraSpotlight>
+            {recentWorkspaceNames.length > 0 && <section className="ax-recent-workspaces" aria-labelledby="ax-recent-workspaces-title">
+              <div className="ax-recent-workspaces__heading"><div><span className="section-kicker">CONTINUE WORKING</span><h2 id="ax-recent-workspaces-title">Recently viewed</h2></div><small>Recent workspaces on this device</small></div>
+              <nav className="ax-recent-workspaces__list" aria-label="Recently viewed workspaces">
+                {recentWorkspaceNames.map(name => <button type="button" key={name} data-testid={"recent-workspace-" + name} onClick={() => go(name)}><Clock3 size={14} aria-hidden="true"/><span>{name}</span><ArrowUpRight size={13} aria-hidden="true"/></button>)}
+              </nav>
+            </section>}
             <div className="stats-grid institutional-stats">
               <Stat label="Active records" value={activeRecordCount} icon={<LandPlot size={18}/>} />
               <Stat label="Startup pipeline" value={startupCount} icon={<Rocket size={18}/>} />
               <Stat label="Equity positions" value={equityCount} icon={<PieChart size={18}/>} />
               <Stat label="Open litigation" value={openLitigationCount} icon={<Scale size={18}/>} />
             </div>
+            <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
+              <div className="ax-dashboard-portfolio__heading">
+                <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
+                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Intelligence Hub <ArrowUpRight size={14}/></button>
+              </div>
+              <PortfolioAnalytics
+                properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
+                financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
+                tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
+                modules={modules.map(item => ({ name: item.name, value: 0, count: moduleRecordCount(item.name) }))}
+                onOpenModule={name => go(name)}
+              />
+            </section>
+            <section className="ax-dashboard-module-directory" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
+              <div className="ax-dashboard-module-directory__heading">
+                <div>
+                  <span className="section-kicker">MODULE DIRECTORY · {modules.length} WORKSPACES</span>
+                  <h2 id="ax-dashboard-module-directory-title">All workspaces</h2>
+                  <p>Open any dedicated workspace. Your module directory stays available here and in the global navigation.</p>
+                </div>
+                <span className="ax-dashboard-module-directory__count">{filteredModules.length} / {modules.length} shown</span>
+              </div>
+              {filteredModules.length > 0 ? <div className="ax-module-directory-groups">
+                {filteredModuleGroups.map(([group,groupModules])=><section className="ax-module-directory-group" key={group} aria-label={group}>
+                  <div className="ax-module-directory-group__heading"><h3>{group}</h3><span>{groupModules.length} workspace{groupModules.length===1?"":"s"}</span></div>
+                  <div className="ax-module-directory-group__list">
+                    {groupModules.map(({name,icon:Icon,description})=>{
+                      const count=moduleRecordCount(name);
+                      return <button type="button" data-testid={"dashboard-module-"+name} aria-label={name + ", " + count + " records. Open workspace"} className="ax-module-directory-item" key={name} onClick={()=>go(name)}>
+                        <span className="ax-module-directory-item__icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8}/></span>
+                        <span className="ax-module-directory-item__copy"><strong>{name}</strong><small>{description}</small></span>
+                        <span className="ax-module-directory-item__count"><b>{count}</b><small>records</small></span>
+                        <ArrowUpRight className="ax-module-directory-item__open" size={16} aria-hidden="true"/>
+                      </button>;
+                    })}
+                  </div>
+                </section>)}
+              </div> : <p className="ax-dashboard-module-directory__empty">No workspaces match the current search.</p>}
+            </section>
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
               <div className="control-metrics">
@@ -2608,31 +2871,35 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <button className="control-metric" onClick={()=>go("Documents")}><span className="control-metric-icon violet"><FileText size={17}/></span><span><strong>{expiringDocumentCount}</strong><small>Documents expiring in 30 days</small></span><ArrowUpRight size={15}/></button>
               </div>
             </div>
-            <PortfolioAnalytics
-              properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
+            <OverviewCommandDeck
+              properties={properties.map(item => ({ id: item.id, module: item.module, value: item.value }))}
               financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
-              tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
-              modules={modules.map(item => ({ name: item.name, value: 0, count: properties.filter(property => property.module === item.name).length }))}
-              onOpenModule={name => go(name)}
+              tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done }))}
+              today={today}
+              onOpenWorkspace={name => go(name)}
             />
-            <div className="section-heading module-section-heading"><div><span className="section-kicker">CONNECTED SYSTEMS</span><h2>Explore your operating modules</h2><p>Sixteen interconnected workspaces across assets, capital, lending, funds, investor services, transactions and legal matters.</p></div><button className="text-button" onClick={()=>go("All Properties")}>View all records <ArrowUpRight size={15}/></button></div>
-            <div className="module-grid">{filteredModules.map(({name,icon:Icon,color,group,description},index)=>{
-              const count=properties.filter(item=>item.module===name).length;
-              return <button className="module-card enterprise-module-card" key={name} onClick={()=>go(name)}>
-                <div className={`module-icon ${color}`}><Icon size={20} strokeWidth={1.8}/></div>
-                <div className="module-number">{String(index+1).padStart(2,"0")}</div>
-                <span className="module-group">{group}</span>
-                <h3>{name}</h3><p>{description}</p>
-                <span className="module-footer"><span>{count} record{count===1?"":"s"}</span><span className="module-link">Open <ArrowUpRight size={14}/></span></span>
-              </button>;
-            })}</div>
+            <section className="ax-dashboard-quick-access" aria-label="Dashboard quick access">
+              <div className="ax-dashboard-quick-access__heading">
+                <div><span className="section-kicker">WORKSPACE SHORTCUTS</span><h2 id="ax-dashboard-quick-access-title">Quick access</h2></div>
+                <p>Jump straight to records and day-to-day work.</p>
+              </div>
+              <nav className="ax-dashboard-shortcuts" aria-label="Quick access">
+                <button type="button" onClick={()=>go("All Properties")}><span className="ax-dashboard-shortcut-icon"><LandPlot size={16} aria-hidden="true"/></span><span>All records</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Contacts")}><span className="ax-dashboard-shortcut-icon"><Users size={16} aria-hidden="true"/></span><span>Contacts</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Schedule & Tasks")}><span className="ax-dashboard-shortcut-icon"><CalendarClock size={16} aria-hidden="true"/></span><span>Tasks & schedule</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Financials")}><span className="ax-dashboard-shortcut-icon"><Calculator size={16} aria-hidden="true"/></span><span>Financials</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Documents")}><span className="ax-dashboard-shortcut-icon"><FileText size={16} aria-hidden="true"/></span><span>Documents</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("Sharing & Access")}><span className="ax-dashboard-shortcut-icon"><Share2 size={16} aria-hidden="true"/></span><span>Sharing & access</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+              </nav>
+            </section>
+
+
             <div className="bottom-grid enterprise-bottom-grid">
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">NEXT ACTIONS</span><h2>Upcoming schedule</h2><p>Deadlines and follow-ups requiring attention.</p></div><CalendarClock size={20}/></div>{upcomingTasks.length ? <TaskList tasks={upcomingTasks.slice(0,4)} toggle={toggleTask} remove={deleteTask} edit={openTaskForm}/> : <Empty icon={<CalendarClock size={22}/>} title="No upcoming actions" text="Create a dated task for a payment, meeting, registration or follow-up." action="Create task" onClick={()=>openTaskForm()}/>}</section>
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">GOVERNANCE</span><h2>Approval queue</h2><p>Track requests requiring a documented decision.</p></div><ClipboardCheck size={20}/></div>{approvalRequests.filter(item=>item.status==="pending").length ? <div className="governance-list">{approvalRequests.filter(item=>item.status==="pending").slice(0,4).map(item=><div className="governance-row" key={item.id}><span className={`priority-dot priority-${item.priority.toLowerCase()}`}/><div><strong>{item.title}</strong><small>{item.area}{item.entity ? ` · ${item.entity}` : ""}</small></div><button className="text-button" onClick={()=>go("Approvals")}>Review</button></div>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No pending approvals" text="Create a review request when a deal, loan, expense or legal action needs a second set of eyes." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}</section>
             </div>
           </>}
           
-
           {active === "Intelligence Hub" && <section className="ax-intelligence-hub-page">
             <div className="institutional-banner ax-intelligence-banner">
               <div className="institutional-copy">
@@ -2654,7 +2921,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               documents={documents}
               risks={riskRecords}
               approvals={approvalRequests}
-              modules={modules.map(item=>({name:item.name,count:properties.filter(record=>record.module===item.name).length}))}
+              modules={modules.map(item=>({name:item.name,count:moduleRecordCount(item.name)}))}
               followUps={registryDashboardItems}
               today={today}
               onOpenModule={name=>go(name)}
@@ -2728,7 +2995,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               properties={properties.map(item => ({ id:item.id,title:item.title,module:item.module,value:item.value,status:item.status }))}
               financials={financials.map(item => ({ id:item.id,type:item.type,amount:item.amount,date:item.date }))}
               tasks={tasks.map(item => ({ id:item.id,date:item.date,done:item.done,type:item.type }))}
-              modules={modules.map(item => ({ name:item.name,value:0,count:properties.filter(property=>property.module===item.name).length }))}
+              modules={modules.map(item => ({ name:item.name,value:0,count:moduleRecordCount(item.name) }))}
               onOpenModule={name=>go(name)}
             />
             <div className="ax-intelligence-lower">
@@ -2749,7 +3016,24 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
           {active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyRole={company?.role} />}
 
-          {active === "All Properties" || modules.some(m=>m.name===active) ? <ModuleWorkbench
+          {active === "Sharing Property" && <SharingPropertyWorkspace
+            records={filteredProperties.filter(record=>record.module==="Sharing Property")}
+            contacts={contacts}
+            documents={documents}
+            tasks={tasks}
+            financials={financials}
+            risks={riskRecords}
+            approvals={approvalRequests}
+            onOpenSection={section=>go(section as Section)}
+            onAdd={()=>openPropertyForm()}
+            onEdit={record=>openPropertyForm(record)}
+            onDelete={deleteProperty}
+            onAddFollowUp={(record,contact)=>openFollowUpForm(record as PropertyRecord,contact as ContactRecord)}
+            onSchedule={(record,contact)=>openTaskForm(null,{title:"Follow up · "+record.title,date:record.nextFollowUpDate||record.targetDeadline||today,time:"10:00",type:"Follow-up",property:record.title,propertyId:record.id,contactId:contact?.id||record.primaryContactId,contactName:contact?.name})}
+            onWhatsApp={(contactId,propertyId)=>openWhatsAppFor(contactId,propertyId)}
+          />}
+
+          {(active === "All Properties" || (modules.some(m=>m.name===active) && active !== "Sharing Property")) ? <ModuleWorkbench
             moduleName={active === "All Properties" ? "All Properties" : active}
             description={active === "All Properties" ? "Search, inspect, compare and action every property, deal, loan, investment and legal workstream from one live register." : modules.find(item=>item.name===active)?.description || "Manage every detail, stakeholder, date, value and next action for this workstream."}
             records={filteredProperties.filter(record=>active==="All Properties"||record.module===active)}
@@ -2775,6 +3059,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           /> : null}
           {active === "Contacts" && <section className="data-panel"><div className="section-heading ax-contact-heading"><div><h2>Contacts</h2><p>{contacts.length} saved contacts · import, export and sync across devices</p></div><div className="ax-contact-actions"><input ref={contactImportInputRef} type="file" accept=".vcf,.csv,text/vcard,text/csv" className="ax-contact-file-input" onChange={event=>{const file=event.target.files?.[0];if(file)void importPortableContacts(file);}}/><button className="secondary-button" type="button" disabled={contactImportBusy} onClick={()=>contactImportInputRef.current?.click()}>{contactImportBusy?"Importing…":"Import contacts"}</button><button className="secondary-button" type="button" disabled={!contacts.length} onClick={exportPortableContacts}>Export .vcf</button><button className="primary-button" onClick={()=>openContactForm()}><Plus size={16}/> Add contact</button></div></div>
             <div className="ax-contact-transfer-note"><strong>Use on phone or PC</strong><span>Import a .vcf address-book export from your phone, or a .csv contacts file from your PC. Export .vcf to move AXIVESTRA contacts to either device. With the same AXIVESTRA account, company cloud sync carries app changes both ways; personal device pairing syncs when a PC companion is connected.</span></div>
+            <ContactsRelationshipSnapshot
+              contacts={contacts.map(item => ({ id: item.id, name: item.name, role: item.role, roles: item.roles, customRoles: item.customRoles }))}
+              properties={properties.map(item => ({ id: item.id, module: item.module, value: item.value, primaryContactId: item.primaryContactId, moduleData: item.moduleData }))}
+              tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, contactId: item.contactId, followUpContactIds: item.followUpContactIds }))}
+              financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date, contactId: item.contactId }))}
+              onFilterRole={role => setContactRoleFilters(current => current.includes(role) ? current.filter(value => value !== role) : [...current, role])}
+            />
             {contacts.length ? <>
               <div className="ax-contact-filter-panel">
                 <div className="ax-contact-filter-topline"><div><strong>Find contacts by role and profile</strong><small>{filteredContacts.length} of {contacts.length} contacts shown{activeContactFilterCount ? ` · ${activeContactFilterCount} filters active` : ""}</small></div>
@@ -2832,7 +3123,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <span className="institutional-label"><span className="live-dot"/> AXIVESTRA SHIFT · DAILY OPERATIONS</span>
                 <h2>Start with what needs attention today.</h2>
                 <p>A live handover view of overdue work, today’s tasks, pending contacts and next actions. All items are linked to your existing records.</p>
-                <div className="banner-actions"><button className="hero-button" onClick={()=>openTaskForm()}><Plus size={15}/> Add shift action</button><button className="banner-ghost" onClick={()=>go("Schedule & Tasks")}>Open full schedule <ArrowUpRight size={14}/></button></div>
+                <div className="banner-actions"><AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare"><button className="hero-button" onClick={()=>openTaskForm()}><Plus size={15}/> Add shift action</button></AxivestraGlare><button className="banner-ghost" onClick={()=>go("Schedule & Tasks")}>Open full schedule <ArrowUpRight size={14}/></button></div>
               </div>
               <div className="banner-aside">
                 <span>SHIFT DATE</span>
@@ -2872,6 +3163,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
           {active === "Financials" && <section className="data-panel">
             <div className="section-heading"><div><h2>Financial intelligence</h2><p>{financials.length} recorded transactions · amounts in INR</p></div><div className="finance-actions"><button className="secondary-button" onClick={()=>{const rows=[["Date","Type","Property","Amount INR","Party","Reference","Notes"],...financials.map(item=>[item.date,item.type,item.property,item.amount,item.party,item.reference,item.notes])];const csv=rows.map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(",")).join("\n");const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));link.download=`estateflow-financials-${today}.csv`;link.click();URL.revokeObjectURL(link.href);}}>Export CSV</button><button className="primary-button" onClick={()=>openFinancialForm()}><Plus size={16}/> Add transaction</button></div></div>
+            <FinancialsFlowPanel financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date, contactId: item.contactId }))} today={today} />
             <div className="finance-summary"><div><span>Tracked inflows</span><strong>{formatIndianCompactAmount(totalInflow)}</strong></div><div><span>Tracked outflows</span><strong>{formatIndianCompactAmount(totalOutflow)}</strong></div><div><span>Net recorded movement</span><strong>{formatIndianCompactAmount(totalInflow-totalOutflow)}</strong></div></div>
             <p className="finance-footnote">Totals are category-based summaries of records entered here, not verified bank balances or accounting advice. Review transaction types and source documents before relying on settlement figures.</p>
             {financials.length ? <div className="record-list">{[...financials].sort((a,b)=>b.date.localeCompare(a.date)).map(item=><article className="record-card" key={item.id}><div className="record-symbol"><Calculator size={20}/></div><div className="record-main"><h3>{item.type} · {formatIndianCompactAmount(item.amount||0)}</h3><p>{item.date}{item.property ? <><span>•</span>{item.property}</> : null}</p>{item.party&&<small>Party: {item.party}</small>}{item.reference&&<small>Reference: {item.reference}</small>}{item.notes&&<small>{item.notes}</small>}</div><div className="record-side"><button className="edit-button" onClick={()=>openFinancialForm(item)} aria-label={`Edit ${item.type} transaction`}><Pencil size={15}/></button><button className="delete-button" onClick={()=>deleteFinancial(item.id)} aria-label="Delete financial transaction"><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<Calculator size={22}/>} title="No financial transactions yet" text="Record advances, purchase/sale values, loans, repayments, interest, receipts, brokerage, expenses and settlements." action="Add transaction" onClick={()=>openFinancialForm()}/>}
@@ -2902,11 +3194,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <label>Expiry / renewal date<input type="date" value={documentExpiry} onChange={event=>setDocumentExpiry(event.target.value)}/></label>
                 <label>Notes<input value={documentNotes} onChange={event=>setDocumentNotes(event.target.value)} placeholder="Document number, authority, comments"/></label>
               </div>
-              <label className="upload-picker">Select a document (PDF, image, DOC/DOCX · max 25 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" disabled={uploadingDocument} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadDocument(file);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving locally…" : "Save document on this device"}</span></label>
+              <label className="upload-picker">Select multiple documents (PDF, JPG/PNG/WebP/BMP, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV · max 250 MB each · 500 MB per batch)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.doc,.docx,.pptx,.xls,.xlsx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
             </div>
-            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} onNotice={setNotice}/>
+             {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
-          {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
+          {active === "WhatsApp Automation" && <WhatsAppScheduler key={waCompanionRevision} companyId={company?.id || ""} pcCompanionConnected={Boolean(syncHost && syncToken)} canPairWithWindows={Capacitor.getPlatform()==="android"} onPairWithWindows={pairWhatsAppPhoneWithPc} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} onImportWhatsAppLocation={(location)=>{setWhatsAppLocationPrefill(location);setEditingProperty(null);setShowPropertyForm(true);setNotice("WhatsApp-shared location added to a new module record. Choose the module and save the record.");}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">CONTROL FRAMEWORK</span><h2>Risk & compliance register</h2><p>Track risks, owners, mitigation and time-bound actions.</p></div><button className="primary-button" onClick={()=>setShowRiskForm(true)}><Plus size={16}/> Log risk</button></div>
             <div className="risk-overview-grid"><div className="risk-overview-card"><span>High / critical open risks</span><strong>{highRiskCount}</strong></div><div className="risk-overview-card"><span>Open litigation matters</span><strong>{openLitigationCount}</strong></div><div className="risk-overview-card"><span>Overdue tasks</span><strong>{overdueTaskCount}</strong></div><div className="risk-overview-card"><span>Documents expiring in 30 days</span><strong>{expiringDocumentCount}</strong></div></div>
@@ -2926,13 +3219,43 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <div className="governance-callout"><ClipboardCheck size={19}/><div><strong>Decision governance</strong><p>Use for investment decisions, loan disbursals, payments, settlements, legal filings and high-impact changes. This personal-workspace version tracks decisions; production multi-user segregation of duties requires organization roles and server-enforced reviewer separation.</p></div></div>
             {approvalRequests.length ? <div className="record-list">{[...approvalRequests].sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt)).map(record=><article className="record-card" key={record.id}><div className="record-symbol approval-symbol"><ClipboardCheck size={20}/></div><div className="record-main"><h3>{record.title}</h3><p>{record.area}{record.entity ? <><span>•</span>{record.entity}</> : null}</p><small>Requested by {record.requestedBy || "Unspecified"}{record.approver ? ` · Reviewer: ${record.approver}` : ""} · {new Date(record.requestedAt).toLocaleDateString("en-IN")}</small><small>Priority: {record.priority}</small>{record.rationale&&<small>Rationale: {record.rationale}</small>}{record.decisionNotes&&<small>Decision: {record.decisionNotes}</small>}</div><div className="record-side"><span className={`status-pill approval-${record.status}`}>{record.status}</span>{record.status==="pending"&&<><button className="decision-button approve" onClick={()=>decideApproval(record,"approved")}>Approve</button><button className="decision-button reject" onClick={()=>decideApproval(record,"rejected")}>Reject</button></>}<button className="delete-button" onClick={()=>deleteApproval(record.id)} aria-label="Delete approval request"><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No approval requests yet" text="Create a request to document review for a capital, credit, property, settlement or legal action." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}
           </section>}
-          {active === "Settings" && <section className="data-panel"><div className="section-heading"><div><h2>Settings</h2><p>Workspace data and local backup</p></div></div><div className="settings-card"><h3>Local data backup</h3><p>{company ? "Business records sync through your AXIVESTRA account. Document files sync with your linked Windows PC while both devices are connected." : personalUserId ? "Personal records sync privately through your AXIVESTRA account across any signed-in phone or PC. Document file bytes remain in the local vault and are not included in personal cloud record sync." : "Your workspace records are saved locally on this device. Document file bytes are stored separately in the local vault and can be backed up from Documents."}</p><button type="button" className="secondary-button" onClick={exportWorkspaceBackup}>Export workspace JSON</button><button type="button" className="secondary-button" onClick={importWorkspaceBackup}>Import workspace JSON</button></div>{!company && !personalUserId && onSwitchCompany && <div className="settings-card"><h3>Account and cloud sync</h3><p>Local mode saves your records on this device without a login. Sign in only when you want private account sync or shared company workspaces. Your local records remain on this device.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Sign in / switch to cloud mode</button></div></div>}{company && ["owner", "admin"].includes(company.role) && <div className="settings-card"><h3>Company member access</h3><p>Invite a new teammate by email, or use an existing Supabase Auth user UUID to grant or change access. Owner access cannot be granted, changed or removed through this screen.</p><form className="member-access-form" onSubmit={inviteCompanyMember}><label>Invite email address<input type="email" autoComplete="email" value={memberInviteEmail} onChange={event=>setMemberInviteEmail(event.target.value)} required placeholder="colleague@company.com"/></label><label>Invitation role<select value={memberRole} onChange={event=>setMemberRole(event.target.value as CompanyRole)}><option value="admin">Admin</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="read_only">Read-only</option></select></label><button className="primary-button" disabled={memberBusy}>{memberBusy ? "Sending…" : "Invite by email"}</button></form><details className="member-existing-access"><summary>Existing account? Add or update by UUID</summary><form className="member-access-form" onSubmit={addCompanyMember}><label>Existing user UUID<input value={memberUserId} onChange={event=>setMemberUserId(event.target.value)} required placeholder="00000000-0000-4000-8000-000000000000"/></label><label>Existing member role<select value={memberRole} onChange={event=>setMemberRole(event.target.value as CompanyRole)}><option value="admin">Admin</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="read_only">Read-only</option></select></label><button className="secondary-button" disabled={memberBusy}>{memberBusy ? "Saving…" : "Add / update existing account"}</button></form></details>{memberStatus && <p role="status" className="sync-status">{memberStatus}</p>}<div className="company-member-list">{memberRows.map(member=><div className="company-member-row" key={member.user_id}><div><strong>{member.user_id}</strong><small>{member.role.replace("_"," ")} · added {new Date(member.created_at).toLocaleDateString("en-IN")}</small></div><button className="delete-button" disabled={memberBusy || member.role === "owner"} onClick={()=>void removeCompanyMember(member.user_id,member.role)}>{member.role === "owner" ? "Owner" : "Remove"}</button></div>)}</div><p className="ax-form-note">Email invitations need the <code>invite-company-member</code> Supabase Edge Function deployed and Auth email delivery configured. Existing registered accounts should be added by UUID.</p></div>}{personalUserId && <div className="settings-card"><h3>Personal cloud sync · phone and PC</h3><p>This is your private workspace. Sign in with the same account on any phone or PC to access the same properties, contacts, tasks, financial records, risks, approvals and follow-ups. No company or paired Windows PC is required. Sync runs automatically while online.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic personal cloud sync is active."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Your records are isolated by your signed-in account. Original document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Explore Company Mode</button></div></div>}{company && <div className="settings-card"><h3>Company cloud sync · phone and PC</h3><p>Signed in to <strong>{company.name}</strong>. This phone or PC can be your starting device. Business records sync both ways through this company account; you do not need a Windows PC to use or synchronize from the phone. When adding another device, sign in with the same account and open the same company.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic sync is active · tap Sync now to refresh this device."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Cloud records are protected by company membership policies. Document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p></div>}<div className="settings-card"><h3>Sync WhatsApp + data</h3>{Boolean(window.estateflowWhatsApp?.getBridgeInfo) ? <div className="device-sync-pairing"><p>{company ? "Optional PC link: scan from Android only to share this Windows WhatsApp session and local document vault. Company records already sync through your account." : "Open AXIVESTRA on your Android phone and scan this code once to pair local records with this Windows PC."}</p>{deviceSyncQr ? <img src={deviceSyncQr} alt="AXIVESTRA phone sync QR code" style={{ width: "100%", maxWidth: 260, display: "block", margin: "12px auto" }}/> : <p className="sync-status">Preparing your link code…</p>}<p className="sync-status">{syncStatus || "Ready to link on the same Wi-Fi."}</p>{!company && <div className="settings-actions"><button type="button" className="primary-button" disabled={syncBusy} onClick={()=>void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button></div>}</div> : Capacitor.getPlatform() === "android" ? <div><p>{company ? "Company records sync directly from this phone through your AXIVESTRA account. Pair a Windows PC only if you also need its linked WhatsApp session or local document vault." : syncHost ? "This phone is linked to your Windows AXIVESTRA." : "Scan the PC code once to sync local records and share its documents and linked WhatsApp number."}</p><div className="settings-actions"><button className="primary-button" disabled={syncBusy} onClick={() => void scanAndPairWithPc()}>{syncBusy ? "Connecting…" : syncHost ? "Change linked PC" : "Scan PC code"}</button>{syncHost && <button className="secondary-button" disabled={syncBusy} onClick={() => void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button>}{syncHost && <button className="secondary-button" onClick={unlinkPc}>Unlink</button>}</div>{syncStatus && <p className="sync-status">{syncStatus}</p>}</div> : <p>Open AXIVESTRA on Windows to display the link code.</p>}</div><div className="settings-card"><h3>Local audit history</h3><p>Tracks creation, edits and deletions for properties, contacts, tasks, financial transactions, risks and approvals on this device. The log records record labels and IDs, not the private field contents. This is a local activity history, not a tamper-proof or multi-user compliance audit.</p><div className="settings-actions"><button className="secondary-button" onClick={()=>{const blob=new Blob([JSON.stringify(auditEvents,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`axivestra-audit-${today}.json`;a.click();URL.revokeObjectURL(url);}}>Export audit log</button></div>{auditEvents.length ? <div className="audit-event-list">{auditEvents.slice(0,50).map(event=><article className="audit-event-row" key={event.id}><span className={`audit-event-action audit-${event.action}`}>{event.action}</span><div><strong>{event.entity}: {event.label}</strong><small>{event.recordId} · {new Date(event.at).toLocaleString("en-IN")}</small></div></article>)}</div> : <p>No changes have been recorded yet. New record changes will appear here.</p>}</div></section>}
+          {active === "Sharing & Access" && <SharingCenter company={company} userId={userId || personalUserId} onSwitchWorkspace={onSwitchCompany}/>}
+          {active === "Settings" && <section className="data-panel"><div className="section-heading"><div><h2>Settings</h2><p>Manage backups, account access, cloud sync, linked devices and activity history.</p></div></div><nav className="ax-settings-jumps" aria-label="Settings sections"><a href="#settings-data" onClick={jumpToSettingsSection}>Records &amp; backups</a>{((!company && !personalUserId && onSwitchCompany) || (company && ["owner", "admin"].includes(company.role))) && <a href="#settings-access" onClick={jumpToSettingsSection}>Account &amp; access</a>}{(company || personalUserId) && <a href="#settings-cloud" onClick={jumpToSettingsSection}>Cloud sync</a>}<a href="#settings-device" onClick={jumpToSettingsSection}>Device &amp; WhatsApp</a><a href="#settings-audit" onClick={jumpToSettingsSection}>Audit history</a></nav><div className="settings-grid"><div className="settings-card" id="settings-data"><h3>Records &amp; backups</h3><p>{company ? "Business records sync through your AXIVESTRA account. Document files sync with your linked Windows PC while both devices are connected." : personalUserId ? "Personal records sync privately through your AXIVESTRA account across any signed-in phone or PC. Document file bytes remain in the local vault and are not included in personal cloud record sync." : "Your workspace records are saved locally on this device. Document file bytes are stored separately in the local vault and can be backed up from Documents."}</p><div className="ax-settings-metrics" aria-label="Workspace data summary">
+<div className="ax-settings-metric"><span>Module records</span><strong>{properties.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Contacts</span><strong>{contacts.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>WhatsApp groups</span><strong>{savedWhatsAppGroups.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Tasks</span><strong>{tasks.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Transactions</span><strong>{financials.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Risks</span><strong>{riskRecords.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Approvals</span><strong>{approvalRequests.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Audit events</span><strong>{auditEvents.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Capital records</span><strong>{capitalIntelligenceRecords.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Custom workspaces</span><strong>{customModules.length.toLocaleString("en-IN")}</strong></div>
+<div className="ax-settings-metric"><span>Document entries</span><strong>{documents.length.toLocaleString("en-IN")}</strong></div>
+</div>
+<div className="ax-settings-action-groups">
+<section className="ax-settings-action-group" aria-labelledby="ax-settings-export-heading">
+<h4 id="ax-settings-export-heading">Excel reporting &amp; workspace backup</h4>
+<p>Use Excel for analysis and reporting. A full-workspace JSON file preserves AXIVESTRA records and preferences for migration or restore.</p>
+<div className="settings-actions"><button type="button" className="primary-button" onClick={exportWorkspaceExcel}><Download size={15}/> Export all modules to Excel</button><button type="button" className="secondary-button" onClick={exportWorkspaceBackup}>Export full workspace JSON</button></div>
+</section>
+<section className="ax-settings-action-group" aria-labelledby="ax-settings-import-heading">
+<h4 id="ax-settings-import-heading">Import &amp; merge workspace</h4>
+<p>Import a supported AXIVESTRA or legacy JSON backup. Matching records are merged; existing saved details are protected from blank defaults.</p>
+<div className="settings-actions"><button type="button" className="secondary-button" onClick={importWorkspaceBackup}>Import / merge JSON</button></div>
+</section>
+<section className="ax-settings-action-group" aria-labelledby="ax-settings-vault-heading">
+<h4 id="ax-settings-vault-heading">Document file vault</h4>
+<p>Original document files are backed up separately from the workspace record index. Use these actions to transfer the file bytes.</p>
+<div className="settings-actions"><button type="button" className="secondary-button" disabled={documentVaultBusy} onClick={()=>void exportDocumentVault()}>{documentVaultBusy ? "Preparing document vault…" : "Export document vault"}</button><button type="button" className="secondary-button" disabled={documentVaultBusy} onClick={selectDocumentVaultBackup}>Import document vault</button></div>
+</section>
+</div><p className="ax-form-note">Full workspace JSON schema v4 includes all record collections, document-index metadata and UI/theme/motion preferences. Imports support AXIVESTRA v1–v4 backups, legacy flat exports, wrapped JSON collections and module-grouped record arrays. Matching IDs merge safely; blank/default placeholders do not erase saved details. The separate Document Vault backup includes the original document file bytes.</p></div>{!company && !personalUserId && onSwitchCompany && <div className="settings-card" id="settings-access"><h3>Account and cloud sync</h3><p>Local mode saves your records on this device without a login. Sign in only when you want private account sync or shared company workspaces. Your local records remain on this device.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Sign in / switch to cloud mode</button></div></div>}{company && ["owner", "admin"].includes(company.role) && <div className="settings-card" id="settings-access"><h3>Team sharing & access</h3><p>Manage company invitations, team roles and member access in the dedicated Sharing & Access workspace.</p><div className="settings-actions"><button type="button" className="primary-button" onClick={()=>go("Sharing & Access")}>Open Sharing Centre <ArrowUpRight size={15}/></button></div></div>}{personalUserId && <div className="settings-card" id="settings-cloud"><h3>Personal cloud sync · phone and PC</h3><p>This is your private workspace. Sign in with the same account on any phone or PC to access the same properties, contacts, tasks, financial records, risks, approvals and follow-ups. No company or paired Windows PC is required. Sync runs automatically while online.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic personal cloud sync is active."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Your records are isolated by your signed-in account. Original document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p><div className="settings-actions"><button type="button" className="secondary-button" onClick={onSwitchCompany}>Explore Company Mode</button></div></div>}{company && <div className="settings-card" id="settings-cloud"><h3>Company cloud sync · phone and PC</h3><p>Signed in to <strong>{company.name}</strong>. This phone or PC can be your starting device. Business records sync both ways through this company account; you do not need a Windows PC to use or synchronize from the phone. When adding another device, sign in with the same account and open the same company.</p><div className="settings-actions"><button type="button" className="primary-button" disabled={cloudSyncBusy || !cloudSyncRunRef.current} onClick={()=>void cloudSyncRunRef.current?.(true)}>{cloudSyncBusy ? "Syncing…" : "Sync now"}</button><span className="sync-status" role="status" aria-live="polite">{cloudSyncStatus || "Automatic sync is active · tap Sync now to refresh this device."}</span></div>{cloudLastSyncedAt && <small className="ax-cloud-sync-last">Last successful sync: {new Date(cloudLastSyncedAt).toLocaleString("en-IN")}</small>}<p className="sync-status">Cloud records are protected by company membership policies. Document files and the linked Windows WhatsApp session remain device-local / PC-linked features.</p></div>}<div className="settings-card" id="settings-device"><h3>Sync WhatsApp + data</h3>{Boolean(window.estateflowWhatsApp?.getBridgeInfo) ? <div className="device-sync-pairing"><p>{company ? "Optional PC link: scan from Android only to share this Windows WhatsApp session and local document vault. Company records already sync through your account." : "Open AXIVESTRA on your Android phone and scan this code once to pair local records with this Windows PC."}</p>{deviceSyncQr ? <img src={deviceSyncQr} alt="AXIVESTRA phone sync QR code" style={{ width: "100%", maxWidth: 260, display: "block", margin: "12px auto" }}/> : <p className="sync-status">Preparing your link code…</p>}<p className="sync-status">{syncStatus || "Ready to link on the same Wi-Fi."}</p>{!company && <div className="settings-actions"><button type="button" className="primary-button" disabled={syncBusy} onClick={()=>void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button></div>}</div> : Capacitor.getPlatform() === "android" ? <div><p>{company ? "Company records sync directly from this phone through your AXIVESTRA account. Pair a Windows PC only if you also need its linked WhatsApp session or local document vault." : syncHost ? "This phone is linked to your Windows AXIVESTRA." : "Scan the PC code once to sync local records and share its documents and linked WhatsApp number."}</p><div className="settings-actions"><button className="primary-button" disabled={syncBusy} onClick={() => void scanAndPairWithPc()}>{syncBusy ? "Connecting…" : syncHost ? "Change linked PC" : "Scan PC code"}</button>{syncHost && <button className="secondary-button" disabled={syncBusy} onClick={() => void syncWithPc()}>{syncBusy ? "Syncing…" : "Sync now"}</button>}{syncHost && <button className="secondary-button" onClick={unlinkPc}>Unlink</button>}</div>{syncStatus && <p className="sync-status">{syncStatus}</p>}</div> : <p>Open AXIVESTRA on Windows to display the link code.</p>}</div><div className="settings-card" id="settings-audit"><h3>Local audit history</h3><p>Tracks creation, edits and deletions for properties, contacts, tasks, financial transactions, risks and approvals on this device. The log records record labels and IDs, not the private field contents. This is a local activity history, not a tamper-proof or multi-user compliance audit.</p><div className="settings-actions"><button className="secondary-button" onClick={()=>{const blob=new Blob([JSON.stringify(auditEvents,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`axivestra-audit-${today}.json`;a.click();URL.revokeObjectURL(url);}}>Export audit log</button></div>{auditEvents.length ? <div className="audit-event-list">{auditEvents.slice(0,50).map(event=><article className="audit-event-row" key={event.id}><span className={`audit-event-action audit-${event.action}`}>{event.action}</span><div><strong>{event.entity}: {event.label}</strong><small>{event.recordId} · {new Date(event.at).toLocaleString("en-IN")}</small></div></article>)}</div> : <p>No changes have been recorded yet. New record changes will appear here.</p>}</div></div></section>}
           <footer className="footer"><span>AXIVESTRA © 2026</span><span>{company ? `Company cloud mode · ${company.role.replace("_"," ")} access` : personalUserId ? "Personal cloud mode · private account" : "Local-first mode · optional trusted-network sync"}</span></footer>
         </div>
       </section>
-      {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} availableModules={modules} customModules={customModules} properties={properties} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} onSave={saveProperty} onCancel={()=>closePropertyForm()}/></Modal>}
+      {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} availableModules={modules} customModules={customModules} properties={properties} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} locationPrefill={whatsAppLocationPrefill} onSave={value=>{saveProperty(value);setWhatsAppLocationPrefill(null);}} onCancel={()=>{setWhatsAppLocationPrefill(null);closePropertyForm();}}/></Modal>}
       {showContactForm && <Modal title={editingContact ? "Edit contact" : "Add contact"} onClose={()=>closeContactForm()}><ContactForm initial={editingContact} onSave={saveContact} onCancel={()=>closeContactForm()}/></Modal>}
-      {showTaskForm && <Modal title={editingTask ? "Edit scheduled task" : "Schedule a one-time task"} onClose={()=>closeTaskForm()}><TaskForm properties={properties} contacts={contacts} initial={editingTask} defaultValues={taskPrefill} onSave={saveTask} onCancel={()=>closeTaskForm()}/></Modal>}
+      {showTaskForm && <Modal title={editingTask ? "Edit scheduled task" : "Schedule a one-time task"} onClose={()=>closeTaskForm()}><TaskForm properties={properties} contacts={contacts} modules={modules.map(item=>item.name)} requireAssignee={active === "Work Assignment Directory"} initial={editingTask} defaultValues={taskPrefill} onSave={saveTask} onCancel={()=>closeTaskForm()}/></Modal>}
       {showFollowUpForm && <Modal title={editingFollowUp ? "Edit follow-up" : "Add follow-up"} onClose={closeFollowUpForm} className="ax-followup-modal"><FollowUpForm properties={properties} contacts={contacts} defaultPropertyId={editingFollowUp?.record.id || followUpDefault?.propertyId} defaultContactId={followUpDefault?.contactId} initial={editingFollowUp?.entry} onSave={saveFollowUp} onCancel={closeFollowUpForm}/></Modal>}
       {showFinancialForm && <Modal title={editingFinancial ? "Edit financial transaction" : "Add financial transaction"} onClose={()=>closeFinancialForm()}><FinancialForm properties={properties} contacts={contacts} initial={editingFinancial} onSave={saveFinancial} onCancel={()=>closeFinancialForm()}/></Modal>}
       {showRiskForm && <Modal title="Log a risk" onClose={()=>setShowRiskForm(false)}><RiskForm properties={properties} contacts={contacts} onSave={saveRisk} onCancel={()=>setShowRiskForm(false)}/></Modal>}
@@ -3050,7 +3373,41 @@ function RelationshipHub({properties,contacts,tasks,financials,today,onEditPrope
   </section>;
 }
 
-function Stat({label,value,icon}:{label:string;value:number|string;icon:ReactNode}) { return <div className="stat-card"><span>{icon}</span><div><strong>{value}</strong><small>{label}</small></div></div>; }
+function Stat({label,value,icon}:{label:string;value:number|string;icon:ReactNode}) {
+  const valueRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const element = valueRef.current;
+    if (!element) return;
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      element.textContent = String(value);
+      delete element.dataset.current;
+      return;
+    }
+    const target = value;
+    const current = Number(element.dataset.current ?? 0);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const format = (number: number) => new Intl.NumberFormat("en-IN").format(number);
+    if (reduced || !Number.isFinite(current) || current === target) {
+      element.textContent = format(target);
+      element.dataset.current = String(target);
+      return;
+    }
+    const started = performance.now();
+    const duration = 360;
+    let frame = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const next = Math.round(current + (target - current) * eased);
+      element.textContent = format(next);
+      element.dataset.current = String(next);
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <div className="stat-card"><span>{icon}</span><div><strong><span ref={valueRef}>{typeof value === "number" ? "0" : value}</span></strong><small>{label}</small></div></div>;
+}
 function Empty({icon,title,text,action,onClick}:{icon:ReactNode;title:string;text:string;action:string;onClick:()=>void}) { return <div className="empty-state"><div className="empty-icon">{icon}</div><strong>{title}</strong><p>{text}</p><button className="secondary-button" onClick={onClick}><Plus size={15}/>{action}</button></div>; }
 function TaskList({tasks,toggle,remove,edit,onWhatsApp}:{tasks:TaskRecord[];toggle:(id:string)=>void;remove:(id:string)=>void;edit?:(task:TaskRecord)=>void;onWhatsApp?:(contactId?:string,propertyId?:string,taskId?:string,taskTitle?:string)=>void}) {
   return <div className="task-list">{tasks.map(t=><article className={`task-row ${t.done?"task-done":""}`} key={t.id}><button className="task-check" onClick={()=>toggle(t.id)} aria-label={t.done?"Mark incomplete":"Mark complete"}><CircleCheck size={20}/></button><div className="task-details"><strong>{t.title}</strong><p><CalendarDays size={14}/>{t.date} <span>•</span> {t.time} <span>•</span> {t.type}</p>{t.property&&<small>Deal: {t.property}</small>}{t.contactName&&<small>Contact: {t.contactName}</small>}{t.notes&&<small>{t.notes}</small>}</div>{edit && <button className="edit-button" onClick={()=>edit(t)} aria-label={`Edit ${t.title}`}><Pencil size={15}/></button>}{onWhatsApp && t.contactId && <button className="edit-button" onClick={()=>onWhatsApp(t.contactId,t.propertyId,t.id,t.title)} aria-label={`Schedule WhatsApp for ${t.title}`} title="Schedule WhatsApp"><MessageCircle size={15}/></button>}<button className="delete-button" onClick={()=>remove(t.id)} aria-label="Delete task"><Trash2 size={15}/></button></article>)}</div>;
@@ -3147,9 +3504,9 @@ function parseShareAllocations(raw?: string): ShareAllocationDraft[] {
     });
   } catch { return []; }
 }
-function PropertyForm({defaultModule,availableModules,customModules=[],properties=[],contacts,groups,initial,onSave,onCancel}:{defaultModule:string;availableModules:Array<{name:string;description?:string}>;customModules?:CustomModuleDefinition[];properties?:PropertyRecord[];contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
+function PropertyForm({defaultModule,availableModules,customModules=[],properties=[],contacts,groups,initial,locationPrefill,onSave,onCancel}:{defaultModule:string;availableModules:Array<{name:string;description?:string}>;customModules?:CustomModuleDefinition[];properties?:PropertyRecord[];contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;locationPrefill?:SelectedRecordLocation|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState({
-    title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? "",
+    title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? locationPrefill?.address ?? "",
     value:initial?.value ?? "",status:initial?.status ?? "Active",contact:initial?.contact ?? "",
     primaryContactId:initial?.primaryContactId ?? contacts.find(item=>item.name.trim().toLowerCase()===(initial?.contact ?? "").trim().toLowerCase())?.id ?? "",
     targetDeadline:initial?.targetDeadline ?? "",nextFollowUpDate:initial?.nextFollowUpDate ?? "",
@@ -3167,7 +3524,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
         lender:initial.moduleData.lender || initial.moduleData.lenderName || "",
         deedNumber:initial.moduleData.deedNumber || initial.moduleData.registrationNumber || ""
       } : {})
-    } : {}) as Record<string,string>
+    } : locationPrefill ? { __gpsLatitude: locationPrefill.latitude, __gpsLongitude: locationPrefill.longitude, __gpsSource: locationPrefill.source, __gpsCapturedAt: new Date().toISOString() } : {}) as Record<string,string>
   });
   const [shareAllocations,setShareAllocations]=useState<ShareAllocationDraft[]>(()=>{
     const saved=parseShareAllocations(initial?.moduleData?.__shareAllocations);
@@ -3179,13 +3536,163 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     ].filter(row=>row.contactId||row.sharePercent.trim());
   });
   const [amountError,setAmountError]=useState("");
+  const [gpsStatus,setGpsStatus]=useState("");
+  const [mapPickerOpen,setMapPickerOpen]=useState(false);
+  const gpsLatitude=form.moduleData.__gpsLatitude || "";
+  const gpsLongitude=form.moduleData.__gpsLongitude || "";
+  const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
+  const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
+  const applyGpsPosition=(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
+    const latitude=position.coords.latitude.toFixed(7);
+    const longitude=position.coords.longitude.toFixed(7);
+    const accuracy=String(Math.round(position.coords.accuracy));
+    const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
+    setForm(previous=>({...previous,moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsSource:"device",__gpsCapturedAt:capturedAt}}));
+    setGpsStatus("GPS coordinates captured. Review the location before saving the record.");
+  };
+  const captureGps=async()=>{
+    setGpsStatus("Requesting device location…");
+    try{
+      if(Capacitor.isNativePlatform()){
+        let permission=await Geolocation.checkPermissions();
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted") permission=await Geolocation.requestPermissions();
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted") throw new Error("Location permission was denied. Allow location access for AXIVESTRA in Android settings.");
+        const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
+        applyGpsPosition(position);
+      }else{
+        if(!navigator.geolocation) throw new Error("Device location is unavailable in this browser.");
+        const position=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));
+        applyGpsPosition(position);
+      }
+    }catch(error){
+      setGpsStatus(error instanceof Error ? error.message : "Could not capture device location. Check permission and GPS settings.");
+    }
+  };
+  const applyMapLocation=(location:SelectedRecordLocation)=>{
+    const capturedAt=new Date().toISOString();
+    setForm(previous=>({...previous,location:location.address || previous.location,moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:capturedAt}}));
+    setMapPickerOpen(false);
+    setGpsStatus("Location selected. Coordinates and address will be saved with this module record.");
+  };
+  const clearGps=()=>{
+    setForm(previous=>{
+      const moduleData={...previous.moduleData};
+      ["__gpsLatitude","__gpsLongitude","__gpsAccuracyMeters","__gpsSource","__gpsCapturedAt"].forEach(key=>delete moduleData[key]);
+      return {...previous,moduleData};
+    });
+    setGpsStatus("GPS location removed from this record.");
+  };
+
+  const [formStep,setFormStep]=useState(0);
+  const [showBlankFieldsOnly,setShowBlankFieldsOnly]=useState(false);
+  const [focusModuleFieldKey,setFocusModuleFieldKey]=useState("");
+  const [linkedPropertyQuery,setLinkedPropertyQuery]=useState("");
+  const [locationSuggestionsOpen,setLocationSuggestionsOpen]=useState(false);
+  const normalizedLocationQuery = normalizeSearchText(form.location);
+  const savedLocationSuggestions = useMemo(() => {
+    if (normalizedLocationQuery.length < 2) return [];
+    const frequency = new Map<string, number>();
+    for (const record of properties) {
+      const location = String(record.location || "").trim();
+      if (!location || record.id === initial?.id) continue;
+      frequency.set(location, (frequency.get(location) || 0) + 1);
+    }
+    return Array.from(frequency.entries())
+      .filter(([location]) => normalizeSearchText(location).includes(normalizedLocationQuery) && normalizeSearchText(location) !== normalizedLocationQuery)
+      .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+      .slice(0, 6)
+      .map(([location, count]) => ({ location, count }));
+  }, [properties, initial?.id, normalizedLocationQuery]);
+  const propertyFormScrollRef=useRef<HTMLFormElement|null>(null);
+  const propertyFormSteps=[
+    {id:"overview",nav:"Overview",title:"Record overview",description:"Name the matter and choose its workspace. Location and value can be added now or later."},
+    {id:"people",nav:"People",title:"People & relationships",description:"Connect the primary contact, stakeholders, role-specific parties and WhatsApp groups."},
+    {id:"property",nav:"Property",title:"Property & collateral",description:"Capture title/asset identifiers and link existing property records without duplicating them."},
+    {id:"terms",nav:"Terms",title:"Valuation & module terms",description:"Capture commercial terms, financial figures, module-specific terms, milestones and supporting references."},
+    {id:"review",nav:"Review",title:"Next steps & save",description:"Set deadlines, allocate ownership where applicable, add notes and save the record."}
+  ];
+
+  const renderModuleField=(field:ModuleField)=><div className="ax-module-dynamic-field" key={field.key} data-field-key={field.key} data-field-complete={String(Boolean(String(form.moduleData[field.key] ?? "").trim()))} data-field-required={String(Boolean(isCustomModule && field.required))}>{field.type==="contact" ? <SearchableContactPicker label={field.label} contacts={contacts} value={form.moduleData[field.key] ?? ""} placeholder={field.placeholder || "Link a saved contact"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:String(value)}}))}/> : field.type==="contacts" ? <SearchableContactPicker label={field.label} contacts={contacts} multiple value={(form.moduleData[field.key] ?? "").split(",").filter(Boolean)} placeholder={field.placeholder || "Link one or more saved contacts"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))}/> : <label>{field.label}{field.options ? <select  value={form.moduleData[field.key] ?? ""} onChange={event=>field.key==="sharingRatioPreset"?applyShareRatio(event.target.value):setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))}><option value="">Select…</option>{field.options.map(option=><option key={option}>{option}</option>)}</select> : field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : field.type==="textarea" ? <textarea required={Boolean(isCustomModule && field.required)} rows={3} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/> : <input required={Boolean(isCustomModule && field.required)} type={field.type==="number" || field.type==="date" ? field.type : "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>}</div>;
+  const sharingFieldGroups=[
+    {title:"Ownership & transfer",description:"Property type, share structure, consideration and transfer instrument.",keys:["propertyType","sharingArrangement","sharingRatioPreset","giftAmount","considerationAmount","transferInstrument","transferStatus"]},
+    {title:"Mortgage & loan",description:"Mortgage structure, lender exposure, repayment and existing charges.",keys:["mortgageType","loanArrangement","lender","loanAmount","outstandingLoanAmount","interestRate","emi","loanTenureMonths","encumbranceStatus"]},
+    {title:"Registration & settlement",description:"Deed identifiers, registration costs, recorded values and settlement evidence.",keys:["deedNumber","registrationDate","stampDutyAndFees","registeredDeedValue","marketValue","settlementType","settlementStatus","settlementDate","settlementReference"]}
+  ];
+  const groupedSharingKeys=new Set(sharingFieldGroups.flatMap(group=>group.keys));
+
+  const goToFormStep=(next:number)=>{
+    // Keep form navigation synchronous and independent of field completion.
+    // Browser view transitions can briefly intercept taps while React replaces
+    // a long form step on mobile, so this control uses a direct state change.
+    setAmountError("");
+    setFormStep(Math.max(0,Math.min(propertyFormSteps.length-1,next)));
+  };
+  useEffect(()=>{
+    const form=propertyFormScrollRef.current;
+    if(!form)return;
+    form.scrollTop=0;
+    const modal=form.closest<HTMLElement>(".modal.module-record-modal");
+    if(modal)modal.scrollTop=0;
+  },[formStep]);
+  const availableLinkedProperties=properties.filter(property=>property.id!==initial?.id);
+  const visibleLinkedProperties=availableLinkedProperties.filter(property=>{const query=linkedPropertyQuery.trim().toLocaleLowerCase();return !query || [property.title,property.module,property.location,property.surveyNumber].join(" ").toLocaleLowerCase().includes(query);});
   const update=(key:string,value:string)=>{setForm(previous=>({...previous,[key]:value}));if(key==="value" || key==="ratePerUnit")setAmountError("");};
   const selectedFields=moduleFields[form.module] ?? customModules.find(item=>item.name===form.module)?.fields ?? [];
   const isCustomModule=customModules.some(item=>item.name===form.module);
   const PROPERTY_LINK_MODULES=["Property Loans","Housing Loan","Unsecured Company Loan","JV / JDA / JD","Sharing Property","Commercial Land"];
   const linkedPropertyIds=(form.moduleData.__associatedPropertyIds || "").split(",").map(id=>id.trim()).filter(Boolean);
   const universalAmountKeys = new Set(["srRate","marketRatePerUnit","settlementAmount"]);
-  const visibleSelectedFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
+  const availableModuleFields = selectedFields.filter(field=>!universalAmountKeys.has(field.key));
+  const visibleSelectedFields = availableModuleFields;
+  const visibleSelectedFieldKeys = new Set(visibleSelectedFields.map(field=>field.key));
+  const moduleFieldIsComplete=(field:ModuleField)=>Boolean(String(form.moduleData[field.key] ?? "").trim());
+  const completedModuleFieldCount=visibleSelectedFields.filter(moduleFieldIsComplete).length;
+  const blankModuleFieldCount=visibleSelectedFields.length-completedModuleFieldCount;
+  const requiredModuleFieldsRemaining=isCustomModule?visibleSelectedFields.filter(field=>field.required && !moduleFieldIsComplete(field)):[];
+  const displayModuleFields=(fields:ModuleField[])=>showBlankFieldsOnly?fields.filter(field=>!moduleFieldIsComplete(field)):fields;
+  const ungroupedSharingFields=visibleSelectedFields.filter(field=>!groupedSharingKeys.has(field.key));
+  const moduleFieldGroupDefinitions=[
+    {title:"Parties & identification",description:"People, organisations, asset identifiers, account and case references.",matches:/(contact|borrower|lender|owner|buyer|seller|landowner|developer|party|person|company|entity|address|location|survey|title|name|applicant|counterparty|founder|promoter|investor|beneficial|fund|portfolio|sector|stage|instrument|ticker|security|isin|case|court|counsel|kyc|classification|legalstructure)/i},
+    {title:"Financial & commercial terms",description:"Amounts, pricing, valuation, credit, repayment and commercial terms.",matches:/(amount|value|rate|price|cost|fee|loan|emi|interest|payment|consideration|rent|deposit|share|percent|capital|investment|revenue|income|expense|balance|valuation|premium)/i},
+    {title:"Dates, status & documentation",description:"Milestones, workflow status, registrations, agreements and references.",matches:/(date|deadline|status|stage|deed|document|registration|reference|court|case|agreement|expiry|tenure|period|approval|filing|due)/i}
+  ];
+  // Assign each configured field to the first matching group only. This prevents
+  // overlapping terms (for example, lender or owner-share fields) from rendering twice.
+  const assignedModuleFieldKeys=new Set<string>();
+  const moduleFieldGroups=moduleFieldGroupDefinitions.map(group=>({...group,fields:visibleSelectedFields.filter(field=>{
+    if(assignedModuleFieldKeys.has(field.key) || !group.matches.test(field.label+" "+field.key))return false;
+    assignedModuleFieldKeys.add(field.key);
+    return true;
+  })}));
+  const moduleGroupedKeys=new Set(moduleFieldGroups.flatMap(group=>group.fields.map(field=>field.key)));
+  const additionalModuleFields=visibleSelectedFields.filter(field=>!moduleGroupedKeys.has(field.key));
+  const moduleReferenceFields=moduleFieldGroups[0]?.fields ?? [];
+  const moduleTermGroups=moduleFieldGroups.slice(1);
+  const firstRelevantModuleGroupIndex=moduleTermGroups.findIndex(group=>group.fields.length>0);
+  const firstRelevantSharingGroupIndex=sharingFieldGroups.findIndex(group=>visibleSelectedFields.some(field=>group.keys.includes(field.key)));
+  const firstIncompleteModuleGroupIndex=moduleTermGroups.findIndex(group=>group.fields.some(field=>!moduleFieldIsComplete(field)));
+  const firstIncompleteSharingGroupIndex=sharingFieldGroups.findIndex(group=>group.keys.some(key=>visibleSelectedFields.some(field=>field.key===key&&!moduleFieldIsComplete(field))));
+  const focusFirstRequiredModuleField=()=>{
+    const first=requiredModuleFieldsRemaining[0];
+    if(!first)return;
+    setShowBlankFieldsOnly(true);setFocusModuleFieldKey(first.key);goToFormStep(3);
+  };
+  useEffect(()=>{
+    if(formStep!==3 || !focusModuleFieldKey)return;
+    const frame=window.requestAnimationFrame(()=>{
+      const root=propertyFormScrollRef.current;
+      const wrappers=root?Array.from(root.querySelectorAll<HTMLElement>("[data-field-key]")):[];
+      const wrapper=wrappers.find(item=>item.dataset.fieldKey===focusModuleFieldKey);
+      if(wrapper){
+        wrapper.closest("details")?.setAttribute("open","");
+        const control=wrapper.querySelector<HTMLElement>("input:not([type=hidden]),select,textarea,button,[tabindex='0']");
+        control?.focus();
+        control?.scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+      }
+      setFocusModuleFieldKey("");
+    });
+    return ()=>window.cancelAnimationFrame(frame);
+  },[formStep,focusModuleFieldKey,showBlankFieldsOnly]);
   const applyShareRatio=(value:string)=>{
     setForm(previous=>({...previous,moduleData:{...previous.moduleData,sharingRatioPreset:value}}));
     const ratio=value.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
@@ -3200,7 +3707,8 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   };
   const saveRecord=(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
-    if(!form.title.trim())return;
+    if(formStep<propertyFormSteps.length-1){goToFormStep(formStep+1);return;}
+    if(!form.title.trim()){setFormStep(0);setAmountError("Enter a record / deal name before saving.");return;}
     const normalizedValue=normalizeIndianAmount(form.value);
     const normalizedRate=normalizeIndianAmount(form.ratePerUnit);
     const normalizedMarketRate=normalizeIndianAmount(form.moduleData.marketRatePerUnit ?? "");
@@ -3235,10 +3743,16 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     normalizedModuleData.__associatedPropertyIds=Array.from(new Set(linkedPropertyIds.filter(id=>properties.some(property=>property.id===id && property.id!==initial?.id)))).join(",");
     normalizedModuleData.__primaryContactIds=Array.from(new Set([form.primaryContactId || "", ...String(normalizedModuleData.__primaryContactIds || "").split(",")].map(id=>id.trim()).filter(id=>contacts.some(contact=>contact.id===id)))).join(",");
     normalizedModuleData.__followUpContactIds=Array.from(new Set(String(normalizedModuleData.__followUpContactIds || "").split(",").map(id=>id.trim()).filter(id=>contacts.some(contact=>contact.id===id)))).join(",");
-    normalizedModuleData.__primaryWhatsAppGroupIds=Array.from(new Set(String(normalizedModuleData.__primaryWhatsAppGroupIds || "").split(",").map(id=>id.trim()).filter(id=>groups.some(group=>group.id===id)))).join(",");
-    normalizedModuleData.__followUpWhatsAppGroupIds=Array.from(new Set(String(normalizedModuleData.__followUpWhatsAppGroupIds || "").split(",").map(id=>id.trim()).filter(id=>groups.some(group=>group.id===id)))).join(",");
+    const primaryGroupIds=Array.from(new Set([...String(normalizedModuleData.__primaryWhatsAppGroupIds || "").split(","),...String(normalizedModuleData.__primaryGroupIds || "").split(",")].map(id=>id.trim()).filter(id=>groups.some(group=>group.id===id)))).join(",");
+    const followUpGroupIds=Array.from(new Set([...String(normalizedModuleData.__followUpWhatsAppGroupIds || "").split(","),...String(normalizedModuleData.__followUpGroupIds || "").split(",")].map(id=>id.trim()).filter(id=>groups.some(group=>group.id===id)))).join(",");
+    normalizedModuleData.__primaryWhatsAppGroupIds=primaryGroupIds;
+    normalizedModuleData.__primaryGroupIds=primaryGroupIds;
+    normalizedModuleData.__followUpWhatsAppGroupIds=followUpGroupIds;
+    normalizedModuleData.__followUpGroupIds=followUpGroupIds;
     for(const field of selectedFields){
-      if(field.required && !String(normalizedModuleData[field.key] ?? "").trim()) invalidLabels.push(field.label + " (required)");
+      // Hidden fields stay in moduleData unchanged and do not block this save.
+      if(!visibleSelectedFieldKeys.has(field.key))continue;
+      if(isCustomModule && field.required && !String(normalizedModuleData[field.key] ?? "").trim()) invalidLabels.push(field.label + " (required)");
       if(field.type==="contact"){
         const linkedId=String(normalizedModuleData[field.key] || "");
         normalizedModuleData["__contact_custom_" + field.key]=contacts.some(contact=>contact.id===linkedId)?linkedId:"";
@@ -3258,54 +3772,142 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     }
     if(invalidLabels.length){
       setAmountError("Check these fields: "+invalidLabels.join(", ")+". INR values accept thousand, lakh or crore shorthand.");
+      setFormStep(invalidLabels.some(label=>label.startsWith("Owner allocations"))?4:invalidLabels.includes("Headline value / exposure")?0:3);
       return;
     }
     setAmountError("");
     onSave({...form,value:normalizedValue ?? "",ratePerUnit:normalizedRate ?? "",moduleData:normalizedModuleData});
   };
-  return <form className="form-card module-record-form" onSubmit={saveRecord}>
-    <div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Use the same contact record across every business module. This creates a reusable link across the workspace.</p></div>
-    <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
-    <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
-    <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div>
-    <div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
-      <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
-      <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>
+  return <form ref={propertyFormScrollRef} className="form-card module-record-form ax-property-wizard" onSubmit={saveRecord}>
+    <div className="ax-property-wizard-head">
+      <div className="ax-property-wizard-head__copy">
+        <span className="section-kicker">RECORD BUILDER · STEP {formStep+1} OF 5</span>
+        <strong data-testid="property-form-step-title">{propertyFormSteps[formStep].title}</strong>
+        <p>{propertyFormSteps[formStep].description}</p>
+      </div>
+      <div className="ax-property-wizard-progress" role="progressbar" aria-label="Record form progress" aria-valuemin={1} aria-valuemax={5} aria-valuenow={formStep+1}><span style={{width:((formStep+1)/propertyFormSteps.length*100)+"%"}}/></div>
+      <nav className="ax-property-wizard-steps" aria-label="Record form steps">
+        {propertyFormSteps.map((step,index)=><button type="button" key={step.id} className={formStep===index?"active":formStep>index?"complete":""} aria-current={formStep===index?"step":undefined} aria-label={"Step "+(index+1)+": "+step.nav} onClick={()=>goToFormStep(index)}><small>{String(index+1).padStart(2,"0")}</small><span>{step.nav}</span></button>)}
+      </nav>
     </div>
-    <div className="form-two"><label>Record status<select value={form.status} onChange={event=>update("status",event.target.value)}>{["Active","Under review","Negotiation","On hold","Completed","Closed","Filed","Awaiting documents","Due diligence","Term sheet","Disbursed","Repayment","Default","Hearing scheduled","Settled"].map(status=><option key={status}>{status}</option>)}</select></label><SearchableContactPicker label="Primary contact" contacts={contacts} value={form.primaryContactId || ""} placeholder="No contact linked" onChange={value=>{const id=String(value);setForm(previous=>({...previous,primaryContactId:id,contact:contacts.find(item=>item.id===id)?.name ?? ""}));}}/></div>
+    {amountError && <p className="ax-inr-amount-error" role="alert">{amountError}</p>}
+{formStep===0 && <section className="ax-property-wizard-page" data-wizard-step="overview"><div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Use the same contact record across every business module. This creates a reusable link across the workspace.</p></div>
+    <div className="ax-gps-capture" data-testid="module-gps-capture">
+      <div><strong>GPS site / meeting location</strong><small>Capture coordinates for this {form.module} record, or choose a site from the map. Permission is requested only when you tap the button.</small></div>
+      <button type="button" className="secondary-button" onClick={()=>void captureGps()}><MapPin size={14}/> Capture GPS location</button>
+      <button type="button" className="secondary-button" onClick={()=>setMapPickerOpen(open=>!open)}><MapPin size={14}/>{mapPickerOpen?"Hide map":"Open map & choose address"}</button>
+      {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>{gpsAccuracy ? "Accuracy ±"+gpsAccuracy+" m · " : ""}{gpsCapturedAt ? "Captured "+new Date(gpsCapturedAt).toLocaleString() : "Location saved"}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
+      {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
+      {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
+    </div>
+    <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
+    <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));setFormStep(0);setLinkedPropertyQuery("");setShowBlankFieldsOnly(false);setFocusModuleFieldKey("");}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
+    <div className="form-two">
+      <div className="ax-location-field">
+        <label htmlFor="ax-property-location">Location / jurisdiction</label>
+        <input id="ax-property-location" role="combobox" aria-autocomplete="list" aria-expanded={locationSuggestionsOpen && savedLocationSuggestions.length > 0} aria-controls="ax-property-location-options" value={form.location} onFocus={()=>setLocationSuggestionsOpen(true)} onBlur={()=>setLocationSuggestionsOpen(false)} onChange={event=>{update("location",event.target.value);setLocationSuggestionsOpen(true);}} placeholder="City, state, country or court"/>
+        {locationSuggestionsOpen && savedLocationSuggestions.length > 0 && <div id="ax-property-location-options" className="ax-location-field__options" role="listbox" aria-label="Locations already saved in this workspace">
+          {savedLocationSuggestions.map(item=><button type="button" role="option" aria-selected={false} key={item.location} onMouseDown={event=>event.preventDefault()} onClick={()=>{update("location",item.location);setLocationSuggestionsOpen(false);}}><span>{item.location}</span><small>{item.count} saved record{item.count===1?"":"s"}</small></button>)}
+        </div>}
+        <small className="ax-location-field__help">Suggestions are drawn from saved records in this workspace. No external address is invented.</small>
+      </div>
+      <label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label>
+    </div>
+    <section className="ax-property-live-preview" aria-label="Live record preview" aria-live="polite">
+      <div><span>LIVE RECORD PREVIEW</span><strong>{form.title.trim() || "Untitled record"}</strong><small>{form.module} · {form.location.trim() || "Location not entered"}</small></div>
+      <div><span>HEADLINE VALUE / EXPOSURE</span><strong>{form.value.trim() ? (parseIndianAmount(form.value) === null ? "Check amount format" : formatIndianCompactAmount(parseIndianAmount(form.value)!)) : "Not entered"}</strong><small>Preview only; the saved record remains the source of truth.</small></div>
+    </section>
+  </section>}
+{formStep===1 && <section className="ax-property-wizard-page" data-wizard-step="people"><div className="form-two"><label>Record status<select value={form.status} onChange={event=>update("status",event.target.value)}>{["Active","Under review","Negotiation","On hold","Completed","Closed","Filed","Awaiting documents","Due diligence","Term sheet","Disbursed","Repayment","Default","Hearing scheduled","Settled"].map(status=><option key={status}>{status}</option>)}</select></label><SearchableContactPicker label="Primary contact" contacts={contacts} value={form.primaryContactId || ""} placeholder="No contact linked" onChange={value=>{const id=String(value);setForm(previous=>({...previous,primaryContactId:id,contact:contacts.find(item=>item.id===id)?.name ?? ""}));}}/></div>
     {form.contact && !form.primaryContactId && <p className="form-help">This older record has a contact name but no linked contact entry yet. Add/select the person in Contacts to create the connection.</p>}
     <SearchableContactPicker label="Other linked stakeholders (select multiple)" contacts={contacts} multiple value={(form.moduleData.__linkedContactIds ?? "").split(",").filter(Boolean)} placeholder="Search names to add stakeholders…" onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__linkedContactIds:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))} help="Use contact roles to capture borrowers, lenders, owners, brokers, lawyers, loan officers and other stakeholders on the same deal."/>
-    <SearchableContactPicker label="Follow-up contacts (multiple people)" contacts={contacts} multiple value={(form.moduleData.__followUpContactIds ?? "").split(",").filter(Boolean)} placeholder="Search people responsible for the next follow-up…" onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__followUpContactIds:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))} help="Add every person who must be contacted for this record. This is saved separately from the primary contact and other stakeholders."/>
-    {groups.length>0 && <div className="ax-record-group-links">
-      <div className="form-section-title"><span className="section-kicker">WHATSAPP GROUP LINKS</span><p>Attach saved WhatsApp groups to this record. These links power primary-group and follow-up-group filters in Intelligence Hub and Follow-up Registry.</p></div>
-      {([{key:"__primaryGroupIds",label:"Primary groups"},{key:"__followUpGroupIds",label:"Follow-up groups"}] as const).map(config=>{
-        const selected=(form.moduleData[config.key]||"").split(",").map(id=>id.trim()).filter(Boolean);
-        const setSelected=(ids:string[])=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[config.key]:ids.join(",")}}));
-        return <div className="ax-record-group-links__set" key={config.key}>
-          <div><strong>{config.label}</strong><span>{selected.length} selected</span><button type="button" onClick={()=>setSelected(groups.map(group=>group.id))}>Select all</button><button type="button" onClick={()=>setSelected([])}>Clear</button></div>
-          <div className="ax-record-group-links__options">{groups.map(group=><label key={group.id}><input type="checkbox" checked={selected.includes(group.id)} onChange={event=>setSelected(event.target.checked?Array.from(new Set([...selected,group.id])):selected.filter(id=>id!==group.id))}/><span>{group.name}</span></label>)}</div>
-        </div>;
-      })}
-    </div>}
-    {(moduleContactFields[form.module] ?? []).length > 0 && <div className="module-data-section"><div className="form-section-title"><span className="section-kicker">ROLE-SPECIFIC CONTACT LINKS</span><p>Choose the actual saved contact for each role. This makes the lender, borrower, owner and person-to-call traceable across the workspace.</p></div><div className="module-data-grid">{(moduleContactFields[form.module] ?? []).map(field=><SearchableContactPicker key={field.key} label={field.label} contacts={contacts} value={form.moduleData[field.key] ?? ""} placeholder="Not linked" onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:String(value)}}))}/>)}</div></div>}
-    <div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">DEAL DEADLINES & NEXT ACTION</span><p>Use this for loan approval/disbursement deadlines, property registration, document collection or any other module milestone.</p></div>
-      <div className="form-two"><label>Target completion / loan deadline<input type="date" value={form.targetDeadline} onChange={event=>update("targetDeadline",event.target.value)}/></label><label>Next contact / follow-up date<input type="date" value={form.nextFollowUpDate} onChange={event=>update("nextFollowUpDate",event.target.value)}/></label></div>
-      <label>Next action / person to call<input value={form.nextAction} onChange={event=>update("nextAction",event.target.value)} placeholder="e.g. Call loan officer for sanction update; ask client for bank statement"/></label>
-    </div>
-    {["Property Sale","Property Loans","JV / JDA / JD","SR Rate Settlement","Agricultural Land","Commercial Land","House Purchase","Housing Loan","Litigation","Sharing Property"].includes(form.module) && <div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">ASSET & LEGAL DETAILS</span></div>
+    <SearchableContactPicker label="Follow-up contacts (multiple people)" contacts={contacts} multiple value={(form.moduleData.__followUpContactIds ?? "").split(",").filter(Boolean)} placeholder="Search people responsible for the next follow-up…" onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__followUpContactIds:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))} help="Add every person who must be contacted for this record. This is saved separately from the primary contact and other stakeholders."/>{(moduleContactFields[form.module] ?? []).length > 0 && <div className="module-data-section"><div className="form-section-title"><span className="section-kicker">ROLE-SPECIFIC CONTACT LINKS</span><p>Choose the actual saved contact for each role. This makes the lender, borrower, owner and person-to-call traceable across the workspace.</p></div><div className="module-data-grid">{(moduleContactFields[form.module] ?? []).map(field=><SearchableContactPicker key={field.key} label={field.label} contacts={contacts} value={form.moduleData[field.key] ?? ""} placeholder="Not linked" onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:String(value)}}))}/>)}</div></div>}{groups.length>0 && <div className="ax-record-group-links"><div className="form-section-title"><span className="section-kicker">WHATSAPP GROUP LINKS</span><p>Choose the primary and follow-up groups connected to this record.</p></div>
+      {([{key:"__primaryWhatsAppGroupIds",legacyKey:"__primaryGroupIds",label:"Primary groups"},{key:"__followUpWhatsAppGroupIds",legacyKey:"__followUpGroupIds",label:"Follow-up groups"}] as const).map(config=>{const selected=Array.from(new Set([...String(form.moduleData[config.key]||"").split(","),...String(form.moduleData[config.legacyKey]||"").split(",")].map(id=>id.trim()).filter(Boolean)));const setSelected=(ids:string[])=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[config.key]:ids.join(","),[config.legacyKey]:ids.join(",")}}));return <div className="ax-record-group-links__set" key={config.key}><div><strong>{config.label}</strong><span>{selected.length} selected</span><button type="button" onClick={()=>setSelected(groups.map(group=>group.id))}>Select all</button><button type="button" onClick={()=>setSelected([])}>Clear</button></div><div className="ax-record-group-links__options">{groups.map(group=><label key={group.id}><input type="checkbox" checked={selected.includes(group.id)} onChange={event=>setSelected(event.target.checked?Array.from(new Set([...selected,group.id])):selected.filter(id=>id!==group.id))}/><span>{group.name}</span></label>)}</div></div>;})}
+    </div>}</section>}
+{formStep===2 && <section className="ax-property-wizard-page" data-wizard-step="property">{["Property Sale","Property Loans","JV / JDA / JD","SR Rate Settlement","Agricultural Land","Commercial Land","House Purchase","Housing Loan","Litigation","Sharing Property"].includes(form.module) && <div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">ASSET & LEGAL DETAILS</span></div>
       <div className="form-two"><label>Survey number / property ID<input value={form.surveyNumber} onChange={event=>update("surveyNumber",event.target.value)} placeholder="Survey / PID / khata no."/></label><label>Ownership / parties<input value={form.ownershipDetails} onChange={event=>update("ownershipDetails",event.target.value)} placeholder="Owner / co-owners / parties"/></label></div>
       <div className="form-two"><label>Land / built-up area<input type="number" min="0" step="0.0001" value={form.areaValue} onChange={event=>update("areaValue",event.target.value)} placeholder="Area"/></label><label>Area unit<select value={form.areaUnit} onChange={event=>update("areaUnit",event.target.value)}>{["sq ft","sq yd","sq m","acre","gunta","hectare","cent"].map(unit=><option key={unit}>{unit}</option>)}</select></label></div>
       <label>Dimensions / boundary notes<input value={form.dimensions} onChange={event=>update("dimensions",event.target.value)} placeholder="e.g. 30 × 40 ft; east road"/></label>
-    </div>}
-    <div className="module-data-section ax-custom-contact-links"><div className="form-section-title"><span className="section-kicker">CONTACT & FOLLOW-UP LINKS</span><p>Keep the primary stakeholder and follow-up people connected to their saved contact records.</p></div>
-      <SearchableContactPicker label="Follow-up contacts" contacts={contacts} multiple value={(form.moduleData.__followUpContactIds || "").split(",").filter(Boolean)} placeholder="Add people responsible for follow-up" onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__followUpContactIds:(Array.isArray(value)?value:[String(value)]).join(",")}}))}/>
+    </div>}{(PROPERTY_LINK_MODULES.includes(form.module) || isCustomModule) && <div className="module-data-section ax-associated-property-links">
+  <div className="form-section-title"><span className="section-kicker">LINKED PROPERTY / COLLATERAL</span><p>Connect existing assets to this workspace record without duplicating or moving their source records.</p></div>
+  {availableLinkedProperties.length===0 ? <p className="ax-associated-property-empty">No saved property records are available to link yet. Add an asset record first; you can return here to associate it later.</p> : <div className="ax-associated-property-picker">
+    <label>Search saved properties<input type="search" value={linkedPropertyQuery} onChange={event=>setLinkedPropertyQuery(event.target.value)} placeholder="Search by property, module or location…"/></label>
+    <div className="ax-associated-property-picker__options" role="group" aria-label="Available properties and collateral">
+      {visibleLinkedProperties.length ? visibleLinkedProperties.map(property=><label className="ax-associated-property-option" key={property.id}>
+        <input type="checkbox" checked={linkedPropertyIds.includes(property.id)} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__associatedPropertyIds:event.target.checked?Array.from(new Set([...linkedPropertyIds,property.id])).join(","):linkedPropertyIds.filter(id=>id!==property.id).join(",")}}))}/>
+        <span><strong>{property.title}</strong><small>{property.module}{property.location ? " · "+property.location : ""}</small></span>
+      </label>) : <p className="ax-associated-property-empty">No properties match this search.</p>}
     </div>
-    {groups.length>0 && <div className="ax-record-group-links"><div className="form-section-title"><span className="section-kicker">WHATSAPP GROUP LINKS</span><p>Choose the primary and follow-up groups connected to this record.</p></div>
-      {([{key:"__primaryWhatsAppGroupIds",label:"Primary groups"},{key:"__followUpWhatsAppGroupIds",label:"Follow-up groups"}] as const).map(config=>{const selected=(form.moduleData[config.key]||"").split(",").map(id=>id.trim()).filter(Boolean);const setSelected=(ids:string[])=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[config.key]:ids.join(",")}}));return <div className="ax-record-group-links__set" key={config.key}><div><strong>{config.label}</strong><span>{selected.length} selected</span><button type="button" onClick={()=>setSelected(groups.map(group=>group.id))}>Select all</button><button type="button" onClick={()=>setSelected([])}>Clear</button></div><div className="ax-record-group-links__options">{groups.map(group=><label key={group.id}><input type="checkbox" checked={selected.includes(group.id)} onChange={event=>setSelected(event.target.checked?Array.from(new Set([...selected,group.id])):selected.filter(id=>id!==group.id))}/><span>{group.name}</span></label>)}</div></div>;})}
-    </div>}
-    {visibleSelectedFields.length>0 && <div className="module-data-section"><div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} WORKSHEET</span><p>Structured fields for this workflow. Fields are saved with the record. INR amounts accept thousand, lakh and crore shorthand.</p></div><div className="module-data-grid">{visibleSelectedFields.map(field=><div className="ax-module-dynamic-field" key={field.key}>{field.type==="contact" ? <SearchableContactPicker label={field.label} contacts={contacts} value={form.moduleData[field.key] ?? ""} placeholder={field.placeholder || "Link a saved contact"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:String(value)}}))}/> : field.type==="contacts" ? <SearchableContactPicker label={field.label} contacts={contacts} multiple value={(form.moduleData[field.key] ?? "").split(",").filter(Boolean)} placeholder={field.placeholder || "Link one or more saved contacts"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:(Array.isArray(value)?value:[String(value)]).filter(Boolean).join(",")}}))}/> : <label>{field.label}{field.options ? <select required={Boolean(field.required)} value={form.moduleData[field.key] ?? ""} onChange={event=>field.key==="sharingRatioPreset"?applyShareRatio(event.target.value):setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))}><option value="">Select…</option>{field.options.map(option=><option key={option}>{option}</option>)}</select> : field.type==="number" && field.label.includes("₹") ? <IndianAmountInput value={form.moduleData[field.key] ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:value}}));}} placeholder={field.placeholder}/> : field.type==="textarea" ? <textarea required={Boolean(field.required)} rows={3} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/> : <input required={Boolean(field.required)} type={field.type==="number" || field.type==="date" ? field.type : "text"} min={field.type==="number" ? "0" : undefined} step={field.type==="number" ? "any" : undefined} value={form.moduleData[field.key] ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,[field.key]:event.target.value}}))} placeholder={field.placeholder}/>}</label>}</div>)}</div></div>}
-    {(PROPERTY_LINK_MODULES.includes(form.module) || isCustomModule) && <div className="module-data-section ax-associated-property-links"><div className="form-section-title"><span className="section-kicker">LINKED PROPERTY / COLLATERAL</span><p>Connect existing assets to this workspace record without duplicating or moving their source records.</p></div><label>Associated properties and collateral<select multiple value={linkedPropertyIds.filter(id=>properties.some(property=>property.id===id && property.id!==initial?.id))} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__associatedPropertyIds:Array.from(event.currentTarget.selectedOptions).map(option=>option.value).join(",")}}))}>{properties.filter(property=>property.id!==initial?.id).map(property=><option key={property.id} value={property.id}>{property.title} · {property.module}</option>)}</select></label></div>}
-    {form.module==="Sharing Property" && <div className="module-data-section ax-share-allocation-section">
+    <small className="ax-associated-property-count">{linkedPropertyIds.length} linked collateral record{linkedPropertyIds.length===1?"":"s"}</small>
+  </div>}
+</div>}
+<div className="module-data-section ax-module-reference-section">
+  <div className="form-section-title">
+    <span className="section-kicker">{form.module.toUpperCase()} · REFERENCE & IDENTIFICATION</span>
+    <p>Capture an external identifier, account, case or asset reference so this record can be found and linked across the workspace.</p>
+  </div>
+  <label>Reference / external ID<input value={form.moduleData.__referenceId ?? ""} onChange={event=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__referenceId:event.target.value}}))} placeholder={form.module==="Litigation" ? "CNR / case number / filing reference" : form.module==="Equity" ? "ISIN / ticker / security identifier" : form.module==="Startup" ? "Company / CIN / deal reference" : form.module==="Investor Relations" ? "Investor / LP / commitment reference" : "Survey / asset / application / account reference"}/></label>
+  {form.module!=="Sharing Property" && moduleReferenceFields.length>0 && <details className="ax-sharing-field-group ax-module-reference-group" open>
+    <summary><span><strong>Module identity & parties</strong><small>{form.module} identifiers and named counterparties</small></span><b>{moduleReferenceFields.filter(moduleFieldIsComplete).length}/{moduleReferenceFields.length} complete</b></summary>
+    <div className="module-data-grid">{moduleReferenceFields.map(renderModuleField)}</div>
+  </details>}
+  {form.module!=="Sharing Property" && moduleReferenceFields.length===0 && <p className="ax-module-fields-empty">The record title and linked people are already captured in Overview and People. This module has no additional identity fields configured.</p>}
+</div>
+</section>}
+{formStep===3 && <section className="ax-property-wizard-page" data-wizard-step="terms"><div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
+      <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
+      <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>
+    </div>{availableModuleFields.length>0 && <div className="module-data-section">
+  <div className="form-section-title"><span className="section-kicker">{form.module.toUpperCase()} TERMS</span><p>Enter the commercial terms, financial figures, milestones and module-specific details. Optional standard fields can remain blank; custom fields are required only when marked *.</p></div>
+
+  <div className="ax-module-field-tools" data-testid="module-field-tools" aria-live="polite">
+    <div className="ax-module-field-tools__status">
+      <strong>{completedModuleFieldCount} / {visibleSelectedFields.length} fields complete</strong>
+      <small>{isCustomModule ? requiredModuleFieldsRemaining.length ? requiredModuleFieldsRemaining.length+" required custom field"+(requiredModuleFieldsRemaining.length===1?"":"s")+" still need attention" : "Custom fields are complete or none are mandatory." : "All module-specific details are optional. Add what you have now and complete the rest later."}</small>
+      <div className="ax-module-field-tools__progress" role="progressbar" aria-label="Module field completion" aria-valuemin={0} aria-valuemax={visibleSelectedFields.length||1} aria-valuenow={completedModuleFieldCount}><span style={{width:(visibleSelectedFields.length?completedModuleFieldCount/visibleSelectedFields.length*100:100)+"%"}}/></div>
+    </div>
+    <div className="ax-module-field-tools__actions">
+      <button type="button" className="secondary-button" aria-pressed={showBlankFieldsOnly} onClick={()=>setShowBlankFieldsOnly(value=>!value)}>{showBlankFieldsOnly ? "Show all fields" : "Show blank fields only"}{!showBlankFieldsOnly && blankModuleFieldCount ? " · "+blankModuleFieldCount : ""}</button>
+      {isCustomModule && requiredModuleFieldsRemaining.length>0 && <button type="button" className="secondary-button" onClick={focusFirstRequiredModuleField}>Jump to next required field</button>}
+    </div>
+    <p>Showing a shorter view never removes or clears values. Switch back to all fields at any time.</p>
+  </div>
+  {form.module==="Sharing Property" ? <div className="ax-sharing-field-groups">
+    {sharingFieldGroups.map((group,index)=>{
+      const fields=visibleSelectedFields.filter(field=>group.keys.includes(field.key));
+      const displayed=displayModuleFields(fields);
+      if(!fields.length || (showBlankFieldsOnly && !displayed.length))return null;
+      const complete=fields.filter(moduleFieldIsComplete).length;
+      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteSharingGroupIndex : index===firstRelevantSharingGroupIndex}>
+        <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{complete}/{fields.length} complete</b></summary>
+        <div className="module-data-grid">{displayed.map(renderModuleField)}</div>
+      </details>;
+    })}
+    {ungroupedSharingFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(ungroupedSharingFields).length>0) && <details className="ax-sharing-field-group" open={showBlankFieldsOnly && ungroupedSharingFields.some(field=>!moduleFieldIsComplete(field))}>
+      <summary><span><strong>Additional terms</strong><small>Other fields saved with this workspace record.</small></span><b>{ungroupedSharingFields.filter(moduleFieldIsComplete).length}/{ungroupedSharingFields.length} complete</b></summary>
+      <div className="module-data-grid">{displayModuleFields(ungroupedSharingFields).map(renderModuleField)}</div>
+    </details>}
+  </div> : <div className="ax-sharing-field-groups ax-module-field-groups">
+    {moduleTermGroups.map((group,index)=>{
+      const displayed=displayModuleFields(group.fields);
+      if(!group.fields.length || (showBlankFieldsOnly && !displayed.length))return null;
+      const complete=group.fields.filter(moduleFieldIsComplete).length;
+      return <details className="ax-sharing-field-group" key={group.title} open={showBlankFieldsOnly ? index===firstIncompleteModuleGroupIndex : index===firstRelevantModuleGroupIndex}>
+        <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><b>{complete}/{group.fields.length} complete</b></summary>
+        <div className="module-data-grid">{displayed.map(renderModuleField)}</div>
+      </details>;
+    })}
+    {additionalModuleFields.length>0 && (!showBlankFieldsOnly || displayModuleFields(additionalModuleFields).length>0) && <details className="ax-sharing-field-group" open={showBlankFieldsOnly && additionalModuleFields.some(field=>!moduleFieldIsComplete(field))}>
+      <summary><span><strong>Additional module details</strong><small>Other fields configured for this workflow.</small></span><b>{additionalModuleFields.filter(moduleFieldIsComplete).length}/{additionalModuleFields.length} complete</b></summary>
+      <div className="module-data-grid">{displayModuleFields(additionalModuleFields).map(renderModuleField)}</div>
+    </details>}
+    {showBlankFieldsOnly && blankModuleFieldCount===0 && <p className="ax-module-fields-empty">All module fields have values. Switch back to all fields to review or edit them.</p>}
+  </div>}
+</div>}</section>}
+{formStep===4 && <section className="ax-property-wizard-page" data-wizard-step="review"><div className="property-detail-section"><div className="form-section-title"><span className="section-kicker">DEAL DEADLINES & NEXT ACTION</span><p>Use this for loan approval/disbursement deadlines, property registration, document collection or any other module milestone.</p></div>
+      <div className="form-two"><label>Target completion / loan deadline<input type="date" value={form.targetDeadline} onChange={event=>update("targetDeadline",event.target.value)}/></label><label>Next contact / follow-up date<input type="date" value={form.nextFollowUpDate} onChange={event=>update("nextFollowUpDate",event.target.value)}/></label></div>
+      <label>Next action / person to call<input value={form.nextAction} onChange={event=>update("nextAction",event.target.value)} placeholder="e.g. Call loan officer for sanction update; ask client for bank statement"/></label>
+    </div>{form.module==="Sharing Property" && <div className="module-data-section ax-share-allocation-section">
       <div className="form-section-title"><span className="section-kicker">OWNERSHIP SHARE ALLOCATION</span><p>Link each owner or recipient to a saved contact and record their registered or proposed percentage. Once allocations are entered, the percentages must total exactly 100%.</p></div>
       {shareAllocations.map((row,index)=><div className="form-two ax-share-allocation-row" key={row.id}>
         <SearchableContactPicker label={"Owner / recipient "+(index+1)} contacts={contacts} value={row.contactId} placeholder="Select owner from contacts" onChange={value=>setShareAllocations(previous=>previous.map(item=>item.id===row.id?{...item,contactId:String(value)}:item))}/>
@@ -3314,10 +3916,23 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       </div>)}
       <div className="ax-share-allocation-footer"><button type="button" className="secondary-button" onClick={()=>setShareAllocations(previous=>[...previous,{id:uid(),contactId:"",sharePercent:""}])}><Plus size={14}/> Add owner / recipient</button><strong>Total allocated: {shareAllocations.reduce((sum,row)=>sum+(Number(row.sharePercent)||0),0).toFixed(2)}%</strong></div>
       <p className="ax-form-note">For a gift, capture the declared gift value separately. Confirm deed form, stamp duty, registration and enforceability with a conveyancing lawyer.</p>
-    </div>}
-    {amountError && <p className="ax-inr-amount-error" role="alert">{amountError}</p>}
-    <label>Notes / investment thesis / legal context<textarea rows={3} value={form.notes} onChange={event=>update("notes",event.target.value)} placeholder="Key risks, rationale, next steps, terms or notes"/></label>
-    <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save record"}</button></div>
+    </div>}<label>Notes / investment thesis / legal context<textarea rows={3} value={form.notes} onChange={event=>update("notes",event.target.value)} placeholder="Key risks, rationale, next steps, terms or notes"/></label></section>}
+    <div className="form-actions ax-property-wizard-actions">
+      <button type="button" className="secondary-button" onClick={onCancel}>Cancel</button>
+      <div className="ax-property-wizard-actions__right">
+        {formStep>0 && <button type="button" className="secondary-button" onClick={()=>goToFormStep(formStep-1)}>Back to {propertyFormSteps[formStep-1].nav}</button>}
+        <button
+          type="button"
+          className="primary-button ax-property-wizard-next"
+          onClick={()=>{
+            if(formStep<propertyFormSteps.length-1){goToFormStep(formStep+1);return;}
+            propertyFormScrollRef.current?.requestSubmit();
+          }}
+        >
+          {formStep<propertyFormSteps.length-1 ? <>Continue to {propertyFormSteps[formStep+1].nav} <ArrowUpRight size={15}/></> : <>{initial ? "Save changes" : "Save record"} <CheckCircle2 size={15}/></>}
+        </button>
+      </div>
+    </div>
   </form>;
 }
 function ContactForm({initial,onSave,onCancel}:{initial?:ContactRecord|null;onSave:(v:Omit<ContactRecord,"id">)=>void;onCancel:()=>void}) {
@@ -3331,36 +3946,49 @@ function ContactForm({initial,onSave,onCancel}:{initial?:ContactRecord|null;onSa
     <label>Full / legal name *<input required value={form.name} onChange={e=>update("name",e.target.value)} placeholder="Contact or company name"/></label>
     <div className="form-two"><label>Phone / WhatsApp<input value={form.phone} onChange={e=>update("phone",e.target.value)} placeholder="+91..."/></label><label>Email<input type="email" value={form.email} onChange={e=>update("email",e.target.value)} placeholder="name@company.com"/></label></div>
     <label>Address<input value={form.address} onChange={e=>update("address",e.target.value)} placeholder="Optional address"/></label>
-    <h3>Multiple roles <small>Select every role that applies</small></h3>
-    <div className="ax-role-picker">{roleOptions.map(role=><label key={role} className={form.roles.includes(role)?"selected":""}><input type="checkbox" checked={form.roles.includes(role)} onChange={e=>toggleRole(role,e.target.checked)}/><span>{role}</span></label>)}</div>
-    <label>Custom roles (comma-separated)<input value={form.customRoles} onChange={e=>update("customRoles",e.target.value)} placeholder="Add roles not listed above"/></label>
-    <h3>Profession, employment & business</h3>
+    <details className="ax-sharing-field-group ax-contact-role-disclosure">
+      <summary><span><strong>Roles & relationships</strong><small>Select every role that applies to this contact.</small></span><b>{form.roles.length} selected</b></summary>
+      <div className="ax-role-picker">{roleOptions.map(role=><label key={role} className={form.roles.includes(role)?"selected":""}><input type="checkbox" checked={form.roles.includes(role)} onChange={e=>toggleRole(role,e.target.checked)}/><span>{role}</span></label>)}</div>
+      <label>Custom roles (comma-separated)<input value={form.customRoles} onChange={e=>update("customRoles",e.target.value)} placeholder="Add roles not listed above"/></label>
+    </details>
+    <details className="ax-sharing-field-group">
+      <summary><span><strong>Professional & business details</strong><small>Occupation, employer, designation and income context.</small></span><b>Optional</b></summary>
+      <div className="ax-contact-extra-fields">
     <div className="form-two"><label>Profession / occupation<input value={form.profession} onChange={e=>update("profession",e.target.value)} placeholder="e.g. manufacturer, consultant"/></label><label>Employer / business<input value={form.employer} onChange={e=>update("employer",e.target.value)} placeholder="Company or employer"/></label></div>
     <div className="form-two"><label>Designation<input value={form.designation} onChange={e=>update("designation",e.target.value)} placeholder="Director, manager, employee…"/></label><label>Business / employment type<input value={form.businessType} onChange={e=>update("businessType",e.target.value)} placeholder="Salaried, proprietor, partner, director…"/></label></div>
     <div className="form-two"><label>Associated company / entities<input value={form.associatedCompany} onChange={e=>update("associatedCompany",e.target.value)} placeholder="Companies or businesses"/></label><label>Income sources (optional)<input value={form.incomeSources} onChange={e=>update("incomeSources",e.target.value)} placeholder="Salary, rent, agriculture, business…"/></label></div>
-    <label>Relationship / referral context<textarea rows={2} value={form.relationshipNotes} onChange={e=>update("relationshipNotes",e.target.value)} placeholder="Who introduced this person? Relevant business connections…"/></label>
-    <label>Notes / verification context<textarea rows={3} value={form.notes} onChange={e=>update("notes",e.target.value)} placeholder="Keep sensitive details minimal and record source/verification where relevant."/></label>
+      </div>
+    </details>
+    <details className="ax-sharing-field-group">
+      <summary><span><strong>Relationship & verification notes</strong><small>Referral context and optional verification notes.</small></span><b>Optional</b></summary>
+      <label>Relationship / referral context<textarea rows={2} value={form.relationshipNotes} onChange={e=>update("relationshipNotes",e.target.value)} placeholder="Who introduced this person? Relevant business connections…"/></label>
+      <label>Notes / verification context<textarea rows={3} value={form.notes} onChange={e=>update("notes",e.target.value)} placeholder="Keep sensitive details minimal and record source/verification where relevant."/></label>
+    </details>
     <p className="ax-form-note">Optional fields may be left blank. A contact can hold several roles at once; the role used in a particular deal should be recorded separately on that deal.</p>
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save master contact"}</button></div>
   </form>;
 }
-function TaskForm({properties,contacts,initial,defaultValues,onSave,onCancel}:{properties:PropertyRecord[];contacts:ContactRecord[];initial?:TaskRecord|null;defaultValues?:Partial<TaskRecord>|null;onSave:(v:Omit<TaskRecord,"id"|"done">)=>void;onCancel:()=>void}) {
+function TaskForm({properties,contacts,modules,requireAssignee=false,initial,defaultValues,onSave,onCancel}:{properties:PropertyRecord[];contacts:ContactRecord[];modules:string[];requireAssignee?:boolean;initial?:TaskRecord|null;defaultValues?:Partial<TaskRecord>|null;onSave:(v:Omit<TaskRecord,"id"|"done">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState(()=>{
     const selectedPropertyId=initial?.propertyId || defaultValues?.propertyId || properties.find(item=>item.title===initial?.property)?.id || "";
     const selectedContactId=initial?.contactId || defaultValues?.contactId || contacts.find(item=>item.name.trim().toLowerCase()===(initial?.contactName ?? "").trim().toLowerCase())?.id || "";
-    return {title:initial?.title ?? defaultValues?.title ?? "",date:initial?.date ?? defaultValues?.date ?? new Date().toISOString().slice(0,10),
+    return {title:initial?.title ?? defaultValues?.title ?? "",date:initial?.date ?? defaultValues?.date ?? localDateInputValue(),
       time:initial?.time ?? defaultValues?.time ?? "10:00",type:initial?.type ?? defaultValues?.type ?? "Follow-up",
       propertyId:selectedPropertyId,property:initial?.property ?? defaultValues?.property ?? properties.find(item=>item.id===selectedPropertyId)?.title ?? "",
       contactId:selectedContactId,contactName:initial?.contactName ?? defaultValues?.contactName ?? contacts.find(item=>item.id===selectedContactId)?.name ?? "",
-      notes:initial?.notes ?? defaultValues?.notes ?? ""};
+      notes:initial?.notes ?? defaultValues?.notes ?? "",
+      assignedTo:initial?.assignedTo ?? defaultValues?.assignedTo ?? "",
+      moduleName:initial?.moduleName ?? defaultValues?.moduleName ?? properties.find(item=>item.id===selectedPropertyId)?.module ?? ""};
   });
   const update=(k:string,v:string)=>setForm(p=>({...p,[k]:v}));
-  return <form className="form-card" onSubmit={e=>{e.preventDefault();if(form.title.trim())onSave({...form,property:properties.find(item=>item.id===form.propertyId)?.title ?? form.property,contactName:contacts.find(item=>item.id===form.contactId)?.name ?? form.contactName});}}>
+  return <form className="form-card" onSubmit={e=>{e.preventDefault();if(form.title.trim() && (!requireAssignee || form.assignedTo.trim()))onSave({...form,property:properties.find(item=>item.id===form.propertyId)?.title ?? form.property,contactName:contacts.find(item=>item.id===form.contactId)?.name ?? form.contactName});}}>
     <label>Task / reminder *<input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="e.g. Call loan officer about sanction status"/></label>
     <div className="form-two"><label>Date *<input required type="date" value={form.date} onChange={e=>update("date",e.target.value)}/></label><label>Time *<input required type="time" value={form.time} onChange={e=>update("time",e.target.value)}/></label></div>
-    <div className="form-two"><label>Task type<select value={form.type} onChange={e=>update("type",e.target.value)}>{["Call","WhatsApp follow-up","Loan processing","Loan deadline","Document collection","Follow-up","Meeting","Payment","Registration","Document deadline","Site visit","Other"].map(value=><option key={value}>{value}</option>)}</select></label><label>Related deal / property<select value={form.propertyId} onChange={e=>{const id=e.target.value;setForm(p=>({...p,propertyId:id,property:properties.find(item=>item.id===id)?.title ?? ""}));}}><option value="">None selected</option>{properties.map(p=><option key={p.id} value={p.id}>{p.title} · {p.module}</option>)}</select></label></div>
-    <SearchableContactPicker label="Related contact" contacts={contacts} value={form.contactId} placeholder="No contact selected" onChange={value=>{const id=String(value);setForm(p=>({...p,contactId:id,contactName:contacts.find(item=>item.id===id)?.name ?? ""}));}}/>
+    <div className="form-two"><label>Task type<select value={form.type} onChange={e=>update("type",e.target.value)}>{["Call","WhatsApp follow-up","Loan processing","Loan deadline","Document collection","Follow-up","Meeting","Payment","Registration","Document deadline","Site visit","Other"].map(value=><option key={value}>{value}</option>)}</select></label><label>Related deal / property<select value={form.propertyId} onChange={e=>{const id=e.target.value;const property=properties.find(item=>item.id===id);setForm(p=>({...p,propertyId:id,property:property?.title ?? "",moduleName:p.moduleName || property?.module || ""}));}}><option value="">None selected</option>{properties.map(p=><option key={p.id} value={p.id}>{p.title} · {p.module}</option>)}</select></label></div>
+    <div className="form-two"><label>Assigned to (person's name){requireAssignee ? " *" : ""}<input required={requireAssignee} value={form.assignedTo} onChange={e=>update("assignedTo",e.target.value)} placeholder="Type the person's name"/></label><label>AXIVESTRA module<select value={form.moduleName} onChange={e=>update("moduleName",e.target.value)}><option value="">General / not linked</option>{modules.map(name=><option key={name}>{name}</option>)}</select></label></div>
+    <SearchableContactPicker label="Related contact" contacts={contacts} value={form.contactId} placeholder="Link an existing contact if available" onChange={value=>{const id=String(value);setForm(p=>({...p,contactId:id,contactName:contacts.find(item=>item.id===id)?.name ?? ""}));}}/>
     <label>Notes<textarea rows={3} value={form.notes} onChange={e=>update("notes",e.target.value)} placeholder="What to ask, what is pending, and next step"/></label>
+    {requireAssignee && !form.assignedTo.trim() && <small className="ax-gps-status" role="status">An assignee is required for a Work Assignment.</small>}
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save task"}</button></div>
   </form>;
 }
@@ -3368,7 +3996,7 @@ function FinancialForm({properties,contacts,initial,onSave,onCancel}:{properties
   const [form,setForm]=useState(()=>{
     const contactId=initial?.contactId || contacts.find(item=>item.name.trim().toLowerCase()===(initial?.party ?? "").trim().toLowerCase())?.id || "";
     return {propertyId:initial?.propertyId ?? "",property:initial?.property ?? "",contactId,type:initial?.type ?? "Receipt",
-      amount:initial?.amount ?? "",date:initial?.date ?? new Date().toISOString().slice(0,10),party:initial?.party ?? "",
+      amount:initial?.amount ?? "",date:initial?.date ?? localDateInputValue(),party:initial?.party ?? "",
       reference:initial?.reference ?? "",notes:initial?.notes ?? ""};
   });
   const [amountError,setAmountError]=useState("");

@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const http = require("node:http");
 const os = require("node:os");
 const QRCode = require("qrcode");
+const { runMultiAgentDocumentAnalysis } = require("./document-agent-engine.cjs");
 
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_REPEAT_COUNT = 20;
@@ -171,6 +172,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   const authDir = path.join(userData, "whatsapp-linked-device");
   const queuePath = path.join(userData, "whatsapp-scheduled-messages.json");
   const addressBookPath = path.join(userData, "whatsapp-address-book.json");
+  const whatsappMessagesPath = path.join(userData, "whatsapp-chat-document-cache.json");
   const dataSyncPath = path.join(userData, "axivestra-data-sync.json");
   const documentIndexPath = path.join(userData, "axivestra-document-vault.json");
   const documentFilesDir = path.join(userData, "axivestra-document-vault");
@@ -199,6 +201,9 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   let addressBookWrite = Promise.resolve();
   let whatsappContacts = [];
   let whatsappGroups = [];
+  let whatsappMessagesCache = [];
+  let whatsappChatCacheLoaded = false;
+  const whatsappRawMessages = new Map();
   let addressBookMeta = { lastSyncedAt: "", accountNumber: "", activeGroupJids: [] };
   let addressBookDuplicatesRemoved = { contacts: 0, groups: 0 };
   let sending = false;
@@ -469,6 +474,176 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     return result;
   }
 
+
+  async function ensureWhatsAppChatCacheLoaded() {
+    if (whatsappChatCacheLoaded) return;
+    whatsappChatCacheLoaded = true;
+    try {
+      const saved = JSON.parse(await fs.readFile(whatsappMessagesPath, "utf8"));
+      whatsappMessagesCache = Array.isArray(saved.messages) ? saved.messages.filter(item => item && typeof item === "object").slice(-10000) : [];
+      for (const item of whatsappMessagesCache) if (item.rawMessage && item.jid && item.id) whatsappRawMessages.set(item.jid + "|" + item.id, item.rawMessage);
+    } catch (error) {
+      if (error && error.code !== "ENOENT") status.error = "Could not read the WhatsApp chat cache: " + error.message;
+      whatsappMessagesCache = [];
+    }
+  }
+
+  function unwrapWhatsAppContent(message) {
+    let content = message && message.message || {};
+    for (let count = 0; count < 5; count += 1) {
+      const nested = content.ephemeralMessage?.message || content.viewOnceMessage?.message
+        || content.viewOnceMessageV2?.message || content.documentWithCaptionMessage?.message
+        || content.editedMessage?.message;
+      if (!nested) break;
+      content = nested;
+    }
+    return content;
+  }
+
+  function whatsappMessageText(content) {
+    return String(content.conversation || content.extendedTextMessage?.text
+      || content.imageMessage?.caption || content.documentMessage?.caption
+      || content.videoMessage?.caption || "").slice(0, 3000);
+  }
+
+  function whatsappLocationDetails(content, text) {
+    const shared = content.locationMessage || content.liveLocationMessage || content.requestPhoneNumberMessage;
+    if (shared) {
+      const latitude = Number(shared.degreesLatitude);
+      const longitude = Number(shared.degreesLongitude);
+      if (Number.isFinite(latitude) && Number.isFinite(longitude)
+        && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+        return { latitude, longitude, address: String(shared.address || shared.name || shared.comment || "").slice(0, 1000) };
+      }
+    }
+    const linkCoordinates = String(text || "").match(/(-?\d{1,2}\.\d{3,})\s*[,;]\s*(-?\d{1,3}\.\d{3,})/);
+    if (linkCoordinates) {
+      const latitude = Number(linkCoordinates[1]), longitude = Number(linkCoordinates[2]);
+      if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+        return { latitude, longitude, address: String(text || "").slice(0, 1000) };
+      }
+    }
+    return null;
+  }
+
+  function whatsappMediaDetails(content, messageId) {
+    const candidates = [["document", content.documentMessage], ["image", content.imageMessage]];
+    let kind = "", media = null;
+    for (const candidate of candidates) if (candidate[1]) { kind = candidate[0]; media = candidate[1]; break; }
+    if (!media) return null;
+    const mimetype = String(media.mimetype || (kind === "image" ? "image/jpeg" : "application/octet-stream"));
+    const fileName = String(media.fileName || (kind === "image" ? "whatsapp-image-" + messageId + ".jpg" : "whatsapp-document-" + messageId)).slice(0, 240);
+    return { kind, mimetype, fileName, fileLength: Number(media.fileLength || 0) };
+  }
+
+
+  async function cacheWhatsAppMessages(messages) {
+    await ensureWhatsAppChatCacheLoaded();
+    await ensureAddressBookLoaded();
+    let changed = false;
+    for (const message of Array.isArray(messages) ? messages : []) {
+      const key = message?.key || {};
+      const jid = String(key.remoteJidAlt || key.remoteJid || "").trim();
+      const messageId = String(key.id || "").trim();
+      if (!jid || !messageId || jid === "status@broadcast" || jid.endsWith("@broadcast")
+        || !/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid)) continue;
+      const content = unwrapWhatsAppContent(message);
+      const media = whatsappMediaDetails(content, messageId);
+      const text = whatsappMessageText(content);
+      const location = whatsappLocationDetails(content, text);
+      const record = {
+        id: messageId, jid, fromMe: Boolean(key.fromMe), participant: String(key.participant || ""),
+        pushName: String(message.pushName || ""), timestamp: Number(message.messageTimestamp || 0) * 1000,
+        text, hasMedia: Boolean(media),
+        isDocument: Boolean(media), isLocation: Boolean(location),
+        locationLatitude: location?.latitude, locationLongitude: location?.longitude,
+        locationAddress: location?.address || "",
+        mediaKind: media?.kind || "", fileName: media?.fileName || "",
+        mimeType: media?.mimetype || "", fileLength: media?.fileLength || 0,
+        ...(media ? { rawMessage: message } : {})
+      };
+      const existing = whatsappMessagesCache.findIndex(item => item.id === messageId && item.jid === jid);
+      if (existing >= 0) whatsappMessagesCache[existing] = { ...whatsappMessagesCache[existing], ...record };
+      else whatsappMessagesCache.push(record);
+      whatsappRawMessages.set(jid + "|" + messageId, message);
+      changed = true;
+    }
+    if (whatsappMessagesCache.length > 10000) {
+      whatsappMessagesCache.sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+      whatsappMessagesCache = whatsappMessagesCache.slice(-10000);
+    }
+    if (whatsappRawMessages.size > 2500) {
+      const keep = new Set(whatsappMessagesCache.slice(-1500).map(item => item.jid + "|" + item.id));
+      for (const key of whatsappRawMessages.keys()) if (!keep.has(key)) whatsappRawMessages.delete(key);
+    }
+    if (changed) {
+      const tempPath = whatsappMessagesPath + ".tmp";
+      await fs.writeFile(tempPath, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), messages: whatsappMessagesCache }, null, 2), { encoding: "utf8", mode: 0o600 });
+      await fs.rename(tempPath, whatsappMessagesPath);
+      publish("whatsapp-chat-cache-updated");
+    }
+  }
+
+  async function listWhatsAppChats() {
+    await ensureWhatsAppChatCacheLoaded();
+    await ensureAddressBookLoaded();
+    const byJid = new Map();
+    for (const group of whatsappGroups) {
+      const jid = String(group.jid || group.id || "");
+      if (jid.endsWith("@g.us")) byJid.set(jid, { jid, id: jid, name: String(group.name || group.subject || jid), isGroup: true, lastMessageAt: 0, messageCount: 0 });
+    }
+    for (const contact of whatsappContacts) {
+      const jid = String(contact.jid || contact.id || "");
+      if (/@(s\.whatsapp\.net|c\.us|lid)$/i.test(jid) && !byJid.has(jid)) {
+        byJid.set(jid, { jid, id: jid, name: String(contact.name || contact.whatsappName || jid), isGroup: false, lastMessageAt: 0, messageCount: 0 });
+      }
+    }
+    for (const message of whatsappMessagesCache) {
+      const jid = String(message.jid || "");
+      const previous = byJid.get(jid) || { jid, id: jid, name: "", isGroup: jid.endsWith("@g.us"), lastMessageAt: 0, messageCount: 0 };
+      previous.messageCount += 1;
+      if (Number(message.timestamp || 0) >= Number(previous.lastMessageAt || 0)) previous.lastMessageAt = Number(message.timestamp || 0);
+      byJid.set(jid, previous);
+    }
+    const chats = [];
+    for (const chat of byJid.values()) {
+      const known = chat.isGroup
+        ? whatsappGroups.find(item => item.jid === chat.jid || item.id === chat.jid)
+        : whatsappContacts.find(item => item.jid === chat.jid || item.id === chat.jid);
+      chat.name = String(known?.name || known?.whatsappName || known?.subject || chat.jid);
+      chats.push(chat);
+    }
+    return chats.sort((a, b) => Number(b.lastMessageAt || 0) - Number(a.lastMessageAt || 0)).slice(0, 500);
+  }
+
+  async function listWhatsAppChatMessages(jidInput) {
+    await ensureWhatsAppChatCacheLoaded();
+    const jid = String(jidInput || "").trim();
+    if (!/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid)) throw new Error("Choose a valid WhatsApp personal chat or group.");
+    return whatsappMessagesCache.filter(item => item.jid === jid)
+      .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0)).slice(0, 300)
+      .map(({ rawMessage, ...item }) => item);
+  }
+
+  async function downloadWhatsAppChatMedia(jidInput, messageIdInput) {
+    const jid = String(jidInput || "").trim();
+    const messageId = String(messageIdInput || "").trim();
+    if (!/@(g\.us|s\.whatsapp\.net|c\.us|lid)$/i.test(jid) || !/^[a-zA-Z0-9_-]{1,200}$/.test(messageId)) throw new Error("Invalid WhatsApp chat or message reference.");
+    await ensureWhatsAppChatCacheLoaded();
+    const item = whatsappMessagesCache.find(row => row.jid === jid && row.id === messageId);
+    if (!item || !item.isDocument) throw new Error("This message does not contain an importable document or image.");
+    const message = whatsappRawMessages.get(jid + "|" + messageId);
+    if (!message) throw new Error("The attachment bytes are not in the current linked-device session cache. Reconnect WhatsApp and wait for this message to sync, then retry.");
+    const media = whatsappMediaDetails(unwrapWhatsAppContent(message), messageId);
+    if (!media) throw new Error("No downloadable attachment was found in this WhatsApp message.");
+    if (media.fileLength > 25 * 1024 * 1024) throw new Error("This WhatsApp attachment exceeds AXIVESTRA's 25 MB per-file vault limit.");
+    if (typeof baileys?.downloadMediaMessage !== "function") throw new Error("The WhatsApp media downloader is unavailable in this desktop build.");
+    const buffer = await baileys.downloadMediaMessage(message, "buffer", {});
+    if (!buffer || !buffer.length) throw new Error("WhatsApp returned an empty attachment.");
+    if (buffer.length > 25 * 1024 * 1024) throw new Error("This WhatsApp attachment exceeds AXIVESTRA's 25 MB per-file vault limit.");
+    return { jid, messageId, fileName: media.fileName, mimeType: media.mimetype, sizeBytes: buffer.length, base64: buffer.toString("base64") };
+  }
+
   async function loadBaileys() {
     if (baileys) return baileys;
     const module = await import("@whiskeysockets/baileys");
@@ -482,7 +657,8 @@ function createWhatsAppService({ app, ipcMain, notify }) {
       Browsers: module.Browsers || {},
       DisconnectReason: module.DisconnectReason || {},
       fetchLatestBaileysVersion: module.fetchLatestBaileysVersion,
-      fetchLatestWaWebVersion: module.fetchLatestWaWebVersion
+      fetchLatestWaWebVersion: module.fetchLatestWaWebVersion,
+      downloadMediaMessage: module.downloadMediaMessage
     };
     return baileys;
   }
@@ -516,9 +692,10 @@ function createWhatsAppService({ app, ipcMain, notify }) {
               : undefined,
           printQRInTerminal: false,
           markOnlineOnConnect: false,
-          // Avoid forcing a full history download during first-time device linking.
-          // Contacts/groups are still synced from events and the explicit sync action.
-          syncFullHistory: false,
+          // Request the recent history WhatsApp makes available to this linked device,
+          // allowing the personal-chat/group browser to open conversations. AXIVESTRA
+          // caches at most 10,000 message records and downloads media only after selection.
+          syncFullHistory: true,
           generateHighQualityLinkPreview: false
         });
         socket = nextSocket;
@@ -603,6 +780,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         nextSocket.ev.on("contacts.update", records => { void upsertWhatsAppContacts(records).catch(error => { status.error = "Contact update failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("messaging-history.set", batch => {
           void (async () => {
+            if (Array.isArray(batch?.messages)) await cacheWhatsAppMessages(batch.messages);
             if (Array.isArray(batch?.contacts)) await upsertWhatsAppContacts(batch.contacts);
             if (Array.isArray(batch?.chats)) {
               await upsertWhatsAppGroups(batch.chats.filter(chat => String(chat.id || "").endsWith("@g.us")).map(chat => ({
@@ -614,7 +792,10 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         nextSocket.ev.on("groups.upsert", records => { void upsertWhatsAppGroups(records).catch(error => { status.error = "Group sync failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("groups.update", records => { void upsertWhatsAppGroups(records).catch(error => { status.error = "Group update failed: " + error.message; publish("address-book-error"); }); });
         nextSocket.ev.on("messages.upsert", event => {
-          if (event.type !== "notify") return;
+          // Baileys marks phone-requested history/replay batches with requestId. Ignore them;
+          // only live notifications are cached and used for reply-stop rules.
+          if (event.requestId || event.type !== "notify") return;
+          void cacheWhatsAppMessages(event.messages || []).catch(error => { status.error = "WhatsApp chat cache update failed: " + error.message; publish("chat-cache-error"); });
           void handleIncomingMessages(event.messages || []);
         });
         status.connecting = true;
@@ -1194,6 +1375,11 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     return timingSafeTokenMatch(value, bridgeToken) || timingSafeTokenMatch(value, deviceToken);
   }
 
+
+  async function runLocalDocumentAgent(payload) {
+    return runMultiAgentDocumentAnalysis(payload);
+  }
+
   async function handleBridgeRequest(request, response) {
     if (request.method === "OPTIONS") {
       bridgeReply(response, 204, {});
@@ -1242,7 +1428,8 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     try {
       const route = url.pathname;
       const bodyLimit = route === "/api/data-sync" ? 25 * 1024 * 1024
-        : route === "/api/documents/upload" ? 36 * 1024 * 1024 : 1024 * 1024;
+        : route === "/api/documents/upload" ? 36 * 1024 * 1024
+          : route === "/api/ai/document-agent" ? 20 * 1024 * 1024 : 1024 * 1024;
       const body = request.method === "POST" ? await readBridgeBody(request, bodyLimit) : {};
       if (request.method === "GET" && route === "/api/data-sync") {
         const store = await readDataSyncStore();
@@ -1278,6 +1465,11 @@ function createWhatsAppService({ app, ipcMain, notify }) {
         bridgeReply(response, 200, { ok: true, schemaVersion: next.schemaVersion, revision: next.revision, updatedAt: next.updatedAt });
         return;
       }
+      if (request.method === "POST" && route === "/api/ai/document-agent") {
+        const result = await runLocalDocumentAgent(body);
+        bridgeReply(response, 200, result);
+        return;
+      }
       if (request.method === "GET" && route === "/api/status") {
         bridgeReply(response, 200, { ok: true, status: await getStatus() });
         return;
@@ -1288,6 +1480,19 @@ function createWhatsAppService({ app, ipcMain, notify }) {
       }
       if (request.method === "GET" && route === "/api/address-book") {
         bridgeReply(response, 200, { ok: true, addressBook: await getAddressBook() });
+        return;
+      }
+      if (request.method === "GET" && route === "/api/whatsapp/chats") {
+        bridgeReply(response, 200, { ok: true, chats: await listWhatsAppChats() });
+        return;
+      }
+      if (request.method === "GET" && route === "/api/whatsapp/messages") {
+        bridgeReply(response, 200, { ok: true, messages: await listWhatsAppChatMessages(url.searchParams.get("jid")) });
+        return;
+      }
+      if (request.method === "GET" && route === "/api/whatsapp/media") {
+        const attachment = await downloadWhatsAppChatMedia(url.searchParams.get("jid"), url.searchParams.get("messageId"));
+        bridgeReply(response, 200, { ok: true, ...attachment });
         return;
       }
       if (request.method !== "POST") {
@@ -1358,6 +1563,10 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   ipcMain.handle("estateflow:wa:get-status", getStatus);
   ipcMain.handle("estateflow:wa:get-queue", getQueue);
   ipcMain.handle("estateflow:wa:get-address-book", getAddressBook);
+  ipcMain.handle("estateflow:wa:run-document-agent", async (_event, payload) => runLocalDocumentAgent(payload));
+  ipcMain.handle("estateflow:wa:list-chats", listWhatsAppChats);
+  ipcMain.handle("estateflow:wa:list-chat-messages", async (_event, jid) => listWhatsAppChatMessages(jid));
+  ipcMain.handle("estateflow:wa:download-chat-media", async (_event, jid, messageId) => downloadWhatsAppChatMedia(jid, messageId));
   ipcMain.handle("estateflow:wa:sync-address-book", syncAddressBook);
   ipcMain.handle("estateflow:wa:get-bridge-info", async () => { await startBridge(); return bridgeInfo(); });
   ipcMain.handle("estateflow:wa:get-local-sync-connection", async () => {
