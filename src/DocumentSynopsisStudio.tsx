@@ -70,6 +70,46 @@ function visualSamplePages(total: number, limit = 12) {
   return new Set([...selected].sort((a, b) => a - b).slice(0, limit));
 }
 
+function makeLazyOcrWorker(
+  languages: string,
+  onProgress: (message: string) => void,
+  onError: (error: unknown) => void
+) {
+  let worker: OcrWorker | null = null;
+  let workerPromise: Promise<OcrWorker | null> | null = null;
+  return {
+    get: async (): Promise<OcrWorker | null> => {
+      if (worker) return worker;
+      if (!workerPromise) {
+        workerPromise = createWorker(languages, undefined, {
+          logger: message => {
+            if (message.status) onProgress(message.status
+              + (typeof message.progress === "number" ? " · " + Math.round(message.progress * 100) + "%" : ""));
+          }
+        }).then(created => {
+          worker = created;
+          return created;
+        }).catch(error => {
+          onError(error);
+          return null;
+        });
+      }
+      return workerPromise;
+    },
+    terminate: async () => {
+      if (worker) {
+        const active = worker;
+        worker = null;
+        try { await active.terminate(); } catch { /* Worker may already have exited. */ }
+      }
+    }
+  };
+}
+
+function sourceCacheKey(companyId: string, item: DocumentItem) {
+  return [companyId, item.id, item.name, item.sizeBytes, item.createdAt].join("|");
+}
+
 function renderSynopsisContent(content: string) {
   const blocks = content.split(/\n{2,}/).map(block => block.trim()).filter(Boolean);
   return blocks.map((block, index) => {
@@ -412,6 +452,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     try { return localStorage.getItem("axivestra.documentAgent.ocrLanguages") || DEFAULT_OCR_LANGUAGES; }
     catch { return DEFAULT_OCR_LANGUAGES; }
   });
+  const [visualReview, setVisualReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [runLabel, setRunLabel] = useState("");
