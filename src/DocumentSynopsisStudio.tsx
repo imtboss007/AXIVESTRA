@@ -1,6 +1,8 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { useMemo, useState } from "react";
 import JSZip from "jszip";
+import { createWorker } from "tesseract.js";
+import * as XLSX from "xlsx";
 import { localDb } from "./lib/local-db";
 import { buildOfflineEvidenceReport, chunkExtractedSources } from "./lib/document-evidence-index.mjs";
 import { Bot, CheckSquare, FileSearch, FileText, Printer, RefreshCw, Save, Sparkles, Square, Layers, ShieldCheck } from "lucide-react";
@@ -10,7 +12,10 @@ type DocumentItem = {
   property?: string; createdAt: string; notes?: string;
 };
 type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; onNotice: (message: string) => void };
-type ExtractedSource = { name: string; content: string; pages: number; kind: string };
+type VisualPage = { page: number; imageBase64: string; ocrText: string };
+type ExtractedSource = { name: string; content: string; pages: number; kind: string; ocrPages?: number; visualPages?: VisualPage[] };
+type OcrWorker = Awaited<ReturnType<typeof createWorker>>;
+type AgentMessage = { role: string; content: string; images?: string[] };
 type AgentProvider = "ollama" | "openai-compatible";
 type AiAgent = { id: string; role: string; provider: AgentProvider; endpoint: string; model: string; apiKey: string };
 
@@ -18,21 +23,26 @@ const AGENT_ROLES = [
   "Document identity & fact extraction",
   "Financial & numerical audit",
   "Legal & obligation review",
-  "Cross-document contradiction audit"
+  "Cross-document contradiction audit",
+  "Visual document & layout analysis"
 ];
 const DEFAULT_AGENTS: AiAgent[] = [
   { id: "facts", role: AGENT_ROLES[0], provider: "ollama", endpoint: "http://127.0.0.1:11434", model: "qwen2.5:7b", apiKey: "" },
   { id: "finance", role: AGENT_ROLES[1], provider: "ollama", endpoint: "http://127.0.0.1:11434", model: "deepseek-r1:8b", apiKey: "" },
   { id: "legal", role: AGENT_ROLES[2], provider: "ollama", endpoint: "http://127.0.0.1:11434", model: "llama3.1:8b", apiKey: "" },
-  { id: "cross", role: AGENT_ROLES[3], provider: "ollama", endpoint: "http://127.0.0.1:11434", model: "mistral-nemo:12b", apiKey: "" }
+  { id: "cross", role: AGENT_ROLES[3], provider: "ollama", endpoint: "http://127.0.0.1:11434", model: "mistral-nemo:12b", apiKey: "" },
+  { id: "visual", role: AGENT_ROLES[4], provider: "ollama", endpoint: "http://127.0.0.1:11434", model: "qwen2.5vl:3b", apiKey: "" }
 ];
 const AGENT_GUIDANCE: Record<string, string> = {
   "Document identity & fact extraction": "Extract document identity, parties, entities, identifiers, exact dates, document references and source locations. Do not infer a party's role unless the document states it.",
   "Financial & numerical audit": "Audit monetary amounts, currency, tax, interest, payments, calculations, balances and financial dates. Preserve units and distinguish stated amounts from calculations.",
   "Legal & obligation review": "Identify clauses, representations, obligations, rights, deadlines, conditions, signatures, registrations and legal references. Do not present a final legal opinion.",
-  "Cross-document contradiction audit": "Compare source files for conflicting names, dates, amounts, account/property identifiers, versions, missing pages, duplicates and unsupported assertions. Quote both sources when they disagree."
+  "Cross-document contradiction audit": "Compare source files for conflicting names, dates, amounts, account/property identifiers, versions, missing pages, duplicates and unsupported assertions. Quote both sources when they disagree.",
+  "Visual document & layout analysis": "Inspect the attached page images and OCR. Identify document type, layout, columns, tables, logos, seals, stamps, signatures, handwriting, checkboxes, QR/barcodes, charts, diagrams, maps, page orientation and scripts. Describe spatial relationships and transcribe only legible text. Label uncertainty. Do not authenticate identities or signatures."
 };
 const MAX_AGENT_CHUNK_CHARS = 18000;
+const DEFAULT_OCR_LANGUAGES = "eng+kan+hin";
+const VISUAL_AGENT_ROLE = "Visual document & layout analysis";
 
 function loadAgentSettings(): AiAgent[] {
   try {
@@ -168,6 +178,10 @@ async function extractDocument(name: string, blob: Blob): Promise<ExtractedSourc
 export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", onNotice }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [agents, setAgents] = useState<AiAgent[]>(loadAgentSettings);
+  const [ocrLanguages, setOcrLanguages] = useState(() => {
+    try { return localStorage.getItem("axivestra.documentAgent.ocrLanguages") || DEFAULT_OCR_LANGUAGES; }
+    catch { return DEFAULT_OCR_LANGUAGES; }
+  });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [runLabel, setRunLabel] = useState("");
