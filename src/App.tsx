@@ -2597,7 +2597,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
           {active === "UI Experience Studio" && <UIExperienceStudio settings={experienceSettings} onChange={setExperienceSettings} />}
 
-          {active === "Work Assignment Directory" && <WorkAssignmentDirectory tasks={tasks} modules={modules.map(item=>item.name)} today={today} onAdd={()=>openTaskForm()} onEdit={task=>openTaskForm(task as TaskRecord)} onToggle={toggleTask} onDelete={deleteTask} readOnly={company?.role === "read_only"}/>}
+          {active === "Work Assignment Directory" && <WorkAssignmentDirectory tasks={tasks.map(task=>({...task,moduleName:task.moduleName || properties.find(property=>property.id===task.propertyId)?.module || ""}))} modules={modules.map(item=>item.name)} today={today} onAdd={()=>openTaskForm()} onEdit={task=>openTaskForm(task as TaskRecord)} onToggle={toggleTask} onDelete={deleteTask} readOnly={company?.role === "read_only"}/>}
 
           {active === "Overview" && !rangeSearch && <>
             <section className="institutional-banner">
