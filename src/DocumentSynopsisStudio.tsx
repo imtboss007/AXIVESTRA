@@ -845,18 +845,18 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
 
   return <section className="document-agent-studio">
     <div className="document-agent-heading">
-      <div><span className="section-kicker">DOCUMENT INTELLIGENCE · SOURCE-BOUND AI</span><h2><Bot size={20}/> Multi-agent document analysis</h2>
-        <p>Select only the files to analyze, or select all saved files for one combined synopsis. Original vault files are never changed.</p></div>
+      <div><span className="section-kicker">DOCUMENT INTELLIGENCE · SOURCE-BOUND AI</span><h2><Bot size={20}/> Document intelligence & synopsis</h2>
+        <p>Generate a fast source-grounded synopsis first. Run the optional AI audit separately for deeper legal, financial or visual review.</p></div>
       <span className="document-agent-count">{selectedIds.length} / {documents.length} selected</span>
     </div>
     <details className="document-agent-advanced"><summary>Advanced settings · OCR languages and AI model connections</summary><div className="document-agent-setup document-agent-multi-setup">
       <div className="document-agent-multi-heading">
-        <div><strong><Layers size={15}/> Five-specialist review team</strong><small>Four text specialists and one vision specialist examine facts, finances, legal terms, cross-document conflicts and every page image; two models run at a time to limit memory use.</small></div>
+        <div><strong><Layers size={15}/> AI specialist connections</strong><small>Fast synopsis works without a model. Deep text review uses two configured models; optional visual review uses the vision model on representative pages.</small></div>
         <button type="button" className="secondary-button" onClick={saveSettings} disabled={busy}><Save size={14}/> Save agent settings</button>
       </div>
       <label className="document-agent-ocr-languages">OCR languages
-        <input value={ocrLanguages} disabled={busy} onChange={event => setOcrLanguages(event.target.value)} placeholder="eng+kan+hin+tam"/>
-        <small>Default: English + Kannada + Hindi. Add Tesseract language codes such as tam, tel, mal, ben, guj or mar, then save.</small>
+        <input value={ocrLanguages} disabled={busy} onChange={event => setOcrLanguages(event.target.value)} placeholder="eng or eng+kan+hin"/>
+        <small>Default: English only for speed. Add kan, hin, tam, tel, mal, ben, guj or mar for additional scripts, then save.</small>
       </label>
       <div className="document-agent-agent-grid">
         {agents.map((agent, index) => <fieldset className="document-agent-agent" key={agent.id}>
@@ -882,7 +882,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     <div className="document-agent-note"><ShieldCheck size={16}/><span>Fast synopsis does not call Ollama. Searchable PDF pages are read as text and are not rendered. OCR starts only when a scanned page is found. Optional visual review inspects up to 12 representative pages per PDF; reviewing all 500 page images takes substantially longer. Default OCR is English for speed; add kan and hin for Kannada and Hindi. On Android, 127.0.0.1 is the phone, not your Windows PC: pair the Windows companion or use a reachable model endpoint for AI review. Original vault files are never changed.</span></div>
     </details>
     <div className="document-agent-file-head">
-      <div><strong>Vault source files</strong><small>PDF, DOCX, PPTX, TXT, CSV and Markdown text extraction</small></div>
+      <div><strong>Vault source files</strong><small>PDF · images · DOC/DOCX · PPTX · XLS/XLSX · TXT · CSV · Markdown</small></div>
       <button type="button" className="secondary-button" disabled={!documents.length || busy} onClick={toggleAll}>{allSelected ? <CheckSquare size={15}/> : <Square size={15}/>} {allSelected ? "Clear all" : "Select all files"}</button>
     </div>
     {documents.length ? <div className="document-agent-file-list">
@@ -901,7 +901,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     {agentError && <div className="notice notice-warn document-agent-error" role="alert">{agentError}</div>}
     {result && <article className="document-synopsis-result">
       <div className="document-synopsis-result-head"><div><span className="section-kicker">GENERATED FROM SELECTED FILES</span><h3>{runLabel}</h3></div><div><button type="button" className="secondary-button" onClick={downloadMarkdown}><Save size={14}/> Markdown</button><button type="button" className="secondary-button" onClick={printResult}><Printer size={14}/> Print / PDF</button></div></div>
-      <pre>{result}</pre>
+      <div className="document-synopsis-body">{renderSynopsisContent(result)}</div>
       <small>{sourceReport}</small>
     </article>}
   </section>;
