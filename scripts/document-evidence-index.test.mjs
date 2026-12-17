@@ -32,7 +32,7 @@ assert.match(report, /Likely document category: Sale deed/);
 assert.match(report, /OCR pages: 0/);
 const professional = buildProfessionalSynopsis(sources);
 assert.match(professional, /Professional document synopsis/);
-assert.match(professional, /Likely document type: Sale deed/);
+assert.match(professional, /Likely document type:\*\* Sale deed \/ conveyance deed/);
 assert.match(professional, /Parties and entities/);
 assert.match(professional, /Important dates/);
 assert.match(professional, /Financial figures/);
