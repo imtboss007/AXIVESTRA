@@ -631,9 +631,11 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         throw new Error("Configure at least two distinct provider/endpoint/model configurations. A single model is not counted as multi-AI analysis.");
       }
       const textAgents = selectedAgents.filter(agent => agent.role !== VISUAL_AGENT_ROLE);
-      const visualAgent = selectedAgents.find(agent => agent.role === VISUAL_AGENT_ROLE);
+      const visualAgent = visualReview ? selectedAgents.find(agent => agent.role === VISUAL_AGENT_ROLE) : undefined;
       if (textAgents.length < 2) throw new Error("At least two text-specialist models must be configured.");
       const factsAgent = textAgents.find(agent => agent.role === AGENT_ROLES[0]) || textAgents[0];
+      const financeAgent = textAgents.find(agent => agent.role === AGENT_ROLES[1]) || textAgents.find(agent => agent.id !== factsAgent.id);
+      const fastTextAgents = [factsAgent, financeAgent].filter((agent): agent is AiAgent => Boolean(agent));
 
       const instruction = mode === "synopsis"
         ? "Create a source-grounded synopsis of this document chunk. Extract exact parties/entities, facts, amounts, dates, chronology, rights/obligations, risks, gaps and contradictions. Cite filename and page/slide/sheet. State clearly that this is a partial chunk, not the whole file. Do not invent or silently reconcile information."
