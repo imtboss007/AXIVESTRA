@@ -124,3 +124,154 @@ These are implementation commits, not proof of acceptance. The exact-head stacke
 ## Release and approval boundary
 
 PR #129, PR #130 and PR #134 remain open drafts. PR #130 remains stacked on PR #129. Do not merge, close, publish a release, deploy or alter production data without explicit approval. Build success alone does not authorise release.
+
+
+## Supplemental item-level omission check
+
+The following tables keep the individually named items in the appended sections visible. “Source verified” means the referenced name/implementation is present in the cited upstream source; it does not mean the effect is implemented in AXIVESTRA.
+
+### ADD-26-CANVAS — 20 named effects
+
+The 20 names below were checked against the Canvas UI README. Each is a source-discovery result only; all remain **NOT INTEGRATED**.
+
+| ID | Named effect | Source status | AXIVESTRA status |
+|---|---|---|---|
+| CAN-01 | Glyph Rain | README name found | RESEARCHED / NOT SELECTED |
+| CAN-02 | Grid | README name found | EXISTING CONCEPT OVERLAP / NOT INTEGRATED |
+| CAN-03 | Heatmap Reveal | README name found | RESEARCHED / NOT SELECTED |
+| CAN-04 | Hex Float | README name found | RESEARCHED / NOT SELECTED |
+| CAN-05 | Ink Object | README name found | RESEARCHED / NOT SELECTED |
+| CAN-06 | Laser | README name found | RESEARCHED / NOT SELECTED |
+| CAN-07 | Liquid | README name found | EXISTING CONCEPT OVERLAP / NOT INTEGRATED |
+| CAN-08 | Liquid Object | README name found | RESEARCHED / NOT SELECTED |
+| CAN-09 | Magnify | README name found | RESEARCHED / NOT SELECTED |
+| CAN-10 | Particle Object | README name found | RESEARCHED / NOT SELECTED |
+| CAN-11 | Particle Reveal | README name found | EXISTING PARTICLE CONCEPT / NOT INTEGRATED |
+| CAN-12 | Particle Scroll | README name found | EXISTING PARTICLE/SCROLL CONCEPT / NOT INTEGRATED |
+| CAN-13 | Particle Select | README name found | RESEARCHED / NOT SELECTED |
+| CAN-14 | Peel | README name found | RESEARCHED / NOT SELECTED |
+| CAN-15 | Retro Dither | README name found | RESEARCHED / NOT SELECTED |
+| CAN-16 | Ripple | README name found | EXISTING MOTION CONCEPT / NOT INTEGRATED |
+| CAN-17 | Shatter | README name found | EXISTING CREATIVE-CONCEPT OVERLAP / NOT INTEGRATED |
+| CAN-18 | Topographic Object | README name found | RESEARCHED / NOT SELECTED |
+| CAN-19 | VHS | README name found | RESEARCHED / NOT SELECTED |
+| CAN-20 | Wireframe Object | README name found | EXISTING 3D/WIREFRAME CONCEPT / NOT INTEGRATED |
+
+Reason not selected: Canvas UI's own package targets React 19, Three.js, Motion, vgpu and WebGL/WebGPU. AXIVESTRA is React 18 and has no such rendering pipeline. The repository's `LICENSE.md` is MIT plus Commons Clause. A measured production use case, device fallback, per-effect integration test and licence review would be required before revisiting it.
+
+### ADD-26-TRANSITIONS — Ten named transition patterns
+
+The named patterns were compared with the V7 motion/UX inventories. They are not asserted as ten completed production components.
+
+| ID | Pattern | Existing overlap | AXIVESTRA status |
+|---|---|---|---|
+| TR-01 | Dark Mode Wipe | Theme/preset switching exists; a directional wipe was not verified in production. | NOT IMPLEMENTED / OPTIONAL |
+| TR-02 | Number Odometer | Rolling-number examples exist in the motion lab. | LAB ONLY |
+| TR-03 | Text Decode | Text/decrypt concepts exist in Canvas UI references; production decode animation not verified. | RESEARCHED / NOT IMPLEMENTED |
+| TR-04 | Drag Lift | Existing drag/drop capabilities exist in selected workflows; this visual lift pattern was not verified. | PARTIAL / NOT VERIFIED |
+| TR-05 | Avatar Fan-out | Avatar/contact UI exists; fan-out interaction not verified. | NOT IMPLEMENTED |
+| TR-06 | Toast Stack | Notifications/status feedback exist; prioritised accessible stack lifecycle was not fully audited. | PARTIAL / RE-AUDIT |
+| TR-07 | Swipe Actions | Mobile interaction requirements are documented; accessible swipe-action parity not verified. | NOT IMPLEMENTED / NEEDS TEST |
+| TR-08 | Checkmark Draw | Success states exist; SVG stroke-draw animation not verified. | NOT IMPLEMENTED |
+| TR-09 | Carousel Depth | Carousel/navigation patterns exist; perspective-depth carousel not verified. | NOT IMPLEMENTED |
+| TR-10 | Delete Collapse | Delete actions exist; collapse animation plus durable undo behaviour not verified. | NOT IMPLEMENTED / NEEDS PRODUCT DECISION |
+
+### ADD-26-CREATIVE — Ten visual compositions
+
+These overlap the ten concepts in CORE-12. The existing V7 lab has demonstrations, not production 3D simulations. Preserve one inventory rather than adding duplicate capability counts.
+
+| ID | Composition | Actual current status |
+|---|---|---|
+| FX-01 | Particle scatter forming an object | LAB ONLY; existing Canvas2D particle work is capped at 24,000 desktop / 9,000 narrow-screen points, not a 90,000-point 3D renderer. |
+| FX-02 | Blueprint-to-finished architecture | LAB ONLY; no general architectural model pipeline. |
+| FX-03 | Gravity-driven page | LAB ONLY; no whole-page rigid-body simulation. |
+| FX-04 | Exploded product view | LAB ONLY; no production exploded CAD viewer. |
+| FX-05 | Jelly scroll | LAB/REFERENCE; not a global scroll effect. |
+| FX-06 | 3D driving page | LAB ONLY; not a production route. |
+| FX-07 | Scroll product/colour transformation | LAB ONLY; no production product variant configurator. |
+| FX-08 | Photo tunnel | LAB ONLY. |
+| FX-09 | Spiral gallery | LAB ONLY. |
+| FX-10 | Letter portal | LAB ONLY. |
+
+### ADD-26-AI — Five named AI platforms
+
+| ID | Platform | Source/terms | AXIVESTRA status |
+|---|---|---|---|
+| AI-01 | n8n | Fair-code platform; root GitHub metadata has no SPDX assertion. | LICENSE REVIEW; not deployed. |
+| AI-02 | Open WebUI | Custom licence includes branding and user-count conditions. | LICENSE REVIEW; separate product, not embedded. |
+| AI-03 | Langfuse | Core paths are MIT; designated EE paths use a separate EE licence. | EXISTING SOURCE; no new install or production tracing service. |
+| AI-04 | AutoGPT | Root metadata has no SPDX assertion; managed and self-hosted modes differ. | LICENSE/INFRASTRUCTURE REVIEW; not deployed. |
+| AI-05 | Dify | Modified Apache 2.0 with additional multi-tenant authorisation and frontend-branding conditions. | LICENSE REVIEW; not used as a multi-tenant backend. |
+
+### ADD-27 — Five component-source decisions
+
+| ID | Source | Final decision |
+|---|---|---|
+| UI-01 | Spell UI | MIT verified; React 19/Tailwind 4/Motion stack mismatch; no library installation. |
+| UI-02 | Craftwork | Commercial/design collection with per-component and extended licence terms; no assets copied or paid access activated. |
+| UI-03 | 8bitcn | MIT verified; shadcn/Tailwind/React 19; retro reference only. |
+| UI-04 | Planes | Free and paid registry; Pro content is commercial; current stack mismatch; no paid purchase or Pro install. |
+| UI-05 | Park UI | MIT verified; Ark UI/Panda CSS; no replacement of existing component architecture. |
+
+Cross-reference duplicates: Aceternity UI, Cult UI, Smooth UI, Magic UI and Emil Kowalski Skills remain in the earlier source register. They are not new sources in this addendum.
+
+### ADD-28 — Named coding agents
+
+No agent in this table was launched as a separate process during this run. The exact repositories and root licences are recorded in the source addendum.
+
+| Agent | Status | Execution fact |
+|---|---|---|
+| OpenHands | EXISTING SOURCE / CANDIDATE | No local Agent Canvas/server instance available. |
+| OpenCode | VERIFIED SOURCE / CANDIDATE | No local CLI process exposed. |
+| Goose | VERIFIED SOURCE / CANDIDATE | No local Goose CLI/runtime exposed. |
+| Aider | VERIFIED SOURCE / CANDIDATE | No local Aider CLI/runtime exposed. |
+| Cline | VERIFIED SOURCE / CANDIDATE | No Cline CLI/IDE process exposed. |
+| Roo Code | ARCHIVED / DEFER | Not selected. |
+| Continue | VERIFIED SOURCE / CANDIDATE | No agent process exposed. |
+| mini-SWE-agent | VERIFIED SOURCE / CANDIDATE | No local shell/sandbox/model runtime exposed. |
+| SWE-agent | VERIFIED SOURCE / ALTERNATIVE | No local agent process exposed. |
+
+### ADD-28 — Named multi-agent orchestration and frameworks
+
+| Source | Status | Decision |
+|---|---|---|
+| OpenHands Agent Canvas | EXISTING SOURCE / CANDIDATE | Self-hosted control centre; requires backend and agent runtimes. |
+| MCO | VERIFIED SOURCE / CANDIDATE | Preferred CLI-first orchestration candidate for a future local setup; requires explicit providers/models and user confirmation before write-mode dispatch. |
+| AI Orchestrator | VERIFIED SOURCE / ALTERNATIVE | Git worktree-based orchestration method; requires local Git, Python and installed coding-agent CLIs. |
+| Claude Squad | VERIFIED SOURCE / LICENSE REVIEW | AGPL-3.0; not selected. |
+| Vibe Kanban | VERIFIED SOURCE / ALTERNATIVE | Agent task/kanban UI; overlaps orchestration choices. |
+| CrewAI | VERIFIED SOURCE / ALTERNATIVE | MIT; no concrete AXIVESTRA agent service requiring this framework. |
+| LangGraph | DUPLICATE — EXISTING REGISTER | No second source record or framework deployment. |
+| Microsoft Agent Framework | VERIFIED SOURCE / ALTERNATIVE | MIT; Python/.NET agent runtime not needed in current client app. |
+| CAMEL-AI | VERIFIED SOURCE / ALTERNATIVE | Apache-2.0; research/multi-agent framework, not installed. |
+| MetaGPT | VERIFIED SOURCE / LOWER PRIORITY | MIT; lower recent activity than selected alternatives; no install. |
+
+### ADD-28 — Ten specialist roles and actual execution
+
+| Role | Work performed in this run | Actual separate agent? |
+|---|---|---|
+| Chief orchestrator | Sequenced repository inspection, source comparison, code fixes, documentation and CI gates. | No — one connected assistant/tool session. |
+| Repository intelligence | Inspected PR ancestry, manifests, docs, changed files, branches and workflow logs. | No. |
+| UI/UX creative design | Audited mobile search, Settings navigation and source compatibility. | No. |
+| Frontend engineering | Committed the mobile search and Settings jump fix. | No. |
+| Motion/VFX | Researched Canvas effects and checked stack/licence fit; no shader work. | No. |
+| Backend/integration | Reviewed the current client-first architecture and separate local AI path; no backend deployed. | No. |
+| AI/automation | Compared AI platforms, agents and orchestration options. | No. |
+| QA/browser testing | Used actual GitHub Actions and Playwright evidence. | No. |
+| Security/licence | Checked root licence metadata and selected source licence files. | No. |
+| GitHub Actions/release | Inspected workflow jobs/artifacts; no merge or release performed. | No. |
+
+Parallel GitHub Actions are actual independent CI jobs. They are not autonomous coding-agent processes and must not be counted as agents.
+
+### ADD-28 — Execution-system control gates
+
+| Requirement | Actual status |
+|---|---|
+| Separate agent CLI or SDK present | BLOCKED — not available in this tool runtime. |
+| Local terminal/shell and isolated Git worktree access | BLOCKED — not exposed. |
+| Model-provider/inference runtime selected and cost-checked | NOT ACTIVATED. |
+| Agent sandbox/allowed paths configured | NOT CONFIGURED. |
+| Multiple agent processes launched | 0. |
+| GitHub Actions parallel build/test jobs | USED; exact status is recorded separately. |
+| Human approval before write-mode provider dispatch | REQUIRED by the chosen candidate documentation; no dispatch was made. |
+
