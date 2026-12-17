@@ -86,7 +86,7 @@ export function buildOfflineEvidenceReport(sources, failures = []) {
   const lines = [
     "# AXIVESTRA offline evidence index",
     "",
-    "Mode: deterministic text extraction and pattern indexing. No AI model responded for this run. This report is a navigation aid, not an AI opinion, legal conclusion, document-authentication result or substitute for human review.",
+    "Mode: deterministic local text extraction and pattern indexing. This section is a source-navigation aid, not an AI opinion, legal conclusion, document-authentication result or substitute for human review.",
     "",
     "## Selected source inventory"
   ];
