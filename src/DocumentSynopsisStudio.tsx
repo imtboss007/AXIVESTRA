@@ -649,6 +649,14 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       }).estateflowWhatsApp;
       const usePairedPc = Boolean(companionHost.trim() && companionToken.trim());
       const useDesktopIpc = !usePairedPc && typeof desktopApi?.runDocumentAgent === "function";
+      const androidLoopbackMisconfigured = Capacitor.getPlatform() === "android" && !usePairedPc
+        && selectedAgents.some(agent => {
+          try { return agent.provider === "ollama" && ["127.0.0.1", "localhost", "[::1]"].includes(new URL(agent.endpoint).hostname.toLowerCase()); }
+          catch { return false; }
+        });
+      if (androidLoopbackMisconfigured && !useDesktopIpc) {
+        throw new Error("This phone cannot reach Ollama at 127.0.0.1:11434 on your Windows PC. Pair the Windows companion, or configure a reachable private-network/HTTPS model endpoint. The fast local synopsis works without Ollama.");
+      }
       const agentFailures = new Map<string, number>();
       const agentSuccesses = new Map<string, number>();
       const textReports: string[] = [];
