@@ -405,7 +405,7 @@ export default function AxivestraOrbitalHub({
       </div>
 
       {inspectedDetail && (
-        <section className="ax-orbit-detail" aria-label={inspectedDetail.name + " module details"}>
+        <section className="ax-orbit-detail" role="region" aria-label={inspectedDetail.name + " module details"}>
           <div className="ax-orbit-detail__header">
             <div>
               <span className="ax-orbit-detail__eyebrow">{inspectedDetail.group} · MODULE INTELLIGENCE</span>

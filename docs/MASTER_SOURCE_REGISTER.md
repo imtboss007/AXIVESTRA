@@ -88,7 +88,7 @@
 | OpenHands | See section B | DUPLICATE CAPABILITY | Coding agent, not runtime UI |
 | Ruflo | See section B | DUPLICATE CAPABILITY | Agent orchestration |
 | Generative UI | See section C | DUPLICATE CAPABILITY | Same source |
-| SwarmVault | No authoritative repo/product identified | NEEDS IDENTIFICATION | Do not ingest data or run agents |
+| SwarmVault | [swarmclawai/swarmvault](https://github.com/swarmclawai/swarmvault) · MIT · local-first LLM wiki, knowledge graph and RAG store; Node >=24 | VERIFIED | Exact repo and README/LICENSE inspected; developer-side tool, not an AXIVESTRA runtime dependency. |
 | AnythingLLM | [Mintplex-Labs/anything-llm](https://github.com/Mintplex-Labs/anything-llm) · MIT | VERIFIED | Separate self-hosted knowledge app; not embedded |
 | Khoj | [khoj-ai/khoj](https://github.com/khoj-ai/khoj) · AGPL-3.0 | VERIFIED | Separate AGPL service; legal review before SaaS integration |
 | AFFiNE | [toeverything/AFFiNE](https://github.com/toeverything/AFFiNE) · NOASSERTION | NEEDS LICENSE REVIEW | Mixed code/service licensing review required |
@@ -134,34 +134,34 @@
 | Apify | Hosted service; separate from Crawlee | VERIFIED COMMERCIAL SERVICE | Paid compute/actors/proxies not allowed under zero-spend baseline |
 | SearXNG | [searxng/searxng](https://github.com/searxng/searxng) · AGPL-3.0 | VERIFIED | Separate AGPL service; upstream search engine terms remain applicable |
 | OpenSERP | [karust/openserp](https://github.com/karust/openserp) · MIT | VERIFIED | Search results are leads, not permission to fetch |
-| AnyCrawl | No exact canonical repository identified | NEEDS IDENTIFICATION | Search results did not establish official identity |
-| Agent Reach | No exact canonical repository identified | NEEDS IDENTIFICATION | Confirm official repo and licence |
+| AnyCrawl | [any4ai/AnyCrawl](https://github.com/any4ai/AnyCrawl) · MIT · Node.js/TypeScript crawler and structured SERP extraction | VERIFIED | Exact repo, README and LICENSE inspected; evaluate source-site terms and scraping authorization before use. |
+| Agent Reach | [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach) · MIT · CLI for agent search/read across internet platforms | VERIFIED | Exact repo, README and LICENSE inspected; platform ToS and data rights remain separate. |
 
 ## G. Lead generation, enrichment and GTM intelligence
 
 | Source | Canonical source / root licence observed | Status | AXIVESTRA disposition |
 |---|---|---|---|
-| CompanyScope MCP | No authoritative repository identified | NEEDS IDENTIFICATION | Exact project owner/URL required |
-| OpenGTM | Exact official repo did not resolve at candidate path | NEEDS IDENTIFICATION | Do not infer from similarly named projects |
+| CompanyScope MCP | [Stewyboy1990/companyscope-mcp](https://github.com/Stewyboy1990/companyscope-mcp) · MIT · company intelligence MCP server | VERIFIED BUT NOT MAINTAINED | Exact repo, README and LICENSE inspected; GitHub reports archived=true. Do not select as a maintained integration without a fork/maintenance plan. |
+| OpenGTM | Multiple projects: [debpalash/OpenGTM](https://github.com/debpalash/OpenGTM) (self-hosted GTM workspace, AGPL-3.0) and [NadavShanun-design/opengtm](https://github.com/NadavShanun-design/opengtm) (GTM agent skills) | NEEDS IDENTIFICATION | Two materially different exact-name projects found; user-supplied intended source is not distinguishable. |
 | OpenProspector | [clawnify/OpenProspector](https://github.com/clawnify/OpenProspector) · MIT | VERIFIED | Selectively reuse adapter/waterfall ideas; not wholesale app integration |
-| OpenEnrich | No authoritative single repo identified | NEEDS IDENTIFICATION | Verify identity and licence; prior project screening flags AGPL-family licensing risk |
+| OpenEnrich | Multiple candidates: [brightdata/open-enrich](https://github.com/brightdata/open-enrich) and [openenrich/openenrich](https://github.com/openenrich/openenrich) | NEEDS IDENTIFICATION | Two distinct projects found; inspect exact intended source and current licence/hosted-data terms before selection. |
 | OpenOutreach | [eracle/OpenOutreach](https://github.com/eracle/OpenOutreach) · Apache-2.0 | VERIFIED | Code licence does not grant access to third-party lead data or paid provider entitlements |
-| Open Hunter | No unique authoritative source | NEEDS IDENTIFICATION | Name is ambiguous |
+| Open Hunter | Multiple candidates: [harunaOseni/open-hunter](https://github.com/harunaOseni/open-hunter) and [Sebastianrodaaa/open-hunter](https://github.com/Sebastianrodaaa/open-hunter) | NEEDS IDENTIFICATION | Two distinct Hunter.io-style projects found; user-supplied intended source is not distinguishable. |
 | Company Contact Scraper | No reusable exact source confirmed | NEEDS IDENTIFICATION | Prior project audit flags no verified reusable licence |
 | Radial Lead Scraper | No exact source confirmed | NEEDS IDENTIFICATION | No integration |
 | BlitzProspector | No exact source confirmed | NEEDS IDENTIFICATION | No integration |
 | Scout — varun-io-eng/Scout | [varun-io-eng/Scout](https://github.com/varun-io-eng/Scout) · no root licence metadata | NEEDS LICENSE REVIEW | Repository exists; no reuse until licence and commercial rights are clear |
-| GeoLeadScraper | No unique official source confirmed | NEEDS IDENTIFICATION | Separate from generic geospatial packages |
-| DataForge | Name matches multiple products/repos | NEEDS IDENTIFICATION | Exact source needed |
+| GeoLeadScraper | [ozhehkovski/geoleadscraper](https://github.com/ozhehkovski/geoleadscraper) · MIT · Chrome extension for public business listings from Google Maps/Yandex/2GIS | VERIFIED | Exact repo, README and LICENSE inspected; scraping permission, platform ToS and privacy obligations require review. Not integrated. |
+| DataForge | Candidate: [Nuclear-Marmalade/dataforge](https://github.com/Nuclear-Marmalade/dataforge) · MIT · local business enrichment engine | NEEDS IDENTIFICATION | Exact-name candidate found, but DataForge is generic and other products/repos exist; confirm intended source before promoting. |
 | KeeLead | [Atum246/keelead](https://github.com/Atum246/keelead) · MIT | VERIFIED | Last pushed 28 April 2026 in metadata; source-by-source rights review is mandatory |
 | Leadgen | Generic name; multiple unrelated matches | NEEDS IDENTIFICATION | Do not guess |
 | OpenBower | No authoritative source confirmed | NEEDS IDENTIFICATION | No integration |
 | Bricks | Product name ambiguous | NEEDS IDENTIFICATION | Confirm provider/source |
 | Apollo | Commercial B2B data/API provider | VERIFIED COMMERCIAL SERVICE | Official contract/API scope only; do not scrape; paid credits not authorised |
 | Reacher / check-if-email-exists | [reacherhq/check-if-email-exists](https://github.com/reacherhq/check-if-email-exists) · MIT | VERIFIED | Technical validation only; not proof of identity, consent or permission to contact |
-| OpenComps | Ambiguous repository/product | NEEDS IDENTIFICATION | Do not use as valuation source until exact source identified |
-| Awesome GTM | Reference collection name, no canonical source pinned | NEEDS IDENTIFICATION | Verify exact collection |
-| Awesome AI Lead Generation | Reference collection name, no canonical source pinned | NEEDS IDENTIFICATION | Verify exact collection |
+| OpenComps | [property-hackers/open-comps](https://github.com/property-hackers/open-comps) · MIT · PostgreSQL schema/database for parcels, ownership, assessments, taxes, debt and market comps | VERIFIED | Exact repo, README and LICENSE inspected. Database schema only; no AXIVESTRA integration or data migration approved. |
+| Awesome GTM | [loootai/awesome-gtm](https://github.com/loootai/awesome-gtm) · MIT · curated GTM engineering repository/resource list | VERIFIED REFERENCE COLLECTION | Exact repo, README and LICENSE inspected; each linked tool keeps its own licence and terms. |
+| Awesome AI Lead Generation | [Supersynergy/awesome-ai-lead-generation](https://github.com/Supersynergy/awesome-ai-lead-generation) · CC0-1.0 · curated AI lead generation resource list | VERIFIED REFERENCE COLLECTION | Exact repo, README and LICENSE inspected; linked tools/data keep their own terms. |
 | Treg | [superdesigndev/treg](https://github.com/superdesigndev/treg) · NOASSERTION in GitHub metadata; prior reviewed terms describe Apache-2.0 plus additional terms | NEEDS LICENSE REVIEW | Self-host/embedding restrictions and credential-security review apply |
 
 ## H. Geospatial and mapping
@@ -172,7 +172,7 @@
 | Photon | [komoot/photon](https://github.com/komoot/photon) · Apache-2.0 | VERIFIED | Potential geocoder; OpenStreetMap attribution/data obligations remain |
 | Overpass API | [drolbr/Overpass-API](https://github.com/drolbr/Overpass-API) · AGPL-3.0 | VERIFIED | Public API quotas/usage terms and ODbL attribution require review |
 | OSMnx | [gboeing/osmnx](https://github.com/gboeing/osmnx) · MIT | VERIFIED | Python network analysis library; no title/ownership evidence |
-| Locus | Ambiguous product name | NEEDS IDENTIFICATION | Could refer to unrelated mapping products |
+| Locus | Multiple candidates: [mabdullahb/Locus](https://github.com/mabdullahb/Locus) (business lead extraction), [IvettaDashkova/locus](https://github.com/IvettaDashkova/locus) (geospatial RAG/map tools), [Studnicky/locus](https://github.com/Studnicky/locus) (TypeScript location intelligence) | NEEDS IDENTIFICATION | Three materially different projects found; intended source cannot be inferred from the generic name. |
 | OpenStreetMap-related tools | Reference family, not one repo | VERIFIED REFERENCE COLLECTION | Choose exact component only after mapping/data licence review |
 | GeoLeadScraper | See section G | DUPLICATE CAPABILITY | Exact identity remains unresolved |
 
@@ -182,13 +182,13 @@
 |---|---|---|---|
 | OpenBB | [OpenBB-finance/OpenBB](https://github.com/OpenBB-finance/OpenBB) · no root SPDX metadata | NEEDS LICENSE REVIEW | Finance research tool; data-provider terms/licences separate |
 | OpenSanctions | [opensanctions/opensanctions](https://github.com/opensanctions/opensanctions) · MIT code | NEEDS LICENSE REVIEW | Code MIT does not mean all datasets are MIT; dataset commercial rights must be checked separately (CC BY-NC concern in prior audit) |
-| Indian Banking Dashboard | No authoritative source uniquely identified | NEEDS IDENTIFICATION | Could be a product or community repo |
-| BankPulse – BFSI Analytics | No authoritative source uniquely identified | NEEDS IDENTIFICATION | Exact source required |
-| Awesome Real Estate APIs | Reference collection name; canonical repo not pinned | NEEDS IDENTIFICATION | Validate each API and underlying data terms separately |
-| Global Property Price Data | Dataset/provider name ambiguous | NEEDS IDENTIFICATION | Data rights and freshness unresolved |
-| House Prices Global | Dataset/product name ambiguous | NEEDS IDENTIFICATION | Not a reusable software library |
-| OpenAVMKit | Exact candidate path did not resolve | NOT FOUND at exact path | Confirm official location; legal/valuation model review required |
-| World Company Database | Data/product name ambiguous | NEEDS IDENTIFICATION | No data licence or update rights established |
+| Indian Banking Dashboard | Candidate: [patilkiran123/Indian-banking-analysis](https://github.com/patilkiran123/Indian-banking-analysis) · HDFC card KPI analysis/dashboard | NEEDS IDENTIFICATION | Search surfaced multiple unrelated Indian banking dashboards; candidate is not confirmed as the intended source. |
+| BankPulse – BFSI Analytics | Candidate: [d-patel01/bankpulse](https://github.com/d-patel01/bankpulse) · US FDIC call-report analytics and Power BI dashboard | NEEDS IDENTIFICATION | Exact-name candidate found, but its US-bank scope may not match the supplied BFSI reference. Confirm intended source. |
+| Awesome Real Estate APIs | Candidate: [etewiah/awesome-real-estate](https://github.com/etewiah/awesome-real-estate) · CC0-1.0 · curated real-estate resources (not API-only) | NEEDS IDENTIFICATION | Candidate is broader than the supplied “APIs” label; confirm intended collection. Each API/data provider requires separate terms review. |
+| Global Property Price Data | Candidate: [datasets/house-prices-global](https://github.com/datasets/house-prices-global) · BIS residential property price series for ~60 countries | NEEDS IDENTIFICATION | Plausible dataset match, but exact source identity and data licence/freshness requirements need confirmation. |
+| House Prices Global | [datasets/house-prices-global](https://github.com/datasets/house-prices-global) · BIS quarterly nominal/real residential price indices for ~60 countries | VERIFIED | Exact dataset repository and README inspected; source data is from BIS. Dataset redistribution/underlying data terms still require review. |
+| OpenAVMKit | [larsiusprime/openavmkit](https://github.com/larsiusprime/openavmkit) · Python FOSS mass-appraisal and AVM toolkit; dual AGPL-3.0/commercial licensing stated in LICENSE | NEEDS LICENSE REVIEW | Exact repo and README/LICENSE inspected. Review AGPL/commercial terms and model/data provenance before use. |
+| World Company Database | Candidate: [Alessandro114/world-company-database](https://github.com/Alessandro114/world-company-database) · CC-BY-4.0 · curated links to 40+ company registries/datasets | NEEDS IDENTIFICATION | This is a directory of data sources, not itself a company database; confirm intended source and review every underlying dataset licence. |
 | OpenComps | See section G | DUPLICATE CAPABILITY | Source unresolved |
 
 ## J. Knowledge, research, prompts and observability
@@ -200,10 +200,10 @@
 | AnythingLLM | See section D · MIT | DUPLICATE CAPABILITY | Standalone app |
 | Khoj | See section D · AGPL-3.0 | DUPLICATE CAPABILITY | Standalone app |
 | SwarmVault | No exact project identity | NEEDS IDENTIFICATION | Do not store user data in an unknown service |
-| Open Prompt Gallery | No canonical source pinned | NEEDS IDENTIFICATION | Prompt collection, not executable code |
+| Open Prompt Gallery | Candidate: [rudy2steiner/open-prompts](https://github.com/rudy2steiner/open-prompts) · Apache-2.0 · open-source AI image prompt gallery | NEEDS IDENTIFICATION | Name and scope may differ from the supplied “Open Prompt Gallery”; confirm intended source before selection. |
 | Langfuse | [langfuse/langfuse](https://github.com/langfuse/langfuse) · NOASSERTION at repository root | NEEDS LICENSE REVIEW | Inspect self-hosting, package and enterprise licence boundaries |
 | Promptfoo | [promptfoo/promptfoo](https://github.com/promptfoo/promptfoo) · MIT | VERIFIED | Future model/agent evaluation tool; not a runtime dependency in Phase 21 |
-| prompts.chat | Product/reference source not uniquely identified | NEEDS IDENTIFICATION | Verify official repository, terms and prompt licences |
+| prompts.chat | [f/prompts.chat](https://github.com/f/prompts.chat) · source code MIT; prompt content CC0-1.0 | VERIFIED REFERENCE COLLECTION | Exact repo, README and dual licence files inspected; user-submitted prompt rights and any third-party assets still require review. |
 | YouMind | Commercial knowledge/creation product | VERIFIED COMMERCIAL SERVICE | No core dependency; data handling/terms require separate review |
 | PromptHero | Commercial prompt/media service | VERIFIED COMMERCIAL SERVICE | Verify creator and content terms; not an open-source library |
 | Medi Gen AI | Ambiguous product name | NEEDS IDENTIFICATION | Exact source required |
@@ -271,3 +271,57 @@ The workbook also identifies material restrictions that remain in force: React B
 Phase 21 selected the native React/CSS/Canvas2D path already compatible with AXIVESTRA. It introduces no third-party runtime dependencies. The existence of the repositories above does not authorise cloning, copying, installing, deploying, scraping, using their datasets or activating a hosted provider. Only sources with an exact identity, appropriate licence/terms, compatibility tests and an approved use case may move from the register into an implementation PR.
 
 **Audit limit:** the repository existence/root licence metadata was checked for the canonical entries noted above. This is not a full code audit of every project, package, nested directory, model, dataset, hosted service, or third-party website. All rows marked NEEDS IDENTIFICATION, NEEDS LICENSE REVIEW or NOT FOUND remain open work.
+ 
+
+## N. Free browser automation alternatives — 9 December 2026
+
+This is a **supplemental tooling comparison**, not a replacement for the historical 123-source inventory and not a way to count missing original sources as recovered. The original-source reconciliation remains 106 repository/tool candidates + 7 service products; the 17 originally referenced source entries remain unidentified.
+
+| Source | Canonical repository | Verified licence | Evidence-based scope | AXIVESTRA decision |
+|---|---|---|---|---|
+| Playwright | [microsoft/playwright](https://github.com/microsoft/playwright) | Apache-2.0 | Existing project browser-test dependency; drives Chromium, Firefox and WebKit from one automation API. | RETAIN; use for deterministic browser acceptance and CI. |
+| Browser Use | [browser-use/browser-use](https://github.com/browser-use/browser-use) | MIT | Python browser agent using a persistent REPL and Chrome DevTools Protocol; README describes local LLM or hosted model/browser paths. | USER-SUPPLIED SOURCE; optional local agent tool. Cloud service is not required for local use but compute/model costs remain external. |
+| OpenHands | [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) | MIT | Self-hosted coding-agent/control centre with local, Docker, VM or cloud backends and automation support. | USER-SUPPLIED SOURCE; developer tooling, not AXIVESTRA app runtime. |
+| Playwright MCP | [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) | Apache-2.0 | MCP server exposes browser automation via structured accessibility snapshots; requires an MCP client/agent to decide actions. | SUPPLEMENTAL; optional agent bridge; no need for the AXIVESTRA test suite. |
+| agent-browser | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) | Apache-2.0 | Rust CLI and MCP server; persistent browser daemon, accessibility-tree snapshots and ref-based actions. | SUPPLEMENTAL; strongest lean CLI option for coding-agent web tasks; local browser path avoids hosted browser subscription. |
+| Steel Browser | [steel-dev/steel-browser](https://github.com/steel-dev/steel-browser) | Apache-2.0 | Self-hosted browser API with session/cookie/local-storage persistence and Playwright/Puppeteer/Selenium connection; commands API is experimental. | SUPPLEMENTAL; defer until multi-session browser infrastructure is a real requirement. Secure ports 3000/9223; upstream README says defaults have no authentication. |
+| Stagehand | [browserbase/stagehand](https://github.com/browserbase/stagehand) | MIT | Playwright-based act/observe/extract SDK; local browser support plus optional hosted Browserbase MCP. | SUPPLEMENTAL; evaluate only when natural-language actions add value; model inference still needs a local model or configured provider. |
+| Skyvern | [skyvern-ai/skyvern](https://github.com/skyvern-ai/skyvern) | AGPL-3.0 | Self-hostable browser workflow automation using page structure and vision/LLM workflow techniques. | SUPPLEMENTAL; technically capable but operationally heavy and copyleft-sensitive; keep separate pending legal review. |
+
+### Selection
+
+For this repository's Windows/Android release and browser QA, the preferred stack is **GitHub Actions + existing Playwright**. For future AI-driven web interaction, use the user's existing Browser Use/OpenHands sources first, or the Apache-2.0 agent-browser / Playwright MCP local toolchain. Steel is infrastructure, not an agent; Stagehand and Skyvern introduce model and/or operational dependencies.
+
+No paid hosted browser, proxy or AI inference service was enabled. This supplement does not alter the unresolved 17 original-source gap.
+
+
+## O. Supplemental GitHub source candidates — 12 December 2026
+
+This section adds **17 independently verified GitHub repository candidates** that were not in the earlier source register. Repository identity, non-archived status and GitHub root licence metadata were checked on 12 December 2026. These are additional candidates selected to strengthen 3D, interaction, visualisation, component QA, API testing and accessibility. They are **not asserted to be the exact names of the 17 entries missing from the supplied original source list**; those original names remain unidentified until the original list or workbook is available. The previous baseline was 106 repository/tool candidates plus seven commercial/service products. Adding these 17 supplemental candidates brings the expanded register to 123 repository/tool candidates, while the seven service products remain separately classified.
+
+| Source | Canonical repository | GitHub root licence metadata | Scope reviewed | AXIVESTRA disposition |
+|---|---|---|---|---|
+| Three.js | [mrdoob/three.js](https://github.com/mrdoob/three.js) | MIT | JavaScript 3D library; use only for a real spatial or asset-inspection workflow. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Auto Animate | [formkit/auto-animate](https://github.com/formkit/auto-animate) | MIT | Zero-config DOM animation; compare with the existing CSS and FLIP implementation before use. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| dnd-kit | [clauderic/dnd-kit](https://github.com/clauderic/dnd-kit) | MIT | Drag-and-drop toolkit; candidate for reorderable boards with keyboard and touch acceptance. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Nivo | [plouc/nivo](https://github.com/plouc/nivo) | MIT | React data visualisation; compare with the existing dashboard charts before adding a package. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| visx | [airbnb/visx](https://github.com/airbnb/visx) | MIT | Low-level React visualisation components; reference for custom chart patterns. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Storybook | [storybookjs/storybook](https://github.com/storybookjs/storybook) | MIT | Isolated component workshop and visual documentation; developer QA only. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| React Testing Library | [testing-library/react-testing-library](https://github.com/testing-library/react-testing-library) | MIT | User-centric React component test utilities; use only where existing tests leave a gap. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Mock Service Worker | [mswjs/msw](https://github.com/mswjs/msw) | MIT | API mocking for deterministic cloud-sync and invitation-flow tests. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| axe-core | [dequelabs/axe-core](https://github.com/dequelabs/axe-core) | MPL-2.0 | Automated accessibility engine; retain manual keyboard and contrast checks. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Mermaid | [mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) | MIT | Text-driven diagrams for technical documentation. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Floating UI | [floating-ui/floating-ui](https://github.com/floating-ui/floating-ui) | MIT | Positioning engine for floating controls when native CSS is insufficient. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| React Spectrum | [adobe/react-spectrum](https://github.com/adobe/react-spectrum) | Apache-2.0 | Adaptive accessible UI libraries; reference only, not a wholesale design-system replacement. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| React Virtuoso | [petyosi/react-virtuoso](https://github.com/petyosi/react-virtuoso) | NOASSERTION — licence review required | Virtual lists and tables; do not ship until the upstream licence is confirmed. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Tiptap | [ueberdosis/tiptap](https://github.com/ueberdosis/tiptap) | MIT | Headless rich-text editing candidate for future structured notes or documents. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| MUI | [mui/material-ui](https://github.com/mui/material-ui) | MIT | Comprehensive React component library; reference only due to design-system overlap. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| PrimeReact | [primefaces/primereact](https://github.com/primefaces/primereact) | MIT | Broad React component library; reference only, no runtime addition approved. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+| Ant Design | [ant-design/ant-design](https://github.com/ant-design/ant-design) | MIT | Enterprise React design system; reference only, no wholesale UI replacement. | SUPPLEMENTAL CANDIDATE — confirm file-level terms, fit, accessibility and mobile performance before reuse. |
+
+### Count and adoption boundaries
+
+- The 123 count is 106 earlier candidates plus 17 supplemental candidates. The seven commercial/service products are not counted as repositories.
+- The exact 17 original source names remain an open identification gap; this register does not invent them or claim exact-source recovery.
+- Root licence metadata is not a complete review of nested packages, copied assets, fonts, models, datasets, SaaS terms or redistribution rights. React Virtuoso is **NOASSERTION** and is not approved for reuse until its authoritative licence is confirmed.
+- No third-party code was copied and no package was added to `package.json`. Prefer the existing React, CSS, SVG, Canvas2D, browser APIs and Playwright unless a measured workflow gap justifies a particular library.

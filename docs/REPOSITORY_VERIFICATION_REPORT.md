@@ -7,7 +7,7 @@ The project Library contains two prior audit artefacts:
 - `AXIVESTRA_Technology_Repository_Audit.xlsx`: 104 repository/tool candidates + 7 commercial/service products = 111 unique supplied entries; 9 items marked as retained in the 21 November feature-branch baseline.
 - `AXIVESTRA_Technology_Ecosystem_Audit.md`: a 365-line selection assessment covering current AXIVESTRA product boundaries, technology compatibility, licence/data rights, ambiguous products, architecture and delivery gates.
 
-The current master prompt adds VoiceStudio and HyperFrames. Hallmark already appears in the recovered workbook. The reconciled register therefore contains 106 repository/tool candidates plus 7 service products = 113 entries. The approximate 123-repository reference is not substantiated by a separately recovered 123-row source file; 17 repository/tool entries remain to be identified or recovered. The attached prompt exposes 267 listed mentions / 261 exact-unique technique, tool, style, device, quality-control and showcase terms after exact textual deduplication, not a 400+ reference catalogue.
+The source register adds VoiceStudio and HyperFrames (Hallmark was already present) and later lists 17 supplemental GitHub candidates. The expanded ledger therefore records 123 repository/tool candidates plus 7 commercial/service products, separately. Those 17 supplemental candidates are not asserted to be the exact names of the 17 unreconciled entries in the original source list; that original identity gap remains open. The source inventory and its verified/ambiguous/licence-review counts are broken out in `SOURCE_INVENTORY_COUNT_SNAPSHOT.md`.
 
 ## Current AXIVESTRA baseline — live main branch
 
@@ -34,9 +34,35 @@ README, root licence and relevant project manifests were inspected for those thr
 - Public repository identity does not grant permission to reuse data, models, fonts, media or third-party website content.
 - Root SPDX metadata is not sufficient for mixed-license monorepos, model weights, image libraries, premium components or hosted services.
 - No third-party repository was cloned, installed, executed or copied into AXIVESTRA by this continuation.
-- The 400+ source collection has not been supplied as 400 discrete records in the recovered files. See `UI_UX_INTELLIGENCE_CATALOG.md` for the explicitly recovered 261-term catalogue and the exact source-count boundary.
+- The 400+ wording is not a fixed-size source collection or completion requirement. V7 explicitly removes any minimum target. See `UI_UX_INTELLIGENCE_CATALOG.md` for the historical mixed text extraction and `CREATIVE_CONCEPTS_SOURCE_AUDIT.md` for the ten supplied visual concepts.
 - Production deployment and live data-provider configuration must be verified independently from CI.
 
 ## Open source and identity gaps
 
 The exact identities/licences that remain ambiguous or blocked are recorded in `MASTER_SOURCE_REGISTER.md`. Names such as Open Hunter, Locus, DataForge, Bricks, Medi Gen AI and the commercial Scout product are not substituted with similarly named products.
+
+
+## Additional source identity verification — 13 December 2026
+
+Exact GitHub repository metadata, README and LICENSE files were inspected for the following supplied names:
+
+- CompanyScope MCP — Stewyboy1990/companyscope-mcp; MIT, but GitHub marks the repository archived. Status: VERIFIED BUT NOT MAINTAINED.
+- SwarmVault — swarmclawai/swarmvault; MIT; local-first LLM wiki/knowledge graph/RAG store. Verified identity only; not an AXIVESTRA runtime dependency.
+- Agent Reach — Panniantong/Agent-Reach; MIT; CLI for agent search/read across internet platforms.
+- AnyCrawl — any4ai/AnyCrawl; MIT; Node/TypeScript crawling and SERP extraction.
+- GeoLeadScraper — ozhehkovski/geoleadscraper; MIT; Chrome extension for public business-listing extraction. Platform terms, privacy and scraping authorization remain separate gates.
+- Awesome GTM — loootai/awesome-gtm; MIT reference collection.
+- Awesome AI Lead Generation — Supersynergy/awesome-ai-lead-generation; CC0-1.0 reference collection.
+- prompts.chat — f/prompts.chat; source code is MIT and prompt content is CC0-1.0 under the repository's dual-license notice.
+
+Ambiguous exact-name entries remain unresolved rather than being silently assigned: OpenGTM has at least two materially different projects; OpenEnrich has multiple candidates; Open Hunter has two separate implementations; DataForge and Locus remain generic/ambiguous names. Candidate links and reasons are recorded in MASTER_SOURCE_REGISTER.md. Open Prompt Gallery, Awesome Real Estate APIs and World Company Database have plausible but not exact-scope matches and remain NEEDS IDENTIFICATION.
+
+No repositories were installed or integrated in this source-verification pass. Source identity, licence, maintenance, compatibility, data rights and production suitability are separate decisions.
+
+
+Additional exact source identities verified in this pass:
+
+- OpenComps — property-hackers/open-comps; MIT; PostgreSQL property-record and comparable-sales schema. Identity and repository licence verified; no database adoption or data migration.
+- House Prices Global — datasets/house-prices-global; residential property price series sourced from the Bank for International Settlements for approximately 60 countries. Repository identity and README verified; underlying dataset terms still require review.
+- OpenAVMKit — larsiusprime/openavmkit; Python mass-appraisal/AVM toolkit. Repository identity verified, but the LICENSE describes dual AGPL-3.0/commercial licensing; status is NEEDS LICENSE REVIEW.
+- Global Property Price Data, Indian Banking Dashboard, BankPulse and Locus remain NEEDS IDENTIFICATION because multiple candidates or scope mismatches were found. Candidate URLs and the reason for non-selection are recorded in MASTER_SOURCE_REGISTER.md.

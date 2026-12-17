@@ -16,3 +16,11 @@ export type IntelligenceReportRow = {
 };
 export function downloadIntelligencePdf(title: string, subtitle: string, rows: IntelligenceReportRow[]): void;
 export function downloadIntelligencePptx(title: string, subtitle: string, rows: IntelligenceReportRow[]): void;
+
+export type ExcelWorksheet = {
+  name: string;
+  columns?: Array<string | { key: string; label?: string }>;
+  rows: Array<Record<string, unknown>>;
+};
+export function createExcelWorkbookBlob(title: string, sheets: ExcelWorksheet[]): Blob;
+export function downloadExcelWorkbook(title: string, sheets: ExcelWorksheet[]): void;
