@@ -957,7 +957,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     </label>
     <div className="document-agent-actions">
       <button type="button" className="primary-button" disabled={busy || !selectedIds.length} onClick={() => void generateInstantSynopsis()}><Sparkles size={15}/> {busy ? "Reading files…" : "Create combined synopsis · fast"}</button>
-      <button type="button" className="secondary-button" disabled={busy || !selectedIds.length || androidVisionPairingRequired} title={androidVisionPairingRequired ? "Connect Windows companion to enable AI review" : undefined} onClick={() => void generate("analysis")}><FileSearch size={15}/> {visualReview ? "AI deep review + page images" : "AI deep review · text only"}</button>
+      <button type="button" className="secondary-button" disabled={busy || !selectedIds.length || androidVisionPairingRequired} title={androidVisionPairingRequired ? "Pair the Windows companion or configure a reachable model endpoint to enable AI deep review." : undefined} onClick={() => void generate("analysis")}><FileSearch size={15}/> {visualReview ? "AI deep review + page images" : "AI deep review · text only"}</button>
     </div>
     {busy && <p className="document-agent-progress"><RefreshCw size={15}/> {progress}</p>}
     {agentSummary && <div className="document-agent-summary"><strong>Agent run status</strong><pre>{agentSummary}</pre></div>}
