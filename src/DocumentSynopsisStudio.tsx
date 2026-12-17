@@ -337,7 +337,8 @@ async function extractImage(
 ): Promise<ExtractedSource> {
   onProgress?.("Reading image " + name + "…");
   const bitmap = await createImageBitmap(blob);
-  const scale = Math.min(1.5, 1500 / Math.max(bitmap.width, bitmap.height));
+  // Preserve small print for OCR and send a sharper page image to the vision specialist.
+  const scale = Math.min(1.8, 2400 / Math.max(bitmap.width, bitmap.height));
   const width = Math.max(1, Math.round(bitmap.width * scale));
   const height = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");
