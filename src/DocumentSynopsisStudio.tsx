@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { createWorker } from "tesseract.js";
 import * as XLSX from "xlsx";
 import { localDb } from "./lib/local-db";
-import { buildOfflineEvidenceReport, chunkExtractedSources } from "./lib/document-evidence-index.mjs";
+import { buildOfflineEvidenceReport, buildProfessionalSynopsis, chunkExtractedSources } from "./lib/document-evidence-index.mjs";
 import { Bot, CheckSquare, FileSearch, FileText, Printer, RefreshCw, Save, Sparkles, Square, Layers, ShieldCheck } from "lucide-react";
 
 type DocumentItem = {
@@ -40,9 +40,54 @@ const AGENT_GUIDANCE: Record<string, string> = {
   "Cross-document contradiction audit": "Compare source files for conflicting names, dates, amounts, account/property identifiers, versions, missing pages, duplicates and unsupported assertions. Quote both sources when they disagree.",
   "Visual document & layout analysis": "Inspect the attached page images and OCR. Identify document type, layout, columns, tables, logos, seals, stamps, signatures, handwriting, checkboxes, QR/barcodes, charts, diagrams, maps, page orientation and scripts. Describe spatial relationships and transcribe only legible text. Label uncertainty. Do not authenticate identities or signatures."
 };
-const MAX_AGENT_CHUNK_CHARS = 18000;
-const DEFAULT_OCR_LANGUAGES = "eng+kan+hin";
+const MAX_AGENT_CHUNK_CHARS = 100000;
+const DEFAULT_OCR_LANGUAGES = "eng";
 const VISUAL_AGENT_ROLE = "Visual document & layout analysis";
+const sourceExtractionCache = new Map<string, ExtractedSource>();
+const SOURCE_CACHE_MAX_CHARS = 24000000;
+
+function cacheSource(key: string, source: ExtractedSource) {
+  const safeCopy = { ...source, visualPages: [] };
+  sourceExtractionCache.delete(key);
+  sourceExtractionCache.set(key, safeCopy);
+  let chars = [...sourceExtractionCache.values()].reduce((sum, item) => sum + item.content.length, 0);
+  while (chars > SOURCE_CACHE_MAX_CHARS && sourceExtractionCache.size > 1) {
+    const oldestKey = sourceExtractionCache.keys().next().value as string | undefined;
+    if (!oldestKey) break;
+    chars -= sourceExtractionCache.get(oldestKey)?.content.length || 0;
+    sourceExtractionCache.delete(oldestKey);
+  }
+}
+
+function visualSamplePages(total: number, limit = 12) {
+  if (total <= 0) return new Set<number>();
+  const selected = new Set<number>();
+  for (let i = 0; i < Math.min(3, total); i += 1) selected.add(i + 1);
+  selected.add(Math.ceil(total / 4));
+  selected.add(Math.ceil(total / 2));
+  selected.add(Math.ceil(total * 3 / 4));
+  for (let i = Math.max(1, total - 2); i <= total; i += 1) selected.add(i);
+  return new Set([...selected].sort((a, b) => a - b).slice(0, limit));
+}
+
+function renderSynopsisContent(content: string) {
+  const blocks = content.split(/\n{2,}/).map(block => block.trim()).filter(Boolean);
+  return blocks.map((block, index) => {
+    const rows = block.split("\n");
+    if (block.startsWith("# ")) return <h2 key={index}>{block.slice(2)}</h2>;
+    if (block.startsWith("## ")) return <h3 key={index}>{block.slice(3)}</h3>;
+    if (block.startsWith("### ")) return <h4 key={index}>{block.slice(4)}</h4>;
+    if (rows.every(line => /^[-*] /.test(line))) {
+      return <ul key={index}>{rows.map((line, row) => <li key={row}>{line.replace(/^[-*] /, "")}</li>)}</ul>;
+    }
+    if (rows.every(line => /^\d+[.)] /.test(line))) {
+      return <ol key={index}>{rows.map((line, row) => <li key={row}>{line.replace(/^\d+[.)] /, "")}</li>)}</ol>;
+    }
+    if (block === "---") return <hr key={index}/>;
+    return <p key={index}>{block.replace(/\*\*(.*?)\*\*/g, "$1")}</p>;
+  });
+}
+
 
 function loadAgentSettings(): AiAgent[] {
   try {
@@ -154,49 +199,82 @@ async function recognizeCanvas(worker: OcrWorker | null, canvas: HTMLCanvasEleme
   };
 }
 
-async function extractPdf(blob: Blob, ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
+type EnsureOcrWorker = () => Promise<OcrWorker | null>;
+
+async function extractPdf(
+  blob: Blob,
+  ensureOcrWorker: EnsureOcrWorker,
+  includeVisual: boolean,
+  onProgress?: (message: string) => void
+): Promise<ExtractedSource> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const worker = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
-  const pages: string[] = [];
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), useSystemFonts: true }).promise;
+  const pages: string[] = new Array(pdf.numPages);
   const visualPages: VisualPage[] = [];
+  const visualSamples = includeVisual ? visualSamplePages(pdf.numPages, 12) : new Set<number>();
   let ocrPages = 0;
-  for (let index = 1; index <= pdf.numPages; index += 1) {
-    onProgress?.("Rendering and reading PDF page " + index + " of " + pdf.numPages + "…");
-    const page = await pdf.getPage(index);
-    const content = await page.getTextContent();
-    const nativeText = content.items.map(item => "str" in item ? item.str : "").filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-    const baseViewport = page.getViewport({ scale: 1 });
-    const scale = Math.min(2.35, 1800 / Math.max(baseViewport.width, baseViewport.height));
-    const viewport = page.getViewport({ scale: Math.max(1, scale) });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
-    const context = canvas.getContext("2d", { willReadFrequently: false });
-    if (!context) throw new Error("Could not render PDF page " + index + " for OCR and visual review.");
-    await page.render({ canvasContext: context, viewport }).promise;
+  let nativeTextPages = 0;
+  let scannedPages = 0;
+  const batchSize = 12;
 
-    let pageText = nativeText;
-    let method = "PDF text layer";
-    let confidence = 100;
-    if (nativeText.length < 80) {
-      method = "multilingual OCR";
-      const ocr = await recognizeCanvas(ocrWorker, canvas);
-      pageText = ocr.text || "[No readable text extracted from this page.]";
-      confidence = ocr.confidence;
-      if (ocr.used) ocrPages += 1;
-      else pageText += " [OCR runtime unavailable; page image retained for visual AI review.]";
-    }
-    pages.push("PAGE " + index + " [" + method + (method === "multilingual OCR" ? "; confidence " + confidence + "%" : "") + "]\n" + pageText);
-    visualPages.push({
-      page: index,
-      imageBase64: canvasJpegBase64(canvas),
-      ocrText: pageText
-    });
-    canvas.width = 0;
-    canvas.height = 0;
+  // Native-text pages are extracted concurrently and are never rasterised.
+  for (let offset = 1; offset <= pdf.numPages; offset += batchSize) {
+    const end = Math.min(pdf.numPages, offset + batchSize - 1);
+    onProgress?.("Extracting PDF text · pages " + offset + "–" + end + " of " + pdf.numPages + "…");
+    const batch = Array.from({ length: end - offset + 1 }, (_, index) => offset + index);
+    await Promise.all(batch.map(async pageNumber => {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent({ includeMarkedContent: false });
+      const nativeText = content.items.map(item => "str" in item ? item.str : "")
+        .filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+      const needsOcr = nativeText.length < 80;
+      const needsVisual = visualSamples.has(pageNumber);
+      let pageText = nativeText;
+      let method = "selectable PDF text";
+      let confidence = 100;
+
+      if (needsOcr || needsVisual) {
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = Math.min(1.35, 1350 / Math.max(baseViewport.width, baseViewport.height));
+        const viewport = page.getViewport({ scale: Math.max(0.85, scale) });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Could not render PDF page " + pageNumber + " for OCR.");
+        await page.render({ canvasContext: context, viewport }).promise;
+
+        if (needsOcr) {
+          scannedPages += 1;
+          method = "local OCR";
+          onProgress?.("OCR scanned page " + pageNumber + " of " + pdf.numPages + "…");
+          const ocrWorker = await ensureOcrWorker();
+          const ocr = await recognizeCanvas(ocrWorker, canvas);
+          pageText = ocr.text || "[No readable text extracted from this scanned page.]";
+          confidence = ocr.confidence;
+          if (ocr.used) ocrPages += 1;
+        }
+        if (needsVisual) {
+          visualPages.push({
+            page: pageNumber,
+            imageBase64: canvasJpegBase64(canvas),
+            ocrText: pageText || "[No selectable text on this sampled page.]"
+          });
+        }
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+
+      if (!needsOcr) nativeTextPages += 1;
+      pages[pageNumber - 1] = "PAGE " + pageNumber + " [" + method
+        + (needsOcr ? "; OCR confidence " + confidence + "%" : "") + "]\n" + (pageText || "[No text detected.]");
+      page.cleanup();
+    }));
   }
+  onProgress?.("Read " + pdf.numPages + " PDF pages · " + nativeTextPages + " searchable · " + scannedPages + " scanned · " + ocrPages + " OCR completed.");
+  try { await pdf.cleanup(); } catch { /* PDF text is already extracted. */ }
   return {
     name: "",
     content: pages.join("\n\n"),
