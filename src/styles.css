@@ -6007,7 +6007,23 @@ h2,h3{color:#e5f2fc}
 .ax-gps-readout a{width:max-content;max-width:100%;color:#8de7ef;font-size:10px;text-decoration:underline}
 .ax-gps-clear{width:max-content;padding:4px 0;border:0;background:transparent;color:#e0a5aa;font-size:9px;cursor:pointer}
 .ax-gps-status{flex:1 1 100%;color:#93b4c8}
-@media(max-width:650px){.document-agent-setup{grid-template-columns:1fr}.document-agent-file-list{grid-template-columns:1fr}.document-agent-studio{padding:14px}.document-synopsis-result-head{align-items:flex-start}}
+
+.document-agent-setup.document-agent-multi-setup{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px;margin:17px 0}
+.document-agent-multi-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.document-agent-multi-heading>div{display:grid;gap:5px}
+.document-agent-multi-heading strong{display:flex;align-items:center;gap:8px;color:#e8f7fd;font-size:12px}
+.document-agent-multi-heading strong svg{color:#76e4eb}
+.document-agent-multi-heading small{color:#91afc2;font-size:10px;line-height:1.5}
+.document-agent-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.document-agent-agent{display:grid;gap:9px;min-width:0;margin:0;padding:12px;border:1px solid #29495f;border-radius:11px;background:#0a1b2b}
+.document-agent-agent legend{max-width:100%;padding:0 6px;color:#8ce6ef;font-size:10px;font-weight:800}
+.document-agent-agent label{display:grid;gap:5px;min-width:0;color:#9bb4c6;font-size:9px;font-weight:800}
+.document-agent-agent input,.document-agent-agent select{width:100%;min-width:0;padding:9px 10px;border:1px solid #294b61;border-radius:8px;background:#071624;color:#eff8ff;font:inherit;font-size:10px}
+.document-agent-summary{display:grid;gap:7px;margin-top:12px;padding:11px 12px;border:1px solid #28546c;border-radius:10px;background:#0b1c2b}
+.document-agent-summary>strong{color:#9eeaf0;font-size:10px}
+.document-agent-summary pre{margin:0;color:#c5dce9;font:10px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
+@media(max-width:650px){.document-agent-setup{grid-template-columns:1fr}.document-agent-agent-grid{grid-template-columns:1fr}.document-agent-multi-heading{align-items:flex-start}.document-agent-file-list{grid-template-columns:1fr}.document-agent-studio{padding:14px}.document-synopsis-result-head{align-items:flex-start}}
 @media print{
   body.ax-print-synopsis *{visibility:hidden!important}
   body.ax-print-synopsis .document-synopsis-result,body.ax-print-synopsis .document-synopsis-result *{visibility:visible!important}
