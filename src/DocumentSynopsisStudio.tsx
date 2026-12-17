@@ -849,7 +849,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         <p>Select only the files to analyze, or select all saved files for one combined synopsis. Original vault files are never changed.</p></div>
       <span className="document-agent-count">{selectedIds.length} / {documents.length} selected</span>
     </div>
-    <div className="document-agent-setup document-agent-multi-setup">
+    <details className="document-agent-advanced"><summary>Advanced settings · OCR languages and AI model connections</summary><div className="document-agent-setup document-agent-multi-setup">
       <div className="document-agent-multi-heading">
         <div><strong><Layers size={15}/> Five-specialist review team</strong><small>Four text specialists and one vision specialist examine facts, finances, legal terms, cross-document conflicts and every page image; two models run at a time to limit memory use.</small></div>
         <button type="button" className="secondary-button" onClick={saveSettings} disabled={busy}><Save size={14}/> Save agent settings</button>
@@ -879,7 +879,8 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         </fieldset>)}
       </div>
     </div>
-    <div className="document-agent-note"><ShieldCheck size={16}/><span>Multi-AI mode requires at least two distinct models. Local multilingual OCR reads scanned PDFs and image pages on the device (default English + Kannada + Hindi); change the language codes above for other scripts. A separate vision specialist reviews compressed page images for layout, handwriting, stamps, tables, charts, signatures, QR/barcodes and shapes. For Windows, install Ollama 0.7.0 or later and pull the five defaults: `qwen2.5:7b`, `deepseek-r1:8b`, `llama3.1:8b`, `mistral-nemo:12b` and `qwen2.5vl:3b`. AXIVESTRA checks missing models and gives the exact pull command. On Android, pair the Windows companion for local vision AI; device-side OCR still works without that PC. Secure HTTPS OpenAI-compatible vision endpoints can also be configured. API keys are session-only. If AI is unavailable, the offline evidence index still reports OCR text, page counts and likely document categories. Original vault files are never changed.</span></div>
+    <div className="document-agent-note"><ShieldCheck size={16}/><span>Fast synopsis does not call Ollama. Searchable PDF pages are read as text and are not rendered. OCR starts only when a scanned page is found. Optional visual review inspects up to 12 representative pages per PDF; reviewing all 500 page images takes substantially longer. Default OCR is English for speed; add kan and hin for Kannada and Hindi. On Android, 127.0.0.1 is the phone, not your Windows PC: pair the Windows companion or use a reachable model endpoint for AI review. Original vault files are never changed.</span></div>
+    </details>
     <div className="document-agent-file-head">
       <div><strong>Vault source files</strong><small>PDF, DOCX, PPTX, TXT, CSV and Markdown text extraction</small></div>
       <button type="button" className="secondary-button" disabled={!documents.length || busy} onClick={toggleAll}>{allSelected ? <CheckSquare size={15}/> : <Square size={15}/>} {allSelected ? "Clear all" : "Select all files"}</button>
