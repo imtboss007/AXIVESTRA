@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { createWorker } from "tesseract.js";
 import * as XLSX from "xlsx";
 import { localDb } from "./lib/local-db";
-import { buildProfessionalSynopsis, chunkExtractedSources, scoreTextLayerQuality } from "./lib/document-evidence-index.mjs";
+import { buildProfessionalSynopsis, chunkExtractedSources, parseSourcePages, scoreTextLayerQuality } from "./lib/document-evidence-index.mjs";
 import { Bot, CheckSquare, FileSearch, FileText, Printer, RefreshCw, Save, Sparkles, Square, Layers, ShieldCheck } from "lucide-react";
 
 type DocumentItem = {
@@ -310,7 +310,7 @@ async function extractPdf(
 
       if (!needsOcr) nativeTextPages += 1;
       pages[pageNumber - 1] = "PAGE " + pageNumber + " [" + method
-        + (needsOcr ? "; OCR confidence " + confidence + "%; source text quality " + nativeQuality.score : "; text quality " + nativeQuality.score)
+        + (needsOcr ? "; OCR confidence " + confidence + "%; original embedded text quality " + nativeQuality.score : "; embedded text quality " + nativeQuality.score)
         + "]\n" + (pageText || "[No text detected.]");
       page.cleanup();
     }));
@@ -621,8 +621,19 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       if (!extractedForFallback.length) throw new Error("No selected file could be read. " + failuresForFallback.join(" "));
       const extracted = extractedForFallback;
       const failures = failuresForFallback;
-      const chunks = chunkExtractedSources(extracted, MAX_AGENT_CHUNK_CHARS);
-      if (!chunks.length) throw new Error("The selected files contained no extractable text or page content.");
+      // Keep original page images for vision review, but never pass failed OCR/text pages to text models.
+      const trustedTextSources = extracted.map(source => {
+        const reliablePages = parseSourcePages(source.content).filter(page => page.reliable);
+        return {
+          ...source,
+          content: reliablePages.map(page => "PAGE " + page.page + "\n" + page.content).join("\n\n")
+        };
+      }).filter(source => source.content.trim().length > 0);
+      const chunks = chunkExtractedSources(trustedTextSources, MAX_AGENT_CHUNK_CHARS);
+      const availableVisualPages = extracted.reduce((sum, source) => sum + (source.visualPages || []).length, 0);
+      if (!chunks.length && !(visualReview && availableVisualPages > 0)) {
+        throw new Error("No reliable text or reviewable page images were found. Low-confidence pages were withheld rather than sent to AI as facts.");
+      }
 
       const selectedAgents = agents.map(agent => ({
         ...agent,
