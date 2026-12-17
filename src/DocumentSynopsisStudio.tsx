@@ -462,14 +462,19 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
           return data;
         }
         type BrowserAgentResult = { role: string; provider: string; model: string; ok: boolean; answer?: string; error?: string };
-        const results: BrowserAgentResult[] = await Promise.all(targetAgents.map(async agent => {
-          try {
-            const answer = await callBrowserAgent(agent, messages);
-            return { role: agent.role, provider: agent.provider, model: agent.model, ok: true, answer };
-          } catch (error) {
-            return { role: agent.role, provider: agent.provider, model: agent.model, ok: false, error: error instanceof Error ? error.message : String(error) };
-          }
-        }));
+        const results: BrowserAgentResult[] = [];
+        for (let offset = 0; offset < targetAgents.length; offset += 2) {
+          const batch = targetAgents.slice(offset, offset + 2);
+          const batchResults = await Promise.all(batch.map(async agent => {
+            try {
+              const answer = await callBrowserAgent(agent, messages);
+              return { role: agent.role, provider: agent.provider, model: agent.model, ok: true, answer };
+            } catch (error) {
+              return { role: agent.role, provider: agent.provider, model: agent.model, ok: false, error: error instanceof Error ? error.message : String(error) };
+            }
+          }));
+          results.push(...batchResults);
+        }
         const successful = results.filter(agent => agent.ok);
         return {
           ok: successful.length >= 2,
