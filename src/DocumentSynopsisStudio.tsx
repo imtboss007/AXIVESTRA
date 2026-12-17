@@ -178,7 +178,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         options: { temperature: 0.15 }
       };
       const usePairedPc = Boolean(companionHost.trim() && companionToken.trim());
-      const pointsToPhoneLoopback = /^https?:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/i.test(endpointBase);
+      const pointsToPhoneLoopback = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(endpointBase);
       if (!usePairedPc && /Android/i.test(navigator.userAgent) && pointsToPhoneLoopback) {
         throw new Error("127.0.0.1 points to this Android phone, not your Windows PC. Pair this phone with Windows from WhatsApp Automation, then the document agent will use Ollama on that PC. A separate phone-only AI runtime is not bundled yet.");
       }
@@ -191,7 +191,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       }).estateflowWhatsApp;
       const useDesktopIpc = !usePairedPc && typeof desktopApi?.runDocumentAgent === "function";
       const aiUrl = usePairedPc
-        ? companionHost.replace(/\\/+$/, "") + "/api/ai/document-agent"
+        ? companionHost.replace(/\/+$/, "") + "/api/ai/document-agent"
         : endpointBase + "/api/chat";
       const headers = {
         "Content-Type": "application/json",
