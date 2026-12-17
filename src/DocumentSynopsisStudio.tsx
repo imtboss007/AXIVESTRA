@@ -72,7 +72,7 @@ async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; 
   let body: Record<string, unknown>;
   if (agent.provider === "ollama") {
     url += "/api/chat";
-    body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, { role: "user", content: user }], options: { temperature: 0.1 } };
+    body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, { role: "user", content: user }], options: { temperature: 0.1 }, keep_alive: 0 };
   } else {
     if (!url.toLowerCase().endsWith("/chat/completions")) {
       const lastPart = url.slice(url.lastIndexOf("/") + 1);
