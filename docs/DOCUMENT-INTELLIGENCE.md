@@ -11,10 +11,13 @@ Supported formats: PDF, JPEG, PNG, WebP, BMP, DOC, DOCX, PPTX, XLS, XLSX, TXT, C
 **Create combined synopsis · fast** is the default document action. It does not contact Ollama or wait for AI models.
 
 - Searchable PDFs are read from their native text layer in parallel batches of 12 pages. Native-text pages are not rasterised and do not invoke OCR.
-- Pages with fewer than 80 extracted characters are treated as likely scanned pages. Only those pages are rendered and passed to OCR.
+- Pages with fewer than 80 extracted characters **or a poor embedded-text quality score** are rendered and re-read with OCR. This catches PDFs that contain a long but corrupted hidden OCR/text layer.
+- Poor or noisy native text is not automatically treated as searchable. OCR rendering uses up to 2.2× PDF page scale (capped at 2,400 pixels on the longest side); image uploads are prepared up to 1.8×/2,400 pixels for small-print recognition.
+- OCR pages below 60% confidence are withheld from factual date/amount/party extraction and listed by page number for recheck. Embedded text pages below 65/100 are re-OCRed; if the OCR remains below 60%, their extracted fields are withheld.
 - The OCR worker is lazy-loaded only when an image/scanned page needs it. English (eng) is the default language for faster startup; users can add Kannada (kan), Hindi (hin), Tamil (tam), Telugu (tel), Malayalam (mal), Bengali (ben), Gujarati (guj) and Marathi (mar).
 - Extracted source text is cached in memory for the current app session (bounded cache). Running AI deep review after the fast synopsis reuses the extraction where available.
-- The fast output is a structured report with likely document classification, classification cues, executive synopsis, labelled parties/entities, dates, monetary strings, document-specific review points, page coverage and extraction limitations.
+- The fast output is a confidence-gated extraction report. It reports only validated full dates, explicit currency/lakh/crore amounts and labelled parties from reliable pages. It does not treat bare four-digit values as dates or unlabelled numbers as money.
+- Identity documents (Aadhaar/PAN) use a separate safeguard: general number strings are not classified as money, and only a date explicitly labelled DOB / Date of Birth / Year of Birth is eligible for local date extraction. Identity fields still require visual confirmation.
 
 A large searchable 500-page PDF is processed as text rather than 500 page images. Actual time depends on the phone/PC, PDF complexity, embedded fonts and file size. A 500-page **scanned** PDF still requires image rendering and OCR page by page; no local OCR pipeline can honestly guarantee that much scanned-page recognition in seconds.
 
@@ -26,7 +29,8 @@ At least **two distinct configured models** are required for the multi-AI text a
 
 - Two core text specialists read each source section: document identity/fact extraction and financial/numerical audit.
 - Two further specialists run once on the accumulated findings: legal/obligation review and cross-document contradiction audit.
-- The visual review checkbox is optional. When enabled, the PDF extractor retains up to 12 representative page images (beginning, quarter points, middle and end) for a separate vision-language model pass. It examines handwriting, stamps, seals, signatures, tables, charts, QR/barcodes, diagrams, shapes and layout. It is a sample-based visual spot-check, not a claim that every image on every page was inspected.
+- AI page-image review is **on by default** for the AI deep-review action; it can be switched off to run text-only. The PDF extractor retains up to 12 representative page images (beginning, quarter points, middle and end) and sends up to four higher-resolution images per vision request. Image uploads and embedded DOCX/PPTX images are also forwarded to the vision model.
+- The vision-language model examines handwriting, stamps, seals, signatures, tables, charts, QR/barcodes, diagrams, shapes and layout and compares its reading with OCR. This is a sample-based visual review for large PDFs, not a claim that every page of a 500-page file was visually interpreted.
 - The original vault files remain read-only. API keys are session-only.
 
 For local visual analysis, the suggested model is qwen2.5vl:3b through Ollama. On Android, 127.0.0.1 means the phone, not the paired Windows PC. Pair the authenticated Windows companion or configure a reachable private-network/HTTPS endpoint before starting the AI review. The fast synopsis does not require Ollama.
@@ -39,7 +43,7 @@ A category is a navigation hint, not proof of authenticity, legal effect, owners
 
 ## Evidence quality and safeguards
 
-The professional synopsis is deterministic local extraction, not an AI legal opinion. It reports only detected strings and patterns. A missing match does not prove that a value or party is absent from the source. OCR may confuse similar letters and digits in PANs, Aadhaar identifiers, survey numbers, cheque numbers, dates and financial tables.
+The fast report is deterministic local extraction, not an AI legal opinion. It reports only detected strings and patterns from pages that pass the quality gate. Low-confidence OCR pages are withheld rather than promoted into factual fields. A missing match does not prove that a value or party is absent from the source. OCR may confuse similar letters and digits in PANs, Aadhaar identifiers, survey numbers, cheque numbers, dates and financial tables.
 
 The AI report distinguishes source findings, calculations, inference and unknowns, and retains filename/page/worksheet references where available. Neither OCR nor a vision model authenticates signatures, seals or documents. Review the original page before relying on exact amounts, identifiers or legal terms.
 
