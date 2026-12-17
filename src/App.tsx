@@ -2661,7 +2661,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore all 17 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
             <AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare">
-            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button>
+            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" || active === "Work Assignment Directory" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Work Assignment Directory" ? "New assignment" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button>
             </AxivestraGlare></div>
           {notice && <div className="notice" role="status" aria-live="polite"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
           {rangeSearches.length > 0 && <section className="ax-property-range-results" aria-live="polite">
@@ -2776,6 +2776,20 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           </>}
 
           {active === "UI Experience Studio" && <UIExperienceStudio settings={experienceSettings} onChange={setExperienceSettings} />}
+          
+          {active === "Work Assignment Directory" && <WorkAssignmentDirectory
+            tasks={tasks.map(task=>({...task,moduleName:task.moduleName || properties.find(property=>property.id===task.propertyId)?.module || ""}))}
+            properties={properties.map(({id,title,module})=>({id,title,module}))}
+            modules={modules.map(item=>item.name)} today={today}
+            onQuickAdd={data=>saveTask(data)} onAdd={()=>openTaskForm()}
+            onEdit={task=>openTaskForm(task as TaskRecord)} onToggle={toggleTask}
+            onDelete={deleteTask} readOnly={company?.role === "read_only"}
+          />}
+          {active === "Synopsis Creator" && <section className="data-panel">
+            <div className="section-heading"><div><span className="section-kicker">DOCUMENT INTELLIGENCE</span><h2>Synopsis Creator</h2><p>Select source documents, generate an evidence-linked synopsis, then download or print the result.</p></div><button className="secondary-button" onClick={()=>go("Documents")}>Open Document Vault</button></div>
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} onNotice={setNotice}/>
+          </section>}
+
 
           {active === "Overview" && !rangeSearch && <>
             <AxivestraSpotlight enabled={!experienceSettings.reducedMotion} className="ax-dashboard-summary-effect">
