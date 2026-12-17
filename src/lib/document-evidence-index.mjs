@@ -77,6 +77,19 @@ export function parseSourcePages(content) {
     return [{ page: 1, method: "text extraction", confidence: null, textQuality: null, reliable: Boolean(text.trim()), reasons: text.trim() ? [] : ["empty source"], content: text.trim() }];
   }
   const pages = [];
+  const preamble = text.slice(0, matches[0].index).trim();
+  if (preamble) {
+    const quality = scoreTextLayerQuality(preamble);
+    pages.push({
+      page: 0,
+      method: "document text",
+      confidence: null,
+      textQuality: quality.score,
+      reliable: quality.score >= 65,
+      reasons: quality.score < 65 ? quality.reasons : [],
+      content: preamble
+    });
+  }
   for (let i = 0; i < matches.length; i += 1) {
     const match = matches[i];
     const start = match.index + match[0].length;
