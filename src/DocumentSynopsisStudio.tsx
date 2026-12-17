@@ -636,6 +636,9 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       const factsAgent = textAgents.find(agent => agent.role === AGENT_ROLES[0]) || textAgents[0];
       const financeAgent = textAgents.find(agent => agent.role === AGENT_ROLES[1]) || textAgents.find(agent => agent.id !== factsAgent.id);
       const fastTextAgents = [factsAgent, financeAgent].filter((agent): agent is AiAgent => Boolean(agent));
+      const legalAgent = textAgents.find(agent => agent.role === AGENT_ROLES[2]);
+      const crossAgent = textAgents.find(agent => agent.role === AGENT_ROLES[3]);
+      const finalAuditAgents = [legalAgent, crossAgent].filter((agent): agent is AiAgent => Boolean(agent));
 
       const instruction = mode === "synopsis"
         ? "Create a source-grounded synopsis of this document chunk. Extract exact parties/entities, facts, amounts, dates, chronology, rights/obligations, risks, gaps and contradictions. Cite filename and page/slide/sheet. State clearly that this is a partial chunk, not the whole file. Do not invent or silently reconcile information."
@@ -733,6 +736,32 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
             completedTextChunks += 1;
           } else {
             lastError = payload.error || "Fewer than two text agents responded for " + chunk.sourceName + ".";
+          }
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : String(error);
+        }
+      }
+
+      if (textReports.length && finalAuditAgents.length === 2) {
+        const digest = textReports.map((report, index) =>
+          "SOURCE SECTION " + (index + 1) + "\n" + report.slice(0, 5200)
+        ).join("\n\n").slice(0, 150000);
+        const messages: AgentMessage[] = [
+          { role: "system", content: "You are AXIVESTRA's final legal and cross-source audit pair. Consolidate only the supplied specialist findings. Identify document relationships, chronology, material inconsistencies, financial/legal issues, missing pages/evidence and unresolved questions. Cite source filenames and page references. Do not invent missing facts or give a final legal opinion." },
+          { role: "user", content: "Review the specialist findings below and produce one consolidated case/document audit. Separate confirmed source findings, possible relationships, contradictions, missing evidence and human-review actions.\n\n" + digest }
+        ];
+        setProgress("Final legal and cross-document consolidation…");
+        try {
+          const payload = await runAgentSet(finalAuditAgents, messages);
+          for (const status of payload.agents || []) {
+            const key = status.role + " · " + status.model;
+            const target = status.ok ? agentSuccesses : agentFailures;
+            target.set(key, (target.get(key) || 0) + 1);
+          }
+          if (payload.ok && payload.message) {
+            textReports.push("## Consolidated legal and cross-document audit\n\n" + payload.message);
+          } else {
+            lastError = payload.error || "The final legal/cross-document audit was unavailable.";
           }
         } catch (error) {
           lastError = error instanceof Error ? error.message : String(error);
