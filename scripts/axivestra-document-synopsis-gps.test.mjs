@@ -42,8 +42,13 @@ assert.match(synopsis, /makeLazyOcrWorker/, "OCR must initialize only when a sca
 assert.match(synopsis, /fastTextAgents/, "AI deep review must avoid four model calls on every text section.");
 assert.match(synopsis, /finalAuditAgents/, "Legal and cross-document specialists must consolidate the chunk results.");
 assert.match(synopsis, /visualSamplePages\(pdf\.numPages, 12\)/, "Deep visual inspection must be bounded to representative pages.");
+assert.match(synopsis, /setVisualReview\] = useState\(true\)/, "AI page-image review must be enabled by default for the deep-review action.");
+assert.match(synopsis, /Include AI page-image analysis · ON/, "The user must see that visual analysis is enabled.");
+assert.match(synopsis, /offset \+= 4/, "Visual analysis must batch up to four page images per request.");
+assert.match(synopsis, /canvasJpegBase64\(canvas, quality = 0\.84\)/, "Page images must retain enough detail for visual analysis.");
 const pdfExtractor = synopsis.slice(synopsis.indexOf("async function extractPdf"), synopsis.indexOf("async function extractImage"));
-assert.match(pdfExtractor, /const needsOcr = nativeText\.length < 80/, "Searchable pages must bypass OCR.");
+assert.match(pdfExtractor, /const nativeQuality = scoreTextLayerQuality\(nativeText\)/, "Embedded PDF text quality must be measured before it is trusted.");
+assert.match(pdfExtractor, /const needsOcr = nativeText\.length < 80 \|\| nativeQuality\.score < 65/, "Short or corrupted embedded text pages must be re-OCRed.");
 assert.match(pdfExtractor, /if \(needsOcr \|\| needsVisual\)[\s\S]*await page\.render/, "PDF pages must render only for OCR or opt-in visual review.");
 assert.match(synopsis, /androidLoopbackMisconfigured/, "Android loopback AI configuration must be explained before a slow failed request.");
 assert.match(synopsis, /Create combined synopsis · fast/, "The fast synopsis must be the primary document action.");
