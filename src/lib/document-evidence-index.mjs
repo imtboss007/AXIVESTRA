@@ -184,7 +184,7 @@ export function buildProfessionalSynopsis(sources, failures = []) {
   const lines = [
     "# AXIVESTRA document extraction report",
     "",
-    "Source files were read locally. Extracted fields below are shown only when their page passed the text-confidence checks. This is an extraction report, not an authenticated identity check or legal opinion.",
+    "Source files were read locally. Extracted fields below are shown only when their page passed the text-confidence checks. This is an extraction report, not an AI legal opinion, authenticated identity check or proof of document authenticity.",
     ""
   ];
   let totalPages = 0;
