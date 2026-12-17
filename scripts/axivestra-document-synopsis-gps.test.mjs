@@ -55,6 +55,10 @@ assert.match(pdfExtractor, /if \(needsOcr \|\| needsVisual\)[\s\S]*await page\.r
 assert.match(synopsis, /androidLoopbackMisconfigured/, "Android loopback AI configuration must be explained before a slow failed request.");
 assert.match(synopsis, /androidVisionPairingRequired/, "The Android pairing requirement must be detected before page-image analysis.");
 assert.match(synopsis, /Windows vision companion is not connected/, "The phone must visibly warn when the Windows vision companion is missing.");
+assert.match(synopsis, /disabled=\{busy \|\| !selectedIds\.length \|\| androidVisionPairingRequired\}/, "AI deep review must be disabled until the Windows companion or reachable model endpoint is configured.");
+assert.match(synopsis, /Use the fast local synopsis in the meantime/, "The connection warning must provide a working fallback.");
+assert.doesNotMatch(synopsis, /androidVisionPairingRequired && visualReview && <div className="document-agent-connection-warning"/, "The pairing warning must not disappear when image review is toggled off.");
+assert.match(synopsis, /every page in PDFs up to 12 pages/, "The UI must accurately describe complete small-PDF image coverage.");
 assert.match(synopsis, /This Android device cannot reach Ollama at 127\.0\.0\.1:11434/, "The Android localhost limitation must be explained in the document workspace.");
 assert.match(synopsis, /parseSourcePages\(source\.content\)\.filter\(page => page\.reliable\)/, "Low-confidence OCR pages must be excluded from text-model chunks.");
 assert.match(synopsis, /trustedTextSources/, "The AI text pass must use trusted page content only.");
