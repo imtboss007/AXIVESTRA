@@ -1378,6 +1378,14 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   async function runLocalDocumentAgent(payload) {
     const model = String(payload && payload.model || "").trim();
     if (!/^[a-zA-Z0-9._:/-]{1,120}$/.test(model)) throw new Error("Enter a valid local Ollama model tag.");
+    const endpoint = String(payload && payload.endpoint || "http://127.0.0.1:11434").trim().replace(/\\/+$/, "");
+    let parsedEndpoint;
+    try { parsedEndpoint = new URL(endpoint); } catch (_) { throw new Error("Enter a valid local Ollama endpoint URL."); }
+    if (!["http:", "https:"].includes(parsedEndpoint.protocol)
+      || !["127.0.0.1", "localhost", "[::1]"].includes(parsedEndpoint.hostname)
+      || parsedEndpoint.username || parsedEndpoint.password || parsedEndpoint.search || parsedEndpoint.hash) {
+      throw new Error("The Windows desktop AI endpoint must be a local Ollama address such as http://127.0.0.1:11434.");
+    }
     const messages = Array.isArray(payload && payload.messages) ? payload.messages : [];
     if (!messages.length || messages.length > 4) throw new Error("A document-agent request must contain one to four messages.");
     const normalized = messages.map(message => {
@@ -1396,7 +1404,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
     };
     let response;
     try {
-      response = await fetch("http://127.0.0.1:11434/api/chat", {
+      response = await fetch(endpoint + "/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
@@ -1404,7 +1412,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      throw new Error("The Windows AI engine is not reachable at http://127.0.0.1:11434. Install and start Ollama on this PC, pull the selected model, then retry. " + message);
+      throw new Error("The Windows AI engine is not reachable at " + endpoint + ". Install and start Ollama on this PC, pull the selected model, then retry. " + message);
     }
     if (!response.ok) {
       const detail = (await response.text()).slice(0, 400);
@@ -1599,6 +1607,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   ipcMain.handle("estateflow:wa:get-status", getStatus);
   ipcMain.handle("estateflow:wa:get-queue", getQueue);
   ipcMain.handle("estateflow:wa:get-address-book", getAddressBook);
+  ipcMain.handle("estateflow:wa:run-document-agent", async (_event, payload) => runLocalDocumentAgent(payload));
   ipcMain.handle("estateflow:wa:list-chats", listWhatsAppChats);
   ipcMain.handle("estateflow:wa:list-chat-messages", async (_event, jid) => listWhatsAppChatMessages(jid));
   ipcMain.handle("estateflow:wa:download-chat-media", async (_event, jid, messageId) => downloadWhatsAppChatMedia(jid, messageId));
