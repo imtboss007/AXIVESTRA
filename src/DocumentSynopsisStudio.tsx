@@ -671,7 +671,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       let completedTextChunks = 0;
       let completedVisualBatches = 0;
       const totalVisualBatches = visualAgent
-        ? extracted.reduce((sum, source) => sum + Math.ceil((source.visualPages || []).length / 2), 0)
+        ? extracted.reduce((sum, source) => sum + Math.ceil((source.visualPages || []).length / 4), 0)
         : 0;
 
       const runAgentSet = async (targetAgents: AiAgent[], messages: AgentMessage[]) => {
