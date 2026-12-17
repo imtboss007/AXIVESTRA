@@ -619,9 +619,13 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     </div>
     <div className="document-agent-setup document-agent-multi-setup">
       <div className="document-agent-multi-heading">
-        <div><strong><Layers size={15}/> Four-agent review team</strong><small>Distinct models examine facts, finances, legal terms and cross-document inconsistencies; two agents run at a time to limit memory use.</small></div>
+        <div><strong><Layers size={15}/> Five-specialist review team</strong><small>Four text specialists and one vision specialist examine facts, finances, legal terms, cross-document conflicts and every page image; two models run at a time to limit memory use.</small></div>
         <button type="button" className="secondary-button" onClick={saveSettings} disabled={busy}><Save size={14}/> Save agent settings</button>
       </div>
+      <label className="document-agent-ocr-languages">OCR languages
+        <input value={ocrLanguages} disabled={busy} onChange={event => setOcrLanguages(event.target.value)} placeholder="eng+kan+hin+tam"/>
+        <small>Default: English + Kannada + Hindi. Add Tesseract language codes such as tam, tel, mal, ben, guj or mar, then save.</small>
+      </label>
       <div className="document-agent-agent-grid">
         {agents.map((agent, index) => <fieldset className="document-agent-agent" key={agent.id}>
           <legend>{String(index + 1).padStart(2, "0")} · {agent.role}</legend>
@@ -643,7 +647,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         </fieldset>)}
       </div>
     </div>
-    <div className="document-agent-note"><ShieldCheck size={16}/><span>Multi-AI mode requires at least two different provider/endpoint/model configurations to respond. On Windows desktop, AXIVESTRA now tries to start Ollama automatically when the local service is not already running; the Ollama application and selected model weights still need to be installed. Open PowerShell and run `ollama pull qwen2.5:7b`, `ollama pull deepseek-r1:8b`, `ollama pull llama3.1:8b` and `ollama pull mistral-nemo:12b` once for the four defaults. These models require significant disk space and memory; you can change each model to another distinct compatible tag. Missing models are identified individually. Secure HTTPS OpenAI-compatible endpoints are also supported. API keys are session-only and never saved in browser storage. If fewer than two AI models respond, AXIVESTRA creates a deterministic offline evidence index, not an AI opinion. Original vault files are never changed. Scanned-image OCR and legacy .doc extraction are not enabled in this build.</span></div>
+    <div className="document-agent-note"><ShieldCheck size={16}/><span>Multi-AI mode requires at least two distinct models. Local multilingual OCR reads scanned PDFs and image pages on the device (default English + Kannada + Hindi); change the language codes above for other scripts. A separate vision specialist reviews compressed page images for layout, handwriting, stamps, tables, charts, signatures, QR/barcodes and shapes. For Windows, install Ollama 0.7.0 or later and pull the five defaults: `qwen2.5:7b`, `deepseek-r1:8b`, `llama3.1:8b`, `mistral-nemo:12b` and `qwen2.5vl:3b`. AXIVESTRA checks missing models and gives the exact pull command. On Android, pair the Windows companion for local vision AI; device-side OCR still works without that PC. Secure HTTPS OpenAI-compatible vision endpoints can also be configured. API keys are session-only. If AI is unavailable, the offline evidence index still reports OCR text, page counts and likely document categories. Original vault files are never changed.</span></div>
     <div className="document-agent-file-head">
       <div><strong>Vault source files</strong><small>PDF, DOCX, PPTX, TXT, CSV and Markdown text extraction</small></div>
       <button type="button" className="secondary-button" disabled={!documents.length || busy} onClick={toggleAll}>{allSelected ? <CheckSquare size={15}/> : <Square size={15}/>} {allSelected ? "Clear all" : "Select all files"}</button>
