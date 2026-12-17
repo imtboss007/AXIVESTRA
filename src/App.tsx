@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import { BarcodeFormat, BarcodeScanner } from "@capacitor-mlkit/barcode-scanning";
 import QRCode from "qrcode";
 import {
@@ -10,6 +11,8 @@ import {
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type CompanyRole, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
+import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import IntentCanvas from "./IntentCanvas";
 import IntelligenceHubExplorer from "./IntelligenceHubExplorer";
@@ -35,9 +38,10 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, FolderPlus
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
+import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
 import { loadUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
 
 type PropertyRecord = {
@@ -49,7 +53,7 @@ type PropertyRecord = {
 type ContactRecord = { id: string; name: string; phone: string; role: string; roles?: string[]; customRoles?: string; email?: string; address?: string; profession?: string; employer?: string; designation?: string; businessType?: string; incomeSources?: string; associatedCompany?: string; relationshipNotes?: string; notes: string; whatsappName?: string; whatsappJid?: string };
 type SavedWhatsAppGroup = { id: string; jid: string; name: string; subject?: string; description?: string; size?: number; lastSyncedAt?: string };
 type SyncedWhatsAppContact = { id: string; jid: string; phone: string; name: string; whatsappName?: string; notify?: string; verifiedName?: string };
-type TaskRecord = { id: string; title: string; date: string; time: string; type: string; property: string; propertyId?: string; contactId?: string; contactName?: string; notes: string; done: boolean; followUpContactIds?: string[]; priority?: "Low"|"Normal"|"High"|"Urgent"; nextAction?: string; createdAt?: string };
+type TaskRecord = { id: string; title: string; date: string; time: string; type: string; property: string; propertyId?: string; contactId?: string; contactName?: string; notes: string; done: boolean; followUpContactIds?: string[]; priority?: "Low"|"Normal"|"High"|"Urgent"; nextAction?: string; createdAt?: string; assignedAt?: string; assignedTo?: string; moduleName?: string; assignmentHistory?: Array<{ assignedTo: string; assignedAt: string }> };
 type DocumentRecord = { id: string; propertyId: string; property: string; contactId?: string; name: string; category: string; storagePath: string; mimeType: string; sizeBytes: number; expiresOn: string; notes: string; createdAt: string };
 
 type FinancialRecord = { id: string; propertyId: string; property: string; contactId?: string; type: string; amount: string; date: string; party: string; reference: string; notes: string };
@@ -131,6 +135,7 @@ const standardModules = [
 ];
 const navigation = [
   { name: "Overview", label: "Asset Intelligence", icon: LayoutDashboard },
+  { name: "Work Assignment Directory", icon: ListTodo },
   { name: "Workspace Explorer", icon: Orbit },
   { name: "Intelligence Hub", icon: BrainCircuit },
   { name: "Capital Intelligence", icon: Network },
@@ -708,6 +713,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null);
   const [taskPrefill, setTaskPrefill] = useState<Partial<TaskRecord> | null>(null);
   const [whatsAppPrefill, setWhatsAppPrefill] = useState<{ contactId?: string; propertyId?: string; taskId?: string; taskTitle?: string } | null>(null);
+  const [whatsAppLocationPrefill, setWhatsAppLocationPrefill] = useState<SelectedRecordLocation | null>(null);
+  const [waCompanionRevision, setWaCompanionRevision] = useState(0);
   const [documentContact, setDocumentContact] = useState("");
   const [notice, setNotice] = useState("");
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>(() => load("estateflow.auditEvents", []));
@@ -1259,6 +1266,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setDeviceSyncQr("");
   };
 
+  const pairWhatsAppPhoneWithPc = async () => {
+    await scanAndPairWithPc();
+    const host = localStorage.getItem("estateflow.whatsapp.host") || "";
+    const token = localStorage.getItem("estateflow.whatsapp.token") || "";
+    if (host && token) {
+      setWaCompanionRevision(value => value + 1);
+      setNotice("This phone is linked to the Windows WhatsApp sender. You can now connect your personal WhatsApp number and browse chats/groups here.");
+    }
+  };
+
   const scanAndPairWithPc = async () => {
     if (Capacitor.getPlatform() !== "android") {
       setSyncStatus("Open AXIVESTRA on the Android phone to scan the PC code.");
@@ -1486,7 +1503,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const universalEntities: UniversalEntity[] = [
     ...properties.slice(0,300).map(record => ({ id: record.id, kind: record.module, title: record.title, section: "All Properties", subtitle: [record.location, record.status].filter(Boolean).join(" · "), details: [{label:"Module",value:record.module},{label:"Location",value:record.location},{label:"Value / exposure",value:record.value ? formatIndianCompactAmount(record.value) : ""},{label:"Status",value:record.status},{label:"Primary contact",value:record.contact},{label:"Next action",value:record.nextAction || ""},...moduleFieldsFor(record.module).map(field=>({label:field.label,value:moduleFieldDisplayValue(record,field)})),{label:"Notes",value:record.notes}] })),
     ...contacts.slice(0,300).map(record => ({ id: record.id, kind: "Contact", title: record.name, section: "Contacts", subtitle: [record.role,record.phone].filter(Boolean).join(" · "), details: [{label:"Role",value:record.role},{label:"Phone",value:record.phone},{label:"Email",value:record.email || ""},{label:"Organisation",value:record.associatedCompany || ""},{label:"Notes",value:record.notes}] })),
-    ...tasks.slice(0,250).map(record => ({ id: record.id, kind: "Task", title: record.title, section: "Schedule & Tasks", subtitle: [record.date,record.time,record.done?"Completed":"Open"].filter(Boolean).join(" · "), details: [{label:"Date",value:record.date},{label:"Time",value:record.time},{label:"Related property",value:record.property},{label:"Contact",value:record.contactName || ""},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
+    ...tasks.slice(0,250).map(record => ({ id: record.id, kind: "Task", title: record.title, section: "Schedule & Tasks", subtitle: [record.date,record.time,record.done?"Completed":"Open"].filter(Boolean).join(" · "), details: [{label:"Assigned to",value:record.assignedTo || ""},{label:"Module",value:record.moduleName || ""},{label:"Assigned date",value:record.assignedAt || record.createdAt || ""},{label:"Assignment history",value:(record.assignmentHistory || []).map(item=>item.assignedTo+" · "+item.assignedAt).join(" → ")},{label:"Date",value:record.date},{label:"Time",value:record.time},{label:"Related property",value:record.property},{label:"Contact",value:record.contactName || ""},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
     ...documents.slice(0,250).map(record => ({ id: record.id, kind: "Document", title: record.name, section: "Documents", subtitle: [record.category,record.property].filter(Boolean).join(" · "), details: [{label:"Category",value:record.category},{label:"Property",value:record.property},{label:"Expiry",value:record.expiresOn},{label:"Notes",value:record.notes}] })),
     ...financials.slice(0,250).map(record => ({ id: record.id, kind: "Financial", title: record.reference || record.type, section: "Financials", subtitle: [record.type,record.party,formatIndianCompactAmount(record.amount||0)].filter(Boolean).join(" · "), details: [{label:"Type",value:record.type},{label:"Amount",value:formatIndianCompactAmount(record.amount||0)},{label:"Date",value:record.date},{label:"Party",value:record.party},{label:"Reference",value:record.reference},{label:"Notes",value:record.notes}] })),
     ...riskRecords.slice(0,150).map(record => ({ id: record.id, kind: "Risk", title: record.title, section: "Risk & Compliance", subtitle: [record.category,record.severity,record.status].filter(Boolean).join(" · "), details: [{label:"Category",value:record.category},{label:"Severity",value:record.severity},{label:"Status",value:record.status},{label:"Owner",value:record.owner},{label:"Due date",value:record.dueDate},{label:"Mitigation",value:record.mitigation}] })),
@@ -1518,46 +1535,45 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const remoteUpdateTask = (_id: string, _payload: Record<string, unknown>) => {};
   const remoteDelete = (_table: string, _id: string) => {};
 
-  const uploadDocument = async (file: File) => {
-    if (company?.role === "read_only") {
-      setNotice("Read-only company access cannot add or replace documents.");
-      return;
-    }
-    const maxBytes = 25 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      setNotice("This file exceeds the 25 MB local-vault limit. Compress it or choose a smaller file.");
-      return;
-    }
+  const uploadDocuments = async (files: File[], importMeta?: { category?: string; notes?: string }) => {
+    if (company?.role === "read_only") { setNotice("Read-only company access cannot add or replace documents."); return; }
+    const chosen = files.filter(Boolean);
+    if (!chosen.length) return;
+    if (chosen.length > 100) { setNotice("Select up to 100 files in one batch."); return; }
+    const maxBytes = 25 * 1024 * 1024, batchLimit = 100 * 1024 * 1024;
     const allowedMimeTypes = new Set([
       "application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "text/plain", "text/csv", "application/csv"
     ]);
-    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?)$/i;
-    if (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)) {
-      setNotice("Choose a PDF, JPEG, PNG, WebP, DOC or DOCX file.");
+    const allowedExtensions = /\.(pdf|jpe?g|png|webp|docx?|pptx|txt|csv|md)$/i;
+    const totalBytes = chosen.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > batchLimit) { setNotice("This selection exceeds the 100 MB batch limit. Split it into smaller batches; each file may be up to 25 MB."); return; }
+    const invalid = chosen.filter(file => file.size > maxBytes || (!allowedMimeTypes.has(file.type) && !allowedExtensions.test(file.name)));
+    if (invalid.length) {
+      setNotice(invalid.map(file => file.name + (file.size > maxBytes ? " exceeds 25 MB" : " has an unsupported format")).join("; ")
+        + ". Supported: PDF, images, DOC/DOCX, PPTX, TXT, CSV and Markdown. No files were saved.");
       return;
     }
     setUploadingDocument(true);
-    const id = uid();
     const property = properties.find(item => item.id === documentProperty);
-    const record: DocumentRecord = {
-      id, propertyId: property?.id ?? "", property: property?.title ?? "", contactId: documentContact || "",
-      name: file.name, category: documentCategory, storagePath: id,
-      mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
-      notes: documentNotes, createdAt: new Date().toISOString()
-    };
+    const stored: Array<DocumentRecord & { companyId: string; file: File }> = chosen.map(file => {
+      const id = uid();
+      return { id, companyId: company?.id || "", propertyId: property?.id ?? "", property: property?.title ?? "",
+        contactId: documentContact || "", name: file.name, category: importMeta?.category || documentCategory, storagePath: id,
+        mimeType: file.type || "application/octet-stream", sizeBytes: file.size, expiresOn: documentExpiry,
+        notes: importMeta?.notes ?? documentNotes, createdAt: new Date().toISOString(), file };
+    });
     try {
-      await localDb.documents.put({ ...record, companyId: company?.id || "", file });
-      setDocuments(previous => [record, ...previous.filter(item => item.id !== id)]);
-      setDocumentNotes("");
-      setDocumentExpiry("");
-      setDocumentContact("");
-      setNotice("Document saved. It will sync with your linked device automatically.");
+      await localDb.documents.bulkPut(stored);
+      const metadata = stored.map(({ file: _file, companyId: _companyId, ...record }) => record);
+      setDocuments(previous => [...metadata, ...previous.filter(item => !metadata.some(next => next.id === item.id))]);
+      setDocumentNotes(""); setDocumentExpiry(""); setDocumentContact("");
+      setNotice(chosen.length + " document" + (chosen.length === 1 ? "" : "s") + " saved to this device's vault. Select files below for analysis or a combined synopsis.");
     } catch (error) {
-      setNotice("Local document save failed: " + (error instanceof Error ? error.message : String(error)));
-    } finally {
-      setUploadingDocument(false);
-    }
+      setNotice("Document batch could not be saved. Existing vault files were preserved: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setUploadingDocument(false); }
   };
 
   const downloadDocument = async (record: DocumentRecord) => {
@@ -2299,9 +2315,21 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   }, [company?.id, company?.role]);
 
   const saveTask = (data: Omit<TaskRecord, "id" | "done">) => {
+    const now = new Date().toISOString();
+    const priorAssignee = editingTask?.assignedTo?.trim() || "";
+    const nextAssignee = data.assignedTo?.trim() || "";
+    const assignmentChanged = Boolean(editingTask && priorAssignee !== nextAssignee);
+    const assignmentHistory = [...(editingTask?.assignmentHistory || [])];
+    if (editingTask && priorAssignee && assignmentHistory.length === 0) {
+      assignmentHistory.push({ assignedTo: priorAssignee, assignedAt: editingTask.assignedAt || editingTask.createdAt || now });
+    }
+    if (!editingTask && nextAssignee) assignmentHistory.push({ assignedTo: nextAssignee, assignedAt: now });
+    if (editingTask && assignmentChanged && nextAssignee) assignmentHistory.push({ assignedTo: nextAssignee, assignedAt: now });
+    const latestAssignmentAt = assignmentHistory[assignmentHistory.length - 1]?.assignedAt || editingTask?.assignedAt || editingTask?.createdAt || now;
     const record: TaskRecord = editingTask
-      ? { ...editingTask, ...data }
-      : { ...data, id: uid(), done: false };
+      ? { ...editingTask, ...data, assignedTo: nextAssignee, createdAt: editingTask.createdAt || now,
+          assignedAt: latestAssignmentAt, assignmentHistory }
+      : { ...data, assignedTo: nextAssignee, id: uid(), done: false, createdAt: now, assignedAt: latestAssignmentAt, assignmentHistory };
     setTasks(prev => (editingTask
       ? prev.map(item => item.id === record.id ? record : item)
       : [...prev, record]).sort((a,b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)));
@@ -2461,7 +2489,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         </header>
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore the 16 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
-            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button></div>
+            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" || active === "Work Assignment Directory" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Work Assignment Directory" ? "New assignment" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button></div>
           {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
           {rangeSearches.length > 0 && <section className="ax-property-range-results" aria-live="polite">
             <div className="ax-property-range-results__head">
@@ -2575,6 +2603,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           </>}
 
           {active === "UI Experience Studio" && <UIExperienceStudio settings={experienceSettings} onChange={setExperienceSettings} />}
+
+          {active === "Work Assignment Directory" && <WorkAssignmentDirectory tasks={tasks.map(task=>({...task,moduleName:task.moduleName || properties.find(property=>property.id===task.propertyId)?.module || ""}))} properties={properties.map(({id,title,module})=>({id,title,module}))} modules={modules.map(item=>item.name)} today={today} onQuickAdd={data=>saveTask(data)} onAdd={()=>openTaskForm()} onEdit={task=>openTaskForm(task as TaskRecord)} onToggle={toggleTask} onDelete={deleteTask} readOnly={company?.role === "read_only"}/>}
 
           {active === "Overview" && !rangeSearch && <>
             <section className="institutional-banner">
@@ -2902,11 +2932,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <label>Expiry / renewal date<input type="date" value={documentExpiry} onChange={event=>setDocumentExpiry(event.target.value)}/></label>
                 <label>Notes<input value={documentNotes} onChange={event=>setDocumentNotes(event.target.value)} placeholder="Document number, authority, comments"/></label>
               </div>
-              <label className="upload-picker">Select a document (PDF, image, DOC/DOCX · max 25 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" disabled={uploadingDocument} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadDocument(file);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving locally…" : "Save document on this device"}</span></label>
+              <label className="upload-picker">Select multiple documents (PDF, image, DOC/DOCX, PPTX, TXT, CSV · max 25 MB each)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.pptx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
             </div>
-            {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select a document above to store it in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} onNotice={setNotice}/>
+             {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
-          {active === "WhatsApp Automation" && <WhatsAppScheduler companyId={company?.id || ""} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
+          {active === "WhatsApp Automation" && <WhatsAppScheduler key={waCompanionRevision} companyId={company?.id || ""} pcCompanionConnected={Boolean(syncHost && syncToken)} canPairWithWindows={Capacitor.getPlatform()==="android"} onPairWithWindows={pairWhatsAppPhoneWithPc} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} onImportWhatsAppLocation={(location)=>{setWhatsAppLocationPrefill(location);setEditingProperty(null);setShowPropertyForm(true);setNotice("WhatsApp-shared location added to a new module record. Choose the module and save the record.");}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">CONTROL FRAMEWORK</span><h2>Risk & compliance register</h2><p>Track risks, owners, mitigation and time-bound actions.</p></div><button className="primary-button" onClick={()=>setShowRiskForm(true)}><Plus size={16}/> Log risk</button></div>
             <div className="risk-overview-grid"><div className="risk-overview-card"><span>High / critical open risks</span><strong>{highRiskCount}</strong></div><div className="risk-overview-card"><span>Open litigation matters</span><strong>{openLitigationCount}</strong></div><div className="risk-overview-card"><span>Overdue tasks</span><strong>{overdueTaskCount}</strong></div><div className="risk-overview-card"><span>Documents expiring in 30 days</span><strong>{expiringDocumentCount}</strong></div></div>
@@ -2930,9 +2961,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           <footer className="footer"><span>AXIVESTRA © 2026</span><span>{company ? `Company cloud mode · ${company.role.replace("_"," ")} access` : personalUserId ? "Personal cloud mode · private account" : "Local-first mode · optional trusted-network sync"}</span></footer>
         </div>
       </section>
-      {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} availableModules={modules} customModules={customModules} properties={properties} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} onSave={saveProperty} onCancel={()=>closePropertyForm()}/></Modal>}
+      {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} availableModules={modules} customModules={customModules} properties={properties} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} locationPrefill={whatsAppLocationPrefill} onSave={value=>{saveProperty(value);setWhatsAppLocationPrefill(null);}} onCancel={()=>{setWhatsAppLocationPrefill(null);closePropertyForm();}}/></Modal>}
       {showContactForm && <Modal title={editingContact ? "Edit contact" : "Add contact"} onClose={()=>closeContactForm()}><ContactForm initial={editingContact} onSave={saveContact} onCancel={()=>closeContactForm()}/></Modal>}
-      {showTaskForm && <Modal title={editingTask ? "Edit scheduled task" : "Schedule a one-time task"} onClose={()=>closeTaskForm()}><TaskForm properties={properties} contacts={contacts} initial={editingTask} defaultValues={taskPrefill} onSave={saveTask} onCancel={()=>closeTaskForm()}/></Modal>}
+      {showTaskForm && <Modal title={editingTask ? "Edit scheduled task" : "Schedule a one-time task"} onClose={()=>closeTaskForm()}><TaskForm properties={properties} contacts={contacts} modules={modules.map(item=>item.name)} requireAssignee={active === "Work Assignment Directory"} initial={editingTask} defaultValues={taskPrefill} onSave={saveTask} onCancel={()=>closeTaskForm()}/></Modal>}
       {showFollowUpForm && <Modal title={editingFollowUp ? "Edit follow-up" : "Add follow-up"} onClose={closeFollowUpForm} className="ax-followup-modal"><FollowUpForm properties={properties} contacts={contacts} defaultPropertyId={editingFollowUp?.record.id || followUpDefault?.propertyId} defaultContactId={followUpDefault?.contactId} initial={editingFollowUp?.entry} onSave={saveFollowUp} onCancel={closeFollowUpForm}/></Modal>}
       {showFinancialForm && <Modal title={editingFinancial ? "Edit financial transaction" : "Add financial transaction"} onClose={()=>closeFinancialForm()}><FinancialForm properties={properties} contacts={contacts} initial={editingFinancial} onSave={saveFinancial} onCancel={()=>closeFinancialForm()}/></Modal>}
       {showRiskForm && <Modal title="Log a risk" onClose={()=>setShowRiskForm(false)}><RiskForm properties={properties} contacts={contacts} onSave={saveRisk} onCancel={()=>setShowRiskForm(false)}/></Modal>}
@@ -3053,7 +3084,7 @@ function RelationshipHub({properties,contacts,tasks,financials,today,onEditPrope
 function Stat({label,value,icon}:{label:string;value:number|string;icon:ReactNode}) { return <div className="stat-card"><span>{icon}</span><div><strong>{value}</strong><small>{label}</small></div></div>; }
 function Empty({icon,title,text,action,onClick}:{icon:ReactNode;title:string;text:string;action:string;onClick:()=>void}) { return <div className="empty-state"><div className="empty-icon">{icon}</div><strong>{title}</strong><p>{text}</p><button className="secondary-button" onClick={onClick}><Plus size={15}/>{action}</button></div>; }
 function TaskList({tasks,toggle,remove,edit,onWhatsApp}:{tasks:TaskRecord[];toggle:(id:string)=>void;remove:(id:string)=>void;edit?:(task:TaskRecord)=>void;onWhatsApp?:(contactId?:string,propertyId?:string,taskId?:string,taskTitle?:string)=>void}) {
-  return <div className="task-list">{tasks.map(t=><article className={`task-row ${t.done?"task-done":""}`} key={t.id}><button className="task-check" onClick={()=>toggle(t.id)} aria-label={t.done?"Mark incomplete":"Mark complete"}><CircleCheck size={20}/></button><div className="task-details"><strong>{t.title}</strong><p><CalendarDays size={14}/>{t.date} <span>•</span> {t.time} <span>•</span> {t.type}</p>{t.property&&<small>Deal: {t.property}</small>}{t.contactName&&<small>Contact: {t.contactName}</small>}{t.notes&&<small>{t.notes}</small>}</div>{edit && <button className="edit-button" onClick={()=>edit(t)} aria-label={`Edit ${t.title}`}><Pencil size={15}/></button>}{onWhatsApp && t.contactId && <button className="edit-button" onClick={()=>onWhatsApp(t.contactId,t.propertyId,t.id,t.title)} aria-label={`Schedule WhatsApp for ${t.title}`} title="Schedule WhatsApp"><MessageCircle size={15}/></button>}<button className="delete-button" onClick={()=>remove(t.id)} aria-label="Delete task"><Trash2 size={15}/></button></article>)}</div>;
+  return <div className="task-list">{tasks.map(t=><article className={`task-row ${t.done?"task-done":""}`} key={t.id}><button className="task-check" onClick={()=>toggle(t.id)} aria-label={t.done?"Mark incomplete":"Mark complete"}><CircleCheck size={20}/></button><div className="task-details"><strong>{t.title}</strong><p><CalendarDays size={14}/>{t.date} <span>•</span> {t.time} <span>•</span> {t.type}</p>{t.property&&<small>Deal: {t.property}</small>}{t.assignedTo&&<small>Assigned to: {t.assignedTo}</small>}{t.contactName&&<small>Contact: {t.contactName}</small>}{t.notes&&<small>{t.notes}</small>}</div>{edit && <button className="edit-button" onClick={()=>edit(t)} aria-label={`Edit ${t.title}`}><Pencil size={15}/></button>}{onWhatsApp && t.contactId && <button className="edit-button" onClick={()=>onWhatsApp(t.contactId,t.propertyId,t.id,t.title)} aria-label={`Schedule WhatsApp for ${t.title}`} title="Schedule WhatsApp"><MessageCircle size={15}/></button>}<button className="delete-button" onClick={()=>remove(t.id)} aria-label="Delete task"><Trash2 size={15}/></button></article>)}</div>;
 }
 function Modal({title,children,onClose,className=""}:{title:string;children:ReactNode;onClose:()=>void;className?:string}) {
   return <div className={"modal-backdrop"+(className ? " "+className+"-backdrop" : "")} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
@@ -3147,9 +3178,9 @@ function parseShareAllocations(raw?: string): ShareAllocationDraft[] {
     });
   } catch { return []; }
 }
-function PropertyForm({defaultModule,availableModules,customModules=[],properties=[],contacts,groups,initial,onSave,onCancel}:{defaultModule:string;availableModules:Array<{name:string;description?:string}>;customModules?:CustomModuleDefinition[];properties?:PropertyRecord[];contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
+function PropertyForm({defaultModule,availableModules,customModules=[],properties=[],contacts,groups,initial,locationPrefill,onSave,onCancel}:{defaultModule:string;availableModules:Array<{name:string;description?:string}>;customModules?:CustomModuleDefinition[];properties?:PropertyRecord[];contacts:ContactRecord[];groups:SavedWhatsAppGroup[];initial?:PropertyRecord|null;locationPrefill?:SelectedRecordLocation|null;onSave:(v:Omit<PropertyRecord,"id"|"createdAt">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState({
-    title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? "",
+    title:initial?.title ?? "",module:initial?.module ?? defaultModule,location:initial?.location ?? locationPrefill?.address ?? "",
     value:initial?.value ?? "",status:initial?.status ?? "Active",contact:initial?.contact ?? "",
     primaryContactId:initial?.primaryContactId ?? contacts.find(item=>item.name.trim().toLowerCase()===(initial?.contact ?? "").trim().toLowerCase())?.id ?? "",
     targetDeadline:initial?.targetDeadline ?? "",nextFollowUpDate:initial?.nextFollowUpDate ?? "",
@@ -3167,7 +3198,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
         lender:initial.moduleData.lender || initial.moduleData.lenderName || "",
         deedNumber:initial.moduleData.deedNumber || initial.moduleData.registrationNumber || ""
       } : {})
-    } : {}) as Record<string,string>
+    } : locationPrefill ? { __gpsLatitude: locationPrefill.latitude, __gpsLongitude: locationPrefill.longitude, __gpsSource: locationPrefill.source, __gpsCapturedAt: new Date().toISOString() } : {}) as Record<string,string>
   });
   const [shareAllocations,setShareAllocations]=useState<ShareAllocationDraft[]>(()=>{
     const saved=parseShareAllocations(initial?.moduleData?.__shareAllocations);
@@ -3179,6 +3210,53 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     ].filter(row=>row.contactId||row.sharePercent.trim());
   });
   const [amountError,setAmountError]=useState("");
+  const [gpsStatus,setGpsStatus]=useState("");
+  const [mapPickerOpen,setMapPickerOpen]=useState(false);
+  const gpsLatitude=form.moduleData.__gpsLatitude || "";
+  const gpsLongitude=form.moduleData.__gpsLongitude || "";
+  const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
+  const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
+  const captureGps=async()=>{
+    const applyPosition=(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
+      const latitude=position.coords.latitude.toFixed(7);
+      const longitude=position.coords.longitude.toFixed(7);
+      const accuracy=String(Math.round(position.coords.accuracy));
+      const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
+      setForm(previous=>({...previous,moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsCapturedAt:capturedAt}}));
+      setGpsStatus("GPS coordinates captured. Review the location before saving the record.");
+    };
+    const describeError=(error:unknown)=>{
+      const message=error instanceof Error ? error.message : String(error);
+      setGpsStatus(message || "The device could not determine its location. Check location permission and GPS, then try again.");
+    };
+    if(Capacitor.isNativePlatform()){
+      try{
+        let permission=await Geolocation.checkPermissions();
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted"){
+          permission=await Geolocation.requestPermissions();
+        }
+        if(permission.location!=="granted" && permission.coarseLocation!=="granted"){
+          throw new Error("Location permission was denied. Allow location access for AXIVESTRA in Android settings.");
+        }
+        const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
+        applyPosition(position);
+      }catch(error){describeError(error);}
+      return;
+    }
+    if(!navigator.geolocation){setGpsStatus("GPS location is unavailable in this browser.");return;}
+    setGpsStatus("Requesting browser location permission and capturing device location…");
+    navigator.geolocation.getCurrentPosition(applyPosition,error=>{
+      const reason=error.code===1?"Location permission was denied. Allow location access in your device settings."
+        :error.code===2?"The device could not determine its location. Check GPS and try again."
+        :"Location request timed out. Move to an open area and try again.";
+      setGpsStatus(reason);
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  };
+  const applyMapLocation=(location:SelectedRecordLocation)=>{setForm(previous=>({...previous,location:location.address || previous.location,moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:new Date().toISOString()}}));setGpsStatus(location.source==="whatsapp"?"WhatsApp-shared location attached to this record.":location.source==="address"?"Address selected from the map.":location.source==="device"?"Current device location selected from the map.":"Map point selected for this record.");};
+  const clearGps=()=>{
+    setForm(previous=>{const moduleData={...previous.moduleData};delete moduleData.__gpsLatitude;delete moduleData.__gpsLongitude;delete moduleData.__gpsAccuracyMeters;delete moduleData.__gpsCapturedAt;delete moduleData.__gpsSource;return {...previous,moduleData};});
+    setGpsStatus("GPS coordinates removed from this record.");
+  };
   const update=(key:string,value:string)=>{setForm(previous=>({...previous,[key]:value}));if(key==="value" || key==="ratePerUnit")setAmountError("");};
   const selectedFields=moduleFields[form.module] ?? customModules.find(item=>item.name===form.module)?.fields ?? [];
   const isCustomModule=customModules.some(item=>item.name===form.module);
@@ -3268,6 +3346,14 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
     <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
     <div className="form-two"><label>Location / jurisdiction<input value={form.location} onChange={event=>update("location",event.target.value)} placeholder="City, state, country or court"/></label><label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label></div>
+    <div className="ax-gps-capture">
+      <div><strong>GPS site / meeting location</strong><small>Capture coordinates from this device for this {form.module} record. Your permission is requested only when you tap the button.</small></div>
+      <button type="button" className="secondary-button" onClick={captureGps}><MapPin size={14}/> Capture GPS location</button>
+      <button type="button" className="secondary-button" onClick={()=>setMapPickerOpen(open=>!open)}><MapPin size={14}/>{mapPickerOpen?"Hide map":"Open map & choose address"}</button>
+      {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>Accuracy ±{gpsAccuracy || "—"} m{gpsCapturedAt ? " · Captured " + new Date(gpsCapturedAt).toLocaleString() : ""}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
+      {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
+      {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
+    </div>
     <div className="property-detail-section ax-valuation-fields"><div className="form-section-title"><span className="section-kicker">VALUATION & SETTLEMENT</span><p>These three INR fields are available in every module and feed the same table, Intelligence Hub and report columns.</p></div>
       <div className="form-two"><label>SR / guidance rate per unit (₹)<IndianAmountInput value={form.ratePerUnit} onChange={value=>{update("ratePerUnit",value);setAmountError("");}} placeholder="e.g. 2.5 Cr"/></label><label>Market rate per unit (₹)<IndianAmountInput value={form.moduleData.marketRatePerUnit ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,marketRatePerUnit:value}}));}} placeholder="e.g. 5 Cr"/></label></div>
       <label>Settlement value / agreed amount (₹)<IndianAmountInput value={form.moduleData.settlementAmount ?? ""} onChange={value=>{setAmountError("");setForm(previous=>({...previous,moduleData:{...previous.moduleData,settlementAmount:value}}));}} placeholder="e.g. 3 Cr"/></label>
@@ -3344,7 +3430,7 @@ function ContactForm({initial,onSave,onCancel}:{initial?:ContactRecord|null;onSa
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save master contact"}</button></div>
   </form>;
 }
-function TaskForm({properties,contacts,initial,defaultValues,onSave,onCancel}:{properties:PropertyRecord[];contacts:ContactRecord[];initial?:TaskRecord|null;defaultValues?:Partial<TaskRecord>|null;onSave:(v:Omit<TaskRecord,"id"|"done">)=>void;onCancel:()=>void}) {
+function TaskForm({properties,contacts,modules,requireAssignee=false,initial,defaultValues,onSave,onCancel}:{properties:PropertyRecord[];contacts:ContactRecord[];modules:string[];requireAssignee?:boolean;initial?:TaskRecord|null;defaultValues?:Partial<TaskRecord>|null;onSave:(v:Omit<TaskRecord,"id"|"done">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState(()=>{
     const selectedPropertyId=initial?.propertyId || defaultValues?.propertyId || properties.find(item=>item.title===initial?.property)?.id || "";
     const selectedContactId=initial?.contactId || defaultValues?.contactId || contacts.find(item=>item.name.trim().toLowerCase()===(initial?.contactName ?? "").trim().toLowerCase())?.id || "";
@@ -3352,14 +3438,17 @@ function TaskForm({properties,contacts,initial,defaultValues,onSave,onCancel}:{p
       time:initial?.time ?? defaultValues?.time ?? "10:00",type:initial?.type ?? defaultValues?.type ?? "Follow-up",
       propertyId:selectedPropertyId,property:initial?.property ?? defaultValues?.property ?? properties.find(item=>item.id===selectedPropertyId)?.title ?? "",
       contactId:selectedContactId,contactName:initial?.contactName ?? defaultValues?.contactName ?? contacts.find(item=>item.id===selectedContactId)?.name ?? "",
+      assignedTo:initial?.assignedTo ?? defaultValues?.assignedTo ?? "",
+      moduleName:initial?.moduleName ?? defaultValues?.moduleName ?? properties.find(item=>item.id===selectedPropertyId)?.module ?? "",
       notes:initial?.notes ?? defaultValues?.notes ?? ""};
   });
   const update=(k:string,v:string)=>setForm(p=>({...p,[k]:v}));
-  return <form className="form-card" onSubmit={e=>{e.preventDefault();if(form.title.trim())onSave({...form,property:properties.find(item=>item.id===form.propertyId)?.title ?? form.property,contactName:contacts.find(item=>item.id===form.contactId)?.name ?? form.contactName});}}>
+  return <form className="form-card" onSubmit={e=>{e.preventDefault();if(form.title.trim() && (!requireAssignee || form.assignedTo.trim()))onSave({...form,property:properties.find(item=>item.id===form.propertyId)?.title ?? form.property,contactName:contacts.find(item=>item.id===form.contactId)?.name ?? form.contactName});}}>
     <label>Task / reminder *<input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="e.g. Call loan officer about sanction status"/></label>
     <div className="form-two"><label>Date *<input required type="date" value={form.date} onChange={e=>update("date",e.target.value)}/></label><label>Time *<input required type="time" value={form.time} onChange={e=>update("time",e.target.value)}/></label></div>
-    <div className="form-two"><label>Task type<select value={form.type} onChange={e=>update("type",e.target.value)}>{["Call","WhatsApp follow-up","Loan processing","Loan deadline","Document collection","Follow-up","Meeting","Payment","Registration","Document deadline","Site visit","Other"].map(value=><option key={value}>{value}</option>)}</select></label><label>Related deal / property<select value={form.propertyId} onChange={e=>{const id=e.target.value;setForm(p=>({...p,propertyId:id,property:properties.find(item=>item.id===id)?.title ?? ""}));}}><option value="">None selected</option>{properties.map(p=><option key={p.id} value={p.id}>{p.title} · {p.module}</option>)}</select></label></div>
-    <SearchableContactPicker label="Related contact" contacts={contacts} value={form.contactId} placeholder="No contact selected" onChange={value=>{const id=String(value);setForm(p=>({...p,contactId:id,contactName:contacts.find(item=>item.id===id)?.name ?? ""}));}}/>
+    <div className="form-two"><label>Task type<select value={form.type} onChange={e=>update("type",e.target.value)}>{["Call","WhatsApp follow-up","Loan processing","Loan deadline","Document collection","Follow-up","Meeting","Payment","Registration","Document deadline","Site visit","Other"].map(value=><option key={value}>{value}</option>)}</select></label><label>Related deal / property<select value={form.propertyId} onChange={e=>{const id=e.target.value;const property=properties.find(item=>item.id===id);setForm(p=>({...p,propertyId:id,property:property?.title ?? "",moduleName:p.moduleName || property?.module || ""}));}}><option value="">None selected</option>{properties.map(p=><option key={p.id} value={p.id}>{p.title} · {p.module}</option>)}</select></label></div>
+    <div className="form-two"><label>Assigned to (person's name){requireAssignee ? " *" : ""}<input required={requireAssignee} value={form.assignedTo} onChange={e=>update("assignedTo",e.target.value)} placeholder="Type the person's name"/></label><label>AXIVESTRA module<select value={form.moduleName} onChange={e=>update("moduleName",e.target.value)}><option value="">General / not linked</option>{modules.map(name=><option key={name}>{name}</option>)}</select></label></div>
+    <SearchableContactPicker label="Related contact" contacts={contacts} value={form.contactId} placeholder="Link an existing contact if available" onChange={value=>{const id=String(value);setForm(p=>({...p,contactId:id,contactName:contacts.find(item=>item.id===id)?.name ?? ""}));}}/>
     <label>Notes<textarea rows={3} value={form.notes} onChange={e=>update("notes",e.target.value)} placeholder="What to ask, what is pending, and next step"/></label>
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save task"}</button></div>
   </form>;

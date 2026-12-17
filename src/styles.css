@@ -5961,3 +5961,102 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-record-related-activity>p { align-items:flex-start; flex-direction:column; gap:3px; }
   .ax-modern-shell .ax-record-related-activity>p>strong { text-align:left; }
 }
+
+
+/* Source-bound document analysis and optional device GPS capture */
+.document-agent-studio{margin:22px 0;padding:20px;border:1px solid #244960;border-radius:16px;background:linear-gradient(145deg,#0c2032,#091827);color:#e9f5fc}
+.document-agent-heading,.document-agent-file-head,.document-synopsis-result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.document-agent-heading h2{display:flex;align-items:center;gap:9px;margin:7px 0;color:#f1f8ff;font-size:19px}
+.document-agent-heading p,.document-agent-file-head small{display:block;margin:5px 0 0;color:#8ba9bc;font-size:11px;line-height:1.65}
+.document-agent-count{padding:7px 10px;border:1px solid #28546c;border-radius:20px;color:#83e6ef;font-size:10px;font-weight:800}
+.document-agent-setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin:17px 0}
+.document-agent-setup label{display:grid;gap:6px;color:#9bb4c6;font-size:10px;font-weight:800}
+.document-agent-setup input{width:100%;min-width:0;padding:10px 11px;border:1px solid #294b61;border-radius:9px;background:#081827;color:#eff8ff;font:inherit}
+.document-agent-note{display:flex;gap:9px;align-items:flex-start;padding:11px 12px;border:1px solid #34536a;border-radius:10px;background:#132c40;color:#94b7c9;font-size:10px;line-height:1.65}
+.document-agent-note svg{flex:none;color:#6de3ef}
+.document-agent-file-head{align-items:center;margin:19px 0 10px}
+.document-agent-file-head strong{color:#eaf5fc;font-size:12px}
+.document-agent-file-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.document-agent-file-list>label{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #29465b;border-radius:10px;background:#0d2132;cursor:pointer}
+.document-agent-file-list>label.selected{border-color:#31b9c9;background:#103247}
+.document-agent-file-list input{accent-color:#20d9ef}
+.document-agent-file-icon{display:grid;place-items:center;width:31px;height:34px;flex:none;border-radius:8px;background:#153a4c;color:#7ee8ee}
+.document-agent-file-name{display:grid;min-width:0;gap:4px}
+.document-agent-file-name strong{overflow:hidden;color:#e4f2fb;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.document-agent-file-name small{overflow:hidden;color:#86a3b6;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.document-agent-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.document-agent-actions button,.document-synopsis-result-head button{display:inline-flex;align-items:center;gap:7px}
+.document-agent-progress{display:flex;align-items:center;gap:8px;color:#84e4ee;font-size:11px}
+.document-agent-error{margin-top:12px}
+.document-agent-empty{padding:18px;color:#89a5b8;font-size:11px}
+.document-synopsis-result{margin-top:16px;padding:15px;border:1px solid #2d6174;border-radius:12px;background:#071523}
+.document-synopsis-result-head{align-items:center}
+.document-synopsis-result-head h3{margin:5px 0;color:#e8f8ff;font-size:16px}
+.document-synopsis-result-head>div:last-child{display:flex;gap:7px;flex-wrap:wrap}
+.document-synopsis-result pre{max-height:560px;overflow:auto;margin:15px 0;padding:14px;border-radius:9px;background:#0e2234;color:#d9eaf5;font:11px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.document-synopsis-result>small{display:block;color:#7997ac;font-size:9px;line-height:1.6;white-space:pre-wrap}
+.ax-gps-capture{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-2px 0 15px;padding:12px;border:1px solid #29495e;border-radius:10px;background:#0c2031}
+.ax-gps-capture>div:first-child{display:grid;flex:1 1 220px;gap:4px}
+.ax-gps-capture strong{color:#e4f3fb;font-size:11px}
+.ax-gps-capture small{color:#85a5b9;font-size:9px;line-height:1.5}
+.ax-gps-readout{display:grid;gap:4px;flex:1 1 100%;padding-top:8px;border-top:1px solid #244256}
+.ax-gps-readout>span{color:#83e5ed;font:700 11px ui-monospace,SFMono-Regular,Consolas,monospace}
+.ax-gps-readout a{width:max-content;max-width:100%;color:#8de7ef;font-size:10px;text-decoration:underline}
+.ax-gps-clear{width:max-content;padding:4px 0;border:0;background:transparent;color:#e0a5aa;font-size:9px;cursor:pointer}
+.ax-gps-status{flex:1 1 100%;color:#93b4c8}
+@media(max-width:650px){.document-agent-setup{grid-template-columns:1fr}.document-agent-file-list{grid-template-columns:1fr}.document-agent-studio{padding:14px}.document-synopsis-result-head{align-items:flex-start}}
+@media print{
+  body.ax-print-synopsis *{visibility:hidden!important}
+  body.ax-print-synopsis .document-synopsis-result,body.ax-print-synopsis .document-synopsis-result *{visibility:visible!important}
+  body.ax-print-synopsis .document-synopsis-result{position:absolute;inset:0;width:100%;max-height:none;overflow:visible;border:0;background:#fff;color:#111}
+  body.ax-print-synopsis .document-synopsis-result h3,body.ax-print-synopsis .document-synopsis-result pre,body.ax-print-synopsis .document-synopsis-result small{color:#111!important;background:#fff!important}
+  body.ax-print-synopsis .document-synopsis-result pre{max-height:none;overflow:visible;white-space:pre-wrap}
+}
+
+
+/* WhatsApp personal-chat/group document intake */
+.wa-chat-document-browser{margin:18px 0;border:1px solid #25465d;border-radius:14px;background:linear-gradient(145deg,#0c2032,#0a1928);padding:18px}
+.wa-chat-document-browser .section-heading h2{font-size:18px}
+.wa-chat-document-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;margin:14px 0}
+.wa-chat-document-controls label{display:grid;gap:6px;color:#9db6c8;font-size:10px;font-weight:800}
+.wa-chat-document-controls input,.wa-chat-document-controls select{width:100%;min-width:0;padding:10px 12px;border:1px solid #294b61;border-radius:9px;background:#081827;color:#eff8ff;font:inherit}
+.wa-chat-document-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.wa-chat-message-list{display:grid;gap:7px;max-height:420px;overflow:auto;margin-top:12px}
+.wa-chat-message-row{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid #223f54;border-radius:10px;background:#0d2132}
+.wa-chat-message-row.has-attachment{border-color:#2a6674;background:#102b3a}
+.wa-chat-message-row input{accent-color:#35d3df}
+.wa-chat-message-spacer{width:13px;flex:none}
+.wa-chat-message-copy{display:grid;gap:4px;min-width:0;flex:1}
+.wa-chat-message-copy strong{overflow:hidden;color:#e5f3fb;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.wa-chat-message-copy small{color:#86a4b8;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.wa-chat-attachment-tag{flex:none;padding:5px 8px;border:1px solid #2f6673;border-radius:7px;color:#8de4e9;font-size:9px}
+@media(max-width:650px){.wa-chat-document-browser{padding:13px}.wa-chat-document-controls{grid-template-columns:1fr}}
+
+
+/* Mobile PC-pairing, map picker and shared-location controls */
+.wa-phone-pair-card{margin:15px 0;padding:16px;border:1px solid #276076;border-radius:14px;background:linear-gradient(135deg,#102f43,#0b1c2d);display:grid;gap:10px}
+.wa-phone-pair-card h3{display:flex;align-items:center;gap:8px;margin:0;color:#e9f7ff;font-size:16px}
+.wa-phone-pair-card p,.wa-phone-pair-card li,.wa-phone-pair-card small{color:#91aec1;font-size:10px;line-height:1.65}
+.wa-phone-pair-card ol{margin:0;padding-left:18px;display:grid;gap:5px}
+.wa-phone-pair-card .primary-button{width:max-content;max-width:100%}
+.ax-map-picker{display:grid;gap:10px;flex:1 1 100%;min-width:0;padding:12px;border:1px solid #2a6071;border-radius:11px;background:#071827}
+.ax-map-search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end}
+.ax-map-search label{display:grid;gap:5px;min-width:0;color:#a5bdcc;font-size:10px;font-weight:800}
+.ax-map-search input{width:100%;min-width:0;min-height:42px;padding:9px 11px;border:1px solid #294c64;border-radius:9px;background:#091d2d;color:#eef8ff;font:inherit}
+.ax-map-search button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ax-record-map{width:100%;height:340px;min-height:260px;overflow:hidden;border:1px solid #294e65;border-radius:9px;background:#d8e2e8;z-index:0}
+.ax-record-map .leaflet-control-attribution{font-size:9px}
+.ax-map-coordinates{display:flex;align-items:flex-start;gap:7px;margin:0;color:#9be8ed;font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.ax-map-status{margin:0;color:#9ab6c9;font-size:10px;line-height:1.55}
+.ax-map-picker-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ax-map-picker-actions small{color:#7797ab;font-size:9px;line-height:1.5}
+.wa-chat-message-row.has-location{border-color:#3e6578;background:#132e40}
+.wa-chat-location-use{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+@media(max-width:650px){
+  .ax-map-search{grid-template-columns:1fr 1fr}
+  .ax-map-search label{grid-column:1/-1}
+  .ax-map-search button{justify-content:center}
+  .ax-record-map{height:300px;min-height:240px}
+  .wa-phone-pair-card{padding:13px}
+  .wa-phone-pair-card .primary-button{width:100%}
+}
