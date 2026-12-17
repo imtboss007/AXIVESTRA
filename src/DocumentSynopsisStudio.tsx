@@ -269,7 +269,9 @@ async function extractPdf(
       const content = await page.getTextContent({ includeMarkedContent: false });
       const nativeText = content.items.map(item => "str" in item ? item.str : "")
         .filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-      const needsOcr = nativeText.length < 80;
+      const nativeQuality = scoreTextLayerQuality(nativeText);
+      // Long but corrupted embedded OCR layers must be re-read from the rendered page.
+      const needsOcr = nativeText.length < 80 || nativeQuality.score < 65;
       const needsVisual = visualSamples.has(pageNumber);
       let pageText = nativeText;
       let method = "selectable PDF text";
@@ -277,8 +279,8 @@ async function extractPdf(
 
       if (needsOcr || needsVisual) {
         const baseViewport = page.getViewport({ scale: 1 });
-        const scale = Math.min(1.35, 1350 / Math.max(baseViewport.width, baseViewport.height));
-        const viewport = page.getViewport({ scale: Math.max(0.85, scale) });
+        const scale = Math.min(2.2, 2400 / Math.max(baseViewport.width, baseViewport.height));
+        const viewport = page.getViewport({ scale: Math.max(1.6, scale) });
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.floor(viewport.width));
         canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -309,7 +311,8 @@ async function extractPdf(
 
       if (!needsOcr) nativeTextPages += 1;
       pages[pageNumber - 1] = "PAGE " + pageNumber + " [" + method
-        + (needsOcr ? "; OCR confidence " + confidence + "%" : "") + "]\n" + (pageText || "[No text detected.]");
+        + (needsOcr ? "; OCR confidence " + confidence + "%; source text quality " + nativeQuality.score : "; text quality " + nativeQuality.score)
+        + "]\n" + (pageText || "[No text detected.]");
       page.cleanup();
     }));
   }
