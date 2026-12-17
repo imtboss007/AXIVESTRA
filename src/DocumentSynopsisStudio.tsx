@@ -924,14 +924,14 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         <span className="document-agent-file-name"><strong>{item.name}</strong><small>{item.category} · {formatBytes(item.sizeBytes)}{item.property ? " · " + item.property : ""}</small></span>
       </label>)}
     </div> : <p className="document-agent-empty">Add documents above to activate source selection and analysis.</p>}
-    <div className="document-agent-actions">
-      <button type="button" className="primary-button" disabled={busy || !selectedIds.length} onClick={() => void generateInstantSynopsis()}><Sparkles size={15}/> {busy ? "Reading files…" : "Create combined synopsis · fast"}</button>
-      <button type="button" className="secondary-button" disabled={busy || !selectedIds.length} onClick={() => void generate("analysis")}><FileSearch size={15}/> AI deep review</button>
-    </div>
     <label className="document-agent-visual-toggle">
       <input type="checkbox" checked={visualReview} disabled={busy} onChange={event => setVisualReview(event.target.checked)}/>
-      <span><strong>Include visual review</strong><small>Inspect handwriting, seals, stamps, tables, charts, signatures, shapes and page layout on up to 12 representative PDF pages. This takes longer.</small></span>
+      <span><strong>Include AI page-image analysis · ON</strong><small>AI deep review inspects up to 12 representative PDF pages or selected images for handwriting, seals, stamps, tables, charts, signatures and layout. This requires the configured vision model. The fast local synopsis remains text/OCR-only.</small></span>
     </label>
+    <div className="document-agent-actions">
+      <button type="button" className="primary-button" disabled={busy || !selectedIds.length} onClick={() => void generateInstantSynopsis()}><Sparkles size={15}/> {busy ? "Reading files…" : "Create combined synopsis · fast"}</button>
+      <button type="button" className="secondary-button" disabled={busy || !selectedIds.length} onClick={() => void generate("analysis")}><FileSearch size={15}/> {visualReview ? "AI deep review + page images" : "AI deep review · text only"}</button>
+    </div>
     {busy && <p className="document-agent-progress"><RefreshCw size={15}/> {progress}</p>}
     {agentSummary && <div className="document-agent-summary"><strong>Agent run status</strong><pre>{agentSummary}</pre></div>}
     {agentError && <div className="notice notice-warn document-agent-error" role="alert">{agentError}</div>}
