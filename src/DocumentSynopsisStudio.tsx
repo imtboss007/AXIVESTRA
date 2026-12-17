@@ -51,6 +51,19 @@ async async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: st
   const roleSystem = system + "\n\nSPECIALIST ROLE: " + agent.role + "\n" + AGENT_GUIDANCE[agent.role]
     + "\nCite source filename and page/section. Separate fact, calculation, inference and unknown. Never invent information or silently reconcile conflicts.";
   const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const parsedEndpoint = new URL(agent.endpoint);
+  if (parsedEndpoint.username || parsedEndpoint.password || parsedEndpoint.search || parsedEndpoint.hash) {
+    throw new Error("AI endpoints cannot contain embedded credentials, query strings or fragments.");
+  }
+  const host = parsedEndpoint.hostname.toLowerCase();
+  const isPrivateHost = host === "localhost" || host === "127.0.0.1" || host === "[::1]"
+    || /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|127\\.)/.test(host);
+  if (parsedEndpoint.protocol !== "https:" && !(parsedEndpoint.protocol === "http:" && isPrivateHost)) {
+    throw new Error("Remote AI endpoints must use HTTPS; plain HTTP is allowed only for local/private runtimes.");
+  }
+  if (agent.provider === "ollama" && !isPrivateHost) {
+    throw new Error("Ollama agents must use a local/private-network endpoint.");
+  }
   let url = agent.endpoint.trim();
   while (url.endsWith("/")) url = url.slice(0, -1);
   let body: Record<string, unknown>;
@@ -242,6 +255,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
           { role: "user", content: instruction + "\n\n" + chunk.text }
         ];
         let payload: { ok?: boolean; message?: string; error?: string; agents?: Array<{ role: string; provider: string; model: string; ok: boolean; error?: string }> };
+        try {
         if (useDesktopIpc) {
           payload = await desktopApi!.runDocumentAgent!({ agents: selectedAgents, messages });
         } else if (usePairedPc && Capacitor.getPlatform() === "android") {
@@ -274,6 +288,10 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
             error: successful.length >= 2 ? "" : "Only " + successful.length + " of " + results.length + " AI agents responded.",
             agents: results.map(({ answer, ...status }) => status)
           };
+        }
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : String(error);
+          continue;
         }
         for (const status of payload.agents || []) {
           const key = status.role + " · " + status.model;
