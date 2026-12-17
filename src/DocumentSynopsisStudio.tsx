@@ -945,19 +945,19 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         <span className="document-agent-file-name"><strong>{item.name}</strong><small>{item.category} · {formatBytes(item.sizeBytes)}{item.property ? " · " + item.property : ""}</small></span>
       </label>)}
     </div> : <p className="document-agent-empty">Add documents above to activate source selection and analysis.</p>}
-    {androidVisionPairingRequired && visualReview && <div className="document-agent-connection-warning" role="status">
+    {androidVisionPairingRequired && <div className="document-agent-connection-warning" role="status">
       <ShieldCheck size={17}/>
       <span><strong>Windows vision companion is not connected</strong>
-        <small>This Android device cannot reach Ollama at 127.0.0.1:11434 on your PC. Fast local OCR still works, but AI page-image analysis will not run until the authenticated Windows companion is paired or a reachable private-network/HTTPS model endpoint is configured.</small>
+        <small>This Android device cannot reach Ollama at 127.0.0.1:11434 on your PC. Fast local OCR still works, but AI deep review (including text specialists) is unavailable until the authenticated Windows companion is paired or a reachable private-network/HTTPS model endpoint is configured. Use the fast local synopsis in the meantime.</small>
       </span>
     </div>}
     <label className="document-agent-visual-toggle">
       <input type="checkbox" checked={visualReview} disabled={busy} onChange={event => setVisualReview(event.target.checked)}/>
-      <span><strong>Include AI page-image analysis · ON</strong><small>AI deep review inspects up to 12 representative PDF pages or selected images for handwriting, seals, stamps, tables, charts, signatures and layout. This requires the configured vision model. The fast local synopsis remains text/OCR-only.</small></span>
+      <span><strong>Include AI page-image analysis · ON</strong><small>AI deep review inspects every page in PDFs up to 12 pages; larger PDFs use 12 evenly spaced pages. Selected images are reviewed directly for handwriting, seals, stamps, tables, charts, signatures and layout. This requires the configured vision model. The fast local synopsis remains text/OCR-only.</small></span>
     </label>
     <div className="document-agent-actions">
       <button type="button" className="primary-button" disabled={busy || !selectedIds.length} onClick={() => void generateInstantSynopsis()}><Sparkles size={15}/> {busy ? "Reading files…" : "Create combined synopsis · fast"}</button>
-      <button type="button" className="secondary-button" disabled={busy || !selectedIds.length} onClick={() => void generate("analysis")}><FileSearch size={15}/> {visualReview ? "AI deep review + page images" : "AI deep review · text only"}</button>
+      <button type="button" className="secondary-button" disabled={busy || !selectedIds.length || androidVisionPairingRequired} title={androidVisionPairingRequired ? "Pair the Windows companion or configure a reachable model endpoint to enable AI deep review." : undefined} onClick={() => void generate("analysis")}><FileSearch size={15}/> {visualReview ? "AI deep review + page images" : "AI deep review · text only"}</button>
     </div>
     {busy && <p className="document-agent-progress"><RefreshCw size={15}/> {progress}</p>}
     {agentSummary && <div className="document-agent-summary"><strong>Agent run status</strong><pre>{agentSummary}</pre></div>}
