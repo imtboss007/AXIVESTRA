@@ -12,7 +12,8 @@ assert.match(report, /Rs\. 4,34,00,000\.00/);
 assert.match(report, /sanction\.pdf/);
 assert.match(report, /appears 2 times/);
 assert.match(report, /scanned-copy\.pdf/);
-assert.match(report, /No AI model responded/);
+assert.match(report, /deterministic local text extraction/);
+assert.match(report, /not an AI opinion/);
 
 const longText = "PAGE 1\n" + "alpha ".repeat(3000) + "\nPAGE 2\n" + "beta ".repeat(3000);
 const chunks = chunkExtractedSources([{ name: "long.pdf", kind: "PDF", content: longText }], 5000);
