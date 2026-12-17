@@ -20,6 +20,7 @@ export type WorkAssignmentTask = {
   moduleName?: string;
   priority?: "Low" | "Normal" | "High" | "Urgent";
   nextAction?: string;
+  assignmentHistory?: Array<{ assignedTo: string; assignedAt: string }>;
 };
 
 type Props = {
@@ -103,8 +104,8 @@ export default function WorkAssignmentDirectory({ tasks, modules, today, onAdd, 
       <header><div className="ax-work-directory__avatar">{person.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()).join("") || "?"}</div><div><h4>{person}</h4><p>{rows.length} assignment{rows.length===1?"":"s"} · {rows.filter(task=>!task.done).length} open · {rows.filter(task=>task.done).length} completed</p></div><button type="button" onClick={()=>setPersonFilter(person)} title={"Show only "+person}>View person <ArrowUpRight size={13}/></button></header>
       <div className="ax-work-directory__rows">{rows.map(task=><article key={task.id} className={task.done?"is-done":""}>
         <button className="ax-work-directory__check" onClick={()=>onToggle(task.id)} disabled={readOnly} title={task.done?"Mark open":"Mark completed"}><CheckCircle2 size={19}/></button>
-        <div className="ax-work-directory__task"><strong>{task.title}</strong><div><span>{moduleOf(task)}</span><span>{task.type || "Work"}</span>{task.property&&<span>{task.property}</span>}</div>{task.notes&&<p>{task.notes}</p>}</div>
-        <div className="ax-work-directory__dates"><span>Assigned {dateOf(task)||"—"}</span><strong className={task.date&&task.date<today&&!task.done?"is-overdue":""}>Due {task.date||"No date"}{task.time?" · "+task.time:""}</strong><small>{task.done?"Completed":task.priority||"Normal priority"}</small></div>
+        <div className="ax-work-directory__task"><strong>{task.title}</strong><div><span>{moduleOf(task)}</span><span>{task.type || "Work"}</span>{task.property&&<span>{task.property}</span>}</div>{task.notes&&<p>{task.notes}</p>}{task.assignmentHistory && task.assignmentHistory.length>1 && <p className="ax-work-directory__history">Assignment history: {task.assignmentHistory.map(item=>item.assignedTo+" · "+item.assignedAt.slice(0,10)).join(" → ")}</p>}</div>
+        <div className="ax-work-directory__dates"><span>Assigned {dateOf(task)||"—"}{(task.assignedAt||task.createdAt)?.includes("T") ? " · "+new Date(task.assignedAt||task.createdAt||"").toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}) : ""}</span><strong className={task.date&&task.date<today&&!task.done?"is-overdue":""}>Due {task.date||"No date"}{task.time?" · "+task.time:""}</strong><small>{task.done?"Completed":task.priority||"Normal priority"}</small></div>
         <div className="ax-work-directory__actions"><button onClick={()=>onEdit(task)} disabled={readOnly} aria-label={"Edit "+task.title}><Pencil size={15}/></button><button onClick={()=>onDelete(task.id)} disabled={readOnly} className="delete-button" aria-label={"Delete "+task.title}><Trash2 size={15}/></button></div>
       </article>)}</div>
     </section>)}</div> : <div className="ax-work-directory__empty"><ListTodo size={26}/><strong>No assignments match this view</strong><p>Add a new assignment with a person's name, or clear the filters to see the full register.</p><button className="primary-button" onClick={onAdd} disabled={readOnly}><Plus size={15}/> New assignment</button></div>}
