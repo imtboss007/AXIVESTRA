@@ -28,6 +28,8 @@ type Props = {
   modules: string[];
   today: string;
   onAdd: () => void;
+  onQuickAdd: (task: { title: string; assignedTo: string; date: string; time: string; type: string; property: string; propertyId?: string; moduleName: string; notes: string }) => void;
+  properties: Array<{ id: string; title: string; module: string }>;
   onEdit: (task: WorkAssignmentTask) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
@@ -38,8 +40,11 @@ const dateOf = (task: WorkAssignmentTask) => (task.assignedAt || task.createdAt 
 const moduleOf = (task: WorkAssignmentTask) => task.moduleName || "General";
 const personOf = (task: WorkAssignmentTask) => task.assignedTo?.trim() || "Unassigned";
 
-export default function WorkAssignmentDirectory({ tasks, modules, today, onAdd, onEdit, onToggle, onDelete, readOnly = false }: Props) {
+export default function WorkAssignmentDirectory({ tasks, modules, properties, today, onAdd, onQuickAdd, onEdit, onToggle, onDelete, readOnly = false }: Props) {
   const [query, setQuery] = useState("");
+  const [quickText, setQuickText] = useState("");
+  const [linkedRecordId, setLinkedRecordId] = useState("");
+  const [quickError, setQuickError] = useState("");
   const [personFilter, setPersonFilter] = useState("All people");
   const [moduleFilter, setModuleFilter] = useState("All modules");
   const [dateFilter, setDateFilter] = useState<"All dates" | "Assigned today" | "Due today" | "Overdue" | "Completed">("All dates");
@@ -69,6 +74,33 @@ export default function WorkAssignmentDirectory({ tasks, modules, today, onAdd, 
     return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
   }, [filtered]);
 
+  const contactsafeName = (value: string) => { const first = value.split(/[\\s,]+/)[0]?.toLocaleLowerCase(); return people.find(name => name.toLocaleLowerCase() === first) || ""; };
+  const submitQuick = () => {
+    const raw = quickText.trim();
+    if (!raw) return;
+    let person = "", description = raw;
+    const assign = raw.match(/^assign\\s+(.+?)\\s+to\\s+(.+)$/i) || raw.match(/^give\\s+(.+?)\\s+(.+)$/i);
+    const colon = raw.match(/^(.+?)\\s*[:—–-]\\s*(.+)$/);
+    if (assign) { person = assign[1].trim(); description = assign[2].trim(); }
+    else if (colon) { person = colon[1].trim(); description = colon[2].trim(); }
+    else {
+      const known = contactsafeName(raw);
+      if (known) { person = known; description = raw.slice(known.length).replace(/^[,\\s:—–-]+/, "").trim(); }
+    }
+    if (!person || !description) { setQuickError('Try “Assign Ravi to complete the VMC fixture drawing” or “Ravi — VMC fixture drawing”.'); return; }
+    let due = today;
+    const dueMatch = description.match(/\\bby\\s+(today|tomorrow|\\d{4}-\\d{2}-\\d{2})\\b/i);
+    if (dueMatch) {
+      if (/^tomorrow$/i.test(dueMatch[1])) { const d = new Date(today + "T12:00:00"); d.setDate(d.getDate()+1); due = d.toISOString().slice(0,10); }
+      else if (/^today$/i.test(dueMatch[1])) due = today;
+      else due = dueMatch[1];
+      description = description.replace(dueMatch[0], "").trim();
+    }
+    const linked = properties.find(item => item.id === linkedRecordId);
+    onQuickAdd({ title: description, assignedTo: person, date: due, time: "10:00", type: "Work assignment", property: linked?.title || "", propertyId: linked?.id, moduleName: linked?.module || "", notes: "" });
+    setQuickText(""); setQuickError(""); setLinkedRecordId("");
+  };
+
   return <section className="ax-work-directory">
     <div className="ax-work-directory__hero">
       <div>
@@ -79,6 +111,11 @@ export default function WorkAssignmentDirectory({ tasks, modules, today, onAdd, 
       <button className="primary-button" onClick={onAdd} disabled={readOnly}><Plus size={16}/> New assignment</button>
     </div>
 
+    <div className="ax-work-directory__quick">
+      <div className="ax-work-directory__quick-entry"><input value={quickText} onChange={event=>{setQuickText(event.target.value);setQuickError("");}} onKeyDown={event=>{if(event.key==="Enter")submitQuick();}} placeholder="Type: Assign Ravi to complete the VMC fixture drawing by Friday…" disabled={readOnly}/><button className="primary-button" onClick={submitQuick} disabled={readOnly || !quickText.trim()}><Plus size={15}/> Add work</button></div>
+      <div className="ax-work-directory__quick-options"><label>Optional link to a module record<select value={linkedRecordId} onChange={event=>setLinkedRecordId(event.target.value)}><option value="">No link — keep it independent</option>{properties.map(item=><option key={item.id} value={item.id}>{item.module} · {item.title}</option>)}</select></label><small>Person and work are saved as a new history entry. Existing entries are never overwritten.</small></div>
+      {quickError && <p role="alert">{quickError}</p>}
+    </div>
     <div className="ax-work-directory__stats">
       <article><span>TOTAL ASSIGNMENTS</span><strong>{assignments.length.toLocaleString("en-IN")}</strong><small>Recorded work instructions</small></article>
       <article><span>PEOPLE ASSIGNED</span><strong>{people.length.toLocaleString("en-IN")}</strong><small>Distinct assignees</small></article>
