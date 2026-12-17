@@ -571,7 +571,6 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     }
     setBusy(true);
     setAgentError("");
-    setResult("");
     setSourceReport("");
     setAgentSummary("");
     setProgress("Preparing selected documents…");
