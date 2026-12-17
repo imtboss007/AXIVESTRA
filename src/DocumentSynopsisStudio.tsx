@@ -330,10 +330,17 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
 
   const saveSettings = () => {
     try {
+      const normalizedLanguages = ocrLanguages.trim().replace(/[^a-zA-Z0-9_+]/g, "");
+      if (!normalizedLanguages || normalizedLanguages.length > 120) {
+        onNotice("Enter valid Tesseract language codes such as eng+kan+hin.");
+        return;
+      }
       localStorage.setItem("axivestra.documentAgent.agents.v1", JSON.stringify(agents.map(({ apiKey, ...config }) => config)));
-      onNotice("Four specialist AI agent configurations saved. API keys are kept in memory only and are not written to browser storage.");
+      localStorage.setItem("axivestra.documentAgent.ocrLanguages", normalizedLanguages);
+      setOcrLanguages(normalizedLanguages);
+      onNotice("Five specialist configurations and OCR language settings saved. API keys stay in memory only.");
     } catch {
-      onNotice("Browser storage is unavailable; AI agent configurations were not saved.");
+      onNotice("Browser storage is unavailable; AI and OCR settings were not saved.");
     }
   };
 
@@ -347,140 +354,240 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     setResult("");
     setSourceReport("");
     setAgentSummary("");
-    setProgress("Reading selected vault documents…");
+    setProgress("Starting multilingual page OCR…");
     setRunLabel(mode === "synopsis" ? "Multi-AI combined synopsis" : "Multi-AI selected-file analysis");
     const extractedForFallback: ExtractedSource[] = [];
     const failuresForFallback: string[] = [];
+    let ocrWorker: OcrWorker | null = null;
     try {
-      const extracted = extractedForFallback;
-      const failures = failuresForFallback;
+      const languages = ocrLanguages.trim().replace(/[^a-zA-Z0-9_+]/g, "") || DEFAULT_OCR_LANGUAGES;
+      try {
+        ocrWorker = await createWorker(languages, undefined, {
+          logger: message => {
+            if (message.status) setProgress("Local multilingual OCR · " + message.status
+              + (typeof message.progress === "number" ? " · " + Math.round(message.progress * 100) + "%" : ""));
+          }
+        });
+      } catch (error) {
+        failuresForFallback.push("Multilingual OCR could not initialise: " + (error instanceof Error ? error.message : String(error))
+          + ". Text-layer extraction and visual AI review will still be attempted.");
+      }
+
       for (const item of selectedDocuments) {
         const saved = await localDb.documents.get(item.id);
         if (!saved || String(saved.companyId || "") !== companyId) {
-          failures.push(item.name + ": file not found in the active workspace vault.");
+          failuresForFallback.push(item.name + ": file not found in the active workspace vault.");
           continue;
         }
         if (!saved.file) {
-          failures.push(item.name + ": file bytes are missing on this device; restore it from backup.");
+          failuresForFallback.push(item.name + ": file bytes are missing on this device; restore it from backup.");
           continue;
         }
         try {
-          extracted.push(await extractDocument(item.name, saved.file));
+          const extracted = await extractDocument(item.name, saved.file, ocrWorker,
+            message => setProgress(item.name + " · " + message));
+          extractedForFallback.push(extracted);
         } catch (error) {
-          failures.push(item.name + ": " + (error instanceof Error ? error.message : String(error)));
+          failuresForFallback.push(item.name + ": " + (error instanceof Error ? error.message : String(error)));
         }
       }
-      if (!extracted.length) throw new Error("No selected file could be read. " + failures.join(" "));
+      if (ocrWorker) {
+        await ocrWorker.terminate();
+        ocrWorker = null;
+      }
+      if (!extractedForFallback.length) throw new Error("No selected file could be read. " + failuresForFallback.join(" "));
+      const extracted = extractedForFallback;
+      const failures = failuresForFallback;
       const chunks = chunkExtractedSources(extracted, MAX_AGENT_CHUNK_CHARS);
-      if (!chunks.length) throw new Error("The selected files contained no extractable text.");
-      const selectedAgents = agents.map(agent => ({ ...agent, endpoint: cleanEndpoint(agent.endpoint), model: agent.model.trim(), apiKey: agent.apiKey.trim() }));
+      if (!chunks.length) throw new Error("The selected files contained no extractable text or page content.");
+
+      const selectedAgents = agents.map(agent => ({
+        ...agent,
+        endpoint: cleanEndpoint(agent.endpoint),
+        model: agent.model.trim(),
+        apiKey: agent.apiKey.trim()
+      }));
       const distinctAgents = new Set(selectedAgents.map(agent => [agent.provider, agent.endpoint, agent.model].join("|")));
       if (selectedAgents.length < 2 || distinctAgents.size < 2) {
         throw new Error("Configure at least two distinct provider/endpoint/model configurations. A single model is not counted as multi-AI analysis.");
       }
+      const textAgents = selectedAgents.filter(agent => agent.role !== VISUAL_AGENT_ROLE);
+      const visualAgent = selectedAgents.find(agent => agent.role === VISUAL_AGENT_ROLE);
+      if (textAgents.length < 2) throw new Error("At least two text-specialist models must be configured.");
+      const factsAgent = textAgents.find(agent => agent.role === AGENT_ROLES[0]) || textAgents[0];
+
       const instruction = mode === "synopsis"
-        ? "Create a source-grounded synopsis of this source chunk. Extract exact parties/entities, facts, amounts, dates, chronology, rights/obligations, risks, gaps and contradictions. Cite filename and PDF page. State clearly that this is a partial chunk, not the whole case. Do not invent or silently reconcile information."
-        : "Analyze this source chunk only. Return document identity/type; parties/entities; exact dates and amounts; clauses/terms or key points; obligations/deadlines; risks/inconsistencies; missing evidence; human-review actions; source references by filename and PDF page. State clearly that this is a partial chunk, not the whole case.";
+        ? "Create a source-grounded synopsis of this document chunk. Extract exact parties/entities, facts, amounts, dates, chronology, rights/obligations, risks, gaps and contradictions. Cite filename and page/slide/sheet. State clearly that this is a partial chunk, not the whole file. Do not invent or silently reconcile information."
+        : "Analyze this source chunk only. Return document identity/type; parties/entities; exact dates and amounts; clauses/terms or key points; obligations/deadlines; risks/inconsistencies; missing evidence; human-review actions; source references by filename and page/slide/sheet. Separate extracted facts from inferences.";
+
       const desktopApi = (window as Window & {
         estateflowWhatsApp?: {
-          runDocumentAgent?: (request: { agents: AiAgent[]; messages: Array<{ role: string; content: string }> }) =>
+          runDocumentAgent?: (request: { agents: AiAgent[]; messages: AgentMessage[] }) =>
             Promise<{ ok?: boolean; message?: string; error?: string; agents?: Array<{ role: string; provider: string; model: string; ok: boolean; error?: string }> }>;
         };
       }).estateflowWhatsApp;
       const usePairedPc = Boolean(companionHost.trim() && companionToken.trim());
       const useDesktopIpc = !usePairedPc && typeof desktopApi?.runDocumentAgent === "function";
-      const reports: string[] = [];
       const agentFailures = new Map<string, number>();
       const agentSuccesses = new Map<string, number>();
+      const textReports: string[] = [];
+      const visualReports: string[] = [];
       let lastError = "";
-      for (const chunk of chunks) {
-        setProgress("Running four specialist agents · source chunk " + chunk.index + " of " + chunks.length + "…");
-        const messages = [
-          { role: "system", content: "You are part of AXIVESTRA's multi-agent evidence-first document analysis team. Never claim a fact unless it is supported by the supplied source text. Preserve exact names, dates, amounts and page references. Mark uncertainty." },
-          { role: "user", content: instruction + "\n\n" + chunk.text }
-        ];
-        let payload: { ok?: boolean; message?: string; error?: string; agents?: Array<{ role: string; provider: string; model: string; ok: boolean; error?: string }> };
-        try {
+      let completedTextChunks = 0;
+      let completedVisualBatches = 0;
+      const totalVisualBatches = visualAgent
+        ? extracted.reduce((sum, source) => sum + Math.ceil((source.visualPages || []).length / 2), 0)
+        : 0;
+
+      const runAgentSet = async (targetAgents: AiAgent[], messages: AgentMessage[]) => {
         if (useDesktopIpc) {
-          payload = await desktopApi!.runDocumentAgent!({ agents: selectedAgents, messages });
-        } else if (usePairedPc && Capacitor.getPlatform() === "android") {
-          let companionBase = companionHost.trim(); while (companionBase.endsWith("/")) companionBase = companionBase.slice(0, -1); const aiUrl = companionBase + "/api/ai/document-agent";
+          return await desktopApi!.runDocumentAgent!({ agents: targetAgents, messages });
+        }
+        if (usePairedPc && Capacitor.getPlatform() === "android") {
+          let companionBase = companionHost.trim();
+          while (companionBase.endsWith("/")) companionBase = companionBase.slice(0, -1);
           const response = await CapacitorHttp.post({
-            url: aiUrl,
+            url: companionBase + "/api/ai/document-agent",
             headers: { "Content-Type": "application/json", "X-EstateFlow-Token": companionToken },
-            data: { agents: selectedAgents, messages },
+            data: { agents: targetAgents, messages },
             connectTimeout: 30000,
             readTimeout: 300000
           });
-          const data = typeof response.data === "string" ? JSON.parse(response.data) as typeof payload : response.data as typeof payload;
-          if (response.status < 200 || response.status >= 300) throw new Error(data.error || "The paired Windows AI gateway returned HTTP " + response.status + ".");
-          payload = data;
-        } else {
-          type BrowserAgentResult = { role: string; provider: string; model: string; ok: boolean; answer?: string; error?: string };
-          const results: BrowserAgentResult[] = await Promise.all(selectedAgents.map(async agent => {
-            try {
-              const answer = await callBrowserAgent(agent, messages);
-              return { role: agent.role, provider: agent.provider, model: agent.model, ok: true, answer };
-            } catch (error) {
-              return { role: agent.role, provider: agent.provider, model: agent.model, ok: false, error: error instanceof Error ? error.message : String(error) };
-            }
-          }));
-          const successful = results.filter(agent => agent.ok);
-          payload = {
-            ok: successful.length >= 2,
-            message: successful.length >= 2 ? results.map(agent => agent.ok
-              ? "## " + agent.role + " — " + agent.provider + " / " + agent.model + "\n\n" + (agent.answer || "")
-              : "## " + agent.role + " — UNAVAILABLE\n\n" + (agent.error || "No response")).join("\n\n") : "",
-            error: successful.length >= 2 ? "" : "Only " + successful.length + " of " + results.length + " AI agents responded.",
-            agents: results.map(agent => ({ role: agent.role, provider: agent.provider, model: agent.model, ok: agent.ok, ...(agent.error ? { error: agent.error } : {}) }))
-          };
+          const data = typeof response.data === "string"
+            ? JSON.parse(response.data) as { ok?: boolean; message?: string; error?: string; agents?: Array<{ role: string; provider: string; model: string; ok: boolean; error?: string }> }
+            : response.data as { ok?: boolean; message?: string; error?: string; agents?: Array<{ role: string; provider: string; model: string; ok: boolean; error?: string }> };
+          if (response.status < 200 || response.status >= 300) {
+            throw new Error(data.error || "The paired Windows AI gateway returned HTTP " + response.status + ".");
+          }
+          return data;
         }
+        type BrowserAgentResult = { role: string; provider: string; model: string; ok: boolean; answer?: string; error?: string };
+        const results: BrowserAgentResult[] = await Promise.all(targetAgents.map(async agent => {
+          try {
+            const answer = await callBrowserAgent(agent, messages);
+            return { role: agent.role, provider: agent.provider, model: agent.model, ok: true, answer };
+          } catch (error) {
+            return { role: agent.role, provider: agent.provider, model: agent.model, ok: false, error: error instanceof Error ? error.message : String(error) };
+          }
+        }));
+        const successful = results.filter(agent => agent.ok);
+        return {
+          ok: successful.length >= 2,
+          message: successful.length >= 2 ? results.map(agent => agent.ok
+            ? "## " + agent.role + " — " + agent.provider + " / " + agent.model + "\n\n" + (agent.answer || "")
+            : "## " + agent.role + " — UNAVAILABLE\n\n" + (agent.error || "No response")).join("\n\n") : "",
+          error: successful.length >= 2 ? "" : "Only " + successful.length + " of " + results.length + " agents responded.",
+          agents: results.map(agent => ({ role: agent.role, provider: agent.provider, model: agent.model, ok: agent.ok, ...(agent.error ? { error: agent.error } : {}) }))
+        };
+      };
+
+      for (const chunk of chunks) {
+        setProgress("Four text specialists · source chunk " + chunk.index + " of " + chunks.length + "…");
+        const messages: AgentMessage[] = [
+          { role: "system", content: "You are part of AXIVESTRA's evidence-first multi-agent document team. Use only supplied source text. Preserve exact names, dates, amounts and source markers. Mark uncertainty and low-confidence OCR." },
+          { role: "user", content: instruction + "\n\n" + chunk.text }
+        ];
+        try {
+          const payload = await runAgentSet(textAgents, messages);
+          for (const status of payload.agents || []) {
+            const key = status.role + " · " + status.model;
+            const target = status.ok ? agentSuccesses : agentFailures;
+            target.set(key, (target.get(key) || 0) + 1);
+          }
+          if (payload.ok && payload.message) {
+            textReports.push("## Text analysis · " + chunk.sourceName + " (part " + chunk.part + ")\n\n" + payload.message);
+            completedTextChunks += 1;
+          } else {
+            lastError = payload.error || "Fewer than two text agents responded for " + chunk.sourceName + ".";
+          }
         } catch (error) {
           lastError = error instanceof Error ? error.message : String(error);
-          continue;
-        }
-        for (const status of payload.agents || []) {
-          const key = status.role + " · " + status.model;
-          const map = status.ok ? agentSuccesses : agentFailures;
-          map.set(key, (map.get(key) || 0) + 1);
-        }
-        if (payload.ok && payload.message) {
-          reports.push("## Source chunk " + chunk.index + " — " + chunk.sourceName + " (part " + chunk.part + ")\n\n" + payload.message);
-        } else {
-          lastError = payload.error || "Fewer than two AI agents returned results for this source chunk.";
         }
       }
+
+      if (visualAgent) {
+        for (const source of extracted) {
+          const pages = source.visualPages || [];
+          for (let offset = 0; offset < pages.length; offset += 2) {
+            const batch = pages.slice(offset, offset + 2);
+            const pageDescription = batch.map(page =>
+              "PAGE " + page.page + " OCR text:\n" + (page.ocrText || "[No OCR text extracted.]")
+            ).join("\n\n");
+            const messages: AgentMessage[] = [
+              { role: "system", content: "You are AXIVESTRA's visual document and layout specialist. Read the attached page images themselves, not just the OCR. Examine words, letters, sentence lines, regional scripts, tables, rows/columns, boxes, stamps, signatures, seals, marks, charts, logos, QR/barcodes, photos, diagrams, maps and page layout. Describe location and relationships. Provide exact page references. Distinguish legible text from guesses. Never claim an identity, signature, seal or document is genuine." },
+              { role: "user", content: "Visual review of " + source.name + " (" + source.kind + "). Inspect every attached page image. Compare your visual reading with the OCR text below, flag OCR errors/uncertain characters, transcribe important visible text where legible, and describe non-text marks and layout.\n\n" + pageDescription, images: batch.map(page => page.imageBase64) }
+            ];
+            setProgress("Visual document review · " + source.name + " · pages " + batch.map(page => page.page).join(", ") + " · " + (completedVisualBatches + 1) + "/" + totalVisualBatches + "…");
+            try {
+              const payload = await runAgentSet([visualAgent, factsAgent], messages);
+              for (const status of payload.agents || []) {
+                const key = status.role + " · " + status.model;
+                const target = status.ok ? agentSuccesses : agentFailures;
+                target.set(key, (target.get(key) || 0) + 1);
+              }
+              if (payload.ok && payload.message) {
+                visualReports.push("## Visual review · " + source.name + " · page(s) " + batch.map(page => page.page).join(", ") + "\n\n" + payload.message);
+                completedVisualBatches += 1;
+              } else {
+                lastError = payload.error || "Visual model did not complete pages " + batch.map(page => page.page).join(", ") + ".";
+              }
+            } catch (error) {
+              lastError = error instanceof Error ? error.message : String(error);
+            }
+          }
+        }
+      }
+
       const offlineIndex = buildOfflineEvidenceReport(extracted, failures);
-      const aiReport = reports.length
-        ? "# AXIVESTRA multi-AI analysis\n\nProcessed " + chunks.length + " source chunks from " + extracted.length + " selected documents. AI results below are grouped by source chunk and specialist; the offline evidence index follows for complete extracted-source navigation.\n\n" + reports.join("\n\n---\n\n")
+      const aiReport = textReports.length || visualReports.length
+        ? "# AXIVESTRA OCR + MULTI-AI DOCUMENT REVIEW\n\n"
+          + "Read " + extracted.length + " selected file(s); processed " + chunks.length + " text chunk(s) and " + totalVisualBatches + " visual page batch(es). "
+          + "All AI findings are attributed to their specialist and source page/chunk.\n\n"
+          + [...textReports, ...visualReports].join("\n\n---\n\n")
         : "";
       const summary = [...new Set([...agentSuccesses.keys(), ...agentFailures.keys()])].map(key =>
-        key + ": " + (agentSuccesses.get(key) || 0) + " chunk(s) passed" + ((agentFailures.get(key) || 0) ? ", " + agentFailures.get(key) + " chunk(s) unavailable" : "")
+        key + ": " + (agentSuccesses.get(key) || 0) + " run(s) passed"
+          + ((agentFailures.get(key) || 0) ? ", " + agentFailures.get(key) + " run(s) unavailable" : "")
       ).join("\n");
-      setAgentSummary(summary || "No AI agent responded. The offline evidence index was generated instead.");
+      setAgentSummary(summary || "No AI model responded. Local OCR/text extraction and the offline evidence index are shown below.");
       setResult((aiReport ? aiReport + "\n\n---\n\n" : "") + offlineIndex);
-      setSourceReport("Read successfully: " + extracted.map(item => item.name).join(", ")
-        + "\nProcessed without the previous 90,000-character truncation: " + chunks.length + " lossless source chunk(s)."
-        + (failures.length ? "\nNot analyzed: " + failures.join("\n") : ""));
-      if (!reports.length) {
-        setAgentError("No two distinct AI agents responded. An offline source evidence index has been generated instead. " + lastError);
-        onNotice("Offline evidence index generated. Connect at least two distinct AI models to run multi-AI review.");
-      } else if (reports.length < chunks.length) {
-        setAgentError((chunks.length - reports.length) + " source chunk(s) did not receive two AI responses. Their extracted facts remain in the offline evidence index. " + lastError);
-        onNotice("Partial multi-AI analysis and complete offline evidence index generated.");
+      const totalOcrPages = extracted.reduce((sum, source) => sum + (source.ocrPages || 0), 0);
+      const totalVisualPages = extracted.reduce((sum, source) => sum + (source.visualPages || []).length, 0);
+      setSourceReport(
+        "Read successfully: " + extracted.map(item => item.name).join(", ")
+        + "\nOCR language profile: " + languages
+        + "\nPages read by OCR: " + totalOcrPages
+        + "\nPage images sent for visual review: " + totalVisualPages
+        + "\nProcessed without the previous 90,000-character clipping: " + chunks.length + " lossless text chunk(s)."
+        + (failures.length ? "\nNot analyzed: " + failures.join("\n") : "")
+      );
+      const allTextDone = completedTextChunks === chunks.length;
+      const allVisualDone = completedVisualBatches === totalVisualBatches;
+      if (!textReports.length && !visualReports.length) {
+        setAgentError("No two AI specialists responded. The extracted text, local OCR and offline evidence index are available below. " + lastError);
+        onNotice("OCR/evidence index generated. Connect at least two distinct AI models for specialist review.");
+      } else if (!allTextDone || !allVisualDone) {
+        setAgentError("Some text or visual batches did not receive two specialist responses. OCR and other completed findings are retained. " + lastError);
+        onNotice("Partial multi-AI review and OCR evidence index generated.");
       } else {
-        onNotice("Four-role multi-AI analysis completed across " + chunks.length + " source chunk(s).");
+        onNotice("Multilingual OCR, visual page review and five-specialist document analysis completed.");
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const offline = (() => {
-        try { return buildOfflineEvidenceReport(extractedForFallback, [...failuresForFallback, message]); } catch { return "# Offline evidence index unavailable\n\n" + message; }
+        try { return buildOfflineEvidenceReport(extractedForFallback, [...failuresForFallback, message]); }
+        catch { return "# Offline evidence index unavailable\n\n" + message; }
       })();
       setResult(offline);
-      setSourceReport(extractedForFallback.length ? "Offline evidence was indexed from " + extractedForFallback.length + " selected source file(s)." : "No source text could be extracted.");
+      setSourceReport(extractedForFallback.length
+        ? "Offline evidence indexed from " + extractedForFallback.length + " selected source file(s)."
+        : "No source text could be extracted.");
       setAgentError(message);
-      onNotice("AI setup or analysis failed. A diagnostic evidence report was created where possible.");
+      onNotice("AI setup or analysis failed. Local OCR/evidence results were preserved where available.");
     } finally {
+      if (ocrWorker) {
+        try { await ocrWorker.terminate(); } catch { /* OCR worker may already have terminated after extraction. */ }
+      }
       setProgress("");
       setBusy(false);
     }
