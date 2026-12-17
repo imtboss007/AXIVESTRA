@@ -42,15 +42,29 @@ export function scoreTextLayerQuality(value) {
   const shortRatio = words.filter(word => [...word].length <= 2 && !commonShort.has(word.toLowerCase())).length / words.length;
   const strange = (text.match(/[^\p{L}\p{N}\s.,:;()[\]{}\-–—/'"&₹%+@]/gu) || []).length;
   const strangeRatio = strange / Math.max(1, text.length);
+  const mixedCaseTokens = words.filter(word => /[a-z][A-Z]/.test(word)).length;
+  const mixedDigitTokens = words.filter(word => /\p{L}/u.test(word) && /\p{N}/u.test(word)).length;
+  const digitGroups = (text.match(/\b\d{4,}\b/g) || []).length;
   const longDigitRuns = (text.match(/\d{9,}/g) || []).length;
   const alphaWords = words.filter(word => /\p{L}/u.test(word)).length;
-  let score = 100 - Math.round(shortRatio * 48) - Math.round(strangeRatio * 160) - Math.min(24, longDigitRuns * 8);
+  const mixedCaseRatio = mixedCaseTokens / words.length;
+  const mixedDigitRatio = mixedDigitTokens / words.length;
+  let score = 100
+    - Math.round(shortRatio * 48)
+    - Math.round(strangeRatio * 220)
+    - Math.round(mixedCaseRatio * 40)
+    - Math.round(mixedDigitRatio * 35)
+    - Math.min(20, digitGroups * 3)
+    - Math.min(24, longDigitRuns * 8);
   if (alphaWords < words.length * 0.25) score -= 12;
   if (words.length < 16) score -= 8;
   score = Math.max(0, Math.min(100, score));
   const reasons = [];
-  if (shortRatio > 0.42) reasons.push("many fragments or one/two-character tokens");
+  if (shortRatio > 0.30) reasons.push("many fragments or one/two-character tokens");
   if (strangeRatio > 0.06) reasons.push("unusual symbol density");
+  if (mixedCaseRatio > 0.08) reasons.push("abnormal mixed-case word fragments");
+  if (mixedDigitRatio > 0.08) reasons.push("letters and digits merged inside words");
+  if (digitGroups > 5) reasons.push("dense unlabelled numeric groups");
   if (longDigitRuns > 1) reasons.push("long unseparated digit runs");
   if (score < 65 && !reasons.length) reasons.push("text structure is weak");
   return { score, reasons };
