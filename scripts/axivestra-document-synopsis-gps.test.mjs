@@ -8,6 +8,7 @@ const location = read("src/RecordLocationPicker.tsx");
 const assignment = read("src/WorkAssignmentDirectory.tsx");
 const whatsapp = read("src/WhatsAppScheduler.tsx");
 const intelligenceDocs = read("docs/DOCUMENT-INTELLIGENCE.md");
+const androidWorkflow = read(".github/workflows/axivestra-stacked-validation.yml");
 
 const propertyStart = app.indexOf("function PropertyForm(");
 const propertyEnd = app.indexOf("function ContactForm(", propertyStart);
@@ -33,6 +34,10 @@ assert.match(synopsis, /window\.print\(\)/, "Synopsis print/PDF flow must exist.
 assert.match(intelligenceDocs, /Ollama connection, not an embedded model/, "Local inference dependency must be disclosed.");
 
 // GPS is provided by the single shared record form, with explicit permission and saved metadata.
+assert.match(androidWorkflow, /ACCESS_COARSE_LOCATION/, "Android APK workflow must add coarse location permission.");
+assert.match(androidWorkflow, /ACCESS_FINE_LOCATION/, "Android APK workflow must add fine location permission.");
+assert.match(androidWorkflow, /ACCESS_NETWORK_STATE/, "Android APK workflow must add network state permission.");
+
 assert.match(propertyForm, /data-testid="module-gps-capture"/, "Shared module record form must expose GPS controls.");
 assert.match(propertyForm, /const captureGps=async/, "Device GPS capture action must exist.");
 assert.match(propertyForm, /Geolocation\.checkPermissions/, "Native location permission must be checked.");
