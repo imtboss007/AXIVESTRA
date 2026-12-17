@@ -31,12 +31,12 @@ assert.equal(classifyDocumentType({ name: "gst.pdf", content: "Goods and Service
 assert.match(report, /Likely document category: Sale deed/);
 assert.match(report, /OCR pages: 0/);
 const professional = buildProfessionalSynopsis(sources);
-assert.match(professional, /Professional document synopsis/);
+assert.match(professional, /AXIVESTRA document extraction report/);
 assert.match(professional, /Detected type:\*\* Sale deed \/ conveyance deed/);
 assert.match(professional, /Labelled parties and entities/);
 assert.match(professional, /Validated dates/);
 assert.match(professional, /Financial figures/);
-assert.match(professional, /Combined source coverage/);
+assert.match(professional, /Combined coverage/);
 assert.match(professional, /not an AI legal opinion/);
 
 
@@ -63,7 +63,7 @@ const lowConfidenceId = {
 };
 const idReport = buildProfessionalSynopsis([lowConfidenceId]);
 assert.match(idReport, /Aadhaar \\/ UIDAI identity proof/);
-assert.match(idReport, /Financial amounts are deliberately not extracted from identity documents/);
+assert.match(idReport, /financial amounts are deliberately not extracted from identity documents/i);
 assert.match(idReport, /Page 2: OCR confidence 33% is below the 60% trust threshold/);
 assert.match(idReport, /05\\/01\\/1980/);
 assert.doesNotMatch(idReport, /4,34,00,000/);
