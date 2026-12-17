@@ -1503,7 +1503,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const universalEntities: UniversalEntity[] = [
     ...properties.slice(0,300).map(record => ({ id: record.id, kind: record.module, title: record.title, section: "All Properties", subtitle: [record.location, record.status].filter(Boolean).join(" · "), details: [{label:"Module",value:record.module},{label:"Location",value:record.location},{label:"Value / exposure",value:record.value ? formatIndianCompactAmount(record.value) : ""},{label:"Status",value:record.status},{label:"Primary contact",value:record.contact},{label:"Next action",value:record.nextAction || ""},...moduleFieldsFor(record.module).map(field=>({label:field.label,value:moduleFieldDisplayValue(record,field)})),{label:"Notes",value:record.notes}] })),
     ...contacts.slice(0,300).map(record => ({ id: record.id, kind: "Contact", title: record.name, section: "Contacts", subtitle: [record.role,record.phone].filter(Boolean).join(" · "), details: [{label:"Role",value:record.role},{label:"Phone",value:record.phone},{label:"Email",value:record.email || ""},{label:"Organisation",value:record.associatedCompany || ""},{label:"Notes",value:record.notes}] })),
-    ...tasks.slice(0,250).map(record => ({ id: record.id, kind: "Task", title: record.title, section: "Schedule & Tasks", subtitle: [record.date,record.time,record.done?"Completed":"Open"].filter(Boolean).join(" · "), details: [{label:"Date",value:record.date},{label:"Time",value:record.time},{label:"Related property",value:record.property},{label:"Contact",value:record.contactName || ""},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
+    ...tasks.slice(0,250).map(record => ({ id: record.id, kind: "Task", title: record.title, section: "Schedule & Tasks", subtitle: [record.date,record.time,record.done?"Completed":"Open"].filter(Boolean).join(" · "), details: [{label:"Assigned to",value:record.assignedTo || ""},{label:"Module",value:record.moduleName || ""},{label:"Assigned date",value:record.assignedAt || record.createdAt || ""},{label:"Date",value:record.date},{label:"Time",value:record.time},{label:"Related property",value:record.property},{label:"Contact",value:record.contactName || ""},{label:"Next action",value:record.nextAction || ""},{label:"Notes",value:record.notes}] })),
     ...documents.slice(0,250).map(record => ({ id: record.id, kind: "Document", title: record.name, section: "Documents", subtitle: [record.category,record.property].filter(Boolean).join(" · "), details: [{label:"Category",value:record.category},{label:"Property",value:record.property},{label:"Expiry",value:record.expiresOn},{label:"Notes",value:record.notes}] })),
     ...financials.slice(0,250).map(record => ({ id: record.id, kind: "Financial", title: record.reference || record.type, section: "Financials", subtitle: [record.type,record.party,formatIndianCompactAmount(record.amount||0)].filter(Boolean).join(" · "), details: [{label:"Type",value:record.type},{label:"Amount",value:formatIndianCompactAmount(record.amount||0)},{label:"Date",value:record.date},{label:"Party",value:record.party},{label:"Reference",value:record.reference},{label:"Notes",value:record.notes}] })),
     ...riskRecords.slice(0,150).map(record => ({ id: record.id, kind: "Risk", title: record.title, section: "Risk & Compliance", subtitle: [record.category,record.severity,record.status].filter(Boolean).join(" · "), details: [{label:"Category",value:record.category},{label:"Severity",value:record.severity},{label:"Status",value:record.status},{label:"Owner",value:record.owner},{label:"Due date",value:record.dueDate},{label:"Mitigation",value:record.mitigation}] })),
@@ -2316,9 +2316,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
   const saveTask = (data: Omit<TaskRecord, "id" | "done">) => {
     const now = new Date().toISOString();
+    const priorAssignee = editingTask?.assignedTo?.trim() || "";
+    const nextAssignee = data.assignedTo?.trim() || "";
+    const assignmentChanged = Boolean(editingTask && priorAssignee !== nextAssignee);
     const record: TaskRecord = editingTask
-      ? { ...editingTask, ...data, createdAt: editingTask.createdAt || now, assignedAt: editingTask.assignedAt || editingTask.createdAt || now }
-      : { ...data, id: uid(), done: false, createdAt: now, assignedAt: now };
+      ? { ...editingTask, ...data, assignedTo: nextAssignee, createdAt: editingTask.createdAt || now,
+          assignedAt: assignmentChanged && nextAssignee ? now : (editingTask.assignedAt || editingTask.createdAt || now) }
+      : { ...data, assignedTo: nextAssignee, id: uid(), done: false, createdAt: now, assignedAt: now };
     setTasks(prev => (editingTask
       ? prev.map(item => item.id === record.id ? record : item)
       : [...prev, record]).sort((a,b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)));
