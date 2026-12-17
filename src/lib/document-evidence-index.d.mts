@@ -5,3 +5,14 @@ export function buildOfflineEvidenceReport(sources: EvidenceSource[], failures?:
 
 export function classifyDocumentType(source: EvidenceSource): { type: string; confidence: string; evidence: string[]; alternatives: string[] };
 export function buildProfessionalSynopsis(sources: EvidenceSource[], failures?: string[]): string;
+
+export function scoreTextLayerQuality(value: string): { score: number; reasons: string[] };
+export function parseSourcePages(content: string): Array<{
+  page: number;
+  method: string;
+  confidence: number | null;
+  textQuality: number | null;
+  reliable: boolean;
+  reasons: string[];
+  content: string;
+}>;
