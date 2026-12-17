@@ -61,7 +61,7 @@ assert.doesNotMatch(synopsis, /androidVisionPairingRequired && visualReview && <
 assert.match(synopsis, /every page in PDFs up to 12 pages/, "The UI must accurately describe complete small-PDF image coverage.");
 assert.match(synopsis, /This Android device cannot reach Ollama at 127\.0\.0\.1:11434/, "The Android localhost limitation must be explained in the document workspace.");
 assert.match(synopsis, /disabled=\{busy \|\| !selectedIds\.length \|\| androidVisionPairingRequired\}/, "Unreachable Android AI review must be disabled instead of producing a duplicate runtime error.");
-assert.match(synopsis, /Connect Windows companion to enable AI review/, "The disabled action must explain how to restore AI review.");
+assert.match(synopsis, /title=\{androidVisionPairingRequired \? "Pair the Windows companion or configure a reachable model endpoint to enable AI deep review\."/ , "The disabled action must explain how to restore AI review.");
 assert.match(synopsis, /agentError\.includes\("This phone cannot reach Ollama"\)/, "The inline runtime warning must not duplicate the persistent connection warning.");
 assert.match(synopsis, /parseSourcePages\(source\.content\)\.filter\(page => page\.reliable\)/, "Low-confidence OCR pages must be excluded from text-model chunks.");
 assert.match(synopsis, /trustedTextSources/, "The AI text pass must use trusted page content only.");
