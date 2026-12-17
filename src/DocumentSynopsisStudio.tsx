@@ -456,7 +456,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     try { return localStorage.getItem("axivestra.documentAgent.ocrLanguages") || DEFAULT_OCR_LANGUAGES; }
     catch { return DEFAULT_OCR_LANGUAGES; }
   });
-  const [visualReview, setVisualReview] = useState(false);
+  const [visualReview, setVisualReview] = useState(true);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [runLabel, setRunLabel] = useState("");
@@ -724,7 +724,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       for (const chunk of chunks) {
         setProgress("Two AI specialists · source section " + chunk.index + " of " + chunks.length + "…");
         const messages: AgentMessage[] = [
-          { role: "system", content: "You are part of AXIVESTRA's evidence-first multi-agent document team. Use only supplied source text. Preserve exact names, dates, amounts and source markers. Mark uncertainty and low-confidence OCR." },
+          { role: "system", content: "You are part of AXIVESTRA's evidence-first multi-agent document team. Use only supplied source text. Preserve exact names, dates, amounts and source markers. Mark uncertainty. Never turn a bare identifier, phone number, Aadhaar number, postcode or OCR fragment into a date or financial amount. Treat any PAGE block with OCR confidence below 60% as unreadable and do not extract its values. For identity documents, do not report financial figures." },
           { role: "user", content: instruction + "\n\n" + chunk.text }
         ];
         try {
@@ -774,8 +774,8 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       if (visualReview && visualAgent) {
         for (const source of extracted) {
           const pages = (source.visualPages || []).slice(0, 12);
-          for (let offset = 0; offset < pages.length; offset += 2) {
-            const batch = pages.slice(offset, offset + 2);
+          for (let offset = 0; offset < pages.length; offset += 4) {
+            const batch = pages.slice(offset, offset + 4);
             const pageDescription = batch.map(page =>
               "PAGE " + page.page + " OCR text:\n" + (page.ocrText || "[No OCR text extracted.]")
             ).join("\n\n");
