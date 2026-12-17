@@ -257,6 +257,9 @@ async function extractOffice(blob: Blob, kind: "DOCX" | "PPTX", ocrWorker: OcrWo
     if (image.content) sections.push("EMBEDDED IMAGE " + (index + 1) + " OCR\n" + image.content);
   }
   if (!sections.length && !visualPages.length) throw new Error("No readable text or embedded images were found in this " + kind + " file.");
+  if (!sections.length && visualPages.length) {
+    sections.push("VISUAL-ONLY " + kind + " FILE\n" + visualPages.map(page => "PAGE " + page.page + " [embedded image; OCR may be empty]").join("\n"));
+  }
   return {
     name: "",
     content: sections.join("\n\n"),
