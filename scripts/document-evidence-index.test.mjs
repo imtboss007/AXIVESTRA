@@ -87,7 +87,7 @@ assert.equal(rerenderedHighConfidence[0].reliable, true,
 const officeText = parseSourcePages(
   "word/document.xml\nThis is the native text of a DOCX file with the borrower, date and agreement terms.\n\nEMBEDDED IMAGE 1 OCR\nPAGE 1 [multilingual OCR; confidence 91%]\nA stamped image caption."
 );
-assert.ok(officeText.some(page => page.method === "document text" && page.content.includes("native text of a DOCX")),
+assert.ok(officeText.some(page => page.method === "native document text" && page.content.includes("native text of a DOCX")),
   "DOCX/PPTX native XML text before embedded image OCR must remain in the trusted source.");
 assert.ok(officeText.some(page => page.page === 1 && page.content.includes("stamped image")),
   "Embedded image OCR must remain independently page-addressable.");
