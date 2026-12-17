@@ -62,12 +62,12 @@ const lowConfidenceId = {
   ].join("\n")
 };
 const idReport = buildProfessionalSynopsis([lowConfidenceId]);
-assert.match(idReport, /Aadhaar \\/ UIDAI identity proof/);
+assert.match(idReport, /Aadhaar \/ UIDAI identity proof/);
 assert.match(idReport, /financial amounts are deliberately not extracted from identity documents/i);
 assert.match(idReport, /Page 2: OCR confidence 33% is below the 60% trust threshold/);
-assert.match(idReport, /05\\/01\\/1980/);
+assert.match(idReport, /05\/01\/1980/);
 assert.doesNotMatch(idReport, /4,34,00,000/);
-assert.doesNotMatch(idReport, /31\\/12\\/2024/);
+assert.doesNotMatch(idReport, /31\/12\/2024/);
 assert.doesNotMatch(idReport, /2086/);
 
 const corruptTextLayer = parseSourcePages([
@@ -78,7 +78,7 @@ const corruptTextLayer = parseSourcePages([
 ].join("\n"));
 assert.equal(corruptTextLayer[0].reliable, false, "Poor embedded text layers must be withheld.");
 assert.equal(corruptTextLayer[1].reliable, true, "Good embedded text layers must remain usable.");
-assert.match(buildProfessionalSynopsis([{name:"deed.pdf",kind:"PDF",pages:2,content:corruptTextLayer.map(p=>"PAGE "+p.page+" [selectable PDF text; text quality "+p.textQuality+"]\\n"+p.content).join("\\n")}]), /Page 1: embedded text quality 42\\/100/);
+assert.match(buildProfessionalSynopsis([{name:"deed.pdf",kind:"PDF",pages:2,content:corruptTextLayer.map(p=>"PAGE "+p.page+" [selectable PDF text; text quality "+p.textQuality+"]\n"+p.content).join("\n")}]), /Page 1: embedded text quality 42\/100/);
 
 const filenameOnly = classifyDocumentType({name:"aadhar.pdf",content:"Unclear or unreadable scan"});
 assert.equal(filenameOnly.confidence, "Low", "A filename hint alone must never produce high classification confidence.");
