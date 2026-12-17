@@ -55,9 +55,12 @@ function loadAgentSettings(): AiAgent[] {
   } catch { return DEFAULT_AGENTS; }
 }
 
-async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; content: string }>) {
+async function callBrowserAgent(agent: AiAgent, messages: AgentMessage[]) {
   const system = messages.find(message => message.role === "system")?.content || "You are an evidence-first document analyst.";
   const user = messages.find(message => message.role === "user")?.content || "";
+  const userImages = agent.role === VISUAL_AGENT_ROLE
+    ? (messages.find(message => message.role === "user")?.images || [])
+    : [];
   const roleSystem = system + "\n\nSPECIALIST ROLE: " + agent.role + "\n" + AGENT_GUIDANCE[agent.role]
     + "\nCite source filename and page/section. Separate fact, calculation, inference and unknown. Never invent information or silently reconcile conflicts.";
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -79,17 +82,25 @@ async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; 
   }
   let url = agent.endpoint.trim();
   while (url.endsWith("/")) url = url.slice(0, -1);
+  const userMessage: Record<string, unknown> = { role: "user", content: user };
   let body: Record<string, unknown>;
   if (agent.provider === "ollama") {
     url += "/api/chat";
-    body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, { role: "user", content: user }], options: { temperature: 0.1 }, keep_alive: 0 };
+    if (userImages.length) userMessage.images = userImages;
+    body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, userMessage], options: { temperature: 0.1 }, keep_alive: 0 };
   } else {
     if (!url.toLowerCase().endsWith("/chat/completions")) {
       const lastPart = url.slice(url.lastIndexOf("/") + 1);
       url += /^v\d+$/i.test(lastPart) ? "/chat/completions" : "/v1/chat/completions";
     }
     if (agent.apiKey.trim()) headers.Authorization = "Bearer " + agent.apiKey.trim();
-    body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, { role: "user", content: user }], temperature: 0.1 };
+    if (userImages.length) {
+      userMessage.content = [
+        { type: "text", text: user },
+        ...userImages.map(image => ({ type: "image_url", image_url: { url: "data:image/jpeg;base64," + image } }))
+      ];
+    }
+    body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, userMessage], temperature: 0.1 };
   }
   const response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(5 * 60 * 1000) });
   if (!response.ok) throw new Error("HTTP " + response.status + " from " + agent.role);
@@ -117,26 +128,110 @@ function xmlText(xml: string) {
     .replace(/\s+/g, " ").trim();
 }
 
-async function extractPdf(blob: Blob): Promise<ExtractedSource> {
+function enhancedOcrCanvas(source: HTMLCanvasElement) {
+  const canvas = document.createElement("canvas");
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("The browser could not create an OCR canvas.");
+  context.filter = "grayscale(1) contrast(1.22) brightness(1.05)";
+  context.drawImage(source, 0, 0);
+  context.filter = "none";
+  return canvas;
+}
+
+function canvasJpegBase64(canvas: HTMLCanvasElement) {
+  return canvas.toDataURL("image/jpeg", 0.58).split(",")[1] || "";
+}
+
+async function recognizeCanvas(worker: OcrWorker | null, canvas: HTMLCanvasElement) {
+  if (!worker) return { text: "", confidence: 0, used: false };
+  const result = await worker.recognize(enhancedOcrCanvas(canvas));
+  return {
+    text: String(result.data.text || "").replace(/\u0000/g, "").trim(),
+    confidence: Math.max(0, Math.min(100, Math.round(Number(result.data.confidence) || 0))),
+    used: true
+  };
+}
+
+async function extractPdf(blob: Blob, ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const worker = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   const pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
   const pages: string[] = [];
+  const visualPages: VisualPage[] = [];
+  let ocrPages = 0;
   for (let index = 1; index <= pdf.numPages; index += 1) {
+    onProgress?.("Rendering and reading PDF page " + index + " of " + pdf.numPages + "…");
     const page = await pdf.getPage(index);
     const content = await page.getTextContent();
-    const text = content.items.map(item => "str" in item ? item.str : "").filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-    pages.push("PAGE " + index + "\n" + (text || "[No selectable text on this page; it may be a scanned image.]"));
+    const nativeText = content.items.map(item => "str" in item ? item.str : "").filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    const baseViewport = page.getViewport({ scale: 1 });
+    const scale = Math.min(2.35, 1800 / Math.max(baseViewport.width, baseViewport.height));
+    const viewport = page.getViewport({ scale: Math.max(1, scale) });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const context = canvas.getContext("2d", { willReadFrequently: false });
+    if (!context) throw new Error("Could not render PDF page " + index + " for OCR and visual review.");
+    await page.render({ canvasContext: context, viewport }).promise;
+
+    let pageText = nativeText;
+    let method = "PDF text layer";
+    let confidence = 100;
+    if (nativeText.length < 80) {
+      method = "multilingual OCR";
+      const ocr = await recognizeCanvas(ocrWorker, canvas);
+      pageText = ocr.text || "[No readable text extracted from this page.]";
+      confidence = ocr.confidence;
+      if (ocr.used) ocrPages += 1;
+      else pageText += " [OCR runtime unavailable; page image retained for visual AI review.]";
+    }
+    pages.push("PAGE " + index + " [" + method + (method === "multilingual OCR" ? "; confidence " + confidence + "%" : "") + "]\n" + pageText);
+    visualPages.push({
+      page: index,
+      imageBase64: canvasJpegBase64(canvas),
+      ocrText: pageText
+    });
+    canvas.width = 0;
+    canvas.height = 0;
   }
-  const result = pages.join("\n\n");
-  if (!result.replace(/\[No selectable text[^\]]*\]/g, "").trim()) {
-    throw new Error("No selectable PDF text was found. This looks scanned/image-only; OCR is not enabled yet.");
-  }
-  return { name: "", content: result, pages: pdf.numPages, kind: "PDF" };
+  return {
+    name: "",
+    content: pages.join("\n\n"),
+    pages: pdf.numPages,
+    kind: "PDF",
+    ocrPages,
+    visualPages
+  };
 }
 
-async function extractOffice(blob: Blob, kind: "DOCX" | "PPTX"): Promise<ExtractedSource> {
+async function extractImage(name: string, blob: Blob, ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
+  onProgress?.("Preparing image " + name + " for OCR and visual review…");
+  const bitmap = await createImageBitmap(blob);
+  const scale = Math.min(2, 1800 / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("Could not prepare the image for OCR.");
+  }
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const ocr = await recognizeCanvas(ocrWorker, canvas);
+  const text = ocr.text || (ocr.used ? "[No readable text found in this image.]" : "[OCR unavailable; image retained for visual AI review.]");
+  const visualPages: VisualPage[] = [{ page: 1, imageBase64: canvasJpegBase64(canvas), ocrText: text }];
+  canvas.width = 0;
+  canvas.height = 0;
+  return { name, content: "PAGE 1 [multilingual OCR; confidence " + ocr.confidence + "%]\n" + text, pages: 1, kind: "Image", ocrPages: ocr.used ? 1 : 0, visualPages };
+}
+
+async function extractOffice(blob: Blob, kind: "DOCX" | "PPTX", ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
   const zip = await JSZip.loadAsync(blob);
   const names = Object.keys(zip.files).filter(name => kind === "DOCX"
     ? /^word\/(document|footnotes|endnotes)\.xml$/.test(name) || /^word\/header\d+\.xml$/.test(name) || /^word\/footer\d+\.xml$/.test(name)
@@ -148,8 +243,41 @@ async function extractOffice(blob: Blob, kind: "DOCX" | "PPTX"): Promise<Extract
     const text = xmlText(xml);
     if (text) sections.push((kind === "PPTX" ? name.split("/").pop()?.replace(".xml", "").toUpperCase() : name.split("/").pop()?.replace(".xml", "")) + "\n" + text);
   }
-  if (!sections.length) throw new Error("No text content was found in this " + kind + " file.");
-  return { name: "", content: sections.join("\n\n"), pages: kind === "PPTX" ? names.length : 0, kind };
+  const mediaRoot = kind === "DOCX" ? /^word\/media\//i : /^ppt\/media\//i;
+  const mediaNames = Object.keys(zip.files).filter(name => mediaRoot.test(name) && /\.(jpe?g|png|webp|bmp)$/i.test(name));
+  const visualPages: VisualPage[] = [];
+  let ocrPages = 0;
+  for (let index = 0; index < mediaNames.length; index += 1) {
+    const mediaName = mediaNames[index];
+    onProgress?.("Reading embedded " + kind + " image " + (index + 1) + " of " + mediaNames.length + "…");
+    const imageBlob = await zip.file(mediaName)!.async("blob");
+    const image = await extractImage(mediaName, imageBlob, ocrWorker, onProgress);
+    visualPages.push(...(image.visualPages || []).map(page => ({ ...page, page: index + 1 })));
+    ocrPages += image.ocrPages || 0;
+    if (image.content) sections.push("EMBEDDED IMAGE " + (index + 1) + " OCR\n" + image.content);
+  }
+  if (!sections.length && !visualPages.length) throw new Error("No readable text or embedded images were found in this " + kind + " file.");
+  return {
+    name: "",
+    content: sections.join("\n\n"),
+    pages: kind === "PPTX" ? names.length : 0,
+    kind,
+    ocrPages,
+    visualPages
+  };
+}
+
+async function extractSpreadsheet(blob: Blob): Promise<ExtractedSource> {
+  const workbook = XLSX.read(await blob.arrayBuffer(), { type: "array", cellDates: true, dense: true });
+  const sections: string[] = [];
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "" }) as unknown[][];
+    const lines = rows.map(row => row.map(value => String(value ?? "").replace(/\s+/g, " ").trim()).join(" | "));
+    sections.push("SHEET: " + sheetName + "\n" + lines.join("\n"));
+  }
+  if (!sections.length) throw new Error("No readable worksheets were found.");
+  return { name: "", content: sections.join("\n\n"), pages: workbook.SheetNames.length, kind: "Spreadsheet", ocrPages: 0, visualPages: [] };
 }
 
 async function extractTextFile(blob: Blob): Promise<ExtractedSource> {
@@ -158,16 +286,16 @@ async function extractTextFile(blob: Blob): Promise<ExtractedSource> {
   return { name: "", content: text, pages: 0, kind: "Text" };
 }
 
-async function extractDocument(name: string, blob: Blob): Promise<ExtractedSource> {
+async function extractDocument(name: string, blob: Blob, ocrWorker: OcrWorker | null, onProgress?: (message: string) => void): Promise<ExtractedSource> {
   const ext = extensionOf(name);
   let result: ExtractedSource;
-  if (ext === "pdf") result = await extractPdf(blob);
-  else if (ext === "docx") result = await extractOffice(blob, "DOCX");
-  else if (ext === "pptx") result = await extractOffice(blob, "PPTX");
+  if (ext === "pdf") result = await extractPdf(blob, ocrWorker, onProgress);
+  else if (ext === "docx") result = await extractOffice(blob, "DOCX", ocrWorker, onProgress);
+  else if (ext === "pptx") result = await extractOffice(blob, "PPTX", ocrWorker, onProgress);
+  else if (["xls", "xlsx"].includes(ext)) result = await extractSpreadsheet(blob);
   else if (["txt", "md", "csv"].includes(ext)) result = await extractTextFile(blob);
-  else if (["jpg", "jpeg", "png", "webp"].includes(ext)) {
-    throw new Error("Image OCR is not available yet. This file remains safely saved, but the agent cannot read its image text.");
-  } else if (ext === "doc") {
+  else if (["jpg", "jpeg", "png", "webp", "bmp"].includes(ext)) result = await extractImage(name, blob, ocrWorker, onProgress);
+  else if (ext === "doc") {
     throw new Error("Legacy .doc extraction is not enabled. Save it as .docx or PDF and add that copy.");
   } else {
     throw new Error("Unsupported analysis format: ." + ext);
