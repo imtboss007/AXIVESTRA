@@ -1378,7 +1378,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
   async function runLocalDocumentAgent(payload) {
     const model = String(payload && payload.model || "").trim();
     if (!/^[a-zA-Z0-9._:/-]{1,120}$/.test(model)) throw new Error("Enter a valid local Ollama model tag.");
-    const endpoint = String(payload && payload.endpoint || "http://127.0.0.1:11434").trim().replace(/\\/+$/, "");
+    const endpoint = String(payload && payload.endpoint || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
     let parsedEndpoint;
     try { parsedEndpoint = new URL(endpoint); } catch (_) { throw new Error("Enter a valid local Ollama endpoint URL."); }
     if (!["http:", "https:"].includes(parsedEndpoint.protocol)
