@@ -60,14 +60,13 @@ function cacheSource(key: string, source: ExtractedSource) {
 }
 
 function visualSamplePages(total: number, limit = 12) {
-  if (total <= 0) return new Set<number>();
-  const selected = new Set<number>();
-  for (let i = 0; i < Math.min(3, total); i += 1) selected.add(i + 1);
-  selected.add(Math.ceil(total / 4));
-  selected.add(Math.ceil(total / 2));
-  selected.add(Math.ceil(total * 3 / 4));
-  for (let i = Math.max(1, total - 2); i <= total; i += 1) selected.add(i);
-  return new Set([...selected].sort((a, b) => a - b).slice(0, limit));
+  if (total <= 0 || limit <= 0) return new Set<number>();
+  if (total <= limit) return new Set(Array.from({ length: total }, (_, index) => index + 1));
+  if (limit === 1) return new Set([1]);
+  // Evenly span the complete PDF, including first and final pages.
+  return new Set(Array.from({ length: limit }, (_, index) =>
+    1 + Math.round(index * (total - 1) / (limit - 1))
+  ));
 }
 
 function makeLazyOcrWorker(
