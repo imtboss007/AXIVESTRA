@@ -6,6 +6,10 @@ The Documents workspace accepts a multi-file selection from the device. Each fil
 
 Supported intake formats: PDF, JPEG, PNG, WebP, DOC, DOCX, PPTX, TXT, CSV and Markdown. The AI text extractor currently supports text-based PDF, DOCX, PPTX, TXT, CSV and Markdown. Legacy DOC and image OCR are not yet supported by the analyzer. Scanned PDFs without a text layer are reported as unreadable rather than falsely summarized.
 
+## Standalone Synopsis Creator and source-selected AI analysis
+
+AXIVESTRA also exposes Synopsis Creator as its own workspace entry in the primary navigation. It uses the same source-selected Document Vault agent as the Documents workspace, so the operator can reach the synopsis workflow without first navigating through the vault. The two entry points use the same local vault and AI connection settings.
+
 ## Source-selected AI analysis and synopsis
 
 The Document Vault includes a source-selection panel. The operator selects individual files or explicitly selects all files in the vault, then chooses either **Analyze selected files** or **Create combined synopsis**. The analyzer reads only those selected local-vault file blobs.
