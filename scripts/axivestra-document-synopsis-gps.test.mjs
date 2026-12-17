@@ -25,7 +25,7 @@ assert.match(synopsis, /Analyze selected files/, "AI document analysis action mu
 assert.match(synopsis, /Create combined synopsis/, "Combined synopsis action must exist.");
 assert.match(synopsis, /selectedIds/, "Source selection must be explicit.");
 assert.match(synopsis, /allSelected/, "The operator must be able to select all vault files.");
-assert.match(synopsis, /MAX_AGENT_CHUNK_CHARS = 18000/, "Large sources must be split into bounded chunks without a combined fixed truncation.");
+assert.match(synopsis, /MAX_AGENT_CHUNK_CHARS = 100000/, "Large sources must use larger bounded sections to reduce repeated AI calls.");
 assert.match(synopsis, /Five-specialist review team/, "The document analyzer must expose four text specialists and one vision specialist.");
 assert.match(synopsis, /Visual document & layout analysis/, "The analyzer must provide a visual document specialist.");
 assert.match(synopsis, /qwen2\.5vl:3b/, "The default visual model must be a vision-language model.");
@@ -35,6 +35,19 @@ assert.match(synopsis, /recognizeCanvas/, "Rendered page images must be passed t
 assert.match(synopsis, /extractImage/, "Image files must be OCR-readable.");
 assert.match(synopsis, /extractSpreadsheet/, "XLS/XLSX statements must be parsed.");
 assert.match(synopsis, /images: batch\.map/, "Page images must be sent to the visual model.");
+assert.match(synopsis, /generateInstantSynopsis/, "A no-AI instant synopsis path must be available.");
+assert.match(synopsis, /buildProfessionalSynopsis/, "Fast synopsis must use a structured professional report.");
+assert.match(synopsis, /sourceExtractionCache/, "Extracted text must be reused between fast and AI review.");
+assert.match(synopsis, /makeLazyOcrWorker/, "OCR must initialize only when a scanned/image page requires it.");
+assert.match(synopsis, /fastTextAgents/, "AI deep review must avoid four model calls on every text section.");
+assert.match(synopsis, /finalAuditAgents/, "Legal and cross-document specialists must consolidate the chunk results.");
+assert.match(synopsis, /visualSamplePages\(pdf\.numPages, 12\)/, "Deep visual inspection must be bounded to representative pages.");
+const pdfExtractor = synopsis.slice(synopsis.indexOf("async function extractPdf"), synopsis.indexOf("async function extractImage"));
+assert.match(pdfExtractor, /const needsOcr = nativeText\.length < 80/, "Searchable pages must bypass OCR.");
+assert.match(pdfExtractor, /if \(needsOcr \|\| needsVisual\)[\s\S]*await page\.render/, "PDF pages must render only for OCR or opt-in visual review.");
+assert.match(synopsis, /androidLoopbackMisconfigured/, "Android loopback AI configuration must be explained before a slow failed request.");
+assert.match(synopsis, /Create combined synopsis · fast/, "The fast synopsis must be the primary document action.");
+assert.match(synopsis, /AI deep review/, "The slower multi-model review must remain a separate action.");
 assert.match(synopsis, /openai-compatible/, "The analyzer must support OpenAI-compatible providers as well as Ollama.");
 assert.match(synopsis, /buildOfflineEvidenceReport/, "An offline source evidence index must be available without an AI server.");
 assert.match(synopsis, /chunkExtractedSources/, "All extracted document text must be chunked and retained.");
@@ -63,7 +76,7 @@ assert.match(intelligenceDocs, /250 MB per file/, "The increased per-file vault 
 assert.match(intelligenceDocs, /XLSX/, "Spreadsheet parsing must be documented.");
 assert.match(intelligenceDocs, /At least two distinct model configurations/, "Multi-AI minimum must be documented.");
 assert.match(intelligenceDocs, /deterministic offline evidence index/, "Offline fallback must be documented.");
-assert.match(intelligenceDocs, /18,000 characters/, "Large-file chunking must be documented.");
+assert.match(intelligenceDocs, /100,000 characters/, "Larger source-section processing must be documented.");
 assert.match(intelligenceDocs, /Ollama/, "Open-source local inference must be documented.");
 
 // GPS is provided by the single shared record form, with explicit permission and saved metadata.
