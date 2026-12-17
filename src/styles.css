@@ -8090,3 +8090,7 @@ h2,h3{color:#e5f2fc}
 .ax-modern-shell .settings-grid > .settings-card {
   scroll-margin-top: 86px;
 }
+
+.document-agent-ocr-languages{display:grid;gap:5px;max-width:520px;color:#9bb4c6;font-size:10px;font-weight:800}
+.document-agent-ocr-languages input{width:100%;padding:9px 10px;border:1px solid #294b61;border-radius:8px;background:#071624;color:#eff8ff;font:inherit;font-size:10px}
+.document-agent-ocr-languages small{color:#7f9fb3;font-size:9px;font-weight:500;line-height:1.5}
