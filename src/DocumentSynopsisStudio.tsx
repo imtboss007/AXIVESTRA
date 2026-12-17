@@ -45,19 +45,23 @@ function loadAgentSettings(): AiAgent[] {
   } catch { return DEFAULT_AGENTS; }
 }
 
-async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; content: string }>) {
+async async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; content: string }>) {
   const system = messages.find(message => message.role === "system")?.content || "You are an evidence-first document analyst.";
   const user = messages.find(message => message.role === "user")?.content || "";
   const roleSystem = system + "\n\nSPECIALIST ROLE: " + agent.role + "\n" + AGENT_GUIDANCE[agent.role]
     + "\nCite source filename and page/section. Separate fact, calculation, inference and unknown. Never invent information or silently reconcile conflicts.";
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  let url = agent.endpoint.trim().replace(/\\/+$/, "");
+  let url = agent.endpoint.trim();
+  while (url.endsWith("/")) url = url.slice(0, -1);
   let body: Record<string, unknown>;
   if (agent.provider === "ollama") {
     url += "/api/chat";
     body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, { role: "user", content: user }], options: { temperature: 0.1 } };
   } else {
-    url = /\\/chat\\/completions$/i.test(url) ? url : url + (/\\/v\\d+$/i.test(url) ? "/chat/completions" : "/v1/chat/completions");
+    if (!url.toLowerCase().endsWith("/chat/completions")) {
+      const lastPart = url.slice(url.lastIndexOf("/") + 1);
+      url += /^v\d+$/i.test(lastPart) ? "/chat/completions" : "/v1/chat/completions";
+    }
     if (agent.apiKey.trim()) headers.Authorization = "Bearer " + agent.apiKey.trim();
     body = { model: agent.model, stream: false, messages: [{ role: "system", content: roleSystem }, { role: "user", content: user }], temperature: 0.1 };
   }
@@ -68,7 +72,6 @@ async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; 
   if (!String(answer || "").trim()) throw new Error("Empty response from " + agent.model);
   return String(answer).trim();
 }
-
 function extensionOf(name: string) {
   return name.toLowerCase().split(".").pop() || "";
 }
@@ -188,9 +191,11 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     setAgentSummary("");
     setProgress("Reading selected vault documents…");
     setRunLabel(mode === "synopsis" ? "Multi-AI combined synopsis" : "Multi-AI selected-file analysis");
+    const extractedForFallback: ExtractedSource[] = [];
+    const failuresForFallback: string[] = [];
     try {
-      const extracted: ExtractedSource[] = [];
-      const failures: string[] = [];
+      const extracted = extractedForFallback;
+      const failures = failuresForFallback;
       for (const item of selectedDocuments) {
         const saved = await localDb.documents.get(item.id);
         if (!saved || String(saved.companyId || "") !== companyId) {
@@ -240,7 +245,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         if (useDesktopIpc) {
           payload = await desktopApi!.runDocumentAgent!({ agents: selectedAgents, messages });
         } else if (usePairedPc && Capacitor.getPlatform() === "android") {
-          const aiUrl = companionHost.replace(/\\/+$/, "") + "/api/ai/document-agent";
+          let companionBase = companionHost.trim(); while (companionBase.endsWith("/")) companionBase = companionBase.slice(0, -1); const aiUrl = companionBase + "/api/ai/document-agent";
           const response = await CapacitorHttp.post({
             url: aiUrl,
             headers: { "Content-Type": "application/json", "X-EstateFlow-Token": companionToken },
@@ -305,139 +310,14 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const offline = (() => {
-        try { return buildOfflineEvidenceReport([], [message]); } catch { return "# Offline evidence index unavailable\n\n" + message; }
+        try { return buildOfflineEvidenceReport(extractedForFallback, [...failuresForFallback, message]); } catch { return "# Offline evidence index unavailable\n\n" + message; }
       })();
       setResult(offline);
+      setSourceReport(extractedForFallback.length ? "Offline evidence was indexed from " + extractedForFallback.length + " selected source file(s)." : "No source text could be extracted.");
       setAgentError(message);
       onNotice("AI setup or analysis failed. A diagnostic evidence report was created where possible.");
     } finally {
       setProgress("");
-      setBusy(false);
-    }
-  };
-
-  const generate = async (mode: "analysis" | "synopsis") => {
-    if (!selectedDocuments.length) {
-      setAgentError("Select one or more saved documents first. The agent will only read the files you select.");
-      return;
-    }
-    if (!model.trim()) {
-      setAgentError("Enter the local Ollama model name, for example qwen2.5:7b.");
-      return;
-    }
-    setBusy(true);
-    setAgentError("");
-    setResult("");
-    setSourceReport("");
-    setRunLabel(mode === "synopsis" ? "Combined synopsis" : "Selected-file analysis");
-    try {
-      const extracted: ExtractedSource[] = [];
-      const failures: string[] = [];
-      for (const item of selectedDocuments) {
-        const saved = await localDb.documents.get(item.id);
-        if (!saved || String(saved.companyId || "") !== companyId) {
-          failures.push(item.name + ": file not found in the active workspace vault.");
-          continue;
-        }
-        if (!saved.file) {
-          failures.push(item.name + ": file bytes are missing on this device; restore the document from its backup.");
-          continue;
-        }
-        try {
-          extracted.push(await extractDocument(item.name, saved.file));
-        } catch (error) {
-          failures.push(item.name + ": " + (error instanceof Error ? error.message : String(error)));
-        }
-      }
-      if (!extracted.length) throw new Error("No selected file could be read. " + failures.join(" "));
-      let remaining = MAX_SOURCE_CHARS;
-      const sourceText = extracted.map(source => {
-        const content = source.content.slice(0, remaining);
-        remaining -= content.length;
-        return "===== SOURCE FILE: " + source.name + " (" + source.kind + ") =====\n" + content
-          + (content.length < source.content.length ? "\n[Source text clipped because the analysis context limit was reached.]" : "");
-      }).join("\n\n");
-      if (remaining <= 0) onNotice("Some source text was clipped at the 90,000-character analysis limit. Select fewer files for a more complete run.");
-      const endpointBase = cleanEndpoint(endpoint);
-      if (!/^https?:\/\//i.test(endpointBase)) throw new Error("The Ollama URL must start with http:// or https://.");
-      const instruction = mode === "synopsis"
-        ? "Create one combined, evidence-grounded synopsis using ONLY the source files below. Organize it as: executive synopsis; parties/entities; key facts and terms; amounts/dates; chronology; obligations/rights; risks, gaps and contradictions; questions requiring human verification; file-by-file source index. Keep separate source attribution for each fact. Cite the filename and PDF page number where available. Do not invent missing data. Clearly label inference and uncertainty."
-        : "Analyze ONLY the selected source files below. Return: document identity/type; concise summary; parties/entities; dates and amounts; clauses/terms or key points; obligations and deadlines; risks and inconsistencies; missing evidence; recommended human review actions; source references by filename and PDF page where available. Do not invent facts or silently reconcile conflicting files.";
-      const requestBody = {
-        model: model.trim(),
-        stream: false,
-        messages: [
-          { role: "system", content: "You are AXIVESTRA's evidence-first document analyst. Never claim a fact unless supported by the supplied source text. Preserve exact names, dates, amounts and source distinctions. Mark anything uncertain or absent." },
-          { role: "user", content: instruction + "\n\n" + sourceText }
-        ],
-        options: { temperature: 0.15 }
-      };
-      const usePairedPc = Boolean(companionHost.trim() && companionToken.trim());
-      const pointsToPhoneLoopback = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(endpointBase);
-      if (!usePairedPc && /Android/i.test(navigator.userAgent) && pointsToPhoneLoopback) {
-        throw new Error("127.0.0.1 points to this Android phone, not your Windows PC. Pair this phone with Windows from WhatsApp Automation, then the document agent will use Ollama on that PC. A separate phone-only AI runtime is not bundled yet.");
-      }
-      let payload: { message?: string | { content?: string }; error?: string; ok?: boolean };
-      const desktopApi = (window as Window & {
-        estateflowWhatsApp?: {
-          runDocumentAgent?: (request: { endpoint: string; model: string; messages: Array<{ role: string; content: string }> }) =>
-            Promise<{ ok?: boolean; message?: string; error?: string; model?: string }>;
-        };
-      }).estateflowWhatsApp;
-      const useDesktopIpc = !usePairedPc && typeof desktopApi?.runDocumentAgent === "function";
-      const aiUrl = usePairedPc
-        ? companionHost.replace(/\/+$/, "") + "/api/ai/document-agent"
-        : endpointBase + "/api/chat";
-      const headers = {
-        "Content-Type": "application/json",
-        ...(usePairedPc ? { "X-EstateFlow-Token": companionToken } : {})
-      };
-      if (useDesktopIpc) {
-        // Electron's main process calls local Ollama, avoiding renderer CORS restrictions.
-        payload = await desktopApi!.runDocumentAgent!({
-          endpoint: endpointBase,
-          model: model.trim(),
-          messages: requestBody.messages
-        });
-      } else if (usePairedPc && Capacitor.getPlatform() === "android") {
-        const response = await CapacitorHttp.post({ url: aiUrl, headers, data: requestBody, connectTimeout: 30000, readTimeout: 300000 });
-        const data = typeof response.data === "string"
-          ? JSON.parse(response.data) as typeof payload
-          : response.data as typeof payload;
-        if (response.status < 200 || response.status >= 300) {
-          throw new Error(data.error || "The paired Windows AI service returned HTTP " + response.status + ". Confirm Ollama is running on that PC.");
-        }
-        payload = data;
-      } else {
-        const response = await fetch(aiUrl, {
-          method: "POST",
-          headers,
-          body: JSON.stringify(requestBody),
-          ...(usePairedPc ? { signal: AbortSignal.timeout(5 * 60 * 1000) } : {})
-        });
-        if (!response.ok) {
-          let detail = "";
-          try { detail = String((await response.json() as { error?: string }).error || ""); } catch {}
-          throw new Error(detail || (usePairedPc
-            ? "The paired Windows AI service returned HTTP " + response.status + ". Confirm Ollama is running on that PC."
-            : "Ollama returned HTTP " + response.status + ". Confirm the local service is running and the model is available."));
-        }
-        payload = await response.json() as typeof payload;
-      }
-      if (payload.error) throw new Error(payload.error);
-      if (payload.ok === false) throw new Error("The local document agent rejected the request.");
-      const text = String(typeof payload.message === "string" ? payload.message : payload.message?.content || "").trim();
-      if (!text) throw new Error("The AI service returned an empty answer.");
-      setResult(text);
-      setSourceReport("Read successfully: " + extracted.map(item => item.name).join(", ")
-        + (failures.length ? "\nNot analyzed: " + failures.join("\n") : ""));
-      onNotice((mode === "synopsis" ? "Combined synopsis" : "Document analysis") + " generated from " + extracted.length + " selected file(s).");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setAgentError(message + (message.includes("Failed to fetch") || message.includes("NetworkError")
-        ? " Check that Ollama is running, that the URL is reachable from this device, and that OLLAMA_ORIGINS permits this AXIVESTRA origin."
-        : ""));
-    } finally {
       setBusy(false);
     }
   };
