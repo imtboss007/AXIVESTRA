@@ -311,10 +311,14 @@ export function buildOfflineEvidenceReport(sources, failures = []) {
   ];
   const aggregate = new Map();
   for (const source of sources) {
-    const content = String(source.content || "");
-    const dates = collect(content, DATE_PATTERN, 120);
-    const amounts = collect(content, AMOUNT_PATTERN, 160);
-    const parties = collect(content, PARTY_LABEL_PATTERN, 80);
+    const pages = parseSourcePages(String(source.content || ""));
+    const trustedPages = pages.filter(page => page.reliable);
+    const content = trustedPages.map(page => page.content).join("\n");
+    const category = classifyDocumentType(source);
+    const isIdentity = IDENTITY_TYPE_PATTERN.test(category.type);
+    const dates = isIdentity ? collectIdentityDates(trustedPages, 60) : collectFromPages(trustedPages, DATE_PATTERN, 120, validDate);
+    const amounts = isIdentity ? [] : collectFromPages(trustedPages, AMOUNT_PATTERN, 160);
+    const parties = isIdentity ? [] : collectFromPages(trustedPages, PARTY_LABEL_PATTERN, 80);
     const terms = KEY_TERMS.map(term => ({
       term,
       count: (content.match(new RegExp(term.replace(/[.*+?^$()|[\]\\]/g, "\\$&"), "gi")) || []).length
@@ -322,23 +326,27 @@ export function buildOfflineEvidenceReport(sources, failures = []) {
     lines.push(
       "",
       "### " + source.name,
-      "- File format: " + source.kind + "; pages/slides: " + (source.pages || "not supplied") + "; extracted characters: " + content.length + ".",
-      "- Likely document category: " + classifyDocumentType(source).type + " (" + classifyDocumentType(source).confidence + " confidence; a search hint, not authentication).",
+      "- File format: " + source.kind + "; pages/slides: " + (source.pages || pages.length) + "; readable pages: " + trustedPages.length + "; low-confidence pages withheld: " + (pages.length - trustedPages.length) + ".",
+      "- Likely document category: " + category.type + " (" + category.confidence + " confidence; " + category.basis + "; a search hint, not authentication).",
       "- OCR pages: " + (source.ocrPages || 0) + "; visual pages available: " + ((source.visualPages || []).length) + ".",
-      "- Date strings found: " + dates.length + ".",
-      "- Monetary strings found: " + amounts.length + ".",
+      "- Validated date strings found: " + dates.length + ".",
+      "- Explicit monetary strings found: " + amounts.length + ".",
       "- Labelled party/entity strings found: " + parties.length + "."
     );
+    if (isIdentity) lines.push("- Identity document safeguard: generic digit groups are never reported as money; only labelled DOB fields are considered.");
     for (const item of dates.slice(0, 35)) {
-      lines.push("  - Date: " + item.value + (item.page ? " [PDF page " + item.page + "]" : "") + " — " + item.excerpt);
+      lines.push("  - Date: " + item.value + " [page " + item.page + "] — " + item.excerpt);
       aggregate.set("date|" + item.value.toLowerCase(), (aggregate.get("date|" + item.value.toLowerCase()) || 0) + 1);
     }
     for (const item of amounts.slice(0, 45)) {
-      lines.push("  - Amount: " + item.value + (item.page ? " [PDF page " + item.page + "]" : "") + " — " + item.excerpt);
+      lines.push("  - Amount: " + item.value + " [page " + item.page + "] — " + item.excerpt);
       aggregate.set("amount|" + item.value.toLowerCase(), (aggregate.get("amount|" + item.value.toLowerCase()) || 0) + 1);
     }
     for (const item of parties.slice(0, 25)) {
-      lines.push("  - Labelled party/entity: " + item.value + (item.page ? " [PDF page " + item.page + "]" : "") + " — " + item.excerpt);
+      lines.push("  - Labelled party/entity: " + item.value + " [page " + item.page + "] — " + item.excerpt);
+    }
+    for (const page of pages.filter(item => !item.reliable)) {
+      lines.push("  - Page " + page.page + " withheld: " + page.reasons.join("; ") + ".");
     }
     if (terms.length) lines.push("- Key term frequency: " + terms.map(item => item.term + " (" + item.count + ")").join("; ") + ".");
   }
@@ -350,11 +358,13 @@ export function buildOfflineEvidenceReport(sources, failures = []) {
       lines.push("- " + key.slice(0, separator) + ": " + key.slice(separator + 1) + " — appears " + count + " times. Repetition alone does not establish that records refer to the same transaction.");
     }
   } else {
-    lines.push("- No repeated date or amount strings were found by the local pattern scan.");
+    lines.push("- No repeated validated date or amount strings were found by the local pattern scan.");
   }
   lines.push("", "## Extraction limitations");
-  lines.push("- OCR may misread low-resolution text, handwriting, stamps, multi-column layouts, regional scripts and amounts. Low-confidence readings must be checked against the page image.");
+  lines.push("- Low-confidence OCR and low-quality embedded text are excluded from extracted fields.");
+  lines.push("- OCR may misread small print, handwriting, stamps, multi-column layouts, regional scripts and financial tables.");
   lines.push("- A matched string is not verified as correct, paid, due, legally operative or attributable to a specific party.");
+  lines.push("- The fast local pass does not visually interpret page images. Run AI page-image review for handwriting, seals, stamps, tables, charts and layout.");
   lines.push("- Review the cited source excerpt and original document before relying on any result.");
   if (failures.length) {
     lines.push("", "## Files not analyzed");
