@@ -961,7 +961,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     </div>
     {busy && <p className="document-agent-progress"><RefreshCw size={15}/> {progress}</p>}
     {agentSummary && <div className="document-agent-summary"><strong>Agent run status</strong><pre>{agentSummary}</pre></div>}
-    {agentError && <div className="notice notice-warn document-agent-error" role="alert">{agentError}</div>}
+    {agentError && !(androidVisionPairingRequired && agentError.includes("This phone cannot reach Ollama")) && <div className="notice notice-warn document-agent-error" role="alert">{agentError}</div>}
     {result && <article className="document-synopsis-result">
       <div className="document-synopsis-result-head"><div><span className="section-kicker">GENERATED FROM SELECTED FILES</span><h3>{runLabel}</h3></div><div><button type="button" className="secondary-button" onClick={downloadMarkdown}><Save size={14}/> Markdown</button><button type="button" className="secondary-button" onClick={printResult}><Printer size={14}/> Print / PDF</button></div></div>
       <div className="document-synopsis-body">{renderSynopsisContent(result)}</div>
