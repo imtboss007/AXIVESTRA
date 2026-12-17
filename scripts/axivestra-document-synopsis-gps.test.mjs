@@ -45,7 +45,7 @@ assert.match(synopsis, /visualSamplePages\(pdf\.numPages, 12\)/, "Deep visual in
 assert.match(synopsis, /setVisualReview\] = useState\(true\)/, "AI page-image review must be enabled by default for the deep-review action.");
 assert.match(synopsis, /Include AI page-image analysis · ON/, "The user must see that visual analysis is enabled.");
 assert.match(synopsis, /offset \+= 4/, "Visual analysis must batch up to four page images per request.");
-assert.match(synopsis, /canvasJpegBase64\(canvas, quality = 0\.84\)/, "Page images must retain enough detail for visual analysis.");
+assert.match(synopsis, /canvasJpegBase64\(canvas: HTMLCanvasElement, quality = 0\.84\)/, "Page images must retain enough detail for visual analysis.");
 const pdfExtractor = synopsis.slice(synopsis.indexOf("async function extractPdf"), synopsis.indexOf("async function extractImage"));
 assert.match(pdfExtractor, /const nativeQuality = scoreTextLayerQuality\(nativeText\)/, "Embedded PDF text quality must be measured before it is trusted.");
 assert.match(pdfExtractor, /const needsOcr = nativeText\.length < 80 \|\| nativeQuality\.score < 65/, "Short or corrupted embedded text pages must be re-OCRed.");
