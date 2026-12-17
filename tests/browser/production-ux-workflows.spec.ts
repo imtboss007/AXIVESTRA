@@ -75,6 +75,8 @@ test("desktop and mobile: global production search matches accents and forgiving
   ]);
   await page.goto("/");
   const search = page.getByRole("searchbox", { name: "Search workspaces and records" });
+  if (mobile) await page.locator(".search-box").click();
+  await expect(search).toBeVisible();
   await search.fill("  cafe  ");
   await openModule(page, mobile, "Property Sale");
   await expect(page.locator(".ax-module-record-card h3", { hasText: "Café Office" })).toBeVisible();
