@@ -79,14 +79,14 @@ export function parseSourcePages(content) {
   const pages = [];
   const preamble = text.slice(0, matches[0].index).trim();
   if (preamble) {
-    const quality = scoreTextLayerQuality(preamble);
+    // Native XML/text/worksheet content is not OCR; do not subject it to scanned-page OCR heuristics.
     pages.push({
       page: 0,
-      method: "document text",
+      method: "native document text",
       confidence: null,
-      textQuality: quality.score,
-      reliable: quality.score >= 65,
-      reasons: quality.score < 65 ? quality.reasons : [],
+      textQuality: null,
+      reliable: true,
+      reasons: [],
       content: preamble
     });
   }
