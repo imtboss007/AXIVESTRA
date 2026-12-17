@@ -74,7 +74,7 @@ assert.match(intelligenceDocs, /OCR worker is lazy-loaded/, "OCR must be loaded 
 assert.match(intelligenceDocs, /qwen2\.5vl:3b/, "Local vision-language analysis must be documented.");
 assert.match(intelligenceDocs, /250 MB per file/, "The increased per-file vault limit must be documented.");
 assert.match(intelligenceDocs, /XLSX/, "Spreadsheet parsing must be documented.");
-assert.match(intelligenceDocs, /two distinct models/, "Multi-AI minimum must be documented.");
+assert.match(intelligenceDocs, /two distinct configured models/, "Multi-AI minimum must be documented.");
 assert.match(intelligenceDocs, /deterministic local extraction/, "Offline fallback must be documented.");
 assert.match(intelligenceDocs, /100,000 characters/, "Larger source-section processing must be documented.");
 assert.match(intelligenceDocs, /Ollama/, "Open-source local inference must be documented.");
