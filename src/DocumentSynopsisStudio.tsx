@@ -487,6 +487,83 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     }
   };
 
+  const generateInstantSynopsis = async () => {
+    if (!selectedDocuments.length) {
+      setAgentError("Select one or more saved documents first.");
+      return;
+    }
+    const startedAt = Date.now();
+    setBusy(true);
+    setAgentError("");
+    setResult("");
+    setSourceReport("");
+    setAgentSummary("");
+    setRunLabel("Instant professional synopsis");
+    setProgress("Reading source files locally · no AI model is required…");
+    const extracted: ExtractedSource[] = [];
+    const failures: string[] = [];
+    const languages = ocrLanguages.trim().replace(/[^a-zA-Z0-9_+]/g, "") || DEFAULT_OCR_LANGUAGES;
+    const ocr = makeLazyOcrWorker(
+      languages,
+      message => setProgress("Local OCR · " + message),
+      error => failures.push("OCR could not start: " + (error instanceof Error ? error.message : String(error)))
+    );
+    try {
+      for (let index = 0; index < selectedDocuments.length; index += 1) {
+        const item = selectedDocuments[index];
+        const key = sourceCacheKey(companyId, item);
+        const cached = sourceExtractionCache.get(key);
+        if (cached) {
+          extracted.push(cached);
+          setProgress("Using cached extraction · " + item.name + " · " + (index + 1) + "/" + selectedDocuments.length);
+          continue;
+        }
+        const saved = await localDb.documents.get(item.id);
+        if (!saved || String(saved.companyId || "") !== companyId || !saved.file) {
+          failures.push(item.name + ": source file is not available in this device's active vault.");
+          continue;
+        }
+        try {
+          const source = await extractDocument(
+            item.name,
+            saved.file,
+            ocr.get,
+            false,
+            message => setProgress(item.name + " · " + message)
+          );
+          extracted.push(source);
+          cacheSource(key, source);
+        } catch (error) {
+          failures.push(item.name + ": " + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+      if (!extracted.length) throw new Error("No selected source file could be read. " + failures.join(" "));
+      const report = buildProfessionalSynopsis(extracted, failures);
+      const elapsedSeconds = Math.max(0.1, (Date.now() - startedAt) / 1000);
+      const pageCount = extracted.reduce((sum, source) => sum + (Number(source.pages) || 0), 0);
+      const ocrCount = extracted.reduce((sum, source) => sum + (Number(source.ocrPages) || 0), 0);
+      setResult(report);
+      setSourceReport(
+        "Local synopsis completed in " + elapsedSeconds.toFixed(1) + " seconds · "
+        + extracted.length + " file(s) · " + pageCount + " page(s)/sheet(s) · "
+        + ocrCount + " page(s) OCR-read · " + extracted.reduce((sum, source) => sum + source.content.length, 0).toLocaleString("en-IN") + " extracted characters."
+        + (failures.length ? "\nSome files need attention: " + failures.join(" | ") : "")
+      );
+      setAgentSummary("FAST LOCAL SYNOPSIS · No Ollama/AI call was made. Searchable PDF text is read directly. OCR is started only when a scanned page is found. The extracted source is cached for the subsequent AI review in this open app session.");
+      setProgress("");
+      onNotice("Professional local synopsis created. You can run the slower AI review separately.");
+    } catch (error) {
+      setAgentError(error instanceof Error ? error.message : String(error));
+      setResult(extracted.length ? buildProfessionalSynopsis(extracted, failures) : "");
+      setSourceReport("Local extraction did not complete. " + failures.join(" | "));
+      onNotice("The quick synopsis could not read every selected source.");
+    } finally {
+      await ocr.terminate();
+      setProgress("");
+      setBusy(false);
+    }
+  };
+
   const generate = async (mode: "analysis" | "synopsis") => {
     if (!selectedDocuments.length) {
       setAgentError("Select one or more saved documents first. Only those selected files will be read.");
