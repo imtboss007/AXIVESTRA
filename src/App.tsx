@@ -3962,7 +3962,7 @@ function ContactForm({initial,onSave,onCancel}:{initial?:ContactRecord|null;onSa
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save master contact"}</button></div>
   </form>;
 }
-function TaskForm({properties,contacts,initial,defaultValues,onSave,onCancel}:{properties:PropertyRecord[];contacts:ContactRecord[];initial?:TaskRecord|null;defaultValues?:Partial<TaskRecord>|null;onSave:(v:Omit<TaskRecord,"id"|"done">)=>void;onCancel:()=>void}) {
+function TaskForm({properties,contacts,modules,requireAssignee=false,initial,defaultValues,onSave,onCancel}:{properties:PropertyRecord[];contacts:ContactRecord[];modules:string[];requireAssignee?:boolean;initial?:TaskRecord|null;defaultValues?:Partial<TaskRecord>|null;onSave:(v:Omit<TaskRecord,"id"|"done">)=>void;onCancel:()=>void}) {
   const [form,setForm]=useState(()=>{
     const selectedPropertyId=initial?.propertyId || defaultValues?.propertyId || properties.find(item=>item.title===initial?.property)?.id || "";
     const selectedContactId=initial?.contactId || defaultValues?.contactId || contacts.find(item=>item.name.trim().toLowerCase()===(initial?.contactName ?? "").trim().toLowerCase())?.id || "";
@@ -3970,15 +3970,19 @@ function TaskForm({properties,contacts,initial,defaultValues,onSave,onCancel}:{p
       time:initial?.time ?? defaultValues?.time ?? "10:00",type:initial?.type ?? defaultValues?.type ?? "Follow-up",
       propertyId:selectedPropertyId,property:initial?.property ?? defaultValues?.property ?? properties.find(item=>item.id===selectedPropertyId)?.title ?? "",
       contactId:selectedContactId,contactName:initial?.contactName ?? defaultValues?.contactName ?? contacts.find(item=>item.id===selectedContactId)?.name ?? "",
-      notes:initial?.notes ?? defaultValues?.notes ?? ""};
+      notes:initial?.notes ?? defaultValues?.notes ?? "",
+      assignedTo:initial?.assignedTo ?? defaultValues?.assignedTo ?? "",
+      moduleName:initial?.moduleName ?? defaultValues?.moduleName ?? properties.find(item=>item.id===selectedPropertyId)?.module ?? ""};
   });
   const update=(k:string,v:string)=>setForm(p=>({...p,[k]:v}));
-  return <form className="form-card" onSubmit={e=>{e.preventDefault();if(form.title.trim())onSave({...form,property:properties.find(item=>item.id===form.propertyId)?.title ?? form.property,contactName:contacts.find(item=>item.id===form.contactId)?.name ?? form.contactName});}}>
+  return <form className="form-card" onSubmit={e=>{e.preventDefault();if(form.title.trim() && (!requireAssignee || form.assignedTo.trim()))onSave({...form,property:properties.find(item=>item.id===form.propertyId)?.title ?? form.property,contactName:contacts.find(item=>item.id===form.contactId)?.name ?? form.contactName});}}>
     <label>Task / reminder *<input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="e.g. Call loan officer about sanction status"/></label>
     <div className="form-two"><label>Date *<input required type="date" value={form.date} onChange={e=>update("date",e.target.value)}/></label><label>Time *<input required type="time" value={form.time} onChange={e=>update("time",e.target.value)}/></label></div>
-    <div className="form-two"><label>Task type<select value={form.type} onChange={e=>update("type",e.target.value)}>{["Call","WhatsApp follow-up","Loan processing","Loan deadline","Document collection","Follow-up","Meeting","Payment","Registration","Document deadline","Site visit","Other"].map(value=><option key={value}>{value}</option>)}</select></label><label>Related deal / property<select value={form.propertyId} onChange={e=>{const id=e.target.value;setForm(p=>({...p,propertyId:id,property:properties.find(item=>item.id===id)?.title ?? ""}));}}><option value="">None selected</option>{properties.map(p=><option key={p.id} value={p.id}>{p.title} · {p.module}</option>)}</select></label></div>
-    <SearchableContactPicker label="Related contact" contacts={contacts} value={form.contactId} placeholder="No contact selected" onChange={value=>{const id=String(value);setForm(p=>({...p,contactId:id,contactName:contacts.find(item=>item.id===id)?.name ?? ""}));}}/>
+    <div className="form-two"><label>Task type<select value={form.type} onChange={e=>update("type",e.target.value)}>{["Call","WhatsApp follow-up","Loan processing","Loan deadline","Document collection","Follow-up","Meeting","Payment","Registration","Document deadline","Site visit","Other"].map(value=><option key={value}>{value}</option>)}</select></label><label>Related deal / property<select value={form.propertyId} onChange={e=>{const id=e.target.value;const property=properties.find(item=>item.id===id);setForm(p=>({...p,propertyId:id,property:property?.title ?? "",moduleName:p.moduleName || property?.module || ""}));}}><option value="">None selected</option>{properties.map(p=><option key={p.id} value={p.id}>{p.title} · {p.module}</option>)}</select></label></div>
+    <div className="form-two"><label>Assigned to (person's name){requireAssignee ? " *" : ""}<input required={requireAssignee} value={form.assignedTo} onChange={e=>update("assignedTo",e.target.value)} placeholder="Type the person's name"/></label><label>AXIVESTRA module<select value={form.moduleName} onChange={e=>update("moduleName",e.target.value)}><option value="">General / not linked</option>{modules.map(name=><option key={name}>{name}</option>)}</select></label></div>
+    <SearchableContactPicker label="Related contact" contacts={contacts} value={form.contactId} placeholder="Link an existing contact if available" onChange={value=>{const id=String(value);setForm(p=>({...p,contactId:id,contactName:contacts.find(item=>item.id===id)?.name ?? ""}));}}/>
     <label>Notes<textarea rows={3} value={form.notes} onChange={e=>update("notes",e.target.value)} placeholder="What to ask, what is pending, and next step"/></label>
+    {requireAssignee && !form.assignedTo.trim() && <small className="ax-gps-status" role="status">An assignee is required for a Work Assignment.</small>}
     <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary-button">{initial ? "Save changes" : "Save task"}</button></div>
   </form>;
 }
