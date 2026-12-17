@@ -78,7 +78,7 @@ The generated report can be downloaded as Markdown or printed/saved as PDF. Resu
 
 ### Extraction limits
 
-Text-based PDF, DOCX, PPTX, TXT, CSV and Markdown extraction is supported. Legacy `.doc` and scanned-image OCR are not enabled in this build. Scanned/image-only pages must be reported as unreadable rather than represented as analyzed. Images are retained in the vault, but are not passed to text-only models by this workflow.
+PDF text-layer extraction, multilingual OCR for scanned PDFs and images, DOCX/PPTX text plus embedded raster-image extraction, XLS/XLSX worksheets, TXT, CSV and Markdown are supported. Legacy binary `.doc` extraction remains unsupported. The vision specialist receives compressed page images for supported PDF/image and embedded Office raster-image sources; it can describe visual content but cannot authenticate signatures or documents. Low-confidence OCR remains marked for checking against the original.
 ## WhatsApp personal chat and group intake
 
 The Windows linked-device companion now caches a bounded set of message metadata and document attachment references received from its linked WhatsApp session. It exposes authenticated companion routes for listing available contacts/groups/chats, listing cached messages for a chosen conversation, and downloading an attachment only after the operator selects it. The Android companion can use the existing paired Windows host over the trusted local network.
