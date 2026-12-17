@@ -2,14 +2,19 @@
 
 const { spawn } = require("node:child_process");
 
-const MAX_AGENTS = 4;
+const MAX_AGENTS = 5;
+const MAX_IMAGES_PER_REQUEST = 4;
+const MAX_IMAGE_BASE64_CHARS = 6 * 1024 * 1024;
+const MAX_TOTAL_IMAGE_BASE64_CHARS = 14 * 1024 * 1024;
+const VISUAL_AGENT_ROLE = "Visual document & layout analysis";
 const MAX_MESSAGE_CHARS = 180000;
 const MAX_AGENT_OUTPUT_CHARS = 24000;
 const AGENT_ROLES = new Set([
   "Document identity & fact extraction",
   "Financial & numerical audit",
   "Legal & obligation review",
-  "Cross-document contradiction audit"
+  "Cross-document contradiction audit",
+  VISUAL_AGENT_ROLE
 ]);
 
 function isPrivateIpv4(hostname) {
@@ -136,7 +141,8 @@ function makeMessages(baseMessages, role) {
     "Document identity & fact extraction": "Extract document identity, parties, entities, identifiers, exact dates, document references and source locations. Do not infer a party's role unless the document states it.",
     "Financial & numerical audit": "Audit every monetary amount, currency, tax, interest, payment, calculation, balance and financial date. Preserve units and distinguish stated amounts from calculated amounts. Show arithmetic only when the inputs are present.",
     "Legal & obligation review": "Identify clauses, representations, warranties, obligations, rights, deadlines, conditions, signatures, registrations and procedural/legal references. Do not give a final legal opinion; identify issues for qualified human review.",
-    "Cross-document contradiction audit": "Compare the supplied source files for conflicting names, dates, amounts, account/property identifiers, document versions, missing pages, duplicate records and unsupported assertions. Quote both source references when sources disagree."
+    "Cross-document contradiction audit": "Compare the supplied source files for conflicting names, dates, amounts, account/property identifiers, document versions, missing pages, duplicate records and unsupported assertions. Quote both source references when sources disagree.",
+    [VISUAL_AGENT_ROLE]: "Inspect attached page images as well as OCR text. Identify document type, layout, columns, tables, logos, seals, stamps, signatures, handwriting, checkboxes, QR/barcodes, diagrams, charts, maps, photographs, visible alterations, page orientation and multi-language scripts. Transcribe visible words only when legible, preserve page numbers, describe shapes and spatial relationships, and label uncertain readings. Do not authenticate identity, signatures, seals or document genuineness."
   };
   return [
     {
@@ -145,7 +151,13 @@ function makeMessages(baseMessages, role) {
         + "\n\nSPECIALIST ROLE: " + role + "\n" + roleInstructions[role]
         + "\n\nEvidence rules: cite source filename and page/section wherever available; distinguish verbatim facts, calculations, inference and unknowns; never invent missing information; do not silently reconcile conflicts; preserve exact amounts and dates."
     },
-    { role: "user", content: String(user && user.content || "") }
+    {
+      role: "user",
+      content: String(user && user.content || ""),
+      ...(role === VISUAL_AGENT_ROLE && Array.isArray(user && user.images) && user.images.length
+        ? { images: user.images }
+        : {})
+    }
   ];
 }
 
@@ -165,7 +177,17 @@ async function callAgent(agent, messages) {
         ? agent.endpoint
         : agent.endpoint.replace(/\/+$/, "") + (/\/v\d+$/i.test(agent.endpoint) ? "/chat/completions" : "/v1/chat/completions");
       if (agent.apiKey) headers.Authorization = "Bearer " + agent.apiKey;
-      body = { model: agent.model, stream: false, messages, temperature: 0.1 };
+      const compatibleMessages = messages.map(message => {
+        if (!Array.isArray(message.images) || !message.images.length) return message;
+        return {
+          role: message.role,
+          content: [
+            { type: "text", text: message.content },
+            ...message.images.map(image => ({ type: "image_url", image_url: { url: "data:image/jpeg;base64," + image } }))
+          ]
+        };
+      });
+      body = { model: agent.model, stream: false, messages: compatibleMessages, temperature: 0.1 };
     }
     const response = await fetch(url, {
       method: "POST",
@@ -192,7 +214,7 @@ async function callAgent(agent, messages) {
 async function runMultiAgentDocumentAnalysis(payload) {
   const rawAgents = Array.isArray(payload && payload.agents) ? payload.agents : [];
   if (rawAgents.length < 2 || rawAgents.length > MAX_AGENTS) {
-    throw new Error("Configure between two and four AI specialist agents. A single model is not presented as multi-AI analysis.");
+    throw new Error("Configure between two and five AI specialist agents. A single model is not presented as multi-AI analysis.");
   }
   const agents = rawAgents.map(normalizeAgent);
   const distinct = new Set(agents.map(agent => [agent.provider, agent.endpoint, agent.model].join("|")));
@@ -204,10 +226,15 @@ async function runMultiAgentDocumentAnalysis(payload) {
   const messages = rawMessages.map(message => {
     const role = String(message && message.role || "");
     const content = String(message && message.content || "");
-    if (!["system", "user", "assistant"].includes(role) || !content || content.length > MAX_MESSAGE_CHARS) {
-      throw new Error("The document-analysis request contains an invalid or oversized message.");
+    const images = Array.isArray(message && message.images) ? message.images : [];
+    const imageChars = images.reduce((sum, image) => sum + String(image || "").length, 0);
+    if (!["system", "user", "assistant"].includes(role) || !content || content.length > MAX_MESSAGE_CHARS
+      || images.length > MAX_IMAGES_PER_REQUEST
+      || images.some(image => typeof image !== "string" || !/^[A-Za-z0-9+/=]+$/.test(image) || image.length > MAX_IMAGE_BASE64_CHARS)
+      || imageChars > MAX_TOTAL_IMAGE_BASE64_CHARS || (images.length && role !== "user")) {
+      throw new Error("The document-analysis request contains an invalid, oversized or misplaced image/message payload.");
     }
-    return { role, content };
+    return { role, content, ...(images.length ? { images } : {}) };
   });
   const results = [];
   // Two specialist agents at a time limits peak RAM/VRAM use for local model servers.
