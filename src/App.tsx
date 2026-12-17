@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent, ReactNode, MouseEvent } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { BarcodeFormat, BarcodeScanner } from "@capacitor-mlkit/barcode-scanning";
 import QRCode from "qrcode";
@@ -46,6 +46,19 @@ import AxivestraSpotlight from "./AxivestraSpotlight";
 import AxivestraGlare from "./AxivestraGlare";
 import SharingCenter from "./SharingCenter";
 import { loadUIExperienceSettings, normalizeUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
+
+function jumpToSettingsSection(event: MouseEvent<HTMLAnchorElement>) {
+  const href = event.currentTarget.getAttribute("href") || "";
+  if (!href.startsWith("#")) return;
+  const target = document.getElementById(href.slice(1));
+  if (!target) return;
+  event.preventDefault();
+  window.history.replaceState(null, "", href);
+  target.scrollIntoView({
+    behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    block: "start"
+  });
+}
 
 type PropertyRecord = {
   id: string; title: string; module: string; location: string; value: string;
@@ -3157,7 +3170,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             {approvalRequests.length ? <div className="record-list">{[...approvalRequests].sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt)).map(record=><article className="record-card" key={record.id}><div className="record-symbol approval-symbol"><ClipboardCheck size={20}/></div><div className="record-main"><h3>{record.title}</h3><p>{record.area}{record.entity ? <><span>•</span>{record.entity}</> : null}</p><small>Requested by {record.requestedBy || "Unspecified"}{record.approver ? ` · Reviewer: ${record.approver}` : ""} · {new Date(record.requestedAt).toLocaleDateString("en-IN")}</small><small>Priority: {record.priority}</small>{record.rationale&&<small>Rationale: {record.rationale}</small>}{record.decisionNotes&&<small>Decision: {record.decisionNotes}</small>}</div><div className="record-side"><span className={`status-pill approval-${record.status}`}>{record.status}</span>{record.status==="pending"&&<><button className="decision-button approve" onClick={()=>decideApproval(record,"approved")}>Approve</button><button className="decision-button reject" onClick={()=>decideApproval(record,"rejected")}>Reject</button></>}<button className="delete-button" onClick={()=>deleteApproval(record.id)} aria-label="Delete approval request"><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No approval requests yet" text="Create a request to document review for a capital, credit, property, settlement or legal action." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}
           </section>}
           {active === "Sharing & Access" && <SharingCenter company={company} userId={userId || personalUserId} onSwitchWorkspace={onSwitchCompany}/>}
-          {active === "Settings" && <section className="data-panel"><div className="section-heading"><div><h2>Settings</h2><p>Manage backups, account access, cloud sync, linked devices and activity history.</p></div></div><nav className="ax-settings-jumps" aria-label="Settings sections"><a href="#settings-data">Records &amp; backups</a>{((!company && !personalUserId && onSwitchCompany) || (company && ["owner", "admin"].includes(company.role))) && <a href="#settings-access">Account &amp; access</a>}{(company || personalUserId) && <a href="#settings-cloud">Cloud sync</a>}<a href="#settings-device">Device &amp; WhatsApp</a><a href="#settings-audit">Audit history</a></nav><div className="settings-grid"><div className="settings-card" id="settings-data"><h3>Records &amp; backups</h3><p>{company ? "Business records sync through your AXIVESTRA account. Document files sync with your linked Windows PC while both devices are connected." : personalUserId ? "Personal records sync privately through your AXIVESTRA account across any signed-in phone or PC. Document file bytes remain in the local vault and are not included in personal cloud record sync." : "Your workspace records are saved locally on this device. Document file bytes are stored separately in the local vault and can be backed up from Documents."}</p><div className="ax-settings-metrics" aria-label="Workspace data summary">
+          {active === "Settings" && <section className="data-panel"><div className="section-heading"><div><h2>Settings</h2><p>Manage backups, account access, cloud sync, linked devices and activity history.</p></div></div><nav className="ax-settings-jumps" aria-label="Settings sections"><a href="#settings-data" onClick={jumpToSettingsSection}>Records &amp; backups</a>{((!company && !personalUserId && onSwitchCompany) || (company && ["owner", "admin"].includes(company.role))) && <a href="#settings-access" onClick={jumpToSettingsSection}>Account &amp; access</a>}{(company || personalUserId) && <a href="#settings-cloud" onClick={jumpToSettingsSection}>Cloud sync</a>}<a href="#settings-device" onClick={jumpToSettingsSection}>Device &amp; WhatsApp</a><a href="#settings-audit" onClick={jumpToSettingsSection}>Audit history</a></nav><div className="settings-grid"><div className="settings-card" id="settings-data"><h3>Records &amp; backups</h3><p>{company ? "Business records sync through your AXIVESTRA account. Document files sync with your linked Windows PC while both devices are connected." : personalUserId ? "Personal records sync privately through your AXIVESTRA account across any signed-in phone or PC. Document file bytes remain in the local vault and are not included in personal cloud record sync." : "Your workspace records are saved locally on this device. Document file bytes are stored separately in the local vault and can be backed up from Documents."}</p><div className="ax-settings-metrics" aria-label="Workspace data summary">
 <div className="ax-settings-metric"><span>Module records</span><strong>{properties.length.toLocaleString("en-IN")}</strong></div>
 <div className="ax-settings-metric"><span>Contacts</span><strong>{contacts.length.toLocaleString("en-IN")}</strong></div>
 <div className="ax-settings-metric"><span>WhatsApp groups</span><strong>{savedWhatsAppGroups.length.toLocaleString("en-IN")}</strong></div>
