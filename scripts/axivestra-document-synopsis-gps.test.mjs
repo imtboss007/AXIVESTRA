@@ -37,6 +37,7 @@ assert.match(intelligenceDocs, /Ollama connection, not an embedded model/, "Loca
 assert.match(androidWorkflow, /ACCESS_COARSE_LOCATION/, "Android APK workflow must add coarse location permission.");
 assert.match(androidWorkflow, /ACCESS_FINE_LOCATION/, "Android APK workflow must add fine location permission.");
 assert.match(androidWorkflow, /ACCESS_NETWORK_STATE/, "Android APK workflow must add network state permission.");
+assert.ok(androidWorkflow.includes(String.raw\`declaration + "\n    <application"\`), "Android permissions must be inserted with a real newline in the manifest.");
 
 assert.match(propertyForm, /data-testid="module-gps-capture"/, "Shared module record form must expose GPS controls.");
 assert.match(propertyForm, /const captureGps=async/, "Device GPS capture action must exist.");
