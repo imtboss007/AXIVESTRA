@@ -47,6 +47,8 @@ assert.match(documentAgentEngine, /MAX_IMAGES_PER_REQUEST/, "Image payload limit
 assert.match(uploadBlock, /250 \* 1024 \* 1024/, "The local vault must accept files up to 250 MB.");
 assert.match(uploadBlock, /500 \* 1024 \* 1024/, "The local vault must allow a 500 MB batch.");
 assert.match(uploadBlock, /xls\|xlsx/, "The vault must accept Excel spreadsheets.");
+assert.match(uploadBlock, /webp\|bmp/, "The vault must accept BMP scans.");
+assert.match(synopsis, /VISUAL-ONLY/, "Image-only office files must still be routed to visual review.");
 assert.match(synopsis, /extractPdf/, "Text PDF extraction must exist.");
 assert.match(synopsis, /extractOffice/, "DOCX/PPTX extraction must exist.");
 assert.match(synopsis, /extractTextFile/, "TXT/CSV/Markdown extraction must exist.");
