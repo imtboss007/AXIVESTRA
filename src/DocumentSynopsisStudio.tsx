@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { createWorker } from "tesseract.js";
 import * as XLSX from "xlsx";
 import { localDb } from "./lib/local-db";
-import { buildProfessionalSynopsis, chunkExtractedSources } from "./lib/document-evidence-index.mjs";
+import { buildProfessionalSynopsis, chunkExtractedSources, scoreTextLayerQuality } from "./lib/document-evidence-index.mjs";
 import { Bot, CheckSquare, FileSearch, FileText, Printer, RefreshCw, Save, Sparkles, Square, Layers, ShieldCheck } from "lucide-react";
 
 type DocumentItem = {
@@ -225,8 +225,8 @@ function enhancedOcrCanvas(source: HTMLCanvasElement) {
   return canvas;
 }
 
-function canvasJpegBase64(canvas: HTMLCanvasElement) {
-  return canvas.toDataURL("image/jpeg", 0.58).split(",")[1] || "";
+function canvasJpegBase64(canvas: HTMLCanvasElement, quality = 0.84) {
+  return canvas.toDataURL("image/jpeg", quality).split(",")[1] || "";
 }
 
 async function recognizeCanvas(worker: OcrWorker | null, canvas: HTMLCanvasElement) {
