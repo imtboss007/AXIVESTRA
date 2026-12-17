@@ -32,7 +32,9 @@
     "jszip": "^3.10.1",
     "pdfjs-dist": "^4.10.38",
     "@capacitor/geolocation": "^6.0.2",
-    "leaflet": "^1.9.4"
+    "leaflet": "^1.9.4",
+    "tesseract.js": "^7.0.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
