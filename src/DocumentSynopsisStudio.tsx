@@ -56,8 +56,11 @@ async async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: st
     throw new Error("AI endpoints cannot contain embedded credentials, query strings or fragments.");
   }
   const host = parsedEndpoint.hostname.toLowerCase();
-  const isPrivateHost = host === "localhost" || host === "127.0.0.1" || host === "[::1]"
-    || /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|127\\.)/.test(host);
+  const octets = host.split(".").map(Number);
+  const isPrivateIpv4 = octets.length === 4 && octets.every(part => Number.isInteger(part) && part >= 0 && part <= 255)
+    && (octets[0] === 10 || octets[0] === 127 || (octets[0] === 192 && octets[1] === 168)
+      || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31));
+  const isPrivateHost = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || isPrivateIpv4;
   if (parsedEndpoint.protocol !== "https:" && !(parsedEndpoint.protocol === "http:" && isPrivateHost)) {
     throw new Error("Remote AI endpoints must use HTTPS; plain HTTP is allowed only for local/private runtimes.");
   }
@@ -271,7 +274,8 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
           if (response.status < 200 || response.status >= 300) throw new Error(data.error || "The paired Windows AI gateway returned HTTP " + response.status + ".");
           payload = data;
         } else {
-          const results = await Promise.all(selectedAgents.map(async agent => {
+          type BrowserAgentResult = { role: string; provider: string; model: string; ok: boolean; answer?: string; error?: string };
+          const results: BrowserAgentResult[] = await Promise.all(selectedAgents.map(async agent => {
             try {
               const answer = await callBrowserAgent(agent, messages);
               return { role: agent.role, provider: agent.provider, model: agent.model, ok: true, answer };
@@ -283,10 +287,10 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
           payload = {
             ok: successful.length >= 2,
             message: successful.length >= 2 ? results.map(agent => agent.ok
-              ? "## " + agent.role + " — " + agent.provider + " / " + agent.model + "\n\n" + agent.answer
-              : "## " + agent.role + " — UNAVAILABLE\n\n" + agent.error).join("\n\n") : "",
+              ? "## " + agent.role + " — " + agent.provider + " / " + agent.model + "\n\n" + (agent.answer || "")
+              : "## " + agent.role + " — UNAVAILABLE\n\n" + (agent.error || "No response")).join("\n\n") : "",
             error: successful.length >= 2 ? "" : "Only " + successful.length + " of " + results.length + " AI agents responded.",
-            agents: results.map(({ answer, ...status }) => status)
+            agents: results.map(agent => ({ role: agent.role, provider: agent.provider, model: agent.model, ok: agent.ok, ...(agent.error ? { error: agent.error } : {}) }))
           };
         }
         } catch (error) {
