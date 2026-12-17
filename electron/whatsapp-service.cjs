@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const http = require("node:http");
 const os = require("node:os");
 const QRCode = require("qrcode");
+const { runMultiAgentDocumentAnalysis } = require("./document-agent-engine.cjs");
 
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_REPEAT_COUNT = 20;
@@ -1376,52 +1377,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
 
 
   async function runLocalDocumentAgent(payload) {
-    const model = String(payload && payload.model || "").trim();
-    if (!/^[a-zA-Z0-9._:/-]{1,120}$/.test(model)) throw new Error("Enter a valid local Ollama model tag.");
-    const endpoint = String(payload && payload.endpoint || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
-    let parsedEndpoint;
-    try { parsedEndpoint = new URL(endpoint); } catch (_) { throw new Error("Enter a valid local Ollama endpoint URL."); }
-    if (!["http:", "https:"].includes(parsedEndpoint.protocol)
-      || !["127.0.0.1", "localhost", "[::1]"].includes(parsedEndpoint.hostname)
-      || parsedEndpoint.username || parsedEndpoint.password || parsedEndpoint.search || parsedEndpoint.hash) {
-      throw new Error("The Windows desktop AI endpoint must be a local Ollama address such as http://127.0.0.1:11434.");
-    }
-    const messages = Array.isArray(payload && payload.messages) ? payload.messages : [];
-    if (!messages.length || messages.length > 4) throw new Error("A document-agent request must contain one to four messages.");
-    const normalized = messages.map(message => {
-      const role = String(message && message.role || "");
-      const content = String(message && message.content || "");
-      if (!["system", "user", "assistant"].includes(role) || !content || content.length > 120000) {
-        throw new Error("The document-agent request contains an invalid or oversized message.");
-      }
-      return { role, content };
-    });
-    const requestBody = {
-      model,
-      stream: false,
-      messages: normalized,
-      options: { temperature: 0.15 }
-    };
-    let response;
-    try {
-      response = await fetch(endpoint + "/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(5 * 60 * 1000)
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new Error("The Windows AI engine is not reachable at " + endpoint + ". Install and start Ollama on this PC, pull the selected model, then retry. " + message);
-    }
-    if (!response.ok) {
-      const detail = (await response.text()).slice(0, 400);
-      throw new Error("Ollama returned HTTP " + response.status + (detail ? ": " + detail : "") + ". Confirm the selected model is installed on the Windows PC.");
-    }
-    const result = await response.json();
-    const content = String(result?.message?.content || "").trim();
-    if (!content) throw new Error("Ollama returned an empty document-agent result.");
-    return { ok: true, message: content, model: String(result.model || model) };
+    return runMultiAgentDocumentAnalysis(payload);
   }
 
   async function handleBridgeRequest(request, response) {
