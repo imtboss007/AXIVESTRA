@@ -42,6 +42,8 @@ assert.match(synopsis, /makeLazyOcrWorker/, "OCR must initialize only when a sca
 assert.match(synopsis, /fastTextAgents/, "AI deep review must avoid four model calls on every text section.");
 assert.match(synopsis, /finalAuditAgents/, "Legal and cross-document specialists must consolidate the chunk results.");
 assert.match(synopsis, /visualSamplePages\(pdf\.numPages, 12\)/, "Deep visual inspection must be bounded to representative pages.");
+assert.match(synopsis, /if \(total <= limit\) return new Set\(Array\.from\(\{ length: total \}/, "All page images must be reviewed when a PDF has twelve pages or fewer.");
+assert.match(synopsis, /Math\.round\(index \* \(total - 1\) \/ \(limit - 1\)\)/, "Larger PDFs must sample evenly across the full page range.");
 assert.match(synopsis, /setVisualReview\] = useState\(true\)/, "AI page-image review must be enabled by default for the deep-review action.");
 assert.match(synopsis, /Include AI page-image analysis · ON/, "The user must see that visual analysis is enabled.");
 assert.match(synopsis, /offset \+= 4/, "Visual analysis must batch up to four page images per request.");
