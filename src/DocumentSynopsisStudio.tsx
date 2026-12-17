@@ -574,7 +574,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     setResult("");
     setSourceReport("");
     setAgentSummary("");
-    setProgress("Starting multilingual page OCR…");
+    setProgress("Preparing selected documents…");
     setRunLabel(mode === "synopsis" ? "Multi-AI combined synopsis" : "Multi-AI selected-file analysis");
     const extractedForFallback: ExtractedSource[] = [];
     const failuresForFallback: string[] = [];
@@ -772,7 +772,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         }
       }
 
-      const offlineIndex = buildOfflineEvidenceReport(extracted, failures);
+      const offlineIndex = buildProfessionalSynopsis(extracted, failures);
       const aiReport = textReports.length || visualReports.length
         ? "# AXIVESTRA OCR + MULTI-AI DOCUMENT REVIEW\n\n"
           + "Read " + extracted.length + " selected file(s); processed " + chunks.length + " text chunk(s) and " + totalVisualBatches + " visual page batch(es). "
@@ -783,7 +783,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         key + ": " + (agentSuccesses.get(key) || 0) + " run(s) passed"
           + ((agentFailures.get(key) || 0) ? ", " + agentFailures.get(key) + " run(s) unavailable" : "")
       ).join("\n");
-      setAgentSummary(summary || "No AI model responded. Local OCR/text extraction and the offline evidence index are shown below.");
+      setAgentSummary(summary || "No AI model responded. The local source synopsis remains available.");
       setResult((aiReport ? aiReport + "\n\n---\n\n" : "") + offlineIndex);
       const totalOcrPages = extracted.reduce((sum, source) => sum + (source.ocrPages || 0), 0);
       const totalVisualPages = extracted.reduce((sum, source) => sum + (source.visualPages || []).length, 0);
@@ -804,7 +804,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         setAgentError("Some text or visual batches did not receive two specialist responses. OCR and other completed findings are retained. " + lastError);
         onNotice("Partial multi-AI review and OCR evidence index generated.");
       } else {
-        onNotice("Multilingual OCR, visual page review and five-specialist document analysis completed.");
+        onNotice("Two-specialist AI text review and optional visual page review completed.");
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
