@@ -31,7 +31,7 @@ A multi-AI result is accepted only when at least two distinct provider/endpoint/
 - **OpenAI-compatible endpoint** — configurable local runtimes and HTTPS model gateways that implement `/v1/chat/completions`. Hosted endpoints may require their own API key; the app does not provide or promise a free hosted model. API keys are used in memory for the current session and are not saved in browser storage.
 - Remote plain-HTTP endpoints are rejected. Plain HTTP is permitted only for loopback/private-network services. Ollama is restricted to local/private-network endpoints. Do not expose local model servers directly to the public internet.
 
-For desktop, the Electron companion performs model requests outside the renderer. Android can use the authenticated paired Windows companion. A browser-only deployment calls its configured model endpoints directly, so browser CORS rules and endpoint reachability still apply.
+For desktop, the Electron companion performs model requests outside the renderer. Android can use the authenticated paired Windows companion. A browser-only deployment calls its configured model endpoints directly, so browser CORS rules and endpoint reachability still apply. The desktop orchestrator runs at most two specialist agents concurrently and sends `keep_alive: 0` for Ollama chat requests, asking the local server to unload each model after its response to limit memory pressure.
 
 ### Large-file handling and offline evidence mode
 
