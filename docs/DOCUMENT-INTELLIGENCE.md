@@ -22,6 +22,8 @@ A large searchable 500-page PDF is processed as text rather than 500 page images
 
 **AI deep review** is a separate, slower step after the local synopsis. It uses larger source sections of up to **100,000 characters** to reduce repeated model requests.
 
+At least **two distinct configured models** are required for the multi-AI text and consolidation passes. The fast local synopsis does not need any model connection.
+
 - Two core text specialists read each source section: document identity/fact extraction and financial/numerical audit.
 - Two further specialists run once on the accumulated findings: legal/obligation review and cross-document contradiction audit.
 - The visual review checkbox is optional. When enabled, the PDF extractor retains up to 12 representative page images (beginning, quarter points, middle and end) for a separate vision-language model pass. It examines handwriting, stamps, seals, signatures, tables, charts, QR/barcodes, diagrams, shapes and layout. It is a sample-based visual spot-check, not a claim that every image on every page was inspected.
