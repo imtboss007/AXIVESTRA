@@ -70,8 +70,8 @@ assert.match(synopsis, /Legacy \.doc extraction is not enabled/, "Unsupported le
 assert.match(synopsis, /downloadMarkdown/, "Synopsis Markdown export must exist.");
 assert.match(synopsis, /window\.print\(\)/, "Synopsis print/PDF flow must exist.");
 assert.match(intelligenceDocs, /Two core text specialists/, "Four text and one visual specialist must be documented.");
-assert.match(intelligenceDocs, /Tesseract\.js OCR/, "Multilingual local OCR must be documented.");
-assert.match(intelligenceDocs, /Qwen2\.5-VL/, "Local vision-language analysis must be documented.");
+assert.match(intelligenceDocs, /OCR worker is lazy-loaded/, "OCR must be loaded only for scanned pages.");
+assert.match(intelligenceDocs, /qwen2\.5vl:3b/, "Local vision-language analysis must be documented.");
 assert.match(intelligenceDocs, /250 MB per file/, "The increased per-file vault limit must be documented.");
 assert.match(intelligenceDocs, /XLSX/, "Spreadsheet parsing must be documented.");
 assert.match(intelligenceDocs, /two distinct models/, "Multi-AI minimum must be documented.");
