@@ -470,6 +470,15 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
 
   const allSelected = documents.length > 0 && documents.every(document => selectedIds.includes(document.id));
   const selectedDocuments = useMemo(() => documents.filter(document => selectedIds.includes(document.id)), [documents, selectedIds]);
+  const androidVisionPairingRequired = useMemo(() => {
+    if (Capacitor.getPlatform() !== "android" || (companionHost.trim() && companionToken.trim())) return false;
+    return agents.some(agent => {
+      try {
+        const host = new URL(agent.endpoint).hostname.toLowerCase();
+        return ["127.0.0.1", "localhost", "[::1]"].includes(host);
+      } catch { return false; }
+    });
+  }, [agents, companionHost, companionToken]);
 
   const toggleAll = () => setSelectedIds(allSelected ? [] : documents.map(document => document.id));
   const toggleOne = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
@@ -936,6 +945,12 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         <span className="document-agent-file-name"><strong>{item.name}</strong><small>{item.category} · {formatBytes(item.sizeBytes)}{item.property ? " · " + item.property : ""}</small></span>
       </label>)}
     </div> : <p className="document-agent-empty">Add documents above to activate source selection and analysis.</p>}
+    {androidVisionPairingRequired && visualReview && <div className="document-agent-connection-warning" role="status">
+      <ShieldCheck size={17}/>
+      <span><strong>Windows vision companion is not connected</strong>
+        <small>This Android device cannot reach Ollama at 127.0.0.1:11434 on your PC. Fast local OCR still works, but AI page-image analysis will not run until the authenticated Windows companion is paired or a reachable private-network/HTTPS model endpoint is configured.</small>
+      </span>
+    </div>}
     <label className="document-agent-visual-toggle">
       <input type="checkbox" checked={visualReview} disabled={busy} onChange={event => setVisualReview(event.target.checked)}/>
       <span><strong>Include AI page-image analysis · ON</strong><small>AI deep review inspects up to 12 representative PDF pages or selected images for handwriting, seals, stamps, tables, charts, signatures and layout. This requires the configured vision model. The fast local synopsis remains text/OCR-only.</small></span>
