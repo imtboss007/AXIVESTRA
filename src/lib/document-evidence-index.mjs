@@ -23,7 +23,7 @@ const DOCUMENT_TYPE_RULES = [
 
 const PAGE_HEADER_PATTERN = /(?:^|\n)PAGE\s+(\d+)\s+\[([^\]]*)\]\s*\n/gi;
 const OCR_CONFIDENCE_PATTERN = /(?:ocr[^%\n]{0,35})?confidence\s*[:=]?\s*(\d{1,3})\s*%/i;
-const TEXT_QUALITY_PATTERN = /text quality\s*[:=]?\s*(\d{1,3})/i;
+const TEXT_QUALITY_PATTERN = /embedded text quality\s*[:=]?\s*(\d{1,3})/i;
 const IDENTITY_TYPE_PATTERN = /aadhaar|uidai|pan card|income-tax identity/i;
 const FINANCIAL_TYPE_PATTERN = /bank statement|profit|balance sheet|income-tax return|loan|invoice|cheque/i;
 
@@ -91,7 +91,7 @@ export function parseSourcePages(content) {
     const reasons = [];
     if (!body || /^\[(?:No text|No readable text)/i.test(body)) reasons.push("no readable page text");
     if (confidence !== null && confidence < 60) reasons.push("OCR confidence " + confidence + "% is below the 60% trust threshold");
-    if (textQuality !== null && textQuality < 65) reasons.push("embedded text quality " + textQuality + "/100 is below the trust threshold");
+    if (method === "selectable PDF text" && textQuality !== null && textQuality < 65) reasons.push("embedded text quality " + textQuality + "/100 is below the trust threshold");
     pages.push({
       page: Number(match[1]),
       method,
