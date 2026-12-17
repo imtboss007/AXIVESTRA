@@ -364,7 +364,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
 
   return <section className="document-agent-studio">
     <div className="document-agent-heading">
-      <div><span className="section-kicker">DOCUMENT INTELLIGENCE · SOURCE-BOUND AI</span><h2><Bot size={20}/> Synopsis & analysis agent</h2>
+      <div><span className="section-kicker">DOCUMENT INTELLIGENCE · SOURCE-BOUND AI</span><h2><Bot size={20}/> Multi-agent document analysis</h2>
         <p>Select only the files to analyze, or select all saved files for one combined synopsis. Original vault files are never changed.</p></div>
       <span className="document-agent-count">{selectedIds.length} / {documents.length} selected</span>
     </div>
