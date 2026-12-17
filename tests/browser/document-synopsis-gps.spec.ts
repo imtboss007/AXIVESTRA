@@ -31,9 +31,9 @@ for (const mobile of [false, true]) {
     const nav = await openPrimaryNavigation(page, mobile);
     await nav.getByRole("button", { name: "Synopsis Creator" }).click();
     await expect(page.getByRole("heading", { name: "Synopsis Creator", level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Multi-agent document analysis", level: 2 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Analyze selected files" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Create combined synopsis" })).toBeDisabled();
+    await expect(page.getByRole("heading", { name: "Document intelligence & synopsis", level: 2 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "AI deep review" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Create combined synopsis · fast" })).toBeDisabled();
     await expect(page.getByText(/Add documents above to activate source selection and analysis/)).toBeVisible();
   });
 
