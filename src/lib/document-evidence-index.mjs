@@ -56,6 +56,97 @@ function collect(text, pattern, limit = 100) {
   return found;
 }
 
+export function buildProfessionalSynopsis(sources, failures = []) {
+  const lines = [
+    "# Professional document synopsis",
+    "",
+    "Prepared by AXIVESTRA from the selected original vault files. Source documents are not modified.",
+    ""
+  ];
+  let totalPages = 0;
+  let totalChars = 0;
+  let totalOcrPages = 0;
+  for (const source of sources) {
+    const content = String(source.content || "");
+    const category = classifyDocumentType(source);
+    const dates = collect(content, DATE_PATTERN, 200);
+    const amounts = collect(content, AMOUNT_PATTERN, 250);
+    const parties = collect(content, PARTY_LABEL_PATTERN, 120);
+    totalPages += Number(source.pages) || 0;
+    totalChars += content.length;
+    totalOcrPages += Number(source.ocrPages) || 0;
+    lines.push("## " + source.name);
+    lines.push("");
+    lines.push("**Likely document type:** " + category.type + "  ");
+    lines.push("**Classification confidence:** " + category.confidence + "  ");
+    lines.push("**File format:** " + source.kind + " · **Pages/sheets:** " + (source.pages || "Not supplied") + " · **Extracted characters:** " + content.length.toLocaleString("en-IN"));
+    if (category.evidence && category.evidence.length) lines.push("**Classification cues:** " + category.evidence.join(", "));
+    lines.push("");
+    lines.push("### Executive synopsis");
+    if (dates.length || amounts.length || parties.length) {
+      lines.push("The selected source contains " + dates.length + " detectable date strings, "
+        + amounts.length + " monetary strings and " + parties.length + " labelled party/entity entries. "
+        + "The likely document category is " + category.type + ". Individual entries below retain their source-page references where available.");
+    } else {
+      lines.push("The source was opened, but the local extraction did not identify enough reliable text to prepare a substantive synopsis. Check whether this is a scanned file, whether OCR was available, and whether the source pages are legible.");
+    }
+    lines.push("");
+    lines.push("### Parties and entities");
+    if (parties.length) {
+      for (const item of parties.slice(0, 20)) lines.push("- " + item.value + (item.page ? " · page " + item.page : "") + " — " + item.excerpt);
+    } else lines.push("- No clearly labelled party fields were detected by the local scan.");
+    lines.push("");
+    lines.push("### Important dates");
+    if (dates.length) {
+      for (const item of dates.slice(0, 25)) lines.push("- " + item.value + (item.page ? " · page " + item.page : "") + " — " + item.excerpt);
+    } else lines.push("- No date strings were detected.");
+    lines.push("");
+    lines.push("### Financial figures");
+    if (amounts.length) {
+      for (const item of amounts.slice(0, 30)) lines.push("- " + item.value + (item.page ? " · page " + item.page : "") + " — " + item.excerpt);
+    } else lines.push("- No rupee/currency or lakh/crore figures were detected by the local pattern scan.");
+    lines.push("");
+    lines.push("### Review points");
+    if (/aadhaar|aadhar|uidai/i.test(category.type)) {
+      lines.push("- Check the name, masked/unmasked identifier, date of birth and address against the original card. Do not treat OCR as identity verification.");
+    } else if (/PAN/i.test(category.type)) {
+      lines.push("- Check the PAN characters and holder name against the original card; OCR can confuse letters and digits.");
+    } else if (/GST/i.test(category.type)) {
+      lines.push("- Check GSTIN, legal/trade name, registration status/date and return period against the original record.");
+    } else if (/Bank statement/i.test(category.type)) {
+      lines.push("- Reconcile opening balance, closing balance, transaction dates, debit/credit columns and running balance against the original statement.");
+    } else if (/Sale deed|Gift deed|Encumbrance/i.test(category.type)) {
+      lines.push("- Verify parties, property schedule, survey/khata identifiers, consideration, execution/registration dates, stamp/registration references and schedules against the original deed.");
+    } else if (/Profit|Balance sheet|Income-tax/i.test(category.type)) {
+      lines.push("- Verify reporting period, accounting units, totals, tax figures, signatures and schedules against the original financial statement.");
+    } else {
+      lines.push("- Confirm the document type and important fields against the original source before relying on the extracted text.");
+    }
+    lines.push("");
+    lines.push("---");
+    lines.push("");
+  }
+  lines.push("## Combined source coverage");
+  lines.push("");
+  lines.push("- **Files read:** " + sources.length);
+  lines.push("- **Pages/sheets reported:** " + totalPages);
+  lines.push("- **Extracted characters:** " + totalChars.toLocaleString("en-IN"));
+  lines.push("- **Pages processed by OCR:** " + totalOcrPages);
+  lines.push("- **Processing:** selectable text is extracted directly; OCR is invoked only for pages without a usable text layer.");
+  lines.push("");
+  lines.push("## Important limitations");
+  lines.push("");
+  lines.push("- This is a fast, deterministic source synopsis. It is not an AI legal opinion, document-authentication result, proof of payment or proof that a signature/seal is genuine.");
+  lines.push("- OCR can confuse similar letters/digits, especially in PANs, Aadhaar numbers, cheque numbers, dates and financial tables. Verify exact characters and amounts against the page image.");
+  lines.push("- A missing match means the local pattern scan did not recognise the item; it does not prove that the item is absent from the original file.");
+  if (failures.length) {
+    lines.push("");
+    lines.push("## Files not fully read");
+    for (const failure of failures) lines.push("- " + failure);
+  }
+  return lines.join("\n");
+}
+
 export function chunkExtractedSources(sources, maxChars = 24000) {
   if (!Number.isInteger(maxChars) || maxChars < 1000) throw new Error("Chunk size must be at least 1,000 characters.");
   const chunks = [];
