@@ -13,7 +13,7 @@ type DocumentItem = {
 };
 type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; onNotice: (message: string) => void };
 type VisualPage = { page: number; imageBase64: string; ocrText: string };
-type ExtractedSource = { name: string; content: string; pages: number; kind: string; ocrPages?: number; visualPages?: VisualPage[] };
+type ExtractedSource = { name: string; content: string; pages: number; kind: string; vaultCategory?: string; ocrPages?: number; visualPages?: VisualPage[] };
 type OcrWorker = Awaited<ReturnType<typeof createWorker>>;
 type AgentMessage = { role: string; content: string; images?: string[] };
 type AgentProvider = "ollama" | "openai-compatible";
@@ -534,6 +534,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
             false,
             message => setProgress(item.name + " · " + message)
           );
+          source.vaultCategory = item.category;
           extracted.push(source);
           cacheSource(key, source);
         } catch (error) {
@@ -609,6 +610,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
             visualReview,
             message => setProgress(item.name + " · " + message)
           );
+          extracted.vaultCategory = item.category;
           extractedForFallback.push(extracted);
           cacheSource(key, extracted);
         } catch (error) {
