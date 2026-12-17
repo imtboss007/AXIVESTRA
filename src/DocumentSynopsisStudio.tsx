@@ -178,19 +178,33 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         options: { temperature: 0.15 }
       };
       const usePairedPc = Boolean(companionHost.trim() && companionToken.trim());
-      const pointsToPhoneLoopback = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(endpointBase);
+      const pointsToPhoneLoopback = /^https?:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/i.test(endpointBase);
       if (!usePairedPc && /Android/i.test(navigator.userAgent) && pointsToPhoneLoopback) {
         throw new Error("127.0.0.1 points to this Android phone, not your Windows PC. Pair this phone with Windows from WhatsApp Automation, then the document agent will use Ollama on that PC. A separate phone-only AI runtime is not bundled yet.");
       }
-      let payload: { message?: string | { content?: string }; error?: string };
+      let payload: { message?: string | { content?: string }; error?: string; ok?: boolean };
+      const desktopApi = (window as Window & {
+        estateflowWhatsApp?: {
+          runDocumentAgent?: (request: { endpoint: string; model: string; messages: Array<{ role: string; content: string }> }) =>
+            Promise<{ ok?: boolean; message?: string; error?: string; model?: string }>;
+        };
+      }).estateflowWhatsApp;
+      const useDesktopIpc = !usePairedPc && typeof desktopApi?.runDocumentAgent === "function";
       const aiUrl = usePairedPc
-        ? companionHost.replace(/\/+$/, "") + "/api/ai/document-agent"
+        ? companionHost.replace(/\\/+$/, "") + "/api/ai/document-agent"
         : endpointBase + "/api/chat";
       const headers = {
         "Content-Type": "application/json",
         ...(usePairedPc ? { "X-EstateFlow-Token": companionToken } : {})
       };
-      if (usePairedPc && Capacitor.getPlatform() === "android") {
+      if (useDesktopIpc) {
+        // Electron's main process calls local Ollama, avoiding renderer CORS restrictions.
+        payload = await desktopApi!.runDocumentAgent!({
+          endpoint: endpointBase,
+          model: model.trim(),
+          messages: requestBody.messages
+        });
+      } else if (usePairedPc && Capacitor.getPlatform() === "android") {
         const response = await CapacitorHttp.post({ url: aiUrl, headers, data: requestBody, connectTimeout: 30000, readTimeout: 300000 });
         const data = typeof response.data === "string"
           ? JSON.parse(response.data) as typeof payload
@@ -216,6 +230,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         payload = await response.json() as typeof payload;
       }
       if (payload.error) throw new Error(payload.error);
+      if (payload.ok === false) throw new Error("The local document agent rejected the request.");
       const text = String(typeof payload.message === "string" ? payload.message : payload.message?.content || "").trim();
       if (!text) throw new Error("The AI service returned an empty answer.");
       setResult(text);
