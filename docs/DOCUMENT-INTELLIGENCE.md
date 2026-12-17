@@ -2,9 +2,44 @@
 
 ## Multi-file vault intake
 
-The Documents workspace accepts a multi-file selection from the device. Each file is validated before the batch is stored in the local IndexedDB vault. The current limits are 25 MB per file, 100 MB per batch and 100 files per selection. A batch containing an invalid file is rejected as a whole; existing vault documents are not modified.
+The Documents workspace accepts a multi-file selection from the device. Each file is validated before the batch is saved in the local IndexedDB vault. The configured intake ceiling is **250 MB per file, 500 MB per selection and 100 files per selection**. These are product limits, not a guarantee of available device storage: browser/Android IndexedDB quotas, free disk space and memory can still impose a lower practical limit. A storage-quota failure is reported without replacing existing vault records.
 
-Supported intake formats: PDF, JPEG, PNG, WebP, DOC, DOCX, PPTX, TXT, CSV and Markdown. The AI text extractor currently supports text-based PDF, DOCX, PPTX, TXT, CSV and Markdown. Legacy DOC and image OCR are not yet supported by the analyzer. Scanned PDFs without a text layer are reported as unreadable rather than falsely summarized.
+Supported intake formats: PDF, JPEG, PNG, WebP, BMP, DOC, DOCX, PPTX, XLS, XLSX, TXT, CSV and Markdown. File bytes remain in the local vault and do not automatically sync to another device. Download or separately back up important files before changing or clearing devices.
+
+## OCR, page rendering and image understanding
+
+- **Text PDFs:** read the selectable text layer and retain page references.
+- **Scanned/image-only PDFs:** render every page, run local Tesseract.js OCR, and retain a compressed page image for the vision specialist. Pages without legible OCR remain visibly marked rather than being described as successfully read.
+- **Image files:** JPEG, PNG, WebP and BMP are OCR-processed and passed to visual review.
+- **DOCX/PPTX:** extract document/slide text and inspect supported embedded raster images.
+- **XLS/XLSX:** read worksheet names, rows and displayed cell values so bank statements, ledgers, P&L and balance-sheet workbooks can be analyzed.
+- **Language profile:** default OCR languages are English, Kannada and Hindi (eng+kan+hin). The user can add Tesseract language codes such as tam, tel, mal, ben, guj and mar in the OCR language field. Language models are downloaded/cached by the OCR runtime as required. OCR runs on the device; page-image data is sent to an AI endpoint only when that visual-AI request is made.
+
+A document category classifier looks for source and filename cues such as Aadhaar/UIDAI, PAN, GST registration/returns, sale deed, gift deed, encumbrance certificate, bank statement, ITR, profit-and-loss statement, balance sheet, loan sanction, loan agreement, rent/lease agreement, cheque and invoice. The result is a **likely category for navigation**, not proof of authenticity or legal status.
+
+## AI specialists and visual review
+
+The source-selected workflow uses five specialist roles:
+
+1. **Document identity and fact extraction** — parties, names, identifiers, dates, references and source locations.
+2. **Financial and numerical audit** — amounts, currency, taxes, interest, payments, balances, worksheet totals and calculation inputs.
+3. **Legal and obligation review** — instrument type, parties, clauses, rights, warranties, conditions, deadlines, signatures and legal references.
+4. **Cross-document contradiction audit** — inconsistent names, dates, amounts, account/property identifiers, versions, duplicates and missing evidence.
+5. **Visual document and layout analysis** — page images, handwriting, tables, columns, stamps, seals, signatures, checkboxes, logos, QR/barcodes, diagrams, charts, maps, photographs, orientation and regional scripts.
+
+Text analysis runs in bounded 18,000-character source chunks. The vision specialist receives at most two compressed page images per request with matching OCR text and page numbers. Local model execution is limited to two agents at a time and Ollama is asked to unload each model after its response to limit memory pressure. At least two distinct model configurations must respond before a result is labelled multi-AI.
+
+For local visual analysis, the default vision model is qwen2.5vl:3b through Ollama. The current Ollama model catalogue specifies Ollama 0.7.0 or later for Qwen2.5-VL. The four text agents retain their separate model settings. Install only the model weights you intend to use; missing models produce the exact ollama pull command.
+
+On Windows desktop, AXIVESTRA checks for local Ollama, attempts to start it when available on PATH, and checks installed model tags. On Android, OCR runs on the device. To use the local PC vision model from Android, pair the authenticated Windows companion; the app must not assume that Android's 127.0.0.1 is the PC. Secure HTTPS OpenAI-compatible vision endpoints are also supported. Such an endpoint receives the page images and extracted document content; use a local/private endpoint for sensitive identity, banking and legal files unless you explicitly authorize remote processing. API keys are session-only and are not written to browser storage.
+
+## Offline evidence mode and safeguards
+
+When AI is unavailable, AXIVESTRA still produces a deterministic evidence index from extracted text and OCR. It reports source inventory, likely document category, pages and OCR coverage, dates, monetary strings, labelled parties, important terms and repeated source strings. It does not claim that text or signatures are genuine or that an amount is paid/due. Repeated strings do not prove that two records concern the same transaction.
+
+The generated report can be downloaded as Markdown or printed/saved as PDF. Findings retain filename, PDF page, slide or worksheet references where available. OCR may misread low-resolution scans, handwriting, stamps, regional scripts and numeric characters; low-confidence readings must be checked against the original page image. The visual model can describe appearance and visible marks, but does not authenticate identity documents, signatures, seals or legal instruments.
+
+Legacy binary .doc is still unsupported; save it as DOCX or PDF before analysis.
 
 ## Standalone Synopsis Creator and source-selected AI analysis
 
