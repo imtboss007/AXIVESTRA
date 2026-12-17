@@ -49,7 +49,7 @@ assert.match(synopsis, /androidLoopbackMisconfigured/, "Android loopback AI conf
 assert.match(synopsis, /Create combined synopsis · fast/, "The fast synopsis must be the primary document action.");
 assert.match(synopsis, /AI deep review/, "The slower multi-model review must remain a separate action.");
 assert.match(synopsis, /openai-compatible/, "The analyzer must support OpenAI-compatible providers as well as Ollama.");
-assert.match(synopsis, /buildOfflineEvidenceReport/, "An offline source evidence index must be available without an AI server.");
+assert.match(synopsis, /buildProfessionalSynopsis/, "A professional local synopsis must be available without an AI server.");
 assert.match(synopsis, /chunkExtractedSources/, "All extracted document text must be chunked and retained.");
 assert.match(synopsis, /distinct provider\/endpoint\/model configurations/, "Multi-AI mode must require distinct model configurations.");
 assert.doesNotMatch(synopsis, /MAX_SOURCE_CHARS|Source text clipped because the analysis context limit was reached/, "The previous 90,000-character silent clipping path must be removed.");
