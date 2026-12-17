@@ -819,9 +819,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       setAgentError(message);
       onNotice("AI setup or analysis failed. Local OCR/evidence results were preserved where available.");
     } finally {
-      if (ocrWorker) {
-        try { await ocrWorker.terminate(); } catch { /* OCR worker may already have terminated after extraction. */ }
-      }
+      await ocr.terminate();
       setProgress("");
       setBusy(false);
     }
