@@ -1547,7 +1547,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setDocumentNotes(""); setDocumentExpiry(""); setDocumentContact("");
       setNotice(chosen.length + " document" + (chosen.length === 1 ? "" : "s") + " saved to this device's vault. Select files below for analysis or a combined synopsis.");
     } catch (error) {
-      setNotice("Document batch could not be saved. Existing vault files were preserved: " + (error instanceof Error ? error.message : String(error)));
+      const detail = error instanceof Error ? error.message : String(error);
+      const quotaExceeded = (error instanceof DOMException && error.name === "QuotaExceededError")
+        || /quota|storage full|disk full|not enough space/i.test(detail);
+      setNotice(quotaExceeded
+        ? "This device does not have enough local storage for the selected document batch. No existing vault files were replaced. Free device/app storage or select fewer/smaller files, then retry. The 250 MB per-file limit is a maximum intake size, not a guarantee that this device can store a file that large."
+        : "Document batch could not be saved. Existing vault files were preserved: " + detail);
     } finally { setUploadingDocument(false); }
   };
 
