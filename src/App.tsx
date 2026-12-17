@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode, MouseEvent } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import { BarcodeFormat, BarcodeScanner } from "@capacitor-mlkit/barcode-scanning";
 import QRCode from "qrcode";
 import {
@@ -10,6 +11,8 @@ import {
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
+import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import { OverviewCommandDeck, ContactsRelationshipSnapshot, FinancialsFlowPanel } from "./WorkspaceInsightPanels";
 import IntentCanvas from "./IntentCanvas";
@@ -39,9 +42,10 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, FolderPlus, Share2
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, FileSearch, FolderPlus, Share2
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
+import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
 import AxivestraSpotlight from "./AxivestraSpotlight";
 import AxivestraGlare from "./AxivestraGlare";
 import SharingCenter from "./SharingCenter";
@@ -163,6 +167,7 @@ const navigation = [
   { name: "Client & Deal Hub", icon: Handshake },
   { name: "Financials", icon: Calculator },
   { name: "Documents", icon: FileText },
+  { name: "Synopsis Creator", icon: FileSearch },
   { name: "Sharing & Access", icon: Share2 },
   { name: "Schedule & Tasks", icon: CalendarClock },
   { name: "Risk & Compliance", icon: ShieldCheck },
