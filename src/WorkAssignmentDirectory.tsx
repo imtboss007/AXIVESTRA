@@ -87,13 +87,15 @@ export default function WorkAssignmentDirectory({ tasks, modules, properties, to
       const known = contactsafeName(raw);
       if (known) { person = known; description = raw.slice(known.length).replace(/^[,\\s:—–-]+/, "").trim(); }
     }
+    person = people.find(name => name.trim().toLocaleLowerCase() === person.trim().toLocaleLowerCase()) || person.trim();
     if (!person || !description) { setQuickError('Try “Assign Ravi to complete the VMC fixture drawing” or “Ravi — VMC fixture drawing”.'); return; }
     let due = today;
-    const dueMatch = description.match(/\\bby\\s+(today|tomorrow|\\d{4}-\\d{2}-\\d{2})\\b/i);
+    const dueMatch = description.match(/\\bby\\s+(today|tomorrow|\\d{4}-\\d{2}-\\d{2}|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b/i);
     if (dueMatch) {
       if (/^tomorrow$/i.test(dueMatch[1])) { const d = new Date(today + "T12:00:00"); d.setDate(d.getDate()+1); due = d.toISOString().slice(0,10); }
       else if (/^today$/i.test(dueMatch[1])) due = today;
-      else due = dueMatch[1];
+      else if (/^\\d{4}-\\d{2}-\\d{2}$/.test(dueMatch[1])) due = dueMatch[1];
+      else { const weekdays = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]; const target = weekdays.findIndex(day => day.toLowerCase() === dueMatch[1].toLowerCase()); const d = new Date(today + "T12:00:00"); let delta = (target - d.getDay() + 7) % 7; if (delta === 0) delta = 7; d.setDate(d.getDate()+delta); due = d.toISOString().slice(0,10); }
       description = description.replace(dueMatch[0], "").trim();
     }
     const linked = properties.find(item => item.id === linkedRecordId);
