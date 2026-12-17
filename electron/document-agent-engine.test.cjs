@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { runMultiAgentDocumentAnalysis } = require("./document-agent-engine.cjs");
+const { runMultiAgentDocumentAnalysis, ensureOllamaModel } = require("./document-agent-engine.cjs");
 
 const agents = [
   { id: "facts", role: "Document identity & fact extraction", provider: "ollama", endpoint: "http://127.0.0.1:11434", model: "qwen2.5:7b" },
@@ -20,9 +20,13 @@ function response(content, status = 200) {
   const originalFetch = global.fetch;
   try {
     const requested = [];
-    global.fetch = async (url, options) => {
-      requested.push({ url, body: JSON.parse(options.body) });
-      return response(JSON.stringify({ message: { content: "Independent source review from " + JSON.parse(options.body).model } }));
+    global.fetch = async (url, options = {}) => {
+      if (String(url).endsWith("/api/tags")) {
+        return response(JSON.stringify({ models: agents.map(agent => ({ name: agent.model })) }));
+      }
+      const body = JSON.parse(options.body);
+      requested.push({ url, body });
+      return response(JSON.stringify({ message: { content: "Independent source review from " + body.model } }));
     };
     const completed = await runMultiAgentDocumentAnalysis({ agents, messages });
     assert.equal(completed.ok, true);
@@ -34,7 +38,8 @@ function response(content, status = 200) {
     assert.match(completed.message, /Cross-document contradiction audit/);
 
     let call = 0;
-    global.fetch = async (url, options) => {
+    global.fetch = async (url, options = {}) => {
+      if (String(url).endsWith("/api/tags")) return response(JSON.stringify({ models: agents.map(agent => ({ name: agent.model })) }));
       call += 1;
       if (call === 2) throw new Error("model unavailable");
       return response(JSON.stringify({ message: { content: "review " + call } }));
@@ -45,7 +50,8 @@ function response(content, status = 200) {
     assert.equal(partial.agents.filter(agent => !agent.ok).length, 1);
 
     call = 0;
-    global.fetch = async () => {
+    global.fetch = async (url) => {
+      if (String(url).endsWith("/api/tags")) return response(JSON.stringify({ models: agents.map(agent => ({ name: agent.model })) }));
       call += 1;
       return call === 1
         ? response(JSON.stringify({ message: { content: "single result" } }))
@@ -70,6 +76,9 @@ function response(content, status = 200) {
       }),
       /must use HTTPS/
     );
+    global.fetch = async () => response(JSON.stringify({ models: [{ name: "qwen2.5:7b" }] }));
+    await assert.rejects(ensureOllamaModel(agents[1]), /Model deepseek-r1:8b is not installed.*ollama pull deepseek-r1:8b/);
+
     console.log("Multi-agent document engine (parallel specialists, partial failures, distinct-model gate and endpoint safety): PASS");
   } finally {
     global.fetch = originalFetch;
