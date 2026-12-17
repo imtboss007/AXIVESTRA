@@ -19,6 +19,7 @@ export type WorkAssignmentTask = {
   assignedTo?: string;
   moduleName?: string;
   priority?: "Low" | "Normal" | "High" | "Urgent";
+  nextAction?: string;
 };
 
 type Props = {
