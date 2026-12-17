@@ -45,8 +45,8 @@ for (const mobile of [false, true]) {
     await expect(dialog.getByRole("button", { name: "Open map & choose address" })).toBeVisible();
     await dialog.getByRole("button", { name: "Open map & choose address" }).click();
     await expect(dialog.locator(".ax-record-map")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Use current location" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Cancel" }).first().click();
+    await expect(dialog.getByRole("button", { name: "Use my location" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Close map" }).first().click();
   });
 
   test(`${mode}: Work Assignment Directory opens the existing task workflow`, async ({ page }, testInfo) => {
@@ -55,7 +55,7 @@ for (const mobile of [false, true]) {
     await nav.getByRole("button", { name: "Work Assignment Directory" }).click();
     await expect(page.getByRole("heading", { name: "Work Assignment Directory", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Know exactly what was assigned/ })).toBeVisible();
-    await page.getByRole("button", { name: "New assignment" }).click();
+    await page.locator(".ax-work-directory__hero").getByRole("button", { name: "New assignment" }).click();
     const dialog = page.getByRole("dialog", { name: "Schedule a one-time task" });
     await expect(dialog.getByLabel(/Assigned to \(person's name\)/)).toBeVisible();
     await expect(dialog.getByLabel("AXIVESTRA module")).toBeVisible();
