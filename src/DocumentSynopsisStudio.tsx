@@ -45,7 +45,7 @@ function loadAgentSettings(): AiAgent[] {
   } catch { return DEFAULT_AGENTS; }
 }
 
-async async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; content: string }>) {
+async function callBrowserAgent(agent: AiAgent, messages: Array<{ role: string; content: string }>) {
   const system = messages.find(message => message.role === "system")?.content || "You are an evidence-first document analyst.";
   const user = messages.find(message => message.role === "user")?.content || "";
   const roleSystem = system + "\n\nSPECIALIST ROLE: " + agent.role + "\n" + AGENT_GUIDANCE[agent.role]
