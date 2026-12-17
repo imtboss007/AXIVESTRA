@@ -159,7 +159,7 @@ async function callAgent(agent, messages) {
     const headers = { "Content-Type": "application/json" };
     if (agent.provider === "ollama") {
       url = agent.endpoint + "/api/chat";
-      body = { model: agent.model, stream: false, messages, options: { temperature: 0.1 } };
+      body = { model: agent.model, stream: false, messages, options: { temperature: 0.1 }, keep_alive: 0 };
     } else {
       url = /\/chat\/completions$/i.test(agent.endpoint)
         ? agent.endpoint
@@ -209,17 +209,23 @@ async function runMultiAgentDocumentAnalysis(payload) {
     }
     return { role, content };
   });
-  const results = await Promise.all(agents.map(async agent => {
-    try {
-      const answer = await callAgent(agent, makeMessages(messages, agent.role));
-      return { id: agent.id, role: agent.role, provider: agent.provider, model: agent.model, ok: true, answer };
-    } catch (error) {
-      return {
-        id: agent.id, role: agent.role, provider: agent.provider, model: agent.model,
-        ok: false, error: error instanceof Error ? error.message : String(error)
-      };
-    }
-  }));
+  const results = [];
+  // Two specialist agents at a time limits peak RAM/VRAM use for local model servers.
+  for (let offset = 0; offset < agents.length; offset += 2) {
+    const batch = agents.slice(offset, offset + 2);
+    const batchResults = await Promise.all(batch.map(async agent => {
+      try {
+        const answer = await callAgent(agent, makeMessages(messages, agent.role));
+        return { id: agent.id, role: agent.role, provider: agent.provider, model: agent.model, ok: true, answer };
+      } catch (error) {
+        return {
+          id: agent.id, role: agent.role, provider: agent.provider, model: agent.model,
+          ok: false, error: error instanceof Error ? error.message : String(error)
+        };
+      }
+    }));
+    results.push(...batchResults);
+  }
   const successful = results.filter(result => result.ok);
   const report = [
     "# AXIVESTRA multi-agent document analysis",
