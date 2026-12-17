@@ -30,7 +30,7 @@ assert.match(synopsis, /AI specialist connections/, "The document analyzer must 
 assert.match(synopsis, /Visual document & layout analysis/, "The analyzer must provide a visual document specialist.");
 assert.match(synopsis, /qwen2\.5vl:3b/, "The default visual model must be a vision-language model.");
 assert.match(synopsis, /createWorker/, "Local multilingual OCR must be initialized.");
-assert.match(synopsis, /eng\+kan\+hin/, "English, Kannada and Hindi OCR must be available by default.");
+assert.match(synopsis, /Default: English only for speed/, "English-only OCR must be the fast default.");
 assert.match(synopsis, /recognizeCanvas/, "Rendered page images must be passed through OCR.");
 assert.match(synopsis, /extractImage/, "Image files must be OCR-readable.");
 assert.match(synopsis, /extractSpreadsheet/, "XLS/XLSX statements must be parsed.");
