@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld("estateflowWhatsApp", {
   getStatus: () => ipcRenderer.invoke("estateflow:wa:get-status"),
   getQueue: () => ipcRenderer.invoke("estateflow:wa:get-queue"),
   getAddressBook: () => ipcRenderer.invoke("estateflow:wa:get-address-book"),
+  runDocumentAgent: payload => ipcRenderer.invoke("estateflow:wa:run-document-agent", payload),
   listChats: () => ipcRenderer.invoke("estateflow:wa:list-chats"),
   listChatMessages: jid => ipcRenderer.invoke("estateflow:wa:list-chat-messages", jid),
   downloadChatMedia: (jid, messageId) => ipcRenderer.invoke("estateflow:wa:download-chat-media", jid, messageId),
