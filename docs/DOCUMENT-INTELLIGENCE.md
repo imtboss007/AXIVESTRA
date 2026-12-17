@@ -29,7 +29,7 @@ At least **two distinct configured models** are required for the multi-AI text a
 
 - Two core text specialists read each source section: document identity/fact extraction and financial/numerical audit.
 - Two further specialists run once on the accumulated findings: legal/obligation review and cross-document contradiction audit.
-- AI page-image review is **on by default** for the AI deep-review action; it can be switched off to run text-only. The PDF extractor retains up to 12 representative page images (beginning, quarter points, middle and end) and sends up to four higher-resolution images per vision request. Image uploads and embedded DOCX/PPTX images are also forwarded to the vision model.
+- AI page-image review is **on by default** for the AI deep-review action; it can be switched off to run text-only. The PDF extractor retains every page image when the PDF has 12 or fewer pages; larger PDFs are sampled at 12 evenly spaced points from first to last page and sends up to four higher-resolution images per vision request. Image uploads and embedded DOCX/PPTX images are also forwarded to the vision model.
 - The vision-language model examines handwriting, stamps, seals, signatures, tables, charts, QR/barcodes, diagrams, shapes and layout and compares its reading with OCR. This is a sample-based visual review for large PDFs, not a claim that every page of a 500-page file was visually interpreted.
 - The original vault files remain read-only. API keys are session-only.
 
