@@ -1429,7 +1429,7 @@ function createWhatsAppService({ app, ipcMain, notify }) {
       const route = url.pathname;
       const bodyLimit = route === "/api/data-sync" ? 25 * 1024 * 1024
         : route === "/api/documents/upload" ? 36 * 1024 * 1024
-          : route === "/api/ai/document-agent" ? 512 * 1024 : 1024 * 1024;
+          : route === "/api/ai/document-agent" ? 20 * 1024 * 1024 : 1024 * 1024;
       const body = request.method === "POST" ? await readBridgeBody(request, bodyLimit) : {};
       if (request.method === "GET" && route === "/api/data-sync") {
         const store = await readDataSyncStore();
