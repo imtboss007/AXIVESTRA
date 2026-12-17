@@ -53,6 +53,11 @@ assert.match(pdfExtractor, /const nativeQuality = scoreTextLayerQuality\(nativeT
 assert.match(pdfExtractor, /const needsOcr = nativeText\.length < 80 \|\| nativeQuality\.score < 65/, "Short or corrupted embedded text pages must be re-OCRed.");
 assert.match(pdfExtractor, /if \(needsOcr \|\| needsVisual\)[\s\S]*await page\.render/, "PDF pages must render only for OCR or opt-in visual review.");
 assert.match(synopsis, /androidLoopbackMisconfigured/, "Android loopback AI configuration must be explained before a slow failed request.");
+assert.match(synopsis, /androidVisionPairingRequired/, "The Android pairing requirement must be detected before page-image analysis.");
+assert.match(synopsis, /Windows vision companion is not connected/, "The phone must visibly warn when the Windows vision companion is missing.");
+assert.match(synopsis, /This Android device cannot reach Ollama at 127\.0\.0\.1:11434/, "The Android localhost limitation must be explained in the document workspace.");
+assert.match(synopsis, /parseSourcePages\(source\.content\)\.filter\(page => page\.reliable\)/, "Low-confidence OCR pages must be excluded from text-model chunks.");
+assert.match(synopsis, /trustedTextSources/, "The AI text pass must use trusted page content only.");
 assert.match(synopsis, /Create combined synopsis · fast/, "The fast synopsis must be the primary document action.");
 assert.match(synopsis, /AI deep review/, "The slower multi-model review must remain a separate action.");
 assert.match(synopsis, /openai-compatible/, "The analyzer must support OpenAI-compatible providers as well as Ollama.");
