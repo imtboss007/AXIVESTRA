@@ -234,7 +234,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       const selectedAgents = agents.map(agent => ({ ...agent, endpoint: cleanEndpoint(agent.endpoint), model: agent.model.trim(), apiKey: agent.apiKey.trim() }));
       const distinctAgents = new Set(selectedAgents.map(agent => [agent.provider, agent.endpoint, agent.model].join("|")));
       if (selectedAgents.length < 2 || distinctAgents.size < 2) {
-        throw new Error("Configure at least two different AI models/providers. A single model is not counted as multi-AI analysis.");
+        throw new Error("Configure at least two distinct provider/endpoint/model configurations. A single model is not counted as multi-AI analysis.");
       }
       const instruction = mode === "synopsis"
         ? "Create a source-grounded synopsis of this source chunk. Extract exact parties/entities, facts, amounts, dates, chronology, rights/obligations, risks, gaps and contradictions. Cite filename and PDF page. State clearly that this is a partial chunk, not the whole case. Do not invent or silently reconcile information."
