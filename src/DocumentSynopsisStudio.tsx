@@ -370,7 +370,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     </div>
     <div className="document-agent-setup document-agent-multi-setup">
       <div className="document-agent-multi-heading">
-        <div><strong><Layers size={15}/> Four-agent review team</strong><small>Distinct models examine facts, finances, legal terms and cross-document inconsistencies in parallel.</small></div>
+        <div><strong><Layers size={15}/> Four-agent review team</strong><small>Distinct models examine facts, finances, legal terms and cross-document inconsistencies; two agents run at a time to limit memory use.</small></div>
         <button type="button" className="secondary-button" onClick={saveSettings} disabled={busy}><Save size={14}/> Save agent settings</button>
       </div>
       <div className="document-agent-agent-grid">
