@@ -83,6 +83,15 @@ assert.equal(corruptTextLayer[1].reliable, true, "Good embedded text layers must
 const rerenderedHighConfidence = parseSourcePages("PAGE 1 [local OCR; OCR confidence 92%; original embedded text quality 42]\nReadable OCR output from the re-rendered source page.");
 assert.equal(rerenderedHighConfidence[0].reliable, true,
   "A successful OCR re-read must not inherit the low quality score of the discarded embedded text layer.");
+
+const officeText = parseSourcePages(
+  "word/document.xml\nThis is the native text of a DOCX file with the borrower, date and agreement terms.\n\nEMBEDDED IMAGE 1 OCR\nPAGE 1 [multilingual OCR; confidence 91%]\nA stamped image caption."
+);
+assert.ok(officeText.some(page => page.method === "document text" && page.content.includes("native text of a DOCX")),
+  "DOCX/PPTX native XML text before embedded image OCR must remain in the trusted source.");
+assert.ok(officeText.some(page => page.page === 1 && page.content.includes("stamped image")),
+  "Embedded image OCR must remain independently page-addressable.");
+
 assert.match(buildProfessionalSynopsis([{name:"deed.pdf",kind:"PDF",pages:2,content:corruptTextLayer.map(p=>"PAGE "+p.page+" [selectable PDF text; embedded text quality "+p.textQuality+"]\n"+p.content).join("\n")}]), /Page 1: embedded text quality 42\/100/);
 
 const filenameOnly = classifyDocumentType({name:"aadhar.pdf",content:"Unclear or unreadable scan"});
