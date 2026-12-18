@@ -302,7 +302,7 @@ async function extractPdf(
             scannedPages += 1;
             method = "local OCR";
             onProgress?.("PDF page " + pageNumber + "/" + pdf.numPages + " · local OCR starting");
-            const ocrWorker = await ensureOcrWorker("PDF page " + pageNumber + "/" + pdf.numPages);
+            const ocrWorker = await ensureOcrWorker("PDF page " + pageNumber + "/" + pdf.numPages + " · overall " + overallBefore + "%");
             const ocr = await recognizeCanvas(ocrWorker, canvas);
             pageText = ocr.text || "[No readable text extracted from this scanned page.]";
             confidence = ocr.confidence;
@@ -468,7 +468,7 @@ async function extractDocument(
   return { ...result, name };
 }
 
-export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", onNotice }: Props) {
+export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", onPairWithWindows, onNotice }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [agents, setAgents] = useState<AiAgent[]>(loadAgentSettings);
   const [ocrLanguages, setOcrLanguages] = useState(() => {
