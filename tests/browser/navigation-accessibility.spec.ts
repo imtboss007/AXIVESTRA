@@ -70,9 +70,17 @@ test("mobile: persistent navigation opens all module routes from the shared shel
   await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
   const dock = page.getByRole("navigation", { name: "Mobile quick navigation" });
   await expect(dock).toBeVisible();
-  await dock.getByRole("button", { name: "Contacts" }).tap();
+  await dock.getByRole("button", { name: "Open Work Assignment Directory" }).tap();
+  await expect(page.getByRole("heading", { name: "Work Assignment Directory", exact: true, level: 1 })).toBeVisible();
+  await expect(dock.getByRole("button", { name: "Open Work Assignment Directory" })).toHaveAttribute("aria-current", "page");
+
+  // Contacts remains a full workspace in the primary drawer; only its quick-dock slot changed.
+  await dock.getByRole("button", { name: "Modules" }).tap();
+  const primary = page.getByRole("navigation", { name: "Primary workspace navigation" });
+  await expect(primary).toBeVisible();
+  await primary.getByRole("button", { name: "Contacts" }).tap();
   await expect(page.getByRole("heading", { name: "Contacts", exact: true, level: 1 })).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Contacts" })).toHaveAttribute("aria-current", "page");
+
   await dock.getByRole("button", { name: "Modules" }).tap();
   await expect(page.getByRole("navigation", { name: "Asset workspaces" })).toBeVisible();
   await page.getByTestId("module-directory-Property Sale").tap();
