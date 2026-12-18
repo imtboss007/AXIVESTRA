@@ -150,5 +150,8 @@ assert.match(pdfExtractor, /PDF pages processed/, "Whole-document progress must 
 assert.match(synopsis, /workerContext/, "Tesseract progress must identify the PDF page currently being recognized.");
 assert.match(synopsis, /onPairWithWindows\?: \(\) => Promise<void> \| void/, "Document intelligence must receive the authenticated Windows pairing callback.");
 assert.match(synopsis, /Pair Windows PC/, "The Android warning must offer a direct companion-pairing action.");
+assert.match(synopsis, /pairingBusy \|\| !onPairWithWindows/, "The pairing action must prevent duplicate scans while the shared companion link flow is active.");
+assert.match(synopsis, /Pairing Windows PC…/, "The pairing action must expose truthful live progress while the QR scan/link operation is running.");
+assert.match(app, /pairingBusy=\{syncBusy\}/, "Both document intelligence entry points must receive the shared pairing operation state.");
 
 console.log("AXIVESTRA document intelligence, standalone synopsis, GPS, WhatsApp intake and work-assignment contract: PASS");
