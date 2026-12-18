@@ -10,11 +10,11 @@ Supported formats: PDF, JPEG, PNG, WebP, BMP, DOC, DOCX, PPTX, XLS, XLSX, TXT, C
 
 **Create combined synopsis · fast** is the default document action. It does not contact Ollama or wait for AI models.
 
-- Searchable PDFs are read from their native text layer in parallel batches of 12 pages. Native-text pages are not rasterised and do not invoke OCR.
+- Searchable PDF pages are read from their native text layer one page at a time. Native-text pages are not rasterised and do not invoke OCR. Sequential page processing keeps Android memory use bounded while the same fast text path remains available.
 - Pages with fewer than 80 extracted characters **or a poor embedded-text quality score** are rendered and re-read with OCR. This catches PDFs that contain a long but corrupted hidden OCR/text layer.
-- Poor or noisy native text is not automatically treated as searchable. OCR rendering uses up to 2.2× PDF page scale (capped at 2,400 pixels on the longest side); image uploads are prepared up to 1.8×/2,400 pixels for small-print recognition.
+- Poor or noisy native text is not automatically treated as searchable. OCR rendering uses up to 2.0× PDF page scale (capped at 2,200 pixels on the longest side); image uploads are prepared up to 1.8×/2,400 pixels for small-print recognition. The current page canvas is released before the next PDF page is rendered.
 - OCR pages below 60% confidence are withheld from factual date/amount/party extraction and listed by page number for recheck. Embedded text pages below 65/100 are re-OCRed; if the OCR remains below 60%, their extracted fields are withheld.
-- The OCR worker is lazy-loaded only when an image/scanned page needs it. English (eng) is the default language for faster startup; users can add Kannada (kan), Hindi (hin), Tamil (tam), Telugu (tel), Malayalam (mal), Bengali (ben), Gujarati (guj) and Marathi (mar).
+- The OCR worker is lazy-loaded only when an image/scanned page needs it and reused across all scanned pages in the selected run. Live status reports the current PDF page and whole-document page count separately from Tesseract's percentage for that single page. English (eng) is the default language for faster startup; users can add Kannada (kan), Hindi (hin), Tamil (tam), Telugu (tel), Malayalam (mal), Bengali (ben), Gujarati (guj) and Marathi (mar).
 - Extracted source text is cached in memory for the current app session (bounded cache). Running AI deep review after the fast synopsis reuses the extraction where available.
 - The fast output is a confidence-gated extraction report. It reports only validated full dates, explicit currency/lakh/crore amounts and labelled parties from reliable pages. It does not treat bare four-digit values as dates or unlabelled numbers as money.
 - Identity documents (Aadhaar/PAN) use a separate safeguard: general number strings are not classified as money, and only a date explicitly labelled DOB / Date of Birth / Year of Birth is eligible for local date extraction. Identity fields still require visual confirmation.
@@ -33,7 +33,7 @@ At least **two distinct configured models** are required for the multi-AI text a
 - The vision-language model examines handwriting, stamps, seals, signatures, tables, charts, QR/barcodes, diagrams, shapes and layout and compares its reading with OCR. This is a sample-based visual review for large PDFs, not a claim that every page of a 500-page file was visually interpreted.
 - The original vault files remain read-only. API keys are session-only.
 
-For local visual analysis, the suggested model is qwen2.5vl:3b through Ollama. On Android, 127.0.0.1 means the phone, not the Windows PC. The workspace displays a warning before image review if the Windows companion host/token is not paired or a reachable model endpoint is not configured. Pair the authenticated Windows companion or configure a reachable private-network/HTTPS endpoint before starting AI page-image review. The fast synopsis does not require Ollama.
+For local visual analysis, the suggested model is qwen2.5vl:3b through Ollama. On Android, 127.0.0.1 means the phone, not the Windows PC. The workspace displays a warning and a **Pair Windows PC** action when the companion is not linked. On Windows, open **Settings → Sync WhatsApp + data** to display the device-link QR; keep both devices on the same trusted Wi-Fi and scan that QR from the Android prompt. The phone receives a device-only token; the Windows master token is not placed in the QR. The scan flow reports success only when the current pairing request succeeds. Alternatively configure a reachable private-network/HTTPS endpoint. The fast synopsis does not require Ollama.
 
 ## Document classification
 
