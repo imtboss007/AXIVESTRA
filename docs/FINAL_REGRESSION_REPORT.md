@@ -98,3 +98,49 @@ This is disposable local Supabase evidence only. It is not approval to apply mig
 ## Delivery state
 
 Both PRs remain drafts; no mainline merge, hosted migration, production data update, secret change, paid-provider activation or production deployment was performed. Main remains unchanged. Merge and deployment require owner authorisation and the ordinary release process.
+
+
+## 18 December 2026 — PR #136 Android document intelligence and Work Directory continuation
+
+**Repository:** https://github.com/imtboss007/AXIVESTRA  
+**PR:** https://github.com/imtboss007/AXIVESTRA/pull/136 (draft, open)  
+**Branch:** fix/axivestra-android-ocr-work-directory  
+**Tested head:** d37cc7ce0fd2b915f9416ace2f0967799981eecd  
+**Base:** fix/axivestra-complete-release (PR #135). No merge or deployment.
+
+### Implemented
+
+- Android PDF extraction now processes pages sequentially, reuses one lazy OCR worker, releases each page canvas, and caps rendered page dimensions at 2,200 px on the longest edge.
+- Progress separates total PDF-page completion from the recognition percentage for the current page.
+- The document screen exposes a direct “Pair Windows PC” action. It reflects the shared pairing state, blocks duplicate scans and shows “Pairing Windows PC…” during the real QR/link operation.
+- QR pairing success is tied to the current scan result, not an older saved token.
+- The mobile bottom-dock Contacts shortcut is replaced by **Work Directory**, routing to the existing Work Assignment Directory. Contacts remains in the main navigation drawer.
+- The mobile Playwright test now verifies both Work Directory routing and continued Contacts access.
+- Root and WhatsApp Hub manifests pin the transitive WebSocket package to published ws 8.23.3 after CI's dependency resolver requested a missing 8.23.4 tarball. No application runtime feature or external service was added by that pin.
+- V8 source, license, AI capability and requirement traceability documents were extended with the supplied Orca, Magnitude, OpenUI, Awesome Design.md and Strata references plus the ten high-craft interaction concepts.
+
+### Exact-head validation — PASS
+
+[Stacked branch validation](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017705) completed successfully:
+
+- Root regression suite: PASS.
+- TypeScript and Vite production build: PASS.
+- Desktop/mobile Chromium Playwright: **78 passed, 34 skipped, 0 failed**.
+- Windows NSIS installer build/upload: PASS.
+- Android debug APK build/upload: PASS.
+
+Additional workflows:
+- [WhatsApp Hub Checks](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017699): PASS.
+- [Cross-Workspace Network Phase 20](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017879): PASS.
+- [Entity Network Intelligence Phase 19](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017797): PASS.
+
+### Uploaded artifacts
+
+- Android debug APK: 15,688,696 bytes, SHA-256 280360d5b564517b711a1d8356450bf447f13aa40cca48126decb14c36b31667.
+- Windows installer: 127,982,447 bytes, SHA-256 e39000ca17378676db8f8d6a107b420230cbb9f3f351658ab46f40a0d504dbf1.
+- Playwright evidence: 394,837 bytes, SHA-256 6dc112c86e931d826d47c22b04c286f5b92b9810857c71d3a7b11736af1ea1d0.
+- GitHub Actions artifacts expire on 25 December 2026.
+
+### Not tested / not claimed
+
+Physical Android-to-Windows QR pairing, Windows Ollama reachability, AI deep review and actual OCR quality on the named sale deed still require a real-device test. The Android artifact is a debug APK, not a signed production release. No autonomous coding-agent process, paid provider, model service, mainline merge or production deployment was activated.
