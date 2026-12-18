@@ -136,4 +136,19 @@ assert.match(app, /Assigned to \(person's name\)/, "Task form must capture an as
 assert.match(app, /moduleName:initial\?\.moduleName/, "Task form must retain AXIVESTRA module association.");
 assert.match(assignment, /person-wise|assignedTo|assignmentHistory/i, "Work Assignment Directory must group/filter by people and preserve history.");
 
+const mobileDock = app.slice(app.indexOf('<nav className="ax-mobile-dock"'), app.indexOf("</nav>", app.indexOf('<nav className="ax-mobile-dock"')));
+assert.match(mobileDock, /go\("Work Assignment Directory"\)/, "Mobile quick navigation must open Work Assignment Directory.");
+assert.match(mobileDock, /aria-label="Open Work Assignment Directory"/, "Work Directory must have an accessible name.");
+assert.match(mobileDock, /<span>Work Directory<\/span>/, "The dock label must read Work Directory.");
+assert.doesNotMatch(mobileDock, /go\("Contacts"\)|<span>Contacts<\/span>/, "Only the bottom shortcut to Contacts must be replaced.");
+assert.match(app, /const paired = await scanAndPairWithPc\(\)/, "Pairing success must depend on the current QR scan result.");
+assert.match(app, /const scanAndPairWithPc = async \(\): Promise<boolean>/, "The PC QR scan must report explicit success or failure.");
+assert.match(pdfExtractor, /for \(let pageNumber = 1; pageNumber <= pdf\.numPages; pageNumber \+= 1\)/, "PDF extraction must process pages sequentially to bound Android memory.");
+assert.doesNotMatch(pdfExtractor, /Promise\.all\(batch\.map/, "PDF page rendering must not allocate a batch of canvases concurrently.");
+assert.match(pdfExtractor, /Math\.min\(2\.0, 2200 \/ Math\.max/, "PDF render dimensions must be bounded for unusually large source pages.");
+assert.match(pdfExtractor, /PDF pages processed/, "Whole-document progress must be distinct from per-page OCR progress.");
+assert.match(synopsis, /workerContext/, "Tesseract progress must identify the PDF page currently being recognized.");
+assert.match(synopsis, /onPairWithWindows\?: \(\) => Promise<void> \| void/, "Document intelligence must receive the authenticated Windows pairing callback.");
+assert.match(synopsis, /Pair Windows PC/, "The Android warning must offer a direct companion-pairing action.");
+
 console.log("AXIVESTRA document intelligence, standalone synopsis, GPS, WhatsApp intake and work-assignment contract: PASS");
