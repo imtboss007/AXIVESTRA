@@ -15,5 +15,8 @@
   "dependencies": {
     "qrcode": "^1.5.4",
     "@whiskeysockets/baileys": "6.7.24"
+  },
+  "overrides": {
+    "ws": "8.23.3"
   }
 }
