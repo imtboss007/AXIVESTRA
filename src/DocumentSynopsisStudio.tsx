@@ -11,7 +11,7 @@ type DocumentItem = {
   id: string; name: string; category: string; sizeBytes: number; mimeType: string;
   property?: string; createdAt: string; notes?: string;
 };
-type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; onPairWithWindows?: () => Promise<void> | void; onNotice: (message: string) => void };
+type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; pairingBusy?: boolean; onPairWithWindows?: () => Promise<void> | void; onNotice: (message: string) => void };
 type VisualPage = { page: number; imageBase64: string; ocrText: string };
 type ExtractedSource = { name: string; content: string; pages: number; kind: string; vaultCategory?: string; ocrPages?: number; visualPages?: VisualPage[] };
 type OcrWorker = Awaited<ReturnType<typeof createWorker>>;
@@ -468,7 +468,7 @@ async function extractDocument(
   return { ...result, name };
 }
 
-export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", onPairWithWindows, onNotice }: Props) {
+export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", pairingBusy = false, onPairWithWindows, onNotice }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [agents, setAgents] = useState<AiAgent[]>(loadAgentSettings);
   const [ocrLanguages, setOcrLanguages] = useState(() => {
@@ -969,8 +969,8 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       <ShieldCheck size={17}/>
       <span><strong>Windows vision companion is not connected</strong>
         <small>This Android device cannot reach Ollama at 127.0.0.1:11434 on your PC. Fast local OCR still works, but AI deep review (including text specialists) is unavailable until the authenticated Windows companion is paired or a reachable private-network/HTTPS model endpoint is configured. On Windows, open Settings → Sync WhatsApp + data and keep both devices on the same Wi-Fi. Then pair this phone here.</small>
-        <button type="button" className="secondary-button" disabled={busy || !onPairWithWindows} title={!onPairWithWindows ? "Open this screen on Android to scan the Windows PC link code." : "Scan the QR code displayed in AXIVESTRA on Windows."} onClick={() => { if (onPairWithWindows) void onPairWithWindows(); }}>
-          <ShieldCheck size={14}/> Pair Windows PC
+        <button type="button" className="secondary-button" disabled={busy || pairingBusy || !onPairWithWindows} title={!onPairWithWindows ? "Open this screen on Android to scan the Windows PC link code." : pairingBusy ? "The Windows companion pairing flow is already active." : "Scan the QR code displayed in AXIVESTRA on Windows."} onClick={() => { if (onPairWithWindows && !pairingBusy) void onPairWithWindows(); }}>
+          <ShieldCheck size={14}/> {pairingBusy ? "Pairing Windows PC…" : "Pair Windows PC"}
         </button>
         <small>Use the fast local synopsis in the meantime; it does not require Ollama.</small>
       </span>
