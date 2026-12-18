@@ -1,9 +1,9 @@
 # AXIVESTRA V8 — Master Requirement Traceability
 
-**Audit date:** 17 December 2026  
+**Audit date:** 18 December 2026  
 **Repository:** `imtboss007/AXIVESTRA`  
-**Continuation branch:** `fix/axivestra-data-portability-contrast` (PR #130), stacked on PR #129.  
-**Separate branch:** `fix/mobile-whatsapp-map-agent` (PR #134), based on `main`.  
+**Continuation branch:** `fix/axivestra-android-ocr-work-directory` (PR #136), stacked on PR #135 → PR #129.  
+**Latest source commit reviewed:** `bc33461620713747f151218b16b6fb11e79faa69` at the time of this addendum.  
 **Rule:** statuses describe code, documents, source inspection and CI evidence actually available on this branch. Open PR changes are not merged into production.
 
 ## How numbering is handled
@@ -275,3 +275,32 @@ Parallel GitHub Actions are actual independent CI jobs. They are not autonomous 
 | GitHub Actions parallel build/test jobs | USED; exact status is recorded separately. |
 | Human approval before write-mode provider dispatch | REQUIRED by the chosen candidate documentation; no dispatch was made. |
 
+
+
+## ADD-26-REEL — Ten additional high-craft interaction references
+
+**Source:** user-supplied screenshot from the video “10 High Craft Transitions AI Won’t Do Unless You Ask”. These are reference names, not a repository or a claim that the exact original implementation has been recovered.
+
+| ID | Reference pattern | Existing overlap / evidence | AXIVESTRA status and decision |
+|---|---|---|---|
+| HC-01 | Toggle squash | The 19-principle register already records restrained squash/press-scale feedback on selected key controls. | **PARTIAL / EXISTING** — retain the restrained, bounded implementation; do not apply it to every button. |
+| HC-02 | Hold to confirm | Existing destructive-action and revocation confirmation previews implement anticipation; a hold gesture was not verified. | **NOT IMPLEMENTED / NOT SELECTED** — long-press is not a substitute for clear confirmation and keyboard/screen-reader parity. Revisit only for a high-risk irreversible action with an accessible equivalent. |
+| HC-03 | Magnetic button | No production magnetic cursor attraction/offset system was verified. | **NOT SELECTED** — pointer-only attraction can move the effective hit target and is not justified in data-entry navigation. |
+| HC-04 | Tap pill glide | Segmented/tab controls and native route transitions exist; a reusable sliding pill indicator was not verified across production routes. | **PARTIAL / NOT SELECTED** — keep current controls unless a specific tab workflow benefits and keyboard selection remains clear. |
+| HC-05 | Skeleton handoff | Real loading skeleton exists for the company member roster; other asynchronous surfaces remain partial. | **PARTIAL / EXISTING** — continue truthful content-shaped loading states only while the corresponding request is pending. |
+| HC-06 | Button to progress | The Android document screen now passes shared pairing state to its action: it disables duplicate scans and displays “Pairing Windows PC…” while the real QR/link operation is active. OCR also reports real page-level and document-level progress. | **IMPLEMENTED IN SCOPED WORKFLOWS — CI PENDING** — exact-head validation is required; do not claim a global button/progress primitive. |
+| HC-07 | Origin-aware menu | Origin-aware pointer feedback is already implemented for selected key controls; origin-aware menu attachment/animation was not verified. | **PARTIAL / NOT SELECTED** — avoid adding a second overlapping motion abstraction. |
+| HC-08 | Search expand | Workspace search exists; a specific expanding search-field transition was not verified. | **EXISTING SEARCH / MOTION NOT VERIFIED** — do not infer animation from the presence of search. |
+| HC-09 | Velocity tilt | No velocity-tracking tilt physics was verified. | **NOT IMPLEMENTED / NOT SUITABLE NOW** — unnecessary in the dense property, financial and legal workflows; risks reducing readability. |
+| HC-10 | Liquid heart | No production use was identified. | **NOT APPLICABLE NOW** — social/reaction decoration does not serve AXIVESTRA's asset and work-management tasks. |
+
+This list is separate from the previously audited ten transitions (Dark Mode Wipe through Delete Collapse) and the 19 UX/motion principles. It is not a second implementation catalogue for techniques already covered.
+
+## ADD-28 — Screenshot-source review and execution boundary
+
+- **Orca** is a developer-side fleet/coordinator candidate; its README expects supported agent CLIs such as the user's own Claude Code or Codex. It was inspected but not launched.
+- **Magnitude** is a local-inference runtime candidate for supported desktop hardware, not a mobile Android engine and not automatically a substitute for the existing Windows Ollama companion. It was inspected but not installed or benchmarked.
+- **OpenUI** is a streaming generative-UI framework candidate. It was inspected but not integrated because the current AXIVESTRA app has no approved general-purpose model gateway and tool-execution/tenant/RBAC approval plane.
+- **Awesome Design.md** was already listed and was not counted again.
+- **Strata** at the exact supplied GitHub path was not found; no replacement was guessed.
+- No separate coding-agent processes were launched. The connected environment provided GitHub repository editing and GitHub Actions, but no local terminal/worktree or OpenHands/OpenCode/Orca CLI runtime. Parallel Actions jobs are CI workers, not autonomous coding-agent processes.
