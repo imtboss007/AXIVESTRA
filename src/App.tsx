@@ -28,7 +28,6 @@ import UniversalInterface, { type UniversalEntity, type QuickAddAction } from ".
 import FollowUpRegistry from "./FollowUpRegistry";
 import FollowUpForm, { type FollowUpDraft } from "./FollowUpForm";
 import { isFollowUpClosed, legacyRecordFollowUp, parseFollowUps, serializeFollowUps, type FollowUpEntry } from "./lib/follow-ups";
-import AxivestraOrbitalHub from "./AxivestraOrbitalHub";
 import { parsePropertyRangeQueries, propertyMatchesRange, getPropertyPriceForRangeSearch, getPropertyAreaInSquareFeet } from "./lib/property-range-search";
 import { parseIndianAmount, normalizeIndianAmount, formatIndianCompactAmount } from "./lib/indian-amount.mjs";
 import { normalizeSearchText } from "./lib/normalize-search.mjs";
@@ -156,8 +155,6 @@ const standardModules = [
 const navigation = [
   { name: "Overview", label: "Asset Intelligence", icon: LayoutDashboard },
   { name: "Work Assignment Directory", icon: ListTodo },
-  { name: "Workspace Explorer", icon: Orbit },
-  { name: "Intelligence Hub", icon: BrainCircuit },
   { name: "Capital Intelligence", icon: Network },
   { name: "AXIVESTRA Shift", icon: Workflow },
   { name: "UI Experience Studio", icon: Palette },
@@ -717,6 +714,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [moduleDirectoryQuery, setModuleDirectoryQuery] = useState("");
   const [moduleCategory, setModuleCategory] = useState("All");
   const [showAllModuleCards, setShowAllModuleCards] = useState(false);
+  const [workspaceExplorerQuery, setWorkspaceExplorerQuery] = useState("");
+  const [workspaceExplorerCategory, setWorkspaceExplorerCategory] = useState("All");
   const [contactRoleFilters, setContactRoleFilters] = useState<string[]>([]);
   const [contactProfessionFilter, setContactProfessionFilter] = useState("");
   const [contactCompanyFilter, setContactCompanyFilter] = useState("");
@@ -1405,6 +1404,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const moduleDirectoryIsFiltered = moduleCategory !== "All" || Boolean(normalizedModuleDirectoryQuery) || Boolean(normalizedSearch);
   const visibleDirectoryModules = showAllModuleCards || moduleDirectoryIsFiltered ? directoryModules : directoryModules.slice(0,6);
   const moduleDirectoryMoreCount = Math.max(0,directoryModules.length-visibleDirectoryModules.length);
+  const workspaceExplorerFilteredModules = modules.filter(module =>
+    (workspaceExplorerCategory === "All" || (module.group || "Other") === workspaceExplorerCategory) &&
+    (!normalizeSearchText(workspaceExplorerQuery) || normalizeSearchText([module.name,module.group,module.description].join(" ")).includes(normalizeSearchText(workspaceExplorerQuery)))
+  );
   const totalModuleRecords = modules.reduce((total,module) => total + moduleRecordCount(module.name),0);
   const filteredProperties = useMemo(() => properties.filter(property => {
     if (rangeSearches.length) return rangeSearches.every(range => propertyMatchesRange(property, range));
@@ -2657,7 +2660,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           <button type="button" className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={19} /></button></div>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Primary workspace navigation">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} aria-current={active === name ? "page" : undefined} onClick={() => go(name)}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
-        <details className="ax-sidebar-modules" open><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
+        <details className="ax-sidebar-modules" open={modules.some(item=>item.name===active)}><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
         <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Clock3 size={18} /></span><strong>Stay ahead</strong><p>Keep every deal and deadline in one place.</p></div>
           <button type="button" className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
           <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div><span className="online-dot" /></div></div>
@@ -2671,14 +2674,19 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       </nav>
       <section className="main-panel">
         <header className={"topbar" + (topbarCompact ? " is-compact" : "")}><button ref={mobileMenuToggleRef} type="button" className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu" aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu}><Menu size={21} /></button>
-          <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active === "Sharing Property" ? "Property Sharing" : active}</strong></div>
-          <div className="top-actions"><label className="search-box"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
+          <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : active === "Sharing Property" ? "Property Sharing" : active}</strong></div>
+          <div className="top-actions"><label className="search-box"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),"Workspaces","Insights",...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Workspaces" ? "Workspace Explorer" : section === "Insights" ? "Intelligence Hub" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
         </header>
         <div className="content">
-          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE DASHBOARD" : active === "Workspace Explorer" ? "WORKSPACE NAVIGATION" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A connected operating view across property, lending, investments, funds, investors, legal matters, risk and execution." : active === "Workspace Explorer" ? "Explore all 17 domain workspaces. The orbital map is navigation—not the intelligence engine." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
+          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE" : active === "Workspace Explorer" ? "WORKSPACE BROWSER" : active === "Intelligence Hub" ? "INSIGHTS & REPORTS" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Workspace Explorer" ? "Your workspaces, one clear view." : active === "Intelligence Hub" ? "Find answers across your records." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A focused starting point for every asset, deal, loan, investor and legal matter." : active === "Workspace Explorer" ? "Search, filter and open a workspace. No orbit controls or hidden interactions." : active === "Intelligence Hub" ? "Search saved records first. Open advanced filters only when you need them." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
             <AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare">
-            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? go("All Properties") : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" || active === "Work Assignment Directory" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "View all records" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Work Assignment Directory" ? "New assignment" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button>
+            <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? openPropertyForm() : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" || active === "Work Assignment Directory" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "New record" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Work Assignment Directory" ? "New assignment" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button>
             </AxivestraGlare></div>
+          {["Overview","Workspace Explorer","Intelligence Hub"].includes(String(active)) && <nav className="ax-asset-intelligence-tabs" aria-label="Asset Intelligence views" role="tablist">
+            <button type="button" role="tab" aria-selected={active==="Overview"} className={active==="Overview"?"active":""} onClick={()=>go("Overview")}><LayoutDashboard size={15}/> Overview</button>
+            <button type="button" role="tab" aria-selected={active==="Workspace Explorer"} className={active==="Workspace Explorer"?"active":""} onClick={()=>go("Workspace Explorer")}><Orbit size={15}/> Workspaces</button>
+            <button type="button" role="tab" aria-selected={active==="Intelligence Hub"} className={active==="Intelligence Hub"?"active":""} onClick={()=>go("Intelligence Hub")}><BrainCircuit size={15}/> Insights</button>
+          </nav>}
           {notice && <div className="notice" role="status" aria-live="polite"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
           {rangeSearches.length > 0 && <section className="ax-property-range-results" aria-live="polite">
             <div className="ax-property-range-results__head">
@@ -2719,78 +2727,31 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                   <div><strong>No saved records match these ranges.</strong><small>Every entered range must match the same record. Check the price and area fields; missing data is not guessed into results.</small></div>
                 </div>}
           </section>}
-          {active === "Workspace Explorer" && <>
-            <section className="institutional-banner ax-workspace-explorer-intro">
-              <div className="institutional-copy">
-                <span className="institutional-label"><span className="live-dot"/> AXIVESTRA · WORKSPACE EXPLORER</span>
-                <h2>Navigate the operating system behind your asset intelligence.</h2>
-                <p>The orbital map is a visual workspace navigator. Your records, analytics, relationships and decisions live in the operating modules and intelligence workspace.</p>
-              </div>
-              <div className="banner-aside">
-                <span>AVAILABLE WORKSPACES</span>
-                <strong>{modules.length}</strong>
-                <small>Open a node to inspect its saved records and connected activity.</small>
-              </div>
-            </section>
-              <AxivestraOrbitalHub
-                items={modules.map(item => ({
-                  name: item.name,
-                  group: item.group,
-                  count: moduleRecordCount(item.name),
-                  color: item.color,
-                  icon: <item.icon size={17} strokeWidth={1.8} />
-                }))}
-                details={modules.map(module => {
-                  const moduleRecords = moduleRecordsFor(module.name);
-                  const recordIds = new Set(moduleRecords.map(record => record.id));
-                  const linkedContactIds = new Set(moduleRecords.flatMap(record => [
-                    record.primaryContactId || "",
-                    ...(record.moduleData?.__linkedContactIds || "").split(","),
-                    ...(record.moduleData?.__followUpContactIds || "").split(","),
-                    ...Object.entries(record.moduleData || {}).filter(([key]) => key.startsWith("__contact_")).flatMap(([, value]) => String(value || "").split(","))
-                  ]).map(id => id.trim()).filter(Boolean));
-                  return {
-                    name: module.name,
-                    group: module.group,
-                    description: module.description,
-                    fields: (moduleFields[module.name] || []).map(field => ({ key: field.key, label: field.label })).concat((customModules.find(item => item.name === module.name)?.fields || []).map(field => ({ key: field.key, label: field.label }))),
-                    records: moduleRecords.map(record => ({
-                      id: record.id,
-                      title: record.title,
-                      status: record.status || "Unspecified",
-                      value: record.value || "",
-                      location: record.location || "",
-                      contact: record.contact || "",
-                      nextAction: record.nextAction || "",
-                      nextFollowUpDate: record.nextFollowUpDate || "",
-                      fieldValues: moduleFieldsFor(module.name)
-                        .map(field => ({ label: field.label, value: moduleFieldDisplayValue(record, field) }))
-                        .filter(field => field.value)
-                    })),
-                    contacts: contacts.filter(contact => linkedContactIds.has(contact.id)).map(contact => ({
-                      id: contact.id, name: contact.name, role: contact.role || "", phone: contact.phone || ""
-                    })),
-                    documents: documents.filter(document => recordIds.has(document.propertyId)).map(document => ({
-                      id: document.id, name: document.name, category: document.category || "Other", expiresOn: document.expiresOn || "", sizeBytes: document.sizeBytes || 0
-                    })),
-                    tasks: tasks.filter(task => Boolean(task.propertyId && recordIds.has(task.propertyId)))
-                      .map(task => ({ id: task.id, title: task.title, date: task.date, done: task.done, type: task.type })),
-                    financials: financials.filter(entry => recordIds.has(entry.propertyId))
-                      .map(entry => ({ id: entry.id, type: entry.type, amount: entry.amount, date: entry.date, party: entry.party })),
-                    risks: riskRecords.filter(risk => Boolean(risk.propertyId && recordIds.has(risk.propertyId)))
-                      .map(risk => ({ id: risk.id, title: risk.title, severity: risk.severity, status: risk.status, dueDate: risk.dueDate })),
-                    approvals: approvalRequests.filter(approval => Boolean(approval.propertyId && recordIds.has(approval.propertyId)))
-                      .map(approval => ({ id: approval.id, title: approval.title, status: approval.status, priority: approval.priority }))
-                  };
-                })}
-                totalRecords={properties.length}
-                portfolioValue={portfolioValue}
-                openActions={upcomingTasks.length}
-                activeModules={modules.filter(item => moduleRecordsFor(item.name).some(record => !["Completed", "Closed"].includes(record.status))).length}
-                onOpen={name => go(name)}
-              />
-          </>}
-
+          {active === "Workspace Explorer" && <section className="ax-workspace-browser" aria-labelledby="ax-workspace-browser-title">
+            <div className="ax-workspace-browser__head">
+              <div><span className="section-kicker">WORKSPACE DIRECTORY · {modules.length} DESTINATIONS</span><h2 id="ax-workspace-browser-title">Choose where to work.</h2><p>Search by name or filter by domain. Every card opens the existing module and its records.</p></div>
+              <span className="ax-workspace-browser__count">{workspaceExplorerFilteredModules.length} shown</span>
+            </div>
+            <label className="ax-workspace-browser__search"><Search size={17}/><input type="search" value={workspaceExplorerQuery} onChange={event=>setWorkspaceExplorerQuery(event.target.value)} placeholder="Search property, loan, litigation…" aria-label="Search all workspaces"/>{workspaceExplorerQuery&&<button type="button" onClick={()=>setWorkspaceExplorerQuery("")} aria-label="Clear workspace search"><X size={14}/></button>}</label>
+            <div className="ax-workspace-browser__categories" role="group" aria-label="Filter workspace domain">
+              <button type="button" className={workspaceExplorerCategory==="All"?"active":""} aria-pressed={workspaceExplorerCategory==="All"} onClick={()=>setWorkspaceExplorerCategory("All")}>All <span>{modules.length}</span></button>
+              {moduleCategories.map(category=><button type="button" key={category} className={workspaceExplorerCategory===category?"active":""} aria-pressed={workspaceExplorerCategory===category} onClick={()=>setWorkspaceExplorerCategory(category)}>{category}<span>{modules.filter(item=>(item.group||"Other")===category).length}</span></button>)}
+            </div>
+            <div className="ax-workspace-browser__grid">
+              {workspaceExplorerFilteredModules.map((module,index)=>{
+                const Icon=module.icon;
+                const count=moduleRecordCount(module.name);
+                return <button type="button" key={module.name} className="ax-workspace-browser__card" data-accent={String(module.color||"mint").toLowerCase()} data-testid={"workspace-browser-"+module.name} onClick={()=>go(module.name)}>
+                  <span className="ax-workspace-browser__card-top"><span className="ax-workspace-browser__icon"><Icon size={21}/></span><small>{String(index+1).padStart(2,"0")}</small></span>
+                  <span className="ax-workspace-browser__group">{module.group||"Workspace"}</span>
+                  <strong>{module.name}</strong>
+                  <span className="ax-workspace-browser__description">{module.description}</span>
+                  <span className="ax-workspace-browser__card-foot"><b>{count} {count===1?"record":"records"}</b><span>Open workspace <ArrowUpRight size={14}/></span></span>
+                </button>;
+              })}
+            </div>
+            {workspaceExplorerFilteredModules.length===0 && <div className="ax-workspace-browser__empty"><Search size={23}/><strong>No matching workspaces</strong><button type="button" className="secondary-button" onClick={()=>{setWorkspaceExplorerQuery("");setWorkspaceExplorerCategory("All");}}>Clear search and filters</button></div>}
+          </section>}
           {active === "UI Experience Studio" && <UIExperienceStudio settings={experienceSettings} onChange={setExperienceSettings} />}
           
           {active === "Work Assignment Directory" && <WorkAssignmentDirectory
