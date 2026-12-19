@@ -2864,7 +2864,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
                 <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Intelligence Hub <ArrowUpRight size={14}/></button>
               </div>
-              <PortfolioAnalytics
+              <details className="ax-overview-advanced">
+              <summary><span><strong>More portfolio insights & controls</strong><small>Analytics, risks, approvals, schedules and reporting</small></span><ArrowUpRight size={16}/></summary>
+              <div className="ax-overview-advanced__body">
+                <PortfolioAnalytics
                 properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
                 financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
                 tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
@@ -2909,22 +2912,25 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">NEXT ACTIONS</span><h2>Upcoming schedule</h2><p>Deadlines and follow-ups requiring attention.</p></div><CalendarClock size={20}/></div>{upcomingTasks.length ? <TaskList tasks={upcomingTasks.slice(0,4)} toggle={toggleTask} remove={deleteTask} edit={openTaskForm}/> : <Empty icon={<CalendarClock size={22}/>} title="No upcoming actions" text="Create a dated task for a payment, meeting, registration or follow-up." action="Create task" onClick={()=>openTaskForm()}/>}</section>
               <section className="panel-card"><div className="panel-heading"><div><span className="section-kicker">GOVERNANCE</span><h2>Approval queue</h2><p>Track requests requiring a documented decision.</p></div><ClipboardCheck size={20}/></div>{approvalRequests.filter(item=>item.status==="pending").length ? <div className="governance-list">{approvalRequests.filter(item=>item.status==="pending").slice(0,4).map(item=><div className="governance-row" key={item.id}><span className={`priority-dot priority-${item.priority.toLowerCase()}`}/><div><strong>{item.title}</strong><small>{item.area}{item.entity ? ` · ${item.entity}` : ""}</small></div><button className="text-button" onClick={()=>go("Approvals")}>Review</button></div>)}</div> : <Empty icon={<ClipboardCheck size={22}/>} title="No pending approvals" text="Create a review request when a deal, loan, expense or legal action needs a second set of eyes." action="Request approval" onClick={()=>setShowApprovalForm(true)}/>}</section>
             </div>
+              </div>
+            </details>
           </>}
           
           {active === "Intelligence Hub" && <section className="ax-intelligence-hub-page">
-            <div className="institutional-banner ax-intelligence-banner">
-              <div className="institutional-copy">
-                <span className="institutional-label"><span className="live-dot"/> AXIVESTRA INTELLIGENCE HUB</span>
-                <h2>One decision layer across your entire portfolio.</h2>
-                <p>Live portfolio signals, financial movement, operating pipeline and decisions waiting for action.</p>
-              </div>
-              <div className="banner-aside">
-                <span>LIVE WORKSPACE RECORDS</span>
-                <strong>{properties.length.toLocaleString("en-IN")}</strong>
-                <small>Saved records across {modules.length} operating modules</small>
-              </div>
-            </div>
-            <IntentCanvas
+            <IntelligenceHubExplorer
+              properties={properties}
+              contacts={contacts}
+              modules={modules.map(item=>({name:item.name,group:item.group}))}
+              moduleFields={moduleFields}
+              groups={savedWhatsAppGroups}
+              onOpenModule={name=>go(name)}
+              onEditRecord={record=>openPropertyForm(record as PropertyRecord)}
+              onEditFollowUp={(record,entry)=>openFollowUpEditor(record as PropertyRecord,entry)}
+            />
+            <details className="ax-intelligence-advanced-tools">
+              <summary><span><strong>Advanced intelligence tools</strong><small>Relationship networks, portfolio analytics, follow-ups and operating signals</small></span><ArrowUpRight size={16}/></summary>
+              <div className="ax-intelligence-advanced-tools__body">
+                <IntentCanvas
               properties={properties}
               contacts={contacts}
               tasks={tasks}
@@ -2944,17 +2950,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               onOpenSchedule={()=>go("Schedule & Tasks")}
               onOpenDocuments={()=>go("Documents")}
             />
-            <IntelligenceHubExplorer
-              properties={properties}
-              contacts={contacts}
-              modules={modules.map(item=>({name:item.name,group:item.group}))}
-              moduleFields={moduleFields}
-              groups={savedWhatsAppGroups}
-              onOpenModule={name=>go(name)}
-              onEditRecord={record=>openPropertyForm(record as PropertyRecord)}
-              onEditFollowUp={(record,entry)=>openFollowUpEditor(record as PropertyRecord,entry)}
-            />
-            <RelationshipIntelligencePanel
+                <RelationshipIntelligencePanel
               contacts={contacts}
               properties={properties}
               tasks={tasks}
@@ -3023,9 +3019,11 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                   : <Empty icon={<CalendarClock size={20}/>} title="No open actions" text="Schedule a dated next step to keep work moving." action="Add a task" onClick={()=>openTaskForm()}/>}
               </section>
             </div>
+              </div>
+            </details>
           </section>}
-
-          {active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyRole={company?.role} />}
+          
+{active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyRole={company?.role} />}
 
           {active === "Sharing Property" && <SharingPropertyWorkspace
             records={filteredProperties.filter(record=>record.module==="Sharing Property")}
