@@ -2902,7 +2902,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 </div>
                 {moduleDirectoryMoreCount>0 && <div className="ax-module-directory-more">
                   <span>{directoryModules.length-visibleDirectoryModules.length} more workspaces are available.</span>
-                  <button type="button" className="secondary-button" data-testid="module-directory-more" onClick={()=>setShowAllModuleCards(true)}>Show {moduleDirectoryMoreCount} more <ArrowDown size={14}/></button>
+                  <button type="button" className="secondary-button" data-testid="module-directory-more" onClick={()=>setShowAllModuleCards(true)}>Show {moduleDirectoryMoreCount} more <Plus size={14}/></button>
                 </div>}
               </> : <div className="ax-module-directory-empty-state">
                 <Search size={24}/>
