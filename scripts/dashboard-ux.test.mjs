@@ -28,7 +28,7 @@ const directoryEnd = overview.indexOf("</section>", directoryStart);
 assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, "The complete module directory must be a visible dashboard section");
 const moduleDirectory = overview.slice(directoryStart, directoryEnd);
 assert.ok(moduleDirectory.includes('role="region"') && moduleDirectory.includes('id="ax-dashboard-module-directory-title"'), "The module directory must have an accessible visible heading");
-assert.ok(moduleDirectory.includes('data-testid={"dashboard-module-"+name}'), "Every configured module must have a dashboard entry");
+assert.ok(moduleDirectory.includes('data-testid={"dashboard-module-"+module.name}'), "Every configured module must have a dashboard entry");
 assert.ok(moduleDirectory.includes('className="ax-module-card-grid"'), "Workspace directory must use a compact responsive card grid");
 assert.ok(moduleDirectory.includes('className="ax-module-directory-card"'), "Every workspace must use the expressive, accessible module card component");
 assert.ok(moduleDirectory.includes('className="ax-module-category-rail"'), "Workspace categories must be directly selectable without scrolling through every module group");
