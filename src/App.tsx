@@ -41,7 +41,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, FileSearch, FolderPlus, Share2
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
