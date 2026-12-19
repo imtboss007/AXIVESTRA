@@ -209,34 +209,19 @@ assert.ok(css.includes(".ax-orbit-hub.is-grid-view .ax-orbit-core { display: non
 assert.ok(css.includes("@media (max-width: 720px)") && css.includes(".ax-orbit-hub.is-grid-view .ax-orbit-nodes { grid-template-columns: repeat(2"), "Grid view must remain responsive on mobile.");
 
 
-assert.match(orbit, /type ModuleDetail =/, "The orbital detail panel must use a typed module-detail contract.");
-assert.match(orbit, /details: ModuleDetail\[\]/, "The orbital hub must receive actual module detail data.");
-assert.match(app, /details=\{modules\.map\(module => \{/, "The application must supply detail data for every existing module.");
-assert.match(app, /fields: \(moduleFields\[module\.name\] \|\| \[\]\)\.map/, "Module subcategories must come from the configured module field definitions.");
-assert.match(app, /records: moduleRecords\.map\(record =>/, "The detail panel must be backed by the saved records for each module.");
-assert.match(app, /contacts: contacts\.filter\(contact => linkedContactIds\.has\(contact\.id\)\)/, "Contact relationships must use the saved contact links.");
-assert.match(app, /tasks: tasks\.filter\(task =>/, "The module panel must connect its saved schedule tasks.");
-assert.match(app, /financials: financials\.filter\(entry => recordIds\.has\(entry\.propertyId\)\)/, "Financial activity must be linked by the source record ID.");
-assert.match(app, /risks: riskRecords\.filter\(risk => Boolean\(risk\.propertyId && recordIds\.has\(risk\.propertyId\)\)\)/, "Risk items must be linked by the source record ID.");
-assert.match(app, /approvals: approvalRequests\.filter\(approval => Boolean\(approval\.propertyId && recordIds\.has\(approval\.propertyId\)\)\)/, "Approval items must be linked by the source record ID.");
-assert.match(orbit, /documents: \{ id: string; name: string; category: string; expiresOn: string; sizeBytes: number \}\[\]/, "The module detail contract must include linked documents and evidence files.");
-assert.match(app, /documents: documents\.filter\(document => recordIds\.has\(document\.propertyId\)\)/, "Documents must be linked to the module panel by persisted source record ID.");
-assert.match(orbit, /Documents & files/, "The module detail panel must show the linked document/evidence section.");
-assert.match(orbit, /onOpen\("Documents"\)/, "The linked evidence section must navigate to the document vault.");
-assert.match(orbit, /inspectedDetail\.documents\.length/, "The module panel must show the saved linked document count.");
-assert.match(orbit, /RELATIONSHIP GRAPH/, "The module panel must expose linked contacts.");
-assert.match(orbit, /Subcategories & fields/, "The module panel must expose its configured subcategories.");
-assert.match(orbit, /Recent workflow activity/, "The module panel must preview linked workflow activity.");
-assert.match(orbit, /inspectedDetail\.financials\.slice/, "The module panel must preview saved financial entries.");
-assert.match(orbit, /inspectedDetail\.risks\.slice/, "The module panel must preview saved risk items.");
-assert.match(orbit, /inspectedDetail\.approvals\.slice/, "The module panel must preview saved approval items.");
-assert.match(orbit, /target:"Schedule & Tasks"/, "The module panel must link to the schedule workflow.");
-assert.match(orbit, /target:"Financials"/, "The module panel must link to the financial workflow.");
-assert.match(orbit, /target:"Risk & Compliance"/, "The module panel must link to risk management.");
-assert.match(orbit, /target:"Approvals"/, "The module panel must link to approvals.");
-assert.match(orbit, /onClick=\{\(\) => onOpen\(workflow\.target\)\}/, "Connected workflow actions must route through the existing navigation callback.");
-assert.match(css, /\.ax-orbit-detail__body/, "The module detail panel must have a responsive two-column layout.");
-assert.match(css, /@media\s*\(max-width:\s*600px\)[\s\S]*?\.ax-orbit-detail__side/, "The module detail panel must adapt to mobile.");
+assert.match(app, /<ModuleWorkbench[\s\S]*?records=\{filteredProperties\.filter\(record=>active==="All Properties"\|\|record\.module===active\)\}/, "Selecting a workspace must open the real record workbench with its saved records.");
+assert.match(app, /fields=\{active==="All Properties" \? \[\] : moduleFieldsFor\(active\)\}/, "Each module workbench must receive its own configured field definitions.");
+assert.match(app, /contacts=\{contacts\}[\s\S]*?groups=\{savedWhatsAppGroups\}[\s\S]*?documents=\{documents\}[\s\S]*?tasks=\{tasks\}[\s\S]*?financials=\{financials\}[\s\S]*?risks=\{riskRecords\}[\s\S]*?approvals=\{approvalRequests\}/, "The record workbench must receive its linked contacts, groups, documents, tasks, finances, risks and approvals.");
+assert.match(mw, /const coreDataFields: ModuleField\[\] = \[/, "Every module detail must use the shared core data field register.");
+assert.match(mw, /key: "location", label: "Manual address \/ jurisdiction"/, "Every module detail must expose the separately saved manual address.");
+assert.match(mw, /key: "gpsCoordinates", label: "GPS coordinates"/, "Every module detail must expose optional GPS coordinates.");
+assert.match(mw, /record\.moduleData\?\.__gpsLatitude,record\.moduleData\?\.__gpsLongitude/, "GPS detail must render the saved latitude and longitude values.");
+assert.match(mw, /documents\.filter\(document => recordIds\.has\(document\.propertyId\)\)|documents\.filter/, "The module workbench must retain linked documents.");
+assert.match(mw, /financials\.filter/, "The module workbench must retain linked financial activity.");
+assert.match(mw, /risks\.filter/, "The module workbench must retain linked risk records.");
+assert.match(mw, /approvals\.filter/, "The module workbench must retain linked approval records.");
+assert.match(css, /\.ax-workspace-browser__card/, "Module navigation must use the new responsive card layout rather than the orbital side panel.");
+assert.match(css, /@media\(max-width:720px\)[\s\S]*?\.ax-workspace-browser__grid\{grid-template-columns:repeat\(2/, "The workspace browser must remain a two-column mobile layout.");
 
 const explorerStart = app.indexOf('active === "Workspace Explorer" && <section className="ax-workspace-browser"');
 assert.ok(explorerStart >= 0 && app.indexOf('className="ax-workspace-browser__grid"', explorerStart) > explorerStart, "The Workspaces tab must render the searchable responsive card directory.");
