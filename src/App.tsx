@@ -2862,7 +2862,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
               <div className="ax-dashboard-portfolio__heading">
                 <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
-                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Intelligence Hub <ArrowUpRight size={14}/></button>
+                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Insights <ArrowUpRight size={14}/></button>
               </div>
               <details className="ax-overview-advanced">
               <summary><span><strong>More portfolio insights & controls</strong><small>Analytics, risks, approvals, schedules and reporting</small></span><ArrowUpRight size={16}/></summary>
@@ -2874,6 +2874,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 modules={modules.map(item => ({ name: item.name, value: 0, count: moduleRecordCount(item.name) }))}
                 onOpenModule={name => go(name)}
               />
+              </div>
+              </details>
             </section>
             
             <div className="control-strip">
