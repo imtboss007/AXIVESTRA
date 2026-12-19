@@ -22,7 +22,9 @@ const portfolioStart=overview.indexOf('<section className="ax-dashboard-portfoli
 const portfolioEnd=overview.indexOf("</section>",portfolioStart);
 assert.ok(portfolioStart>=0 && portfolioEnd>portfolioStart && overview.slice(portfolioStart,portfolioEnd).includes("<PortfolioAnalytics"), "Visible dashboard portfolio section must render the analytics component");
 assert.ok(overview.includes("<PortfolioAnalytics"), "Portfolio analytics must remain available");
-assert.ok(overview.includes('className="ax-dashboard-portfolio"'), "Portfolio analytics must not be hidden behind a collapsed disclosure");
+assert.ok(overview.includes('className="ax-dashboard-portfolio"'), "Portfolio analytics must remain available in the overview.");
+const advancedDisclosurePosition=overview.indexOf('<details className="ax-overview-advanced">');
+assert.ok(advancedDisclosurePosition>=0 && advancedDisclosurePosition<portfolioPosition, "Deeper portfolio analytics and operational controls must be inside a deliberate progressive disclosure, not extend the default page length.");
 const directoryStart = overview.indexOf('<section className="ax-dashboard-module-directory');
 const directoryEnd = overview.indexOf("</section>", directoryStart);
 assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, "The complete module directory must be a visible dashboard section");
@@ -90,3 +92,15 @@ for (const selector of [
   assert.ok(cssRule(selector).includes("min-height: 44px"), selector + " must meet the 44px target floor");
 }
 assert.ok(cssRule(".ax-modern-shell .menu-toggle,").includes("min-width: 44px") && cssRule(".ax-modern-shell .menu-toggle,").includes("min-height: 44px"), "Mobile menu controls must meet the 44px target floor");
+
+assert.ok(app.includes('className="ax-asset-intelligence-tabs"') && app.includes('role="tab"'), "Asset Intelligence must present Overview, Workspaces and Insights as one coherent tabbed area.");
+const primaryNavStartForTabs=app.indexOf("const navigation = [");
+const primaryNavEndForTabs=app.indexOf("];",primaryNavStartForTabs);
+const primaryNavForTabs=app.slice(primaryNavStartForTabs,primaryNavEndForTabs);
+assert.ok(!primaryNavForTabs.includes('name: "Workspace Explorer"') && !primaryNavForTabs.includes('name: "Intelligence Hub"'), "Workspace Explorer and Intelligence Hub must not remain as separate primary-navigation entries.");
+assert.ok(app.includes('data-testid="module-location-panel"') && app.includes('data-testid="module-gps-capture"'), "All module record creation must share the manual-address and GPS capture component.");
+assert.ok(app.includes('location:previous.location.trim() ? previous.location : resolvedAddress || previous.location'), "GPS reverse lookup must never overwrite a manually entered address.");
+assert.ok(app.includes('__gpsResolvedAddress') && app.includes('Use this address'), "The user must explicitly choose when to copy the GPS-detected address into the manual address field.");
+assert.ok(app.includes('className="ax-workspace-browser"') && app.includes('workspaceExplorerFilteredModules'), "Workspace browsing must use the searchable card directory.");
+assert.ok(app.includes('className="ax-intelligence-advanced-tools"') && app.includes('className="ax-overview-advanced"'), "Large analysis surfaces must be accessible through progressive disclosure.");
+assert.ok(css.includes(".ax-record-location-panel") && css.includes(".ax-workspace-browser__grid") && css.includes(".ax-asset-intelligence-tabs"), "The simplified location and Asset Intelligence experiences must have dedicated desktop/mobile styling.");
