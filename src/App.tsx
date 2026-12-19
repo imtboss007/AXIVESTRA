@@ -3587,50 +3587,81 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   });
   const [amountError,setAmountError]=useState("");
   const [gpsStatus,setGpsStatus]=useState("");
+  const [gpsBusy,setGpsBusy]=useState(false);
   const [mapPickerOpen,setMapPickerOpen]=useState(false);
   const gpsLatitude=form.moduleData.__gpsLatitude || "";
   const gpsLongitude=form.moduleData.__gpsLongitude || "";
   const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
   const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
-  const applyGpsPosition=(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
+  const gpsResolvedAddress=form.moduleData.__gpsResolvedAddress || "";
+  const reverseGeocodeGps=async(latitude:string,longitude:string)=>{
+    try{
+      const params=new URLSearchParams({format:"jsonv2",lat:latitude,lon:longitude,zoom:"18",addressdetails:"1"});
+      const response=await fetch("https://nominatim.openstreetmap.org/reverse?"+params.toString(),{headers:{Accept:"application/json"}});
+      if(!response.ok)return "";
+      const result=await response.json() as {display_name?:string};
+      return String(result.display_name||"");
+    }catch{return "";}
+  };
+  const applyGpsPosition=async(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
     const latitude=position.coords.latitude.toFixed(7);
     const longitude=position.coords.longitude.toFixed(7);
     const accuracy=String(Math.round(position.coords.accuracy));
     const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
-    setForm(previous=>({...previous,moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsSource:"device",__gpsCapturedAt:capturedAt}}));
-    setGpsStatus("GPS coordinates captured. Review the location before saving the record.");
+    const resolvedAddress=await reverseGeocodeGps(latitude,longitude);
+    setForm(previous=>({
+      ...previous,
+      // Never overwrite an address the user has deliberately typed.
+      location:previous.location.trim() ? previous.location : resolvedAddress || previous.location,
+      moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsSource:"device",__gpsCapturedAt:capturedAt,__gpsResolvedAddress:resolvedAddress}
+    }));
+    setGpsStatus(resolvedAddress
+      ? (form.location.trim() ? "GPS point captured. Your typed address was kept; the detected address is available separately below." : "GPS point and a matching address were captured.")
+      : "GPS coordinates captured. Address lookup is unavailable; you can keep or type the address separately.");
   };
   const captureGps=async()=>{
-    setGpsStatus("Requesting device location…");
+    if(gpsBusy)return;
+    setGpsBusy(true);
+    setGpsStatus("Requesting device location permission…");
     try{
       if(Capacitor.isNativePlatform()){
         let permission=await Geolocation.checkPermissions();
         if(permission.location!=="granted" && permission.coarseLocation!=="granted") permission=await Geolocation.requestPermissions();
         if(permission.location!=="granted" && permission.coarseLocation!=="granted") throw new Error("Location permission was denied. Allow location access for AXIVESTRA in Android settings.");
         const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
-        applyGpsPosition(position);
+        await applyGpsPosition(position);
       }else{
-        if(!navigator.geolocation) throw new Error("Device location is unavailable in this browser.");
+        if(!navigator.geolocation) throw new Error("Device location is unavailable in this browser. Use the address box or map instead.");
         const position=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));
-        applyGpsPosition(position);
+        await applyGpsPosition(position);
       }
     }catch(error){
       setGpsStatus(error instanceof Error ? error.message : "Could not capture device location. Check permission and GPS settings.");
-    }
+    }finally{setGpsBusy(false);}
   };
   const applyMapLocation=(location:SelectedRecordLocation)=>{
     const capturedAt=new Date().toISOString();
-    setForm(previous=>({...previous,location:location.address || previous.location,moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:capturedAt}}));
+    setForm(previous=>({
+      ...previous,
+      // Keep the exact text supplied by the user. The geocoded address stays in the GPS box.
+      location:previous.location.trim() ? previous.location : location.address || previous.location,
+      moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:capturedAt,__gpsResolvedAddress:location.address || ""}
+    }));
     setMapPickerOpen(false);
-    setGpsStatus("Location selected. Coordinates and address will be saved with this module record.");
+    setGpsStatus("Map point saved separately. Your typed address is preserved; use the detected address below only when it is the one you want.");
+  };
+  const useResolvedGpsAddress=()=>{
+    if(!gpsResolvedAddress)return;
+    update("location",gpsResolvedAddress);
+    setGpsStatus("Detected address copied into the address field. You can still edit it before saving.");
   };
   const clearGps=()=>{
     setForm(previous=>{
       const moduleData={...previous.moduleData};
-      ["__gpsLatitude","__gpsLongitude","__gpsAccuracyMeters","__gpsSource","__gpsCapturedAt"].forEach(key=>delete moduleData[key]);
+      ["__gpsLatitude","__gpsLongitude","__gpsAccuracyMeters","__gpsSource","__gpsCapturedAt","__gpsResolvedAddress"].forEach(key=>delete moduleData[key]);
       return {...previous,moduleData};
     });
-    setGpsStatus("GPS location removed from this record.");
+    setGpsStatus("GPS coordinates removed. The typed address has been kept.");
   };
 
   const [formStep,setFormStep]=useState(0);
@@ -3841,30 +3872,57 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       </nav>
     </div>
     {amountError && <p className="ax-inr-amount-error" role="alert">{amountError}</p>}
-{formStep===0 && <section className="ax-property-wizard-page" data-wizard-step="overview"><div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Use the same contact record across every business module. This creates a reusable link across the workspace.</p></div>
-    <div className="ax-gps-capture" data-testid="module-gps-capture">
-      <div><strong>GPS site / meeting location</strong><small>Capture coordinates for this {form.module} record, or choose a site from the map. Permission is requested only when you tap the button.</small></div>
-      <button type="button" className="secondary-button" onClick={()=>void captureGps()}><MapPin size={14}/> Capture GPS location</button>
-      <button type="button" className="secondary-button" onClick={()=>setMapPickerOpen(open=>!open)}><MapPin size={14}/>{mapPickerOpen?"Hide map":"Open map & choose address"}</button>
-      {gpsLatitude && gpsLongitude && <div className="ax-gps-readout"><span>{gpsLatitude}, {gpsLongitude}</span><small>{gpsAccuracy ? "Accuracy ±"+gpsAccuracy+" m · " : ""}{gpsCapturedAt ? "Captured "+new Date(gpsCapturedAt).toLocaleString() : "Location saved"}</small><a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">Open captured point on map</a><button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS point</button></div>}
-      {gpsStatus && <small className="ax-gps-status" role="status">{gpsStatus}</small>}
-      {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
+{formStep===0 && <section className="ax-property-wizard-page" data-wizard-step="overview">
+    <div className="form-section-title"><span className="section-kicker">RECORD IDENTITY</span><p>Start with the record name and module. Address and GPS are separate, optional details; you can save either one without the other.</p></div>
+    <div className="form-two ax-record-identity-fields">
+      <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
+      <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));setFormStep(0);setLinkedPropertyQuery("");setShowBlankFieldsOnly(false);setFocusModuleFieldKey("");}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
     </div>
-    <label>Record / deal name *<input required value={form.title} onChange={event=>update("title",event.target.value)} placeholder="e.g. Apartment purchase / Housing loan file"/></label>
-    <label>Business module<select value={form.module} onChange={event=>{const module=event.target.value;setForm(previous=>({...previous,module,moduleData:Object.fromEntries(Object.entries(previous.moduleData).filter(([key])=>!key.startsWith("__contact_")))}));setFormStep(0);setLinkedPropertyQuery("");setShowBlankFieldsOnly(false);setFocusModuleFieldKey("");}}>{availableModules.map(module=><option key={module.name}>{module.name}</option>)}</select></label>
-    <div className="form-two">
-      <div className="ax-location-field">
-        <label htmlFor="ax-property-location">Location / jurisdiction</label>
-        <input id="ax-property-location" role="combobox" aria-autocomplete="list" aria-expanded={locationSuggestionsOpen && savedLocationSuggestions.length > 0} aria-controls="ax-property-location-options" value={form.location} onFocus={()=>setLocationSuggestionsOpen(true)} onBlur={()=>setLocationSuggestionsOpen(false)} onChange={event=>{update("location",event.target.value);setLocationSuggestionsOpen(true);}} placeholder="City, state, country or court"/>
-        {locationSuggestionsOpen && savedLocationSuggestions.length > 0 && <div id="ax-property-location-options" className="ax-location-field__options" role="listbox" aria-label="Locations already saved in this workspace">
-          {savedLocationSuggestions.map(item=><button type="button" role="option" aria-selected={false} key={item.location} onMouseDown={event=>event.preventDefault()} onClick={()=>{update("location",item.location);setLocationSuggestionsOpen(false);}}><span>{item.location}</span><small>{item.count} saved record{item.count===1?"":"s"}</small></button>)}
-        </div>}
-        <small className="ax-location-field__help">Suggestions are drawn from saved records in this workspace. No external address is invented.</small>
+
+    <section className="ax-record-location-panel" aria-label="Address and optional GPS location" data-testid="module-location-panel">
+      <div className="ax-record-location-panel__head">
+        <div><span className="section-kicker">LOCATION DETAILS · OPTIONAL</span><h3>Where is this record located?</h3><p>Type the exact address you want to save. GPS is separate and is never required.</p></div>
+        <span className="ax-record-location-panel__badge">Address + GPS</span>
       </div>
-      <label>Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label>
-    </div>
+      <div className="ax-record-location-grid">
+        <div className="ax-record-address-box">
+          <div className="ax-record-location-label"><MapPin size={16}/><strong>Address / jurisdiction</strong><span>Manual entry</span></div>
+          <label className="ax-record-address-input" htmlFor="ax-property-location">
+            <span>Exact address, landmark, village, PIN code or court</span>
+            <input id="ax-property-location" role="combobox" aria-autocomplete="list" aria-expanded={locationSuggestionsOpen && savedLocationSuggestions.length > 0} aria-controls="ax-property-location-options" value={form.location} onFocus={()=>setLocationSuggestionsOpen(true)} onBlur={()=>setLocationSuggestionsOpen(false)} onChange={event=>{update("location",event.target.value);setLocationSuggestionsOpen(true);}} placeholder="Type the address exactly as you want it saved…"/>
+          </label>
+          {locationSuggestionsOpen && savedLocationSuggestions.length > 0 && <div id="ax-property-location-options" className="ax-location-field__options" role="listbox" aria-label="Locations already saved in this workspace">
+            {savedLocationSuggestions.map(item=><button type="button" role="option" aria-selected={false} key={item.location} onMouseDown={event=>event.preventDefault()} onClick={()=>{update("location",item.location);setLocationSuggestionsOpen(false);}}><span>{item.location}</span><small>{item.count} saved record{item.count===1?"":"s"}</small></button>)}
+          </div>}
+          <small className="ax-location-field__help">This text is saved as entered. No GPS permission is requested when you type an address.</small>
+          <label className="ax-record-value-input">Headline value / exposure (₹)<IndianAmountInput value={form.value} onChange={value=>update("value",value)} placeholder="Enter amount or 2 crore"/></label>
+        </div>
+
+        <div className="ax-record-gps-box" data-testid="module-gps-capture">
+          <div className="ax-record-location-label"><LocateFixed size={16}/><strong>GPS coordinates</strong><span>Optional</span></div>
+          <p>Capture the device's current point or select a point on the map. Coordinates are saved independently of the address.</p>
+          <div className="ax-record-gps-actions">
+            <button type="button" className="secondary-button" disabled={gpsBusy} onClick={()=>void captureGps()}><LocateFixed size={14}/>{gpsBusy?"Capturing…":"Use current GPS"}</button>
+            <button type="button" className="secondary-button" disabled={gpsBusy} onClick={()=>setMapPickerOpen(open=>!open)}><MapPin size={14}/>{mapPickerOpen?"Hide map":"Choose on map"}</button>
+          </div>
+          {gpsLatitude && gpsLongitude ? <div className="ax-gps-readout">
+            <strong>{gpsLatitude}, {gpsLongitude}</strong>
+            <small>{gpsAccuracy ? "Accuracy ±"+gpsAccuracy+" m · " : ""}{gpsCapturedAt ? "Captured "+new Date(gpsCapturedAt).toLocaleString() : "Saved GPS point"}</small>
+            <a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">View GPS point on map ↗</a>
+            <button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS coordinates</button>
+          </div> : <div className="ax-record-gps-empty"><LocateFixed size={17}/><span>No GPS point added. This is optional.</span></div>}
+          {gpsResolvedAddress && gpsResolvedAddress!==form.location.trim() && <div className="ax-record-gps-suggestion">
+            <span><strong>Address found from GPS</strong><small>{gpsResolvedAddress}</small></span>
+            <button type="button" className="secondary-button" onClick={useResolvedGpsAddress}>Use this address</button>
+          </div>}
+          {gpsStatus && <small className="ax-gps-status" role="status" aria-live="polite">{gpsStatus}</small>}
+          {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
+        </div>
+      </div>
+    </section>
+
     <section className="ax-property-live-preview" aria-label="Live record preview" aria-live="polite">
-      <div><span>LIVE RECORD PREVIEW</span><strong>{form.title.trim() || "Untitled record"}</strong><small>{form.module} · {form.location.trim() || "Location not entered"}</small></div>
+      <div><span>LIVE RECORD PREVIEW</span><strong>{form.title.trim() || "Untitled record"}</strong><small>{form.module} · {form.location.trim() || "Address not entered"}{gpsLatitude&&gpsLongitude?" · GPS point saved":""}</small></div>
       <div><span>HEADLINE VALUE / EXPOSURE</span><strong>{form.value.trim() ? (parseIndianAmount(form.value) === null ? "Check amount format" : formatIndianCompactAmount(parseIndianAmount(form.value)!)) : "Not entered"}</strong><small>Preview only; the saved record remains the source of truth.</small></div>
     </section>
   </section>}
