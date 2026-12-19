@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarClock, Download, FileDown, Filter, MapPin, X } from "lucide-react";
+import { CalendarClock, Download, FileDown, Filter, MapPin, Search, X } from "lucide-react";
 import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } from "./lib/indian-amount.mjs";
 import { legacyRecordFollowUp, parseFollowUps, type FollowUpEntry, type FollowUpRecordLike } from "./lib/follow-ups";
 import { downloadIntelligencePdf, downloadIntelligencePptx } from "./lib/report-export.mjs";
