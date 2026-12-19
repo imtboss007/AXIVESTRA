@@ -14,6 +14,9 @@ assert.ok(overview.includes('aria-label="Quick access"'), "Overview must expose 
 for (const target of ["All Properties", "Contacts", "Schedule & Tasks", "Financials", "Documents", "Sharing & Access"]) {
   assert.ok(overview.includes('go("' + target + '")'), "Missing quick access destination: " + target);
 }
+const workspaceDirectoryPosition = overview.indexOf('<section className="ax-dashboard-module-directory');
+const portfolioPosition = overview.indexOf('<section className="ax-dashboard-portfolio"');
+assert.ok(workspaceDirectoryPosition >= 0 && workspaceDirectoryPosition < portfolioPosition, "Asset workspace navigation must appear before deeper portfolio analytics to reduce scroll-to-workspace friction.");
 assert.ok(overview.includes('<section className="ax-dashboard-portfolio"'), "Portfolio analytics must be visible on the main dashboard");
 const portfolioStart=overview.indexOf('<section className="ax-dashboard-portfolio"');
 const portfolioEnd=overview.indexOf("</section>",portfolioStart);
