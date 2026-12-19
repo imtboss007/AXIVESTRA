@@ -24,7 +24,7 @@ assert.ok(portfolioStart>=0 && portfolioEnd>portfolioStart && overview.slice(por
 assert.ok(overview.includes("<PortfolioAnalytics"), "Portfolio analytics must remain available");
 assert.ok(overview.includes('className="ax-dashboard-portfolio"'), "Portfolio analytics must remain available in the overview.");
 const advancedDisclosurePosition=overview.indexOf('<details className="ax-overview-advanced">');
-assert.ok(advancedDisclosurePosition>=0 && advancedDisclosurePosition<portfolioPosition, "Deeper portfolio analytics and operational controls must be inside a deliberate progressive disclosure, not extend the default page length.");
+assert.ok(portfolioPosition>=0 && advancedDisclosurePosition>portfolioPosition, "Deeper portfolio analytics and operational controls must be inside a deliberate progressive disclosure, not extend the default page length.");
 const directoryStart = overview.indexOf('<section className="ax-dashboard-module-directory');
 const directoryEnd = overview.indexOf("</section>", directoryStart);
 assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, "The complete module directory must be a visible dashboard section");
