@@ -2833,19 +2833,6 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               <Stat label="Equity positions" value={equityCount} icon={<PieChart size={18}/>} />
               <Stat label="Open litigation" value={openLitigationCount} icon={<Scale size={18}/>} />
             </div>
-            <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
-              <div className="ax-dashboard-portfolio__heading">
-                <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
-                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Intelligence Hub <ArrowUpRight size={14}/></button>
-              </div>
-              <PortfolioAnalytics
-                properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
-                financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
-                tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
-                modules={modules.map(item => ({ name: item.name, value: 0, count: moduleRecordCount(item.name) }))}
-                onOpenModule={name => go(name)}
-              />
-            </section>
             <section className="ax-dashboard-module-directory ax-module-command-center" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
               <div className="ax-module-command-center__head">
                 <div className="ax-module-command-center__intro">
@@ -2911,6 +2898,20 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <button type="button" className="secondary-button" onClick={()=>{setModuleDirectoryQuery("");setModuleCategory("All");setSearch("");}}>Clear filters</button>
               </div>}
             </section>
+            <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
+              <div className="ax-dashboard-portfolio__heading">
+                <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
+                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Intelligence Hub <ArrowUpRight size={14}/></button>
+              </div>
+              <PortfolioAnalytics
+                properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
+                financials={financials.map(item => ({ id: item.id, type: item.type, amount: item.amount, date: item.date }))}
+                tasks={tasks.map(item => ({ id: item.id, date: item.date, done: item.done, type: item.type }))}
+                modules={modules.map(item => ({ name: item.name, value: 0, count: moduleRecordCount(item.name) }))}
+                onOpenModule={name => go(name)}
+              />
+            </section>
+            
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
               <div className="control-metrics">
