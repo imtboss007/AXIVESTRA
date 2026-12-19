@@ -302,6 +302,16 @@ test("desktop and mobile: all report views independently include or omit contact
   await page.goto("/");
   const mobile = (page.viewportSize()?.width || 1440) <= 720;
   const openSection = async (name: string) => {
+    if (name === "Intelligence Hub") {
+      if (mobile) {
+        const sidebar = page.locator(".sidebar");
+        if (await sidebar.evaluate(el=>el.classList.contains("sidebar-open"))) {
+          await page.getByRole("button", { name: "Close menu" }).click();
+        }
+      }
+      await page.getByRole("tab", { name: "Insights" }).click();
+      return;
+    }
     if (mobile) await page.getByRole("button", { name: "Open menu" }).click();
     await page.locator(".nav-list").getByRole("button", { name: new RegExp("^" + name) }).click();
   };
@@ -370,8 +380,9 @@ test("desktop and mobile: all report views independently include or omit contact
 
   const hubOptions = ["Include primary names", "Include follow-up names", "Include primary groups", "Include follow-up groups"];
   await openSection("Intelligence Hub");
-  await expect(page.getByRole("heading", { name: "Intelligence Hub" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Search your records." })).toBeVisible();
   await expect(page.locator(".ax-hub-export-summary strong")).toContainText("1 matching records");
+  await page.locator(".ax-hub-report-options > summary").click();
   await assertFourOptions(hubOptions);
   expectIncluded(await pdfText("Download PDF"));
   await setFourOptions(hubOptions, false);
