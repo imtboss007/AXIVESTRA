@@ -11,6 +11,7 @@ async function openWorkspace(page, mobile) {
 
 async function assertSidebarNavigation(page) {
   const primary = page.getByRole("navigation", { name: "Primary workspace navigation" });
+  await page.locator(".ax-sidebar-modules > summary").click();
   const modules = page.getByRole("navigation", { name: "Asset workspaces" });
   await expect(primary).toBeVisible();
   await expect(modules).toBeVisible();
@@ -92,6 +93,34 @@ test("mobile: Asset Intelligence shows a short card set and touch-friendly domai
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test("desktop and mobile: each module has exact manual address plus separate optional GPS", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  await page.route("https://nominatim.openstreetmap.org/reverse?**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ display_name: "42 Residency Road, Bengaluru, Karnataka, India" })
+  }));
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 12.9716, longitude: 77.5946, accuracy: 7 });
+  await page.getByRole("button", { name: "New record", exact: true }).click();
+  const location = page.getByTestId("module-location-panel");
+  await expect(location).toBeVisible();
+  const address = location.getByRole("textbox", { name: /Exact address, landmark, village, PIN code or court/i });
+  await address.fill("Plot 18, Residency Road, Bengaluru 560025");
+  await expect(location).toContainText("No GPS permission is requested when you type an address.");
+  await location.getByRole("button", { name: "Use current GPS" }).click();
+  await expect(location.getByText(/12\.9716000, 77\.5946000/)).toBeVisible();
+  await expect(address).toHaveValue("Plot 18, Residency Road, Bengaluru 560025");
+  await expect(location).toContainText("42 Residency Road, Bengaluru, Karnataka, India");
+  await location.getByRole("button", { name: "Use this address" }).click();
+  await expect(address).toHaveValue("42 Residency Road, Bengaluru, Karnataka, India");
+  await address.fill("Manually edited address, Bengaluru");
+  await location.getByRole("button", { name: "Remove GPS coordinates" }).click();
+  await expect(address).toHaveValue("Manually edited address, Bengaluru");
+  await expect(location).toContainText("No GPS point added. This is optional.");
+});
+
 test("mobile: persistent navigation opens all module routes from the shared shell", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chromium", "Mobile persistent navigation acceptance.");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -111,6 +140,7 @@ test("mobile: persistent navigation opens all module routes from the shared shel
   await expect(page.getByRole("heading", { name: "Contacts", exact: true, level: 1 })).toBeVisible();
 
   await dock.getByRole("button", { name: "Modules" }).tap();
+  await page.locator(".ax-sidebar-modules > summary").tap();
   await expect(page.getByRole("navigation", { name: "Asset workspaces" })).toBeVisible();
   await page.getByTestId("module-directory-Property Sale").tap();
   await expect(page.getByRole("heading", { name: "Property Sale", exact: true, level: 1 })).toBeVisible();
