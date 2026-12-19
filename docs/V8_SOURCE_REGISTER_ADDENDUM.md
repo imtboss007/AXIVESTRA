@@ -193,3 +193,28 @@ These are source-register counts only. They are not counts of AXIVESTRA capabili
 - The available connected GitHub capability can inspect/commit files and start/inspect GitHub Actions; it does not expose a local terminal, Git worktree, OpenHands/OpenCode/Goose/Cline CLI or model-provider process.
 - GitHub Actions ran its own parallel test/build jobs; those jobs are CI workers, not independent autonomous coding agents.
 - MCO and AI Orchestrator are candidates for a future user-controlled local development environment. Their provider/model selection and write access must be explicit. No paid provider or agent backend was activated.
+
+
+## N. Screenshot-derived agent, inference and generative-UI references — 18 December 2026
+
+This section evaluates the user's six supplied screenshots against the exact GitHub paths and current repository metadata. It adds only unique sources; previously listed references remain duplicates and the unresolved path stays unresolved.
+
+| Source | Exact source | Evidence inspected | Status | AXIVESTRA disposition |
+|---|---|---|---|---|
+| Orca | https://github.com/stablyai/orca | GitHub repository and README plus root LICENSE. MIT; active. README describes a desktop coordinator with worker bots in parallel workspaces, integration with Slack/Linear/GitHub and execution using the user's own Claude Code or Codex. | VERIFIED — SOURCE REVIEWED | Strong development-orchestration candidate for a separate, user-controlled coding environment. It is not a model or free-inference provider. Requires installed supported agent CLIs, user/provider entitlements, machine access and security controls. Not embedded in the AXIVESTRA customer app. |
+| Magnitude | https://github.com/magnitudedev/magnitude | GitHub repository, README and root LICENSE. Apache-2.0; active. README describes local open-model inference spanning GPU, RAM and SSD on supported desktop PCs/Macs, with desktop app, headless CLI and Docker options and an OpenAI-compatible API for agents. | VERIFIED — SOURCE REVIEWED | Relevant optional Windows-side local-inference candidate. It is a separate runtime, not an Android model engine or an automatic Ollama replacement. Test supported model, hardware, latency, RAM/VRAM and companion API behaviour before selecting it. No model or runtime installed by this change. |
+| OpenUI | https://github.com/thesysdev/openui | GitHub repository, README and root LICENSE. MIT; active. README describes a framework-agnostic, streaming-first generative-UI language with React/Vue/Svelte/Angular/SwiftUI/Jetpack Compose runtimes and channel adapters. | VERIFIED — SOURCE REVIEWED | Relevant future structured generative-UI candidate. Not added: AXIVESTRA has no approved general-purpose LLM gateway, allow-listed tool schema, server-side tenant/RBAC re-authorisation and production audit/approval plane. Do not allow model output to produce arbitrary HTML/JS. |
+| Awesome Design.md | https://github.com/VoltAgent/awesome-design-md | GitHub repository and README. MIT; active reference collection of plain-text DESIGN.md files, separate from agent execution instructions. | DUPLICATE — EXISTING REGISTER | Already present in the original source register. No duplicate source count. Use as a design-reference collection only; do not copy branded systems verbatim or infer asset rights. |
+| Strata (as supplied) | https://github.com/Niko2221/Strata | Exact supplied owner/repository API path returned GitHub 404 in this audit. No authoritative alternate repository was established. | NOT FOUND AT SUPPLIED PATH | Do not guess a replacement or claim verification. Revisit only if a corrected official URL is supplied. |
+
+### Count reconciliation
+
+- New unique GitHub source entries from this screenshot sequence: **3** (Orca, Magnitude, OpenUI).
+- Already registered duplicate: **1** (Awesome Design.md).
+- Supplied exact path not found: **1** (Strata).
+- Current V8 source-addendum net-new repository delta: **67**, comprising the previous 64 plus these 3. This is a source-register count only, not a count of installed dependencies, agents launched or features implemented.
+- No new package, model, hosted provider, credential or desktop runtime was installed or activated.
+
+### Integration decision
+
+Orca and MCO are overlapping approaches to developer-side agent coordination; do not run two orchestrators by default. Magnitude is a candidate local inference runtime, not an agent orchestrator. OpenUI is a generative-UI framework, not a security gateway. None is needed to validate the current Android OCR and QR-pairing fixes. Reconsider each only with a measured workflow gap, approved model/provider terms, device resources, isolated execution, permission controls and tests.

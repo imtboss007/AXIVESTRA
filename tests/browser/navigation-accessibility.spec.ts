@@ -52,15 +52,44 @@ test("mobile: primary and module navigation expose landmarks, active route and 4
 });
 
 
-test("desktop: dashboard displays the full module directory and scroll-compacting top bar", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Desktop dashboard and shared-shell acceptance.");
+test("desktop: Asset Intelligence directory is compact, searchable and domain-filtered", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "Desktop Asset Intelligence directory acceptance.");
   await openWorkspace(page, false);
-  const directory = page.getByRole("region", { name: "All workspaces" });
+  const directory = page.getByRole("region", { name: "Find the right workspace." });
   await expect(directory).toBeVisible();
   await expect(directory.getByTestId("dashboard-module-Property Sale")).toBeVisible();
+  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(6);
+  await expect(directory.getByTestId("module-directory-more")).toContainText("Show 11 more");
+
+  await directory.getByTestId("module-category-Governance").click();
+  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(1);
   await expect(directory.getByTestId("dashboard-module-Compliance & KYC")).toBeVisible();
+
+  await directory.getByRole("button", { name: /^All/ }).click();
+  await directory.getByRole("searchbox", { name: "Search asset workspaces" }).fill("litigation");
+  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(1);
+  await expect(directory.getByTestId("dashboard-module-Litigation")).toBeVisible();
+
+  await directory.getByRole("searchbox", { name: "Search asset workspaces" }).fill("");
+  await directory.getByTestId("module-directory-more").click();
+  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(17);
   await page.evaluate(() => window.scrollTo(0, 420));
   await expect(page.locator(".topbar")).toHaveClass(/is-compact/);
+});
+
+test("mobile: Asset Intelligence shows a short card set and touch-friendly domain filters", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile Asset Intelligence directory acceptance.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  const directory = page.getByRole("region", { name: "Find the right workspace." });
+  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(6);
+  await expect(directory.getByTestId("module-category-Real Assets")).toBeVisible();
+  await directory.getByTestId("module-category-Real Assets").tap();
+  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(3);
+  await expect(directory.getByTestId("dashboard-module-Agricultural Land")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test("mobile: persistent navigation opens all module routes from the shared shell", async ({ page }, testInfo) => {
@@ -70,9 +99,17 @@ test("mobile: persistent navigation opens all module routes from the shared shel
   await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
   const dock = page.getByRole("navigation", { name: "Mobile quick navigation" });
   await expect(dock).toBeVisible();
-  await dock.getByRole("button", { name: "Contacts" }).tap();
+  await dock.getByRole("button", { name: "Open Work Assignment Directory" }).tap();
+  await expect(page.getByRole("heading", { name: "Work Assignment Directory", exact: true, level: 1 })).toBeVisible();
+  await expect(dock.getByRole("button", { name: "Open Work Assignment Directory" })).toHaveAttribute("aria-current", "page");
+
+  // Contacts remains a full workspace in the primary drawer; only its quick-dock slot changed.
+  await dock.getByRole("button", { name: "Modules" }).tap();
+  const primary = page.getByRole("navigation", { name: "Primary workspace navigation" });
+  await expect(primary).toBeVisible();
+  await primary.getByRole("button", { name: "Contacts" }).tap();
   await expect(page.getByRole("heading", { name: "Contacts", exact: true, level: 1 })).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Contacts" })).toHaveAttribute("aria-current", "page");
+
   await dock.getByRole("button", { name: "Modules" }).tap();
   await expect(page.getByRole("navigation", { name: "Asset workspaces" })).toBeVisible();
   await page.getByTestId("module-directory-Property Sale").tap();

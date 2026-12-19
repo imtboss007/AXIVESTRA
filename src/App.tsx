@@ -714,6 +714,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const mobileMenuToggleRef = useRef<HTMLButtonElement | null>(null);
   const mobileMenuWasOpenRef = useRef(false);
   const [search, setSearch] = useState("");
+  const [moduleDirectoryQuery, setModuleDirectoryQuery] = useState("");
+  const [moduleCategory, setModuleCategory] = useState("All");
+  const [showAllModuleCards, setShowAllModuleCards] = useState(false);
   const [contactRoleFilters, setContactRoleFilters] = useState<string[]>([]);
   const [contactProfessionFilter, setContactProfessionFilter] = useState("");
   const [contactCompanyFilter, setContactCompanyFilter] = useState("");
@@ -1317,19 +1320,20 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   };
 
   const pairWhatsAppPhoneWithPc = async () => {
-    await scanAndPairWithPc();
+    const paired = await scanAndPairWithPc();
+    if (!paired) return;
     const host = localStorage.getItem("estateflow.whatsapp.host") || "";
     const token = localStorage.getItem("estateflow.whatsapp.token") || "";
     if (host && token) {
       setWaCompanionRevision(value => value + 1);
-      setNotice("This phone is linked to the Windows WhatsApp sender. You can now connect your personal WhatsApp number and browse chats/groups here.");
+      setNotice("This phone is securely linked to the Windows AXIVESTRA companion. Device sync, the local document vault and paired-PC AI review can now use this connection.");
     }
   };
 
-  const scanAndPairWithPc = async () => {
+  const scanAndPairWithPc = async (): Promise<boolean> => {
     if (Capacitor.getPlatform() !== "android") {
       setSyncStatus("Open AXIVESTRA on the Android phone to scan the PC code.");
-      return;
+      return false;
     }
     setSyncBusy(true);
     setSyncStatus("Opening scanner…");
@@ -1379,8 +1383,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setSyncHost(connectedHost);
       setSyncToken(connectedToken);
       setSyncStatus("Phone linked. Syncing your shared records…");
+      return true;
     } catch (error) {
       setSyncStatus(error instanceof Error ? error.message : String(error));
+      return false;
     } finally {
       setSyncBusy(false);
     }
@@ -1389,13 +1395,17 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const normalizedSearch = normalizeSearchText(search);
   const rangeSearches = useMemo(() => parsePropertyRangeQueries(search), [search]);
   const rangeSearch = rangeSearches[0] ?? null;
-  const filteredModules = rangeSearches.length ? modules : modules.filter(m => normalizeSearchText(m.name).includes(normalizedSearch));
-  const filteredModuleGroups = Array.from(filteredModules.reduce((groups,module)=>{
-    const members=groups.get(module.group) ?? [];
-    members.push(module);
-    groups.set(module.group,members);
-    return groups;
-  },new Map<string,typeof filteredModules>()));
+  const filteredModules = rangeSearches.length ? modules : modules.filter(m => normalizeSearchText([m.name,m.group,m.description].join(" ")).includes(normalizedSearch));
+  const moduleCategories = Array.from(new Set(modules.map(module => module.group || "Other")));
+  const normalizedModuleDirectoryQuery = normalizeSearchText(moduleDirectoryQuery);
+  const directoryModules = filteredModules.filter(module =>
+    (moduleCategory === "All" || (module.group || "Other") === moduleCategory) &&
+    (!normalizedModuleDirectoryQuery || normalizeSearchText([module.name,module.group,module.description].join(" ")).includes(normalizedModuleDirectoryQuery))
+  );
+  const moduleDirectoryIsFiltered = moduleCategory !== "All" || Boolean(normalizedModuleDirectoryQuery) || Boolean(normalizedSearch);
+  const visibleDirectoryModules = showAllModuleCards || moduleDirectoryIsFiltered ? directoryModules : directoryModules.slice(0,6);
+  const moduleDirectoryMoreCount = Math.max(0,directoryModules.length-visibleDirectoryModules.length);
+  const totalModuleRecords = modules.reduce((total,module) => total + moduleRecordCount(module.name),0);
   const filteredProperties = useMemo(() => properties.filter(property => {
     if (rangeSearches.length) return rangeSearches.every(range => propertyMatchesRange(property, range));
     const searchableText = [
@@ -2656,7 +2666,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       <nav className="ax-mobile-dock" aria-label="Mobile quick navigation">
         <button type="button" className="ax-mobile-dock__button" aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}><LayoutDashboard size={18}/><span>Home</span></button>
         <button type="button" className={"ax-mobile-dock__button" + (mobileMenu ? " active" : "")} aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu} onClick={() => setMobileMenu(open => !open)}><Orbit size={18}/><span>Modules</span></button>
-        <button type="button" className="ax-mobile-dock__button" aria-current={active === "Contacts" ? "page" : undefined} onClick={() => go("Contacts")}><Users size={18}/><span>Contacts</span></button>
+        <button type="button" className="ax-mobile-dock__button" aria-label="Open Work Assignment Directory" aria-current={active === "Work Assignment Directory" ? "page" : undefined} onClick={() => go("Work Assignment Directory")}><ListTodo size={18}/><span>Work Directory</span></button>
         <button type="button" className="ax-mobile-dock__button" aria-current={active === "Schedule & Tasks" ? "page" : undefined} onClick={() => go("Schedule & Tasks")}><CalendarClock size={18}/><span>Tasks</span></button>
       </nav>
       <section className="main-panel">
@@ -2793,7 +2803,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           />}
           {active === "Synopsis Creator" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">DOCUMENT INTELLIGENCE</span><h2>Synopsis Creator</h2><p>Select source documents, generate an evidence-linked synopsis, then download or print the result.</p></div><button className="secondary-button" onClick={()=>go("Documents")}>Open Document Vault</button></div>
-            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} onNotice={setNotice}/>
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onNotice={setNotice}/>
           </section>}
 
 
@@ -2823,6 +2833,71 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               <Stat label="Equity positions" value={equityCount} icon={<PieChart size={18}/>} />
               <Stat label="Open litigation" value={openLitigationCount} icon={<Scale size={18}/>} />
             </div>
+            <section className="ax-dashboard-module-directory ax-module-command-center" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
+              <div className="ax-module-command-center__head">
+                <div className="ax-module-command-center__intro">
+                  <span className="section-kicker">ASSET INTELLIGENCE · {modules.length} WORKSPACES</span>
+                  <h2 id="ax-dashboard-module-directory-title">Find the right workspace.</h2>
+                  <p>One focused directory for property, credit, ownership, ventures and governance. Filter by domain or search by name.</p>
+                </div>
+                <div className="ax-module-command-center__summary" aria-label="Workspace directory summary">
+                  <span><strong>{modules.length}</strong><small>workspaces</small></span>
+                  <span><strong>{moduleCategories.length}</strong><small>domains</small></span>
+                  <span><strong>{totalModuleRecords}</strong><small>saved records</small></span>
+                </div>
+              </div>
+
+              <div className="ax-module-directory-toolbar">
+                <label className="ax-module-directory-search">
+                  <Search size={16} aria-hidden="true"/>
+                  <input type="search" value={moduleDirectoryQuery} onChange={event=>{setModuleDirectoryQuery(event.target.value);setShowAllModuleCards(false);}} placeholder="Find a workspace…" aria-label="Search asset workspaces"/>
+                  {moduleDirectoryQuery && <button type="button" onClick={()=>setModuleDirectoryQuery("")} aria-label="Clear workspace search"><X size={14}/></button>}
+                </label>
+                <span className="ax-module-directory-result-count" aria-live="polite">{directoryModules.length} of {modules.length} shown</span>
+              </div>
+
+              <div className="ax-module-category-rail" role="group" aria-label="Filter workspaces by domain">
+                <button type="button" data-testid="module-category-All" className={moduleCategory==="All"?"active":""} aria-pressed={moduleCategory==="All"} onClick={()=>{setModuleCategory("All");setShowAllModuleCards(false);}}>
+                  All <span>{modules.length}</span>
+                </button>
+                {moduleCategories.map(category=>{
+                  const categoryCount=modules.filter(module=>(module.group||"Other")===category).length;
+                  return <button type="button" key={category} data-testid={"module-category-"+category} className={moduleCategory===category?"active":""} aria-pressed={moduleCategory===category} onClick={()=>{setModuleCategory(category);setShowAllModuleCards(false);}}>
+                    {category}<span>{categoryCount}</span>
+                  </button>;
+                })}
+              </div>
+
+              {directoryModules.length > 0 ? <>
+                <div className="ax-module-card-grid" aria-label="Asset workspaces">
+                  {visibleDirectoryModules.map(module=>{
+                    const Icon=module.icon;
+                    const count=moduleRecordCount(module.name);
+                    const index=modules.findIndex(item=>item.name===module.name)+1;
+                    return <button type="button" data-testid={"dashboard-module-"+module.name} aria-label={module.name + ", " + count + " records. Open workspace"} className="ax-module-directory-card" data-accent={String(module.color||"mint").toLowerCase()} key={module.name} onClick={()=>go(module.name)}>
+                      <span className="ax-module-directory-card__index">{String(index).padStart(2,"0")}</span>
+                      <span className="ax-module-directory-card__icon" aria-hidden="true"><Icon size={21} strokeWidth={1.7}/></span>
+                      <span className="ax-module-directory-card__domain">{module.group || "Other"}</span>
+                      <strong className="ax-module-directory-card__title">{module.name}</strong>
+                      <span className="ax-module-directory-card__description">{module.description}</span>
+                      <span className="ax-module-directory-card__footer">
+                        <span className={count>0?"has-records":""}>{count>0 ? count+" saved "+(count===1?"record":"records") : "Ready for your first record"}</span>
+                        <span className="ax-module-directory-card__open">Open <ArrowUpRight size={14}/></span>
+                      </span>
+                    </button>;
+                  })}
+                </div>
+                {moduleDirectoryMoreCount>0 && <div className="ax-module-directory-more">
+                  <span>{directoryModules.length-visibleDirectoryModules.length} more workspaces are available.</span>
+                  <button type="button" className="secondary-button" data-testid="module-directory-more" onClick={()=>setShowAllModuleCards(true)}>Show {moduleDirectoryMoreCount} more <Plus size={14}/></button>
+                </div>}
+              </> : <div className="ax-module-directory-empty-state">
+                <Search size={24}/>
+                <strong>No matching workspace</strong>
+                <p>Try another name or choose a different domain.</p>
+                <button type="button" className="secondary-button" onClick={()=>{setModuleDirectoryQuery("");setModuleCategory("All");setSearch("");}}>Clear filters</button>
+              </div>}
+            </section>
             <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
               <div className="ax-dashboard-portfolio__heading">
                 <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
@@ -2836,32 +2911,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 onOpenModule={name => go(name)}
               />
             </section>
-            <section className="ax-dashboard-module-directory" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
-              <div className="ax-dashboard-module-directory__heading">
-                <div>
-                  <span className="section-kicker">MODULE DIRECTORY · {modules.length} WORKSPACES</span>
-                  <h2 id="ax-dashboard-module-directory-title">All workspaces</h2>
-                  <p>Open any dedicated workspace. Your module directory stays available here and in the global navigation.</p>
-                </div>
-                <span className="ax-dashboard-module-directory__count">{filteredModules.length} / {modules.length} shown</span>
-              </div>
-              {filteredModules.length > 0 ? <div className="ax-module-directory-groups">
-                {filteredModuleGroups.map(([group,groupModules])=><section className="ax-module-directory-group" key={group} aria-label={group}>
-                  <div className="ax-module-directory-group__heading"><h3>{group}</h3><span>{groupModules.length} workspace{groupModules.length===1?"":"s"}</span></div>
-                  <div className="ax-module-directory-group__list">
-                    {groupModules.map(({name,icon:Icon,description})=>{
-                      const count=moduleRecordCount(name);
-                      return <button type="button" data-testid={"dashboard-module-"+name} aria-label={name + ", " + count + " records. Open workspace"} className="ax-module-directory-item" key={name} onClick={()=>go(name)}>
-                        <span className="ax-module-directory-item__icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8}/></span>
-                        <span className="ax-module-directory-item__copy"><strong>{name}</strong><small>{description}</small></span>
-                        <span className="ax-module-directory-item__count"><b>{count}</b><small>records</small></span>
-                        <ArrowUpRight className="ax-module-directory-item__open" size={16} aria-hidden="true"/>
-                      </button>;
-                    })}
-                  </div>
-                </section>)}
-              </div> : <p className="ax-dashboard-module-directory__empty">No workspaces match the current search.</p>}
-            </section>
+            
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
               <div className="control-metrics">
@@ -3196,7 +3246,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               </div>
               <label className="upload-picker">Select multiple documents (PDF, JPG/PNG/WebP/BMP, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV · max 250 MB each · 500 MB per batch)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.doc,.docx,.pptx,.xls,.xlsx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
             </div>
-            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} onNotice={setNotice}/>
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onNotice={setNotice}/>
              {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
           {active === "WhatsApp Automation" && <WhatsAppScheduler key={waCompanionRevision} companyId={company?.id || ""} pcCompanionConnected={Boolean(syncHost && syncToken)} canPairWithWindows={Capacitor.getPlatform()==="android"} onPairWithWindows={pairWhatsAppPhoneWithPc} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} onImportWhatsAppLocation={(location)=>{setWhatsAppLocationPrefill(location);setEditingProperty(null);setShowPropertyForm(true);setNotice("WhatsApp-shared location added to a new module record. Choose the module and save the record.");}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}

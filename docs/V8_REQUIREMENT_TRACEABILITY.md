@@ -1,9 +1,9 @@
 # AXIVESTRA V8 — Master Requirement Traceability
 
-**Audit date:** 17 December 2026  
+**Audit date:** 18 December 2026  
 **Repository:** `imtboss007/AXIVESTRA`  
-**Continuation branch:** `fix/axivestra-data-portability-contrast` (PR #130), stacked on PR #129.  
-**Separate branch:** `fix/mobile-whatsapp-map-agent` (PR #134), based on `main`.  
+**Continuation branch:** `fix/axivestra-android-ocr-work-directory` (PR #136), stacked on PR #135 → PR #129.  
+**Final validated source commit:** `d37cc7ce0fd2b915f9416ace2f0967799981eecd` (PR #136 head).  
 **Rule:** statuses describe code, documents, source inspection and CI evidence actually available on this branch. Open PR changes are not merged into production.
 
 ## How numbering is handled
@@ -275,3 +275,74 @@ Parallel GitHub Actions are actual independent CI jobs. They are not autonomous 
 | GitHub Actions parallel build/test jobs | USED; exact status is recorded separately. |
 | Human approval before write-mode provider dispatch | REQUIRED by the chosen candidate documentation; no dispatch was made. |
 
+
+
+## ADD-26-REEL — Ten additional high-craft interaction references
+
+**Source:** user-supplied screenshot from the video “10 High Craft Transitions AI Won’t Do Unless You Ask”. These are reference names, not a repository or a claim that the exact original implementation has been recovered.
+
+| ID | Reference pattern | Existing overlap / evidence | AXIVESTRA status and decision |
+|---|---|---|---|
+| HC-01 | Toggle squash | The 19-principle register already records restrained squash/press-scale feedback on selected key controls. | **PARTIAL / EXISTING** — retain the restrained, bounded implementation; do not apply it to every button. |
+| HC-02 | Hold to confirm | Existing destructive-action and revocation confirmation previews implement anticipation; a hold gesture was not verified. | **NOT IMPLEMENTED / NOT SELECTED** — long-press is not a substitute for clear confirmation and keyboard/screen-reader parity. Revisit only for a high-risk irreversible action with an accessible equivalent. |
+| HC-03 | Magnetic button | No production magnetic cursor attraction/offset system was verified. | **NOT SELECTED** — pointer-only attraction can move the effective hit target and is not justified in data-entry navigation. |
+| HC-04 | Tap pill glide | Segmented/tab controls and native route transitions exist; a reusable sliding pill indicator was not verified across production routes. | **PARTIAL / NOT SELECTED** — keep current controls unless a specific tab workflow benefits and keyboard selection remains clear. |
+| HC-05 | Skeleton handoff | Real loading skeleton exists for the company member roster; other asynchronous surfaces remain partial. | **PARTIAL / EXISTING** — continue truthful content-shaped loading states only while the corresponding request is pending. |
+| HC-06 | Button to progress | The Android document screen now passes shared pairing state to its action: it disables duplicate scans and displays “Pairing Windows PC…” while the real QR/link operation is active. OCR also reports real page-level and document-level progress. | **IMPLEMENTED IN SCOPED WORKFLOWS — CI PENDING** — exact-head validation is required; do not claim a global button/progress primitive. |
+| HC-07 | Origin-aware menu | Origin-aware pointer feedback is already implemented for selected key controls; origin-aware menu attachment/animation was not verified. | **PARTIAL / NOT SELECTED** — avoid adding a second overlapping motion abstraction. |
+| HC-08 | Search expand | Workspace search exists; a specific expanding search-field transition was not verified. | **EXISTING SEARCH / MOTION NOT VERIFIED** — do not infer animation from the presence of search. |
+| HC-09 | Velocity tilt | No velocity-tracking tilt physics was verified. | **NOT IMPLEMENTED / NOT SUITABLE NOW** — unnecessary in the dense property, financial and legal workflows; risks reducing readability. |
+| HC-10 | Liquid heart | No production use was identified. | **NOT APPLICABLE NOW** — social/reaction decoration does not serve AXIVESTRA's asset and work-management tasks. |
+
+This list is separate from the previously audited ten transitions (Dark Mode Wipe through Delete Collapse) and the 19 UX/motion principles. It is not a second implementation catalogue for techniques already covered.
+
+## ADD-28 — Screenshot-source review and execution boundary
+
+- **Orca** is a developer-side fleet/coordinator candidate; its README expects supported agent CLIs such as the user's own Claude Code or Codex. It was inspected but not launched.
+- **Magnitude** is a local-inference runtime candidate for supported desktop hardware, not a mobile Android engine and not automatically a substitute for the existing Windows Ollama companion. It was inspected but not installed or benchmarked.
+- **OpenUI** is a streaming generative-UI framework candidate. It was inspected but not integrated because the current AXIVESTRA app has no approved general-purpose model gateway and tool-execution/tenant/RBAC approval plane.
+- **Awesome Design.md** was already listed and was not counted again.
+- **Strata** at the exact supplied GitHub path was not found; no replacement was guessed.
+- No separate coding-agent processes were launched. The connected environment provided GitHub repository editing and GitHub Actions, but no local terminal/worktree or OpenHands/OpenCode/Orca CLI runtime. Parallel Actions jobs are CI workers, not autonomous coding-agent processes.
+
+
+## PR #136 — 18 December 2026 exact-head validation
+
+**Final tested branch/head:** fix/axivestra-android-ocr-work-directory / d37cc7ce0fd2b915f9416ace2f0967799981eecd.
+
+| Requirement / work | Implementation and evidence | Result |
+|---|---|---|
+| Work Directory mobile quick navigation | Bottom dock slot routes to the existing Work Assignment Directory; Contacts remains accessible from the primary navigation drawer. Browser test navigation-accessibility.spec.ts covers both routes. | PASSED |
+| Reliable Windows companion pairing | QR scan returns an explicit boolean; success notification only follows the current successful scan. The document screen receives shared syncBusy, disables repeated scans and exposes “Pairing Windows PC…” progress. | PASSED — source/regression and browser checks; physical QR pairing still requires device validation. |
+| Android PDF OCR memory | PDF pages are processed sequentially; page canvases are released; longest rendered edge capped at 2,200 px; OCR worker is reused; page and whole-document progress are separated. | PASSED — automated checks/build; real scanned deed recognition still requires a physical-device/content test. |
+| Dependency install reliability | Root app and independently-installed WhatsApp Hub package each pin transitive ws to published 8.23.3 after CI observed a registry 404 for 8.23.4. Both independent install paths then passed on the final head. | PASSED |
+| Root regression suite | npm test on final head. | PASSED |
+| Production web build | tsc -b && vite build via the release workflow. | PASSED |
+| Desktop/mobile browser acceptance | Playwright desktop Chromium and mobile Chromium. | 78 passed, 34 skipped, 0 failed |
+| Windows installer | NSIS build and artifact upload. | PASSED |
+| Android package | Capacitor sync, Android permissions, Gradle debug APK build and upload. | PASSED |
+| WhatsApp Hub checks | Worker tests, app build, Deno/Supabase function type-check, cloud-security contracts and hosted sender Docker image. | PASSED |
+| Cross-workspace network | Test, npm install and production build. | PASSED |
+| Entity Network Intelligence | Test, npm install and production build. | PASSED |
+
+### Exact GitHub Actions evidence
+
+- [Stacked branch validation — all jobs passed](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017705)
+- [WhatsApp Hub Checks — passed](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017699)
+- [Cross-Workspace Network Phase 20 — passed](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017879)
+- [Entity Network Intelligence Phase 19 — passed](https://github.com/imtboss007/AXIVESTRA/actions/runs/50350017797)
+
+### Build artifacts from the final tested head
+
+| Artifact | Exact size | SHA-256 | Expiry |
+|---|---:|---|---|
+| AXIVESTRA Android debug APK | 15,688,696 bytes | 280360d5b564517b711a1d8356450bf447f13aa40cca48126decb14c36b31667 | 25 December 2026 |
+| AXIVESTRA Windows NSIS installer | 127,982,447 bytes | e39000ca17378676db8f8d6a107b420230cbb9f3f351658ab46f40a0d504dbf1 | 25 December 2026 |
+| Playwright evidence | 394,837 bytes | 6dc112c86e931d826d47c22b04c286f5b92b9810857c71d3a7b11736af1ea1d0 | 25 December 2026 |
+
+### Remaining acceptance boundary
+
+- Playwright mobile Chromium is viewport/browser emulation, not proof of behaviour on a physical Android handset.
+- The QR exchange between a real Android phone and running Windows companion, Windows Ollama reachability, AI deep review and OCR quality on the specific 34.32 MB sale deed have not been tested on physical devices/content in this CI run.
+- No independent autonomous coding-agent CLI processes were launched; GitHub Actions were parallel CI/build workers, not autonomous coding agents.
+- PR #136 remains a draft, stacked on PR #135. No merge, release publication, production deployment, production data migration or secret change occurred.
