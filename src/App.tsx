@@ -714,6 +714,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const mobileMenuToggleRef = useRef<HTMLButtonElement | null>(null);
   const mobileMenuWasOpenRef = useRef(false);
   const [search, setSearch] = useState("");
+  const [moduleDirectoryQuery, setModuleDirectoryQuery] = useState("");
+  const [moduleCategory, setModuleCategory] = useState("All");
+  const [showAllModuleCards, setShowAllModuleCards] = useState(false);
   const [contactRoleFilters, setContactRoleFilters] = useState<string[]>([]);
   const [contactProfessionFilter, setContactProfessionFilter] = useState("");
   const [contactCompanyFilter, setContactCompanyFilter] = useState("");
@@ -1392,13 +1395,17 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const normalizedSearch = normalizeSearchText(search);
   const rangeSearches = useMemo(() => parsePropertyRangeQueries(search), [search]);
   const rangeSearch = rangeSearches[0] ?? null;
-  const filteredModules = rangeSearches.length ? modules : modules.filter(m => normalizeSearchText(m.name).includes(normalizedSearch));
-  const filteredModuleGroups = Array.from(filteredModules.reduce((groups,module)=>{
-    const members=groups.get(module.group) ?? [];
-    members.push(module);
-    groups.set(module.group,members);
-    return groups;
-  },new Map<string,typeof filteredModules>()));
+  const filteredModules = rangeSearches.length ? modules : modules.filter(m => normalizeSearchText([m.name,m.group,m.description].join(" ")).includes(normalizedSearch));
+  const moduleCategories = Array.from(new Set(modules.map(module => module.group || "Other")));
+  const normalizedModuleDirectoryQuery = normalizeSearchText(moduleDirectoryQuery);
+  const directoryModules = filteredModules.filter(module =>
+    (moduleCategory === "All" || (module.group || "Other") === moduleCategory) &&
+    (!normalizedModuleDirectoryQuery || normalizeSearchText([module.name,module.group,module.description].join(" ")).includes(normalizedModuleDirectoryQuery))
+  );
+  const moduleDirectoryIsFiltered = moduleCategory !== "All" || Boolean(normalizedModuleDirectoryQuery) || Boolean(normalizedSearch);
+  const visibleDirectoryModules = showAllModuleCards || moduleDirectoryIsFiltered ? directoryModules : directoryModules.slice(0,6);
+  const moduleDirectoryMoreCount = Math.max(0,directoryModules.length-visibleDirectoryModules.length);
+  const totalModuleRecords = modules.reduce((total,module) => total + moduleRecordCount(module.name),0);
   const filteredProperties = useMemo(() => properties.filter(property => {
     if (rangeSearches.length) return rangeSearches.every(range => propertyMatchesRange(property, range));
     const searchableText = [
@@ -2839,31 +2846,70 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 onOpenModule={name => go(name)}
               />
             </section>
-            <section className="ax-dashboard-module-directory" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
-              <div className="ax-dashboard-module-directory__heading">
-                <div>
-                  <span className="section-kicker">MODULE DIRECTORY · {modules.length} WORKSPACES</span>
-                  <h2 id="ax-dashboard-module-directory-title">All workspaces</h2>
-                  <p>Open any dedicated workspace. Your module directory stays available here and in the global navigation.</p>
+            <section className="ax-dashboard-module-directory ax-module-command-center" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
+              <div className="ax-module-command-center__head">
+                <div className="ax-module-command-center__intro">
+                  <span className="section-kicker">ASSET INTELLIGENCE · {modules.length} WORKSPACES</span>
+                  <h2 id="ax-dashboard-module-directory-title">Find the right workspace.</h2>
+                  <p>One focused directory for property, credit, ownership, ventures and governance. Filter by domain or search by name.</p>
                 </div>
-                <span className="ax-dashboard-module-directory__count">{filteredModules.length} / {modules.length} shown</span>
+                <div className="ax-module-command-center__summary" aria-label="Workspace directory summary">
+                  <span><strong>{modules.length}</strong><small>workspaces</small></span>
+                  <span><strong>{moduleCategories.length}</strong><small>domains</small></span>
+                  <span><strong>{totalModuleRecords}</strong><small>saved records</small></span>
+                </div>
               </div>
-              {filteredModules.length > 0 ? <div className="ax-module-directory-groups">
-                {filteredModuleGroups.map(([group,groupModules])=><section className="ax-module-directory-group" key={group} aria-label={group}>
-                  <div className="ax-module-directory-group__heading"><h3>{group}</h3><span>{groupModules.length} workspace{groupModules.length===1?"":"s"}</span></div>
-                  <div className="ax-module-directory-group__list">
-                    {groupModules.map(({name,icon:Icon,description})=>{
-                      const count=moduleRecordCount(name);
-                      return <button type="button" data-testid={"dashboard-module-"+name} aria-label={name + ", " + count + " records. Open workspace"} className="ax-module-directory-item" key={name} onClick={()=>go(name)}>
-                        <span className="ax-module-directory-item__icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8}/></span>
-                        <span className="ax-module-directory-item__copy"><strong>{name}</strong><small>{description}</small></span>
-                        <span className="ax-module-directory-item__count"><b>{count}</b><small>records</small></span>
-                        <ArrowUpRight className="ax-module-directory-item__open" size={16} aria-hidden="true"/>
-                      </button>;
-                    })}
-                  </div>
-                </section>)}
-              </div> : <p className="ax-dashboard-module-directory__empty">No workspaces match the current search.</p>}
+
+              <div className="ax-module-directory-toolbar">
+                <label className="ax-module-directory-search">
+                  <Search size={16} aria-hidden="true"/>
+                  <input type="search" value={moduleDirectoryQuery} onChange={event=>{setModuleDirectoryQuery(event.target.value);setShowAllModuleCards(false);}} placeholder="Find a workspace…" aria-label="Search asset workspaces"/>
+                  {moduleDirectoryQuery && <button type="button" onClick={()=>setModuleDirectoryQuery("")} aria-label="Clear workspace search"><X size={14}/></button>}
+                </label>
+                <span className="ax-module-directory-result-count" aria-live="polite">{directoryModules.length} of {modules.length} shown</span>
+              </div>
+
+              <div className="ax-module-category-rail" role="group" aria-label="Filter workspaces by domain">
+                <button type="button" data-testid="module-category-All" className={moduleCategory==="All"?"active":""} aria-pressed={moduleCategory==="All"} onClick={()=>{setModuleCategory("All");setShowAllModuleCards(false);}}>
+                  All <span>{modules.length}</span>
+                </button>
+                {moduleCategories.map(category=>{
+                  const categoryCount=modules.filter(module=>(module.group||"Other")===category).length;
+                  return <button type="button" key={category} data-testid={"module-category-"+category} className={moduleCategory===category?"active":""} aria-pressed={moduleCategory===category} onClick={()=>{setModuleCategory(category);setShowAllModuleCards(false);}}>
+                    {category}<span>{categoryCount}</span>
+                  </button>;
+                })}
+              </div>
+
+              {directoryModules.length > 0 ? <>
+                <div className="ax-module-card-grid" aria-label="Asset workspaces">
+                  {visibleDirectoryModules.map(module=>{
+                    const Icon=module.icon;
+                    const count=moduleRecordCount(module.name);
+                    const index=modules.findIndex(item=>item.name===module.name)+1;
+                    return <button type="button" data-testid={"dashboard-module-"+module.name} aria-label={module.name + ", " + count + " records. Open workspace"} className="ax-module-directory-card" data-accent={String(module.color||"mint").toLowerCase()} key={module.name} onClick={()=>go(module.name)}>
+                      <span className="ax-module-directory-card__index">{String(index).padStart(2,"0")}</span>
+                      <span className="ax-module-directory-card__icon" aria-hidden="true"><Icon size={21} strokeWidth={1.7}/></span>
+                      <span className="ax-module-directory-card__domain">{module.group || "Other"}</span>
+                      <strong className="ax-module-directory-card__title">{module.name}</strong>
+                      <span className="ax-module-directory-card__description">{module.description}</span>
+                      <span className="ax-module-directory-card__footer">
+                        <span className={count>0?"has-records":""}>{count>0 ? count+" saved "+(count===1?"record":"records") : "Ready for your first record"}</span>
+                        <span className="ax-module-directory-card__open">Open <ArrowUpRight size={14}/></span>
+                      </span>
+                    </button>;
+                  })}
+                </div>
+                {moduleDirectoryMoreCount>0 && <div className="ax-module-directory-more">
+                  <span>{directoryModules.length-visibleDirectoryModules.length} more workspaces are available.</span>
+                  <button type="button" className="secondary-button" data-testid="module-directory-more" onClick={()=>setShowAllModuleCards(true)}>Show {moduleDirectoryMoreCount} more <ArrowDown size={14}/></button>
+                </div>}
+              </> : <div className="ax-module-directory-empty-state">
+                <Search size={24}/>
+                <strong>No matching workspace</strong>
+                <p>Try another name or choose a different domain.</p>
+                <button type="button" className="secondary-button" onClick={()=>{setModuleDirectoryQuery("");setModuleCategory("All");setSearch("");}}>Clear filters</button>
+              </div>}
             </section>
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
