@@ -8229,3 +8229,168 @@ h2,h3{color:#e5f2fc}
 }
 @media(max-width:350px){.ax-modern-shell .ax-module-card-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.ax-modern-shell .ax-module-directory-card,.ax-modern-shell .ax-module-category-rail button{transition:none!important}.ax-modern-shell .ax-module-directory-card:hover{transform:none}}
+
+
+/* Asset Intelligence — unified navigation and clear task-first hierarchy */
+.ax-modern-shell .ax-asset-intelligence-tabs{
+  position:sticky;top:0;z-index:18;display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;
+  margin:0 0 18px;padding:5px;border:1px solid rgba(113,184,188,.2);border-radius:13px;
+  background:rgba(7,24,37,.94);box-shadow:0 10px 28px rgba(0,0,0,.14);backdrop-filter:blur(16px);
+}
+.ax-modern-shell .ax-asset-intelligence-tabs button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:0 15px;
+  border:1px solid transparent;border-radius:9px;background:transparent;color:#91abb5;font-size:11px;font-weight:750;cursor:pointer;
+  transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;
+}
+.ax-modern-shell .ax-asset-intelligence-tabs button:hover{color:#e5fff6;background:rgba(68,147,141,.13)}
+.ax-modern-shell .ax-asset-intelligence-tabs button.active{border-color:rgba(106,223,192,.36);background:linear-gradient(135deg,rgba(49,145,128,.33),rgba(29,92,104,.28));color:#d8fff1;box-shadow:inset 0 1px rgba(255,255,255,.08),0 4px 13px rgba(0,0,0,.13)}
+.ax-modern-shell .ax-asset-intelligence-tabs button:focus-visible{outline:2px solid #80e8d0;outline-offset:2px}
+
+/* Unified Workspace browser */
+.ax-modern-shell .ax-workspace-browser{
+  display:flex;flex-direction:column;gap:14px;min-width:0;margin:12px 0 24px;padding:20px;
+  border:1px solid rgba(113,184,188,.22);border-radius:19px;
+  background:radial-gradient(ellipse at 95% 0,rgba(64,172,156,.1),transparent 38%),linear-gradient(145deg,#102b3d,#091e2d);
+  box-shadow:0 18px 42px rgba(0,0,0,.15),inset 0 1px rgba(255,255,255,.04);
+}
+.ax-modern-shell .ax-workspace-browser__head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.ax-modern-shell .ax-workspace-browser__head h2{margin:6px 0;color:#eaf7f3;font:800 clamp(22px,2.5vw,30px)/1.14 "Manrope",sans-serif;letter-spacing:-.04em}
+.ax-modern-shell .ax-workspace-browser__head p{max-width:650px;margin:0;color:#91abb5;font-size:11px;line-height:1.65}
+.ax-modern-shell .ax-workspace-browser__count{flex:0 0 auto;padding:8px 11px;border:1px solid rgba(111,218,193,.25);border-radius:9px;color:#a4e9d6;background:rgba(45,132,117,.12);font-size:10px;font-weight:800}
+.ax-modern-shell .ax-workspace-browser__search{
+  display:flex;align-items:center;gap:10px;min-height:46px;padding:0 13px;border:1px solid rgba(114,180,189,.25);border-radius:11px;background:rgba(5,20,32,.72);color:#9fe0d1;
+}
+.ax-modern-shell .ax-workspace-browser__search input{width:100%;min-width:0;min-height:42px;border:0;outline:0;background:transparent;color:#e6f5f0;font:500 12px "Manrope",sans-serif}
+.ax-modern-shell .ax-workspace-browser__search input::placeholder{color:#7895a1}
+.ax-modern-shell .ax-workspace-browser__search button{display:grid;flex:0 0 auto;width:30px;height:30px;place-items:center;border:0;border-radius:8px;background:rgba(95,170,157,.16);color:#b5efe0;cursor:pointer}
+.ax-modern-shell .ax-workspace-browser__categories{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 8px;scrollbar-width:thin;scrollbar-color:rgba(111,189,181,.25) transparent;overscroll-behavior-x:contain}
+.ax-modern-shell .ax-workspace-browser__categories button{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:38px;padding:0 12px;border:1px solid rgba(113,166,177,.2);border-radius:9px;background:rgba(9,29,43,.7);color:#9bb5bf;font-size:9px;font-weight:750;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.ax-modern-shell .ax-workspace-browser__categories button span{display:grid;min-width:19px;height:19px;place-items:center;border-radius:6px;background:rgba(133,176,185,.1);color:#8eabb5;font-size:8px}
+.ax-modern-shell .ax-workspace-browser__categories button.active{border-color:rgba(111,221,195,.48);background:rgba(46,137,122,.27);color:#dffff4}
+.ax-modern-shell .ax-workspace-browser__categories button.active span{background:rgba(102,225,194,.16);color:#9af0d6}
+.ax-modern-shell .ax-workspace-browser__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.ax-modern-shell .ax-workspace-browser__card{
+  --workspace-accent:#65d4bb;position:relative;display:flex;min-width:0;min-height:176px;flex-direction:column;align-items:flex-start;gap:7px;overflow:hidden;padding:15px;text-align:left;
+  border:1px solid color-mix(in srgb,var(--workspace-accent) 25%,rgba(112,174,185,.14));border-radius:15px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--workspace-accent) 8%,#102b3c),#091d2d 80%);
+  color:#e4f4ef;box-shadow:inset 0 1px rgba(255,255,255,.035),0 8px 18px rgba(0,0,0,.1);cursor:pointer;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s ease,box-shadow .2s ease;
+}
+.ax-modern-shell .ax-workspace-browser__card:before,.ax-modern-shell .ax-workspace-browser__card:after{content:"";position:absolute;right:-33px;top:-43px;width:116px;height:116px;border:1px solid color-mix(in srgb,var(--workspace-accent) 20%,transparent);border-radius:34%;transform:rotate(32deg);pointer-events:none}
+.ax-modern-shell .ax-workspace-browser__card:after{right:-16px;top:-23px;width:76px;height:76px;opacity:.7}
+.ax-modern-shell .ax-workspace-browser__card[data-accent="mint"]{--workspace-accent:#65d4bb}
+.ax-modern-shell .ax-workspace-browser__card[data-accent="blue"]{--workspace-accent:#71b9f0}
+.ax-modern-shell .ax-workspace-browser__card[data-accent="violet"]{--workspace-accent:#b49af5}
+.ax-modern-shell .ax-workspace-browser__card[data-accent="amber"]{--workspace-accent:#e7b66b}
+.ax-modern-shell .ax-workspace-browser__card[data-accent="green"]{--workspace-accent:#8fcf91}
+.ax-modern-shell .ax-workspace-browser__card[data-accent="rose"]{--workspace-accent:#e68fa4}
+.ax-modern-shell .ax-workspace-browser__card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--workspace-accent) 60%,transparent);box-shadow:0 15px 27px rgba(0,0,0,.19),0 0 0 1px color-mix(in srgb,var(--workspace-accent) 12%,transparent)}
+.ax-modern-shell .ax-workspace-browser__card:focus-visible{outline:2px solid var(--workspace-accent);outline-offset:3px}
+.ax-modern-shell .ax-workspace-browser__card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.ax-modern-shell .ax-workspace-browser__icon{display:grid;width:39px;height:39px;place-items:center;border:1px solid color-mix(in srgb,var(--workspace-accent) 34%,transparent);border-radius:11px;background:color-mix(in srgb,var(--workspace-accent) 14%,rgba(7,23,34,.65));color:var(--workspace-accent)}
+.ax-modern-shell .ax-workspace-browser__card-top small{color:color-mix(in srgb,var(--workspace-accent) 65%,#6b8590);font:800 9px "Manrope",sans-serif;letter-spacing:.1em}
+.ax-modern-shell .ax-workspace-browser__group{color:var(--workspace-accent);font-size:8px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+.ax-modern-shell .ax-workspace-browser__card strong{max-width:100%;color:#edf8f4;font:800 13px/1.3 "Manrope",sans-serif;letter-spacing:-.02em}
+.ax-modern-shell .ax-workspace-browser__description{display:-webkit-box;min-height:30px;overflow:hidden;color:#8faab5;font-size:9px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.ax-modern-shell .ax-workspace-browser__card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:auto;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--workspace-accent) 16%,rgba(117,171,180,.12));color:#94abb3;font-size:8px}
+.ax-modern-shell .ax-workspace-browser__card-foot b{font-weight:650}
+.ax-modern-shell .ax-workspace-browser__card-foot span{display:inline-flex;align-items:center;gap:4px;color:var(--workspace-accent);font-size:9px;font-weight:850}
+.ax-modern-shell .ax-workspace-browser__empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;padding:26px;border:1px dashed rgba(113,176,183,.25);border-radius:14px;color:#9bbfc1;text-align:center}
+.ax-modern-shell .ax-workspace-browser__empty strong{color:#e4f4ef}
+.ax-modern-shell .ax-overview-advanced,.ax-modern-shell .ax-intelligence-advanced-tools{margin:16px 0;border:1px solid rgba(111,181,186,.2);border-radius:15px;background:rgba(8,25,39,.68);overflow:hidden}
+.ax-modern-shell .ax-overview-advanced>summary,.ax-modern-shell .ax-intelligence-advanced-tools>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:12px 16px;color:#d8f1eb;cursor:pointer;list-style:none}
+.ax-modern-shell .ax-overview-advanced>summary::-webkit-details-marker,.ax-modern-shell .ax-intelligence-advanced-tools>summary::-webkit-details-marker{display:none}
+.ax-modern-shell .ax-overview-advanced>summary span,.ax-modern-shell .ax-intelligence-advanced-tools>summary span{display:flex;flex-direction:column;gap:4px}
+.ax-modern-shell .ax-overview-advanced>summary strong,.ax-modern-shell .ax-intelligence-advanced-tools>summary strong{font-size:12px}
+.ax-modern-shell .ax-overview-advanced>summary small,.ax-modern-shell .ax-intelligence-advanced-tools>summary small{color:#88aab4;font-size:9px}
+.ax-modern-shell .ax-overview-advanced[open]>summary,.ax-modern-shell .ax-intelligence-advanced-tools[open]>summary{border-bottom:1px solid rgba(111,181,186,.15);background:rgba(49,124,121,.1)}
+.ax-modern-shell .ax-overview-advanced__body,.ax-modern-shell .ax-intelligence-advanced-tools__body{display:flex;flex-direction:column;gap:14px;padding:14px}
+.ax-modern-shell .ax-intelligence-hub-page{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ax-modern-shell .ax-hub-quick-search{display:flex;align-items:center;gap:10px;min-height:48px;margin:12px 0;border:1px solid rgba(111,190,188,.22);border-radius:12px;padding:0 12px;background:rgba(5,21,33,.68);color:#9de4d4}
+.ax-modern-shell .ax-hub-quick-search input{width:100%;min-width:0;min-height:44px;border:0;outline:0;background:transparent;color:#e8f7f2;font:500 12px "Manrope",sans-serif}
+.ax-modern-shell .ax-hub-quick-search input::placeholder{color:#7e9ca6}
+.ax-modern-shell .ax-hub-quick-search button{display:grid;width:30px;height:30px;place-items:center;border:0;border-radius:8px;background:rgba(85,155,147,.15);color:#b9eee1;cursor:pointer}
+.ax-modern-shell .ax-hub-quick-search>span{flex:0 0 auto;color:#8eb3b8;font-size:9px;font-weight:800}
+.ax-modern-shell .ax-hub-report-options{margin:4px 0 12px;padding:10px 12px;border:1px solid rgba(108,178,188,.17);border-radius:10px;background:rgba(5,22,35,.45)}
+.ax-modern-shell .ax-hub-report-options>summary{color:#a8c8ca;font-size:10px;font-weight:800;cursor:pointer}
+.ax-modern-shell .ax-hub-report-options .ax-hub-export-options{margin-top:10px}
+.ax-modern-shell .ax-record-location-panel{
+  margin:16px 0;padding:18px;border:1px solid rgba(105,192,190,.24);border-radius:17px;
+  background:radial-gradient(ellipse at 100% 0,rgba(55,163,151,.09),transparent 42%),linear-gradient(145deg,rgba(11,35,51,.95),rgba(7,24,37,.96));
+  box-shadow:0 13px 30px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.04);
+}
+.ax-modern-shell .ax-record-location-panel__head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.ax-modern-shell .ax-record-location-panel__head h3{margin:5px 0;color:#e5f6f1;font:800 18px/1.2 "Manrope",sans-serif;letter-spacing:-.03em}
+.ax-modern-shell .ax-record-location-panel__head p{margin:0;color:#8eabb5;font-size:10px;line-height:1.6}
+.ax-modern-shell .ax-record-location-panel__badge{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(100,216,187,.25);border-radius:8px;color:#a9e7d4;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+.ax-modern-shell .ax-record-location-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(280px,.92fr);gap:12px;align-items:stretch}
+.ax-modern-shell .ax-record-address-box,.ax-modern-shell .ax-record-gps-box{display:flex;min-width:0;flex-direction:column;gap:12px;padding:14px;border:1px solid rgba(112,173,184,.17);border-radius:13px;background:rgba(5,19,30,.58)}
+.ax-modern-shell .ax-record-location-label{display:flex;align-items:center;gap:8px;color:#a8dfd3}
+.ax-modern-shell .ax-record-location-label strong{color:#e0f5f0;font-size:11px}
+.ax-modern-shell .ax-record-location-label>span{margin-left:auto;padding:4px 7px;border-radius:6px;background:rgba(112,169,179,.1);color:#8daeb8;font-size:8px;font-weight:800}
+.ax-modern-shell .ax-record-address-input{display:flex;flex-direction:column;gap:7px;color:#9fbcc3;font-size:9px;font-weight:750}
+.ax-modern-shell .ax-record-address-input input{width:100%;min-height:47px;padding:0 12px;border:1px solid rgba(112,177,187,.25);border-radius:10px;background:#071b2a;color:#e6f5f0;font:500 12px "Manrope",sans-serif}
+.ax-modern-shell .ax-record-address-input input::placeholder{color:#7895a1}
+.ax-modern-shell .ax-record-address-input input:focus{outline:2px solid rgba(101,212,187,.45);outline-offset:1px;border-color:#65d4bb}
+.ax-modern-shell .ax-record-location-panel .ax-location-field__help{color:#83a3ad;font-size:9px;line-height:1.55}
+.ax-modern-shell .ax-record-value-input{display:flex;flex-direction:column;gap:6px;color:#a3bec4;font-size:10px;font-weight:750}
+.ax-modern-shell .ax-record-value-input input{width:100%}
+.ax-modern-shell .ax-record-gps-box>p{margin:0;color:#8daab5;font-size:9px;line-height:1.55}
+.ax-modern-shell .ax-record-gps-actions{display:flex;flex-wrap:wrap;gap:7px}
+.ax-modern-shell .ax-record-gps-actions .secondary-button{min-height:40px}
+.ax-modern-shell .ax-record-gps-empty{display:flex;align-items:center;gap:8px;min-height:46px;padding:9px;border:1px dashed rgba(112,177,187,.2);border-radius:9px;color:#789ba8;font-size:9px}
+.ax-modern-shell .ax-record-gps-suggestion{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;padding:10px;border:1px solid rgba(103,207,178,.2);border-radius:9px;background:rgba(35,126,107,.1)}
+.ax-modern-shell .ax-record-gps-suggestion>span{display:flex;min-width:0;flex-direction:column;gap:4px}
+.ax-modern-shell .ax-record-gps-suggestion strong{color:#b8f3de;font-size:9px}
+.ax-modern-shell .ax-record-gps-suggestion small{color:#99b7bd;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.ax-modern-shell .ax-record-gps-suggestion button{flex:0 0 auto;min-height:34px}
+.ax-modern-shell .ax-gps-readout{display:flex;flex-direction:column;gap:5px}
+.ax-modern-shell .ax-gps-readout strong{color:#d6f8e9;font-size:11px;font-variant-numeric:tabular-nums}
+.ax-modern-shell .ax-gps-readout small{color:#8aaab3;font-size:9px}
+.ax-modern-shell .ax-gps-readout a{color:#9ce8d7;font-size:9px;text-decoration:underline;text-underline-offset:3px}
+.ax-modern-shell .ax-gps-clear{align-self:flex-start;border:0;background:transparent;color:#e39aaa;font-size:9px;font-weight:750;cursor:pointer}
+.ax-modern-shell .ax-gps-status{color:#a9d6d0;font-size:9px;line-height:1.5}
+.ax-modern-shell .ax-record-location-panel .ax-map-picker{margin-top:6px}
+@media(max-width:900px){.ax-modern-shell .ax-record-location-grid{grid-template-columns:1fr}}
+@media(max-width:720px){
+ .ax-modern-shell .ax-asset-intelligence-tabs{position:sticky;top:64px;width:100%;justify-content:stretch;margin:0 0 13px;padding:4px}
+ .ax-modern-shell .ax-asset-intelligence-tabs button{flex:1;min-height:42px;padding:0 8px;font-size:10px}
+ .ax-modern-shell .ax-workspace-browser{margin:10px 0 18px;padding:14px 11px;border-radius:15px;gap:11px}
+ .ax-modern-shell .ax-workspace-browser__head{align-items:flex-start;flex-direction:column;gap:8px}
+ .ax-modern-shell .ax-workspace-browser__head h2{font-size:22px}
+ .ax-modern-shell .ax-workspace-browser__head p{font-size:10px}
+ .ax-modern-shell .ax-workspace-browser__count{align-self:flex-start}
+ .ax-modern-shell .ax-workspace-browser__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .ax-modern-shell .ax-workspace-browser__card{min-height:168px;padding:11px;border-radius:12px}
+ .ax-modern-shell .ax-workspace-browser__icon{width:34px;height:34px}
+ .ax-modern-shell .ax-workspace-browser__card strong{font-size:11px}
+ .ax-modern-shell .ax-workspace-browser__description{font-size:8px}
+ .ax-modern-shell .ax-workspace-browser__card-foot{align-items:flex-start;flex-direction:column;font-size:7px}
+ .ax-modern-shell .ax-record-location-panel{padding:12px;border-radius:14px}
+ .ax-modern-shell .ax-record-location-panel__head{flex-direction:column}
+ .ax-modern-shell .ax-record-location-panel__head h3{font-size:16px}
+ .ax-modern-shell .ax-record-location-grid{grid-template-columns:1fr}
+ .ax-modern-shell .ax-record-gps-actions{display:grid;grid-template-columns:1fr 1fr}
+ .ax-modern-shell .ax-record-gps-actions .secondary-button{justify-content:center;padding:8px 7px;font-size:9px}
+ .ax-modern-shell .ax-record-gps-suggestion{flex-direction:column}
+ .ax-modern-shell .ax-hub-quick-search{flex-wrap:wrap;padding:8px 10px}
+ .ax-modern-shell .ax-hub-quick-search input{flex:1 1 70%;min-height:36px}
+ .ax-modern-shell .ax-hub-quick-search>span{width:100%;padding-left:27px}
+ .ax-modern-shell .ax-hub-report-options .ax-hub-export-options{grid-template-columns:1fr}
+ .ax-modern-shell .ax-overview-advanced__body,.ax-modern-shell .ax-intelligence-advanced-tools__body{padding:10px}
+ .ax-modern-shell .ax-workspace-browser__categories{margin-right:-11px;padding-right:11px}
+ .ax-modern-shell .ax-hub-results-wrap{overflow:visible;border:0;background:transparent}
+ .ax-modern-shell .ax-hub-results{display:block;width:100%;border:0}
+ .ax-modern-shell .ax-hub-results thead{display:none}
+ .ax-modern-shell .ax-hub-results tbody{display:grid;gap:10px}
+ .ax-modern-shell .ax-hub-results tr{display:grid;gap:0;padding:8px 11px;border:1px solid rgba(107,179,188,.2);border-radius:12px;background:rgba(7,27,41,.8)}
+ .ax-modern-shell .ax-hub-results td{display:grid;grid-template-columns:minmax(112px,.72fr) minmax(0,1.28fr);gap:10px;padding:8px 0;border-bottom:1px solid rgba(107,179,188,.1);text-align:left;overflow-wrap:anywhere}
+ .ax-modern-shell .ax-hub-results td:last-child{border-bottom:0}
+ .ax-modern-shell .ax-hub-results td:before{content:attr(data-label);color:#87aab4;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+ .ax-modern-shell .ax-hub-results td[colspan]:before{content:none}
+}
+@media(max-width:360px){.ax-modern-shell .ax-workspace-browser__grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){
+ .ax-modern-shell .ax-asset-intelligence-tabs button,.ax-modern-shell .ax-workspace-browser__card{transition:none!important}
+ .ax-modern-shell .ax-workspace-browser__card:hover{transform:none}
+}
