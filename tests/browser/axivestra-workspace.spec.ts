@@ -182,6 +182,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   };
 
   await openMenu();
+  await page.locator(".ax-sidebar-modules > summary").click();
   const menuButton=page.getByRole("button",{name:"Open menu"});
   const menuHeight=await menuButton.evaluate(el=>el.getBoundingClientRect().height);
   expect(menuHeight).toBeGreaterThanOrEqual(44);
