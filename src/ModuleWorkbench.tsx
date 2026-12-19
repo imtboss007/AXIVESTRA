@@ -147,7 +147,8 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   const statuses = Array.from(new Set(records.map(row => row.status || "Unspecified")));
   const stageCounts = statuses.map(status => ({ status, count: records.filter(row => row.status === status).length })).sort((a,b) => b.count-a.count);
   const coreDataFields: ModuleField[] = [
-    { key: "location", label: "Location / collateral", placeholder: "" },
+    { key: "location", label: "Manual address / jurisdiction", placeholder: "" },
+    { key: "gpsCoordinates", label: "GPS coordinates", placeholder: "" },
     { key: "value", label: "Value / exposure", placeholder: "" },
     { key: "targetDeadline", label: "Target deadline", placeholder: "" },
     { key: "nextFollowUpDate", label: "Next follow-up", placeholder: "" },
@@ -157,9 +158,11 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   ];
   const dataFields = [...coreDataFields, ...fields.filter(field => !coreDataFields.some(core => core.key === field.key))];
   const getFieldValue = (record: ModuleRecord, key: string) => {
-    const coreValue = key === "location" || key === "value" || key === "targetDeadline" || key === "nextFollowUpDate" || key === "nextAction" || key === "ownershipDetails" || key === "notes"
-      ? String(record[key as keyof ModuleRecord] || "")
-      : String(record.moduleData?.[key] || "");
+    const coreValue = key === "gpsCoordinates"
+      ? [record.moduleData?.__gpsLatitude,record.moduleData?.__gpsLongitude].filter(Boolean).join(", ")
+      : key === "location" || key === "value" || key === "targetDeadline" || key === "nextFollowUpDate" || key === "nextAction" || key === "ownershipDetails" || key === "notes"
+        ? String(record[key as keyof ModuleRecord] || "")
+        : String(record.moduleData?.[key] || "");
     const field = fields.find(item => item.key === key);
     if (field?.type === "contact") return contactsById.get(coreValue)?.name || "";
     if (field?.type === "contacts") return coreValue.split(",").map(id => contactsById.get(id.trim())?.name).filter(Boolean).join(", ");
