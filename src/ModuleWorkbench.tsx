@@ -482,6 +482,8 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
           <div><span>{String(index+1).padStart(2,"0")}</span><strong>{unit.name||unit.unitNumber||unit.category}</strong><small>{unit.category}{unit.configuration?" · "+unit.configuration:""}{unit.tower?" · "+unit.tower:""}{unit.floor?" · "+unit.floor:""}</small></div>
           <dl>
             <dt>Size</dt><dd>{unit.areaValue?unit.areaValue+" "+unit.areaUnit:"—"}{unit.carpetArea?" · Carpet "+unit.carpetArea+" sq ft":""}{unit.plotArea?" · Plot "+unit.plotArea+" "+unit.plotAreaUnit:""}</dd>
+            <dt>Unit address</dt><dd>{unit.address||"—"}</dd>
+            <dt>Unit GPS</dt><dd>{unit.latitude&&unit.longitude?unit.latitude+", "+unit.longitude+(unit.gpsAccuracyMeters?" · ±"+unit.gpsAccuracyMeters+" m":""):"—"}</dd>
             <dt>SR value</dt><dd>{unit.srValue||"—"}{unit.srRate?" · Rate "+unit.srRate:""}</dd>
             <dt>Market value</dt><dd>{unit.marketValue||"—"}{unit.marketRate?" · Rate "+unit.marketRate:""}</dd>
             <dt>Settlement</dt><dd>{unit.settlementValue||"—"}{unit.settlementRate?" · Rate "+unit.settlementRate:""}</dd>
