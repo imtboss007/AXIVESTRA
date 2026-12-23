@@ -75,7 +75,6 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
   const [discoveryAdapterStatus, setDiscoveryAdapterStatus] = useState<"not_checked"|"active"|"disabled">("not_checked");
   const [inspectionBusyId, setInspectionBusyId] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const readOnly = companyRole === "read_only";
   const entities = useMemo(() => records.filter(item => item.kind === "entity"), [records]);
   const sources = useMemo(() => records.filter(item => item.kind === "source"), [records]);
@@ -187,7 +186,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
     ];
     if (issues.length) { setNotice("Cannot approve source: " + issues.join(" ")); return; }
     update(source.id, { reviewStatus: "approved", reviewedAt: new Date().toISOString(), reviewedBy: "Authorised workspace reviewer" });
-    setNotice("Source rights recorded as approved for " + (source.accessMode === "automated" ? "automated use. The provider adapter remains disabled." : "manual research only.") );
+    setNotice("Source rights recorded as approved for " + (source.accessMode === "automated" ? "automated use. The page inspector can run after the capital web-discovery function is deployed and robots.txt allows the requested page." : "manual research only.") );
   };
   const handleCandidateSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
