@@ -14,6 +14,7 @@ type DocumentItem = {
 type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; pairingBusy?: boolean; onPairWithWindows?: () => Promise<void> | void; onNotice: (message: string) => void };
 type VisualPage = { page: number; imageBase64: string; ocrText: string };
 type ExtractedSource = { name: string; content: string; pages: number; kind: string; vaultCategory?: string; ocrPages?: number; visualPages?: VisualPage[] };
+export type WhatsAppAttachmentExtraction = { name: string; content: string; kind: string; pages: number; ocrPages: number; error?: string };
 type OcrWorker = Awaited<ReturnType<typeof createWorker>>;
 type AgentMessage = { role: string; content: string; images?: string[] };
 type AgentProvider = "ollama" | "openai-compatible";
@@ -458,14 +459,58 @@ async function extractDocument(
   else if (ext === "docx") result = await extractOffice(blob, "DOCX", ensureOcrWorker, includeVisual, onProgress);
   else if (ext === "pptx") result = await extractOffice(blob, "PPTX", ensureOcrWorker, includeVisual, onProgress);
   else if (["xls", "xlsx"].includes(ext)) result = await extractSpreadsheet(blob);
-  else if (["txt", "md", "csv"].includes(ext)) result = await extractTextFile(blob);
-  else if (["jpg", "jpeg", "png", "webp", "bmp"].includes(ext)) result = await extractImage(name, blob, ensureOcrWorker, includeVisual, onProgress);
+  else if (["txt", "md", "csv", "vcf", "json", "xml", "html", "htm", "eml"].includes(ext)) result = await extractTextFile(blob);
+  else if (["jpg", "jpeg", "png", "webp", "bmp", "heic"].includes(ext)) result = await extractImage(name, blob, ensureOcrWorker, includeVisual, onProgress);
   else if (ext === "doc") {
     throw new Error("Legacy .doc extraction is not enabled. Save it as .docx or PDF and add that copy.");
   } else {
     throw new Error("Unsupported analysis format: ." + ext);
   }
   return { ...result, name };
+}
+
+// Reuse the same local PDF / Office / spreadsheet / Tesseract extraction
+// engine for every document and image in an exported WhatsApp ZIP.
+export async function extractWhatsAppAttachmentFiles(
+  files: File[],
+  onProgress: (message: string) => void = () => {}
+): Promise<WhatsAppAttachmentExtraction[]> {
+  const worker = makeLazyOcrWorker(
+    DEFAULT_OCR_LANGUAGES,
+    onProgress,
+    error => onProgress("OCR worker warning: " + (error instanceof Error ? error.message : String(error)))
+  );
+  const results: WhatsAppAttachmentExtraction[] = [];
+  try {
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      const extension = extensionOf(file.name);
+      if (/^(mp3|m4a|aac|ogg|opus|amr|wav|mp4|mov|3gp|mkv|webm)$/i.test(extension)) {
+        results.push({
+          name: file.name, kind: "Audio / video", pages: 0, ocrPages: 0, content: "",
+          error: "Original media is preserved. Automatic speech transcription is not enabled in this offline importer."
+        });
+        onProgress("Preserved media " + (index + 1) + "/" + files.length + " · " + file.name);
+        continue;
+      }
+      onProgress("Extracting attachment " + (index + 1) + "/" + files.length + " · " + file.name);
+      try {
+        const source = await extractDocument(file.name, file, worker.get, false, onProgress);
+        results.push({
+          name: source.name, kind: source.kind, pages: source.pages || 0,
+          ocrPages: source.ocrPages || 0, content: source.content || ""
+        });
+      } catch (error) {
+        results.push({
+          name: file.name, kind: "Not extracted", pages: 0, ocrPages: 0,
+          content: "", error: error instanceof Error ? error.message : String(error)
+        });
+      }
+    }
+  } finally {
+    await worker.terminate();
+  }
+  return results;
 }
 
 export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", pairingBusy = false, onPairWithWindows, onNotice }: Props) {
