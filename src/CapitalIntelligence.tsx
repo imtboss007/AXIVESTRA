@@ -14,6 +14,7 @@ import PortfolioExitIntelligence from "./PortfolioExitIntelligence";
 import EarlySignalPatentIntelligence from "./EarlySignalPatentIntelligence";
 import EventsAlertsIntelligence from "./EventsAlertsIntelligence";
 import EntityNetworkIntelligence from "./EntityNetworkIntelligence";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import {
   CAPITAL_EVENT_TYPES, CAPITAL_ENTITY_TYPES, CAPITAL_RELATIONSHIP_TYPES,
   findEntityDuplicateCandidates, isSourceEligible, parseCapitalImport,
@@ -25,7 +26,10 @@ type Props = {
   records: CapitalRecord[];
   onChange: (records: CapitalRecord[]) => void;
   companyRole?: string;
+  companyId?: string;
 };
+type WebDiscoveryResult = { title: string; url: string; domain: string; snippet: string; engine?: string; publishedDate?: string };
+type SiteInspection = { url: string; title: string; description: string; headings: string[]; organisations: Array<{name:string;type:string;description:string}>; inspectedAt: string; robotsAllowed: boolean };
 type EntityForm = {
   entityType: string; name: string; legalName: string; registryId: string; evidenceRef: string; jurisdiction: string; website: string;
   investorType: string; sectors: string; stages: string; geographies: string;
@@ -51,7 +55,7 @@ const money = (value: unknown, currency: unknown) => {
 };
 const label = (value: unknown) => String(value ?? "").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
 
-export default function CapitalIntelligence({ records, onChange, companyRole }: Props) {
+export default function CapitalIntelligence({ records, onChange, companyRole, companyId = "" }: Props) {
   const [tab, setTab] = useState<"overview"|"directory"|"relationships"|"ledger"|"discovery"|"startupTechnology"|"grantFunding"|"investorMatching"|"founderReadiness"|"fundraisingCrm"|"financialDueDiligence"|"capTableTermSheets"|"dataRoom"|"vcOperations"|"portfolioExit"|"earlySignals"|"eventsAlerts"|"entityNetwork">("overview");
   const [entityForm, setEntityForm] = useState<EntityForm>(emptyEntity);
   const [entityDuplicate, setEntityDuplicate] = useState<Array<{id:string;name:string;score:number;exact:boolean;reason?:string}>>([]);
@@ -62,11 +66,21 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
   const [candidateForm, setCandidateForm] = useState({ sourceId: "", name: "", entityType: "investor", jurisdiction: "", website: "", investorType: "", sectors: "", stages: "", ticketMin: "", ticketMax: "", ticketCurrency: "INR", evidenceRef: "", notes: "" });
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
+  const [webSearchQuery, setWebSearchQuery] = useState("venture capital funds angel investors family offices");
+  const [webSearchRegion, setWebSearchRegion] = useState("India");
+  const [webSearchType, setWebSearchType] = useState("investor");
+  const [webSearchResults, setWebSearchResults] = useState<WebDiscoveryResult[]>([]);
+  const [webSearchBusy, setWebSearchBusy] = useState(false);
+  const [webSearchMessage, setWebSearchMessage] = useState("");
+  const [discoveryAdapterStatus, setDiscoveryAdapterStatus] = useState<"not_checked"|"active"|"disabled">("not_checked");
+  const [inspectionBusyId, setInspectionBusyId] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const readOnly = companyRole === "read_only";
   const entities = useMemo(() => records.filter(item => item.kind === "entity"), [records]);
   const sources = useMemo(() => records.filter(item => item.kind === "source"), [records]);
   const candidates = useMemo(() => records.filter(item => item.kind === "candidate"), [records]);
+  const webLeads = useMemo(() => records.filter(item => item.kind === "lead"), [records]);
   const relationships = useMemo(() => records.filter(item => item.kind === "relationship"), [records]);
   const events = useMemo(() => records.filter(item => item.kind === "event"), [records]);
   const investors = entities.filter(item => item.entityType === "investor" || item.entityType === "fund");
@@ -78,6 +92,9 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
   const filteredEntities = entities.filter(item => [item.name, item.legalName, item.jurisdiction, item.investorType, item.sectors, item.stages]
     .some(value => String(value || "").toLowerCase().includes(search.toLowerCase())));
   const append = (record: CapitalRecord) => onChange([...records, record]);
+  const originOf = (value: unknown) => { try { return new URL(String(value || "")).origin.toLowerCase(); } catch { return ""; } };
+  const automatedSourceFor = (url: string) => sources.find(source => source.accessMode === "automated" && isSourceEligible(source, "automated") && originOf(source.url) === originOf(url));
+  const manualSourceFor = (url: string) => sources.find(source => isSourceEligible(source, "manual") && originOf(source.url) === originOf(url));
   const update = (id: string, patch: Record<string, unknown>) => onChange(records.map(item => item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item));
   const remove = (id: string) => {
     const record = records.find(item => item.id === id);
@@ -213,6 +230,101 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
     onChange([...records.map(item => item.id === candidate.id ? { ...item, reviewStatus: "promoted", promotedEntityId: entity.id, updatedAt: now } : item), entity]);
     setNotice("Created a separate investor entity from a human-qualified candidate. No identity was auto-merged.");
   };
+  const searchPublicWeb = async () => {
+    if (!companyId) { setWebSearchMessage("Select a signed-in AXIVESTRA company workspace before running web discovery."); return; }
+    if (!isSupabaseConfigured || !supabase) { setWebSearchMessage("Supabase is not configured in this build. Web discovery needs the authenticated AXIVESTRA server connection."); setDiscoveryAdapterStatus("disabled"); return; }
+    const query = [webSearchQuery.trim(), webSearchType === "fund" ? "investment funds venture capital fund manager" : "investors venture capital angel networks family offices corporate venture", webSearchRegion.trim()].filter(Boolean).join(" ");
+    if (query.length < 8) { setWebSearchMessage("Enter a more specific investor/fund search query."); return; }
+    setWebSearchBusy(true); setWebSearchMessage("Searching public websites through the configured SearXNG connector…");
+    try {
+      const { data, error } = await supabase.functions.invoke("capital-web-discovery", {
+        body: { action: "search.preview", companyId, query, entityType: webSearchType, region: webSearchRegion, limit: 10 }
+      });
+      if (error) throw new Error(error.message || "The discovery function could not be reached.");
+      if (!data?.ok) throw new Error(String(data?.error || "The web discovery provider is not configured."));
+      const results = Array.isArray(data.results) ? data.results as WebDiscoveryResult[] : [];
+      setWebSearchResults(results);
+      setDiscoveryAdapterStatus("active");
+      setWebSearchMessage(results.length
+        ? "Found " + results.length + " public-web leads. These are unverified search previews; save promising results to the review queue."
+        : "The search provider responded, but no matching public results were returned. Try a different sector, stage or region.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setWebSearchMessage(message);
+      setDiscoveryAdapterStatus(/not configured|disabled|missing|not deployed|503/i.test(message) ? "disabled" : "not_checked");
+    } finally { setWebSearchBusy(false); }
+  };
+
+  const saveWebLead = (result: WebDiscoveryResult) => {
+    if (readOnly) { setNotice("Read-only members cannot save web leads."); return; }
+    const existing = webLeads.find(item => String(item.website || "") === result.url);
+    if (existing) { setNotice("This exact website lead is already in the review queue."); return; }
+    const now = new Date().toISOString();
+    append({
+      id: makeId(), kind: "lead", name: result.title || result.domain, entityType: webSearchType,
+      jurisdiction: webSearchRegion.trim(), website: result.url, sourceName: "SearXNG public-web search preview",
+      sourceUrl: result.url, evidenceRef: result.url, searchSnippet: result.snippet || "",
+      searchEngine: result.engine || "SearXNG", searchPublishedDate: result.publishedDate || "",
+      reviewStatus: "unreviewed", verificationStatus: "unverified", createdAt: now, updatedAt: now
+    });
+    setNotice("Saved " + (result.title || result.domain) + " as an unverified web lead. No investor facts have been verified or inferred.");
+  };
+
+  const prepareLeadSource = (lead: CapitalRecord) => {
+    const origin = originOf(lead.website || lead.sourceUrl);
+    if (!origin) { setNotice("This lead does not contain a valid HTTPS website."); return; }
+    const domain = new URL(origin).hostname;
+    setSourceForm({
+      name: domain, jurisdiction: String(lead.jurisdiction || webSearchRegion), url: origin + "/",
+      accessMode: "automated", automatedAccess: false, internalUse: false, commercialUse: false,
+      redistribution: false, termsUrl: "", notes: "Discovered from a SearXNG preview. Review this domain's current terms and robots.txt before granting automated access. No rights are assumed."
+    });
+    setNotice("Source review form prepared for " + domain + ". Check its terms before selecting rights and submitting for owner/admin approval.");
+  };
+
+  const inspectLeadWebsite = async (lead: CapitalRecord) => {
+    if (!companyId || !supabase) { setNotice("Sign in to the configured AXIVESTRA cloud workspace before inspecting a website."); return; }
+    const source = automatedSourceFor(String(lead.website || lead.sourceUrl || ""));
+    if (!source) { prepareLeadSource(lead); return; }
+    setInspectionBusyId(lead.id);
+    try {
+      const { data, error } = await supabase.functions.invoke("capital-web-discovery", {
+        body: { action: "site.inspect", companyId, sourceId: source.id, url: String(lead.website || lead.sourceUrl) }
+      });
+      if (error) throw new Error(error.message || "The website inspection function could not be reached.");
+      if (!data?.ok || !data.inspection) throw new Error(String(data?.error || "The website could not be inspected."));
+      const inspection = data.inspection as SiteInspection;
+      update(lead.id, {
+        inspectionStatus: "inspected", inspectionTitle: inspection.title, inspectionDescription: inspection.description,
+        inspectionHeadings: inspection.headings, inspectionOrganisations: inspection.organisations,
+        inspectedAt: inspection.inspectedAt, robotsAllowed: inspection.robotsAllowed
+      });
+      setNotice("Inspected one approved page from " + source.name + ". Extracted fields remain unverified until a human reviews the evidence.");
+    } catch (error) {
+      setNotice("Website inspection blocked or failed: " + (error instanceof Error ? error.message : String(error)));
+    } finally { setInspectionBusyId(""); }
+  };
+
+  const captureLeadAsCandidate = (lead: CapitalRecord) => {
+    const source = manualSourceFor(String(lead.website || lead.sourceUrl || ""));
+    if (!source) { prepareLeadSource(lead); return; }
+    const now = new Date().toISOString();
+    const description = String(lead.inspectionDescription || lead.searchSnippet || "");
+    const headings = Array.isArray(lead.inspectionHeadings) ? lead.inspectionHeadings.join(" · ") : "";
+    const candidate: CapitalRecord = {
+      id: makeId(), kind: "candidate", name: String(lead.inspectionTitle || lead.name || lead.website),
+      entityType: lead.entityType === "fund" ? "fund" : "investor",
+      jurisdiction: String(lead.jurisdiction || ""), website: String(lead.website || ""),
+      investorType: "", sectors: [], stages: [], ticketMin: null, ticketMax: null, ticketCurrency: "INR",
+      sourceId: source.id, sourceName: source.name, sourceUrl: source.url, evidenceRef: String(lead.website || lead.sourceUrl),
+      notes: [description, headings ? "Page headings: " + headings : "", "Origin: SearXNG public-web lead"].filter(Boolean).join("\n"),
+      verificationStatus: "unverified", reviewStatus: "pending", discoveredFromLeadId: lead.id,
+      createdAt: now, updatedAt: now
+    };
+    onChange([...records.map(item => item.id === lead.id ? { ...item, reviewStatus: "candidate_created", candidateId: candidate.id, updatedAt: now } : item), candidate]);
+    setNotice("Moved the website lead into the source-linked candidate review queue. It remains unverified until a reviewer qualifies it.");
+  };
+
   const exportBackup = () => {
     const payload = { format: "AXIVESTRA-CAPITAL-INTELLIGENCE", version: 1, exportedAt: new Date().toISOString(), records };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -233,6 +345,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
   };
   const matchesByScore = matches.filter(item => item.score >= 30);
   const summaries = totals;
+  const discoveryQueueCount = candidates.length + webLeads.length;
   return <section className="ax-capital-page">
     <div className="institutional-banner ax-capital-banner">
       <div className="institutional-copy">
@@ -246,9 +359,9 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
         </div>
       </div>
       <div className="banner-aside">
-        <span>DISCOVERY ADAPTERS</span>
-        <strong>0 active</strong>
-        <small>External fetching is intentionally disabled until source rights and provider setup are reviewed.</small>
+        <span>WEB DISCOVERY</span>
+        <strong>{discoveryAdapterStatus === "active" ? "1 active" : "Setup required"}</strong>
+        <small>{discoveryAdapterStatus === "active" ? "Search connector responded. Page inspection still requires source-specific approval." : "Self-hosted SearXNG must be configured on the AXIVESTRA server before public-web leads can be fetched."}</small>
         <div className="banner-divider"/>
         <div className="banner-aside-row"><span>Saved entities</span><strong>{entities.length}</strong></div>
         <div className="banner-aside-row"><span>Unreviewed candidates</span><strong>{candidates.filter(item=>item.reviewStatus==="pending").length}</strong></div>
@@ -258,7 +371,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
       <article><span><Users size={16}/> INVESTORS & FUNDS</span><strong>{investors.length}</strong><small>Saved investor and fund profiles</small></article>
       <article><span><Building2 size={16}/> STARTUPS & COMPANIES</span><strong>{startups.length}</strong><small>Funding targets and counterparties</small></article>
       <article><span><Network size={16}/> EXPLICIT LINKS</span><strong>{relationships.length}</strong><small>Saved, typed relationships</small></article>
-      <article><span><Radar size={16}/> DISCOVERY QUEUE</span><strong>{candidates.length}</strong><small>Source-linked, unverified candidates</small></article>
+      <article><span><Radar size={16}/> DISCOVERY QUEUE</span><strong>{discoveryQueueCount}</strong><small>{webLeads.length} web leads · {candidates.length} source-linked candidates</small></article>
     </div>
     <nav className="ax-capital-tabs" aria-label="Capital intelligence sections">
       {([["overview","Overview"],["directory","Investor & Fund Directory"],["startupTechnology","Startup & Technology Intelligence"],["grantFunding","Grant & Funding Discovery"],["investorMatching","Advanced Investor Matching"],["founderReadiness","Founder Fundraising Readiness"],["fundraisingCrm","Fundraising CRM"],["financialDueDiligence","Financial & Due Diligence Intelligence"],["capTableTermSheets","Cap Table & Term-Sheet Tools"],["dataRoom","Secure Data Room & Document Intelligence"],["vcOperations","LP/GP & VC Operations"],["portfolioExit","Portfolio & Exit Intelligence"],["earlySignals","Early Signals & Patents"],["eventsAlerts","Events & Alerts"],["relationships","Relationship Graph"],["entityNetwork","Entity Network Intelligence"],["ledger","Capital Ledger"],["discovery","Discovery & Matching"]] as const).map(([key,title])=>
@@ -366,7 +479,44 @@ export default function CapitalIntelligence({ records, onChange, companyRole }: 
       </section>
     </div>}
     {tab==="discovery" && <>
-      <div className="ax-capital-discovery-note"><Globe2 size={20}/><div><strong>Global discovery is source-governed, not indiscriminate scraping.</strong><p>There are no active provider adapters in this branch. Add a source, record its terms, and obtain owner/admin approval. This release supports controlled manual candidate capture and explainable matching; it does not crawl websites or call paid APIs.</p></div></div>
+      <div className="ax-capital-discovery-note"><Globe2 size={20}/><div><strong>Public-web lead discovery with controlled website inspection.</strong><p>Search results are unverified leads. AXIVESTRA only inspects a website after an owner/admin approves that exact source for automated, internal and commercial use, and the site's robots.txt permits the requested page. It does not scrape personal social profiles or silently promote leads into verified investors.</p></div></div>
+      <section className="data-panel ax-capital-panel ax-capital-web-search">
+        <div className="section-heading"><div><h2>Find investors, funds and capital providers online</h2><p>Search public websites using the open-source SearXNG connector. Save promising companies to the lead review queue.</p></div><Globe2 size={20}/></div>
+        <div className="ax-capital-web-search-controls">
+          <label>Search terms<input value={webSearchQuery} onChange={event=>setWebSearchQuery(event.target.value)} placeholder="venture capital, family office, manufacturing investors…"/></label>
+          <div className="form-two">
+            <label>Lead type<select value={webSearchType} onChange={event=>setWebSearchType(event.target.value)}><option value="investor">Investors & capital providers</option><option value="fund">Funds & fund managers</option></select></label>
+            <label>Country / region<input value={webSearchRegion} onChange={event=>setWebSearchRegion(event.target.value)} placeholder="India / Global / Singapore"/></label>
+          </div>
+          <div className="form-actions">
+            <button className="primary-button" type="button" disabled={webSearchBusy || readOnly} onClick={()=>void searchPublicWeb()}><Radar size={16}/>{webSearchBusy ? "Searching public websites…" : "Search websites for leads"}</button>
+            <span className="ax-capital-adapter-status">{discoveryAdapterStatus === "active" ? "SearXNG connected" : "SearXNG server setup required"}</span>
+          </div>
+          {webSearchMessage && <p className="ax-capital-discovery-status" role="status">{webSearchMessage}</p>}
+        </div>
+        {webSearchResults.length > 0 && <div className="ax-capital-web-results">{webSearchResults.map(result=>{
+          const saved = webLeads.some(lead=>String(lead.website||"")===result.url);
+          return <article key={result.url}>
+            <div><strong>{result.title}</strong><small>{result.domain}{result.engine ? " · "+result.engine : ""}{result.publishedDate ? " · "+result.publishedDate : ""}</small><p>{result.snippet}</p><a href={result.url} target="_blank" rel="noreferrer">Open source website</a></div>
+            <div className="ax-capital-row-actions"><button className="secondary-button" type="button" disabled={saved || readOnly} onClick={()=>saveWebLead(result)}>{saved ? "Lead saved" : "Save lead"}</button></div>
+          </article>;
+        })}</div>}
+      </section>
+      <section className="data-panel ax-capital-panel ax-capital-web-leads">
+        <div className="section-heading"><div><h2>Saved web leads</h2><p>{webLeads.length} unverified web discoveries · review and approve each source before site inspection or qualification.</p></div><Radar size={20}/></div>
+        {webLeads.length ? <div className="ax-capital-record-list">{webLeads.map(lead=>{
+          const source = manualSourceFor(String(lead.website||""));
+          const canInspect = Boolean(automatedSourceFor(String(lead.website||"")));
+          return <article key={lead.id}><div><span className="ax-capital-tag">WEB LEAD · UNVERIFIED</span><strong>{String(lead.inspectionTitle||lead.name)}</strong><small>{String(lead.jurisdiction||"Region not stated")} · {String(lead.website||"")}</small><small>{String(lead.inspectionDescription||lead.searchSnippet||"No snippet available.")}</small>{Boolean(lead.inspectedAt) && <small>Page inspected: {new Date(String(lead.inspectedAt)).toLocaleString()} · robots.txt allowed</small>}{Boolean(lead.candidateId) && <small>Candidate review record created: {String(lead.candidateId)}</small>}</div>
+            <div className="ax-capital-row-actions">
+              {!source && !readOnly && <button className="secondary-button" type="button" onClick={()=>prepareLeadSource(lead)}>Add source for review</button>}
+              {canInspect && !lead.inspectedAt && !readOnly && <button className="secondary-button" type="button" disabled={inspectionBusyId===lead.id || !canReviewSources} onClick={()=>void inspectLeadWebsite(lead)}>{inspectionBusyId===lead.id ? "Inspecting…" : "Inspect website"}</button>}
+              {source && !lead.candidateId && !readOnly && <button className="primary-button" type="button" onClick={()=>captureLeadAsCandidate(lead)}>Add to candidate review</button>}
+              {!readOnly && <button className="delete-button" type="button" aria-label={"Delete web lead "+String(lead.name)} onClick={()=>remove(lead.id)}><Trash2 size={15}/></button>}
+            </div>
+          </article>;
+        })}</div> : <p className="ax-capital-empty">No web leads saved yet. Run a website search, then save promising results here. Leads remain unverified until human review.</p>}
+      </section>
       <div className="ax-capital-grid">
         <section className="data-panel ax-capital-panel">
           <div className="section-heading"><div><h2>Source catalogue & rights review</h2><p>Four independent rights decisions are required where applicable.</p></div><ShieldCheck size={20}/></div>

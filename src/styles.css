@@ -8608,3 +8608,20 @@ h2,h3{color:#e5f2fc}
 .ax-whatsapp-hub-setup p{font-size:12px;line-height:1.6}
 .ax-whatsapp-hub-setup label{display:grid;gap:6px;margin:10px 0;font-size:12px;font-weight:600}
 .ax-whatsapp-hub-setup input{width:100%;min-width:0}
+
+.ax-capital-web-search-controls{display:grid;gap:12px}
+.ax-capital-web-search-controls label{display:grid;gap:6px;font-size:12px;font-weight:600}
+.ax-capital-web-search-controls input,.ax-capital-web-search-controls select{width:100%;min-width:0}
+.ax-capital-adapter-status{font-size:11px;color:var(--muted);align-self:center}
+.ax-capital-discovery-status{margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-size:12px;color:var(--muted)}
+.ax-capital-web-results{display:grid;gap:10px;margin-top:16px}
+.ax-capital-web-results>article{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:14px;border:1px solid var(--border);border-radius:11px;background:var(--surface-soft,rgba(12,34,46,.4))}
+.ax-capital-web-results>article>div:first-child{display:grid;gap:6px;min-width:0}
+.ax-capital-web-results strong{font-size:14px}
+.ax-capital-web-results small,.ax-capital-web-results p{font-size:12px;color:var(--muted);line-height:1.5;margin:0;overflow-wrap:anywhere}
+.ax-capital-web-results a{font-size:12px;overflow-wrap:anywhere}
+.ax-capital-web-leads{margin-top:16px}
+.wa-hosted-hub-pair-card{border-color:#3a8d89}
+.wa-hosted-hub-pair-card label{display:grid;gap:7px;margin:12px 0;font-size:12px;font-weight:600}
+.wa-hosted-hub-pair-card input{width:100%;min-width:0}
+@media(max-width:700px){.ax-capital-web-results>article{display:grid}.ax-capital-web-results>article>.ax-capital-row-actions{width:100%;flex-wrap:wrap}.ax-capital-web-results>article .secondary-button{flex:1}}

@@ -171,7 +171,7 @@ function createCloudApi(companyId: string): WhatsAppApi {
   };
 }
 
-type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; pcCompanionConnected?: boolean; canPairWithWindows?: boolean; onPairWithWindows?: () => void; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; onImportWhatsAppExport?: (payload: WhatsAppExportImportPayload) => Promise<void> | void; onImportWhatsAppLocation?: (location: { latitude: string; longitude: string; address: string; source: "whatsapp" }) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
+type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; pcCompanionConnected?: boolean; canPairWithWindows?: boolean; onPairWithWindows?: () => void; onOpenHostedHubSettings?: () => void; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; onImportWhatsAppExport?: (payload: WhatsAppExportImportPayload) => Promise<void> | void; onImportWhatsAppLocation?: (location: { latitude: string; longitude: string; address: string; source: "whatsapp" }) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
 const localDate = () => {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -266,10 +266,10 @@ function mergeAddressBookCache(previous: WhatsAppAddressBook, incoming: WhatsApp
   };
 }
 
-export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], pcCompanionConnected = false, canPairWithWindows = false, onPairWithWindows, onImportContacts, onImportGroups, onImportWhatsAppDocuments, onImportWhatsAppExport, onImportWhatsAppLocation, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
+export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], pcCompanionConnected = false, canPairWithWindows = false, onPairWithWindows, onOpenHostedHubSettings, onImportContacts, onImportGroups, onImportWhatsAppDocuments, onImportWhatsAppExport, onImportWhatsAppLocation, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
   const localApi = window.estateflowWhatsApp;
   const [cloudMode, setCloudMode] = useState(false);
-  const [hostedHubMode, setHostedHubMode] = useState(false);
+  const [hostedHubMode, setHostedHubMode] = useState(canPairWithWindows && !pcCompanionConnected);
   const [modeManuallyChosen, setModeManuallyChosen] = useState(false);
   const [companionHost] = useState(() => readSaved("estateflow.whatsapp.host"));
   const [companionToken] = useState(() => readSaved("estateflow.whatsapp.token"));
@@ -366,14 +366,15 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
   useEffect(() => {
     let active = true;
     const hasPersonalCompanion = Boolean(companionHost.trim() && companionToken.trim());
+    if (!modeManuallyChosen && canPairWithWindows && !hasPersonalCompanion) {
+      setHostedHubMode(true);
+      setCloudMode(false);
+    }
     void getCloudWhatsAppStatus(companyId).then(result => {
-      if (active && !modeManuallyChosen) {
-        if (hostedHubConfigured && !hasPersonalCompanion && !result.configured) setHostedHubMode(true);
-        else setCloudMode(Boolean(result.configured) && !hasPersonalCompanion);
-      }
+      if (active && !modeManuallyChosen && !canPairWithWindows) setCloudMode(Boolean(result.configured) && !hasPersonalCompanion);
     }).catch(() => {});
     return () => { active = false; };
-  }, [companyId, companionHost, companionToken, hostedHubConfigured, modeManuallyChosen]);
+  }, [companyId, companionHost, companionToken, hostedHubConfigured, canPairWithWindows, modeManuallyChosen]);
 
   useEffect(() => {
     if (!api) return;
@@ -795,12 +796,31 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
       </div>
       {supported && !cloudMode && (status.connected
         ? <button className="secondary-button" disabled={busy} onClick={() => void disconnect()}><Unplug size={15}/>Disconnect</button>
-        : <div className="form-actions">
+        : !hostedHubMode ? <div className="form-actions">
             <button className="secondary-button" disabled={busy || status.connecting} onClick={() => void connectQr()}><QrCode size={15}/>{busy ? "Starting…" : "Connect with QR"}</button>
             {Boolean(status.error) && <button className="secondary-button" disabled={busy} onClick={() => void resetPairingSession()}><RotateCcw size={15}/>Reset saved link</button>}
-          </div>)}
+          </div> : null)}
     </section>
 
+    {hostedHubMode && !hostedHubConfigured && <section className="wa-phone-pair-card wa-hosted-hub-pair-card">
+      <div className="section-kicker">PHONE-ONLY PERSONAL WHATSAPP</div>
+      <h3><Smartphone size={18}/> Connect your WhatsApp number directly from this phone</h3>
+      <p>This route does not pair with Windows. It connects AXIVESTRA to your own persistent HTTPS WhatsApp Hub, which keeps the linked-device session and message scheduler online while this phone is switched off. A Hub URL and bridge token must be configured once; the phone alone cannot host the persistent WhatsApp Web session inside the app.</p>
+      <ol><li>Open AXIVESTRA <strong>Settings → Sync WhatsApp + data</strong>.</li><li>Enter the HTTPS Hub URL and its 32+ character bridge token, then save it on this phone.</li><li>Return here, choose <strong>Hosted Hub · phone only</strong>, enter your WhatsApp number and generate a pairing code.</li></ol>
+      <button type="button" className="primary-button" onClick={()=>onOpenHostedHubSettings?.()}><Smartphone size={16}/> Configure phone-only WhatsApp Hub</button>
+      <small>No PC pairing is used. The Hub requires a persistent server you control, HTTPS and a stored bridge token. Hosted Baileys is unofficial and may be disconnected or restricted by WhatsApp.</small>
+    </section>}
+    {hostedHubMode && hostedHubConfigured && !status.connected && <section className="wa-phone-pair-card wa-hosted-hub-pair-card">
+      <div className="section-kicker">PHONE-ONLY PERSONAL WHATSAPP</div>
+      <h3><Smartphone size={18}/> Link this mobile number to AXIVESTRA — no PC</h3>
+      <p>Enter the WhatsApp number you want to sync, including country code. AXIVESTRA requests a linked-device pairing code directly from your hosted Hub.</p>
+      <label>WhatsApp mobile number with country code<input value={pairPhone} onChange={event=>setPairPhone(event.target.value)} placeholder="+91 9876543210" inputMode="tel" autoComplete="tel"/></label>
+      <button type="button" className="primary-button" disabled={busy || !pairPhone.trim()} onClick={()=>void pairWithCode()}><Smartphone size={16}/>{busy ? "Generating pairing code…" : "Generate mobile WhatsApp code"}</button>
+      {status.pairingCode && <div className="wa-pair-code" aria-live="polite">{status.pairingCode}</div>}
+      <p>On this same phone, open WhatsApp → <strong>Linked devices → Link a device → Link with phone number</strong>. Enter the code shown above, then return to AXIVESTRA. This is not your WhatsApp PIN.</p>
+      {status.qrDataUrl && <img className="wa-qr-image" src={status.qrDataUrl} alt="Hosted WhatsApp Hub pairing QR for another device"/>}
+      <button type="button" className="secondary-button" disabled={busy || status.connecting} onClick={()=>void connectQr()}><QrCode size={15}/> Use QR from a second device</button>
+    </section>}
     {canPairWithWindows && !cloudMode && !hostedHubMode && !pcCompanionConnected && onPairWithWindows && <section className="wa-phone-pair-card">
       <div className="section-kicker">PHONE CONNECTION</div>
       <h3><Smartphone size={18}/> Connect WhatsApp from this phone</h3>
@@ -810,7 +830,7 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
       <small>{pcCompanionConnected ? "This phone is already paired with the Windows companion. Refresh or reopen this screen if the connection has not appeared." : "PC pairing is optional. Use this only when you want your personal linked-device chats, groups and attachments on the phone; choose Business Cloud above for the PC-free business sender."}</small>
     </section>}
 
-    {supported && !cloudMode && !status.connected && <div className="wa-link-options">
+    {supported && !cloudMode && !hostedHubMode && !status.connected && <div className="wa-link-options">
       <div className="wa-qr-panel">
         <div className="wa-qr-heading"><QrCode size={17}/><strong>Option 1 · Scan QR code</strong></div>
         {status.qrDataUrl

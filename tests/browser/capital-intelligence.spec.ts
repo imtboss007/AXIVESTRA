@@ -76,6 +76,7 @@ test("Capital Intelligence: investor profiles, matching, relationships, ledger a
   await expect(page.getByText("Northstar Impact Fund", { exact: true })).toBeVisible();
   await expect(page.getByText(/Created a separate investor entity/)).toBeVisible();
 
-  await expect(page.getByText(/There are no active provider adapters in this branch/)).toBeVisible();
-  await expect(page.getByText(/does not crawl websites or call paid APIs/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find investors, funds and capital providers online" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Search websites for leads" })).toBeVisible();
+  await expect(page.getByText(/Search results are unverified leads/)).toBeVisible();
 });
