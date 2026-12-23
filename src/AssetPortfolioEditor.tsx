@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Building2, LocateFixed, MapPin, Plus, Trash2 } from "lucide-react";
 import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
 import { captureReliableDeviceLocation, reverseGeocodeRecordLocation } from "./lib/record-location";
