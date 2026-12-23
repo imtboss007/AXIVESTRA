@@ -1,0 +1,147 @@
+# AXIVESTRA — Universal Master Prompt V11 Requirement Register
+
+**Audit date:** 23 December 2026  
+**Repository:** `https://github.com/imtboss007/AXIVESTRA`  
+**Working branch:** `fix/axivestra-android-ocr-work-directory`  
+**Pull request:** [#136](https://github.com/imtboss007/AXIVESTRA/pull/136) — open, draft, stacked on PR #135.  
+**Last application head reviewed before this register commit:** `1b1ffc6c385b2f2b95cd0b1afcaa1fc4d6cc5e12`. The register commit itself requires fresh exact-head CI.  
+**Production boundary:** `main` is not changed by this register; no merge, release, deployment or production migration is authorised.
+
+## 1. How to read this register
+
+This is the V11 crosswalk for all **72 numbered sections** in the user-supplied Universal Master Prompt V11. It supplements, and does not replace, the detailed source, licence, UX, technique, architecture and regression records already in `docs/`.
+
+The register distinguishes:
+- **Section indexed:** every one of the 72 headings has an explicit disposition below.
+- **Item-level assessment:** a named source, named design technique, named platform or acceptance condition has its own evidence and decision in the linked detailed registers where one exists.
+- **Implementation evidence:** a source mention, lab demonstration, mock-up, design document or research result is not counted as a production implementation.
+- **Exact-head validation:** a test is passed only when the GitHub Actions run for the exact commit has completed successfully.
+
+Status words follow V11: EXISTING AND WORKING; EXISTING BUT DEFECTIVE; PARTIALLY IMPLEMENTED; MISSING; AVAILABLE IN EXISTING DEPENDENCY; AVAILABLE FROM EXTERNAL SOURCE; SELECTED FOR IMPLEMENTATION; IMPLEMENTED; TESTED AND PASSED; FAILED; BLOCKED; NOT APPLICABLE; NOT SUITABLE; NOT INVESTIGATED.
+
+**Coverage warning:** this document indexes all 72 V11 sections, but does **not** certify that every named source, sub-technique or launch directory in V11 has already been individually re-verified. Where the existing V7/V8 source registers cover only a category or historical name set, the status remains PARTIALLY IMPLEMENTED or NOT INVESTIGATED until an item-level V11 crosswalk is evidenced. The current source inventory is not to be presented as a fully verified V11 catalogue.
+
+## 2. Section-by-section V11 register
+
+| ID | V11 section | Current status | Existing evidence / decision / remaining acceptance |
+|---|---|---|---|
+| V11-01 | Ultimate mission | PARTIALLY IMPLEMENTED | Actual AXIVESTRA repository work is being carried through GitHub commits, CI and defect repair. This PR is an incremental continuation, not a completed universal programme. |
+| V11-02 | Universal application rule | EXISTING AND WORKING | The Vite/React AXIVESTRA architecture is preserved. This repository is the target; no replacement repository is being created. |
+| V11-03 | Zero-omission requirement | PARTIALLY IMPLEMENTED | This register indexes 72/72 sections. The V11-specific leaf-level reconciliation of all named sources and sub-techniques is still open; do not label it complete yet. |
+| V11-04 | Most important selection rule | EXISTING AND WORKING | The V8 register records reuse/reject/defer decisions. Existing app components are preferred over bulk dependency adoption; every newly considered source still requires compatibility and licence review. |
+| V11-05 | Actual GitHub repository inspection | EXISTING AND WORKING | Repository, active branch, commit ancestry, open PRs, changed files, workflow runs, job logs and build artifacts have been inspected through GitHub. Continue refreshing status on each material head. |
+| V11-06 | Adaptive large-repository inspection engine | EXISTING AND WORKING | Targeted file and range reads are used; full source dumps and uncontrolled agent runs are avoided. Re-inspect only changed or dependent areas. |
+| V11-07 | Repository change protection | EXISTING AND WORKING | Changes remain on the existing draft PR branch. No force-push, merge, deployment, release or production database change was performed. |
+| V11-08 | Virtualization, operating systems and device testing | PARTIALLY IMPLEMENTED | Desktop/mobile Chromium automation and Android/Windows packaging are available. Veyra, EmberbirdOS, Vectras, QubeVM, VirtualBox, QEMU, emulator containers, Waydroid, Bliss OS and Android-x86 have not all been individually compatibility-validated for this project. Emulator/browser evidence is not physical-device proof. |
+| V11-09 | AI coding agents and development workflows | PARTIALLY IMPLEMENTED | Existing V8 source register contains agent/coding-workflow candidates and decisions. No claim is made that OpenHands, OpenCode, Goose, Aider, Cline, Roo, Continue, SWE-agent, gstack, Ruflo or the other named agents were launched as workers in this execution. Exact V11 source-name reconciliation remains open. |
+| V11-10 | UI libraries, component systems and design references | PARTIALLY IMPLEMENTED | Existing source/licence matrices cover a number of named libraries and commercial references; AXIVESTRA has its own React/CSS component system and UI Experience Studio. No bulk component library was imported. The full V11 list still needs individual source/terms crosswalk and per-item decision. |
+| V11-11 | AI-native interfaces and agent protocols | PARTIALLY IMPLEMENTED | AI/document-interface research and a bounded document-analysis workflow are recorded in the existing AI capability reports and PR history. A general-purpose generative UI or unrestricted agent tool runtime is not claimed. |
+| V11-12 | Frontend architecture, data, state and testing | PARTIALLY IMPLEMENTED | React application, local-first storage, Supabase integration, reusable components and browser/unit tests exist. Each named V11 technology (including xyflow, R3F, GSAP, TanStack, ECharts, PowerSync and Temporal) still requires item-level fit/compatibility review before adoption. |
+| V11-13 | Research, search, crawling and browser automation | PARTIALLY IMPLEMENTED | Playwright is used for actual browser acceptance; external research/crawling candidates exist in the source inventory. Crawl4AI, Firecrawl, GPT Researcher, Perplexica, STORM, Scrapling, ScrapeGraphAI and the other named candidates are not all verified or integrated. |
+| V11-14 | API, MCP and backend | PARTIALLY IMPLEMENTED | Existing Supabase/API and MCP source decisions are recorded. No blanket MCP server or new backend framework is being added without a scoped product need and permission model. Exact V11 source crosswalk remains open. |
+| V11-15 | AI agent frameworks | PARTIALLY IMPLEMENTED | Agent frameworks are present in the existing research register. They are not AXIVESTRA production dependencies. No general agent swarm is represented as active. |
+| V11-16 | AI memory and knowledge | PARTIALLY IMPLEMENTED | Knowledge/RAG candidates have entries in the existing source audit. No new persistent agent-memory service was added to this UI continuation. |
+| V11-17 | Model and inference technologies | PARTIALLY IMPLEMENTED | Existing AI workflow records distinguish local Ollama/private endpoints from paid API usage. The current product does not claim that llama.cpp, vLLM, SGLang, Transformers or Unsloth are deployed as part of this increment. |
+| V11-18 | Document and data intelligence | PARTIALLY IMPLEMENTED | AXIVESTRA has document register/synopsis/OCR-related work and a bounded Android PDF OCR flow in PR #136. Docling, MinerU, PaddleOCR, MarkItDown and Tesseract require separate capability, licence, platform and accuracy assessment. |
+| V11-19 | Automation and workflow | PARTIALLY IMPLEMENTED | WhatsApp Hub, Work Assignment Directory and task workflows exist. n8n, Activepieces, Prefect, Trigger.dev and Temporal are not automatically assumed or installed; third-party workflow execution needs a security review. |
+| V11-20 | Analytics and business intelligence | PARTIALLY IMPLEMENTED | In-app portfolio, financial, relationship and cross-workspace intelligence are present in the project. DuckDB, ClickHouse, Superset, Metabase and OpenBB remain candidates unless separately recorded as selected. |
+| V11-21 | Developer tools and additional systems | PARTIALLY IMPLEMENTED | Existing developer/source registers cover selected lint, build, secrets, observability and geo/search tooling. The full mixed list in V11 has not been verified item by item; lead-generation and external data products are not presumed suitable. |
+| V11-22 | Additional product and creative sources | PARTIALLY IMPLEMENTED | The prior source audit records some design/creative references, but Orca, Strata, Magnitude, SpaceXSI and all additional V11 references must be checked against their exact canonical identities and licences before any use. |
+| V11-23 | Source verification and licensing | PARTIALLY IMPLEMENTED | Existing `MASTER_SOURCE_REGISTER.md`, `V8_SOURCE_REGISTER_ADDENDUM.md` and `LICENSE_AND_COMMERCIAL_USE_MATRIX.md` contain source metadata and rights caveats. The 12 December source-count snapshot reports 141 distinct GitHub URL strings, 69 VERIFIED rows in its A–L scope, 13 reference-collection rows, 4 commercial-service rows and 1 archived row. Those counts are historical inventory metrics, not proof that all V11 names are verified, licensed, maintained or compatible. Refresh the item-level V11 reconciliation. |
+| V11-24 | UI/UX principles and design intelligence | PARTIALLY IMPLEMENTED | AXIVESTRA has a 19-principle inventory/lab and a separate usability-law audit. The audit distinguishes production workflow use from lab-only demonstrations; route-wide acceptance remains incomplete. |
+| V11-25 | Nine usability laws | PARTIALLY IMPLEMENTED | The nine-law audit exists. Some application foundations are present, but route-level and user-outcome evidence is partial; no claim of nine laws fully implemented across all workflows. |
+| V11-26 | Twenty anti-AI-slop warning signs | PARTIALLY IMPLEMENTED | `ANTI_AI_SLOP_DESIGN_AUDIT.md` exists. It is a review checklist, not a claim that every screen has passed a current visual inspection. |
+| V11-27 | Ten additional visual techniques | PARTIALLY IMPLEMENTED | Techniques are represented in the mixed creative-engineering catalogue. Their individual production adoption and browser/device suitability are not all verified. |
+| V11-28 | Seven advanced preloader concepts | NOT INVESTIGATED | No requirement to add theatrical preloaders. Any future implementation must represent real loading and support reduced motion; no fake progress or artificial delay. |
+| V11-29 | Six advanced visual experience references | NOT INVESTIGATED | The exact behaviours behind Action Spiral, Dynamic Hand, Infinite Gallery, Zero Gravity, 3D Environment and Dust Hologram have not all been independently resolved and validated. No speculative recreation is authorised. |
+| V11-30 | Nineteen motion and interaction principles | PARTIALLY IMPLEMENTED | The 19-principle status document records overlap and current evidence. Production behaviour, lab demonstrations and unimplemented patterns remain separate. |
+| V11-31 | Ten interactive visual experiences | PARTIALLY IMPLEMENTED | The ten-concept source audit records scoped previews and their limitations (Canvas2D/SVG/CSS rather than unclaimed photogrammetry, CAD or full physics). The lab previews are not production features. |
+| V11-32 | Twenty-five design language presets | PARTIALLY IMPLEMENTED | The UI Experience Studio contains theme/preset work (the V8 register reports 26 themes). Preset existence does not mean every route uses or validates each complete language system. |
+| V11-33 | Complete motion graphics and VFX library | PARTIALLY IMPLEMENTED | Selected CSS/SVG/Canvas techniques exist; the catalogue is a mixed reference inventory. Full cinematic, audio-reactive, particle, compositor and immersive VFX capability is not claimed. |
+| V11-34 | Background design and transformation engine | PARTIALLY IMPLEMENTED | Visual Systems Lab records four background treatments. Application-wide per-route background adaptation is not validated. |
+| V11-35 | Card geometry, shapes and surface engine | NOT INVESTIGATED | Current cards and CSS surfaces exist, but the full geometry/surface taxonomy has not been individually audited against actual screens. Avoid turning all controls into decorative cards. |
+| V11-36 | Interactive shapes, icons and controls | PARTIALLY IMPLEMENTED | Application controls, graph nodes, map selection and module navigation have real actions. The complete named control-state and interaction inventory remains open. |
+| V11-37 | Advanced colour engineering | PARTIALLY IMPLEMENTED | Theme tokens/presets and semantic colours exist. Perceptual OKLCH/OKLAB interpolation, advanced blends and all contrast combinations have not been exhaustively validated. |
+| V11-38 | Graphic design and composition | PARTIALLY IMPLEMENTED | Existing design system and creative audits provide foundations. A complete route-by-route composition, typography and image-treatment audit remains open. |
+| V11-39 | Motion for backgrounds, cards, shapes and icons | PARTIALLY IMPLEMENTED | Selected motion primitives exist with reduced-motion controls. The complete V11 pattern set is not all implemented in production. |
+| V11-40 | Advanced VFX and shader engineering | NOT APPLICABLE NOW / NOT IMPLEMENTED | No production shader/WebGL/WebGPU engine is required to repair the current data/workspace workflows. These capabilities remain optional research candidates; GPU/performance/licence checks are prerequisites. |
+| V11-41 | Creative experience lab | PARTIALLY IMPLEMENTED | UI Experience Studio, Visual Systems Lab and Creative Concepts Lab are present. Not every listed experience has a complete configuration/reset/responsive/accessibility contract. |
+| V11-42 | Data visualisation and technical interfaces | PARTIALLY IMPLEMENTED | Dashboard charts, portfolio analytics and relationship/cross-workspace views exist. Connector accuracy, exports, large-data virtualisation, maps and technical drawing formats need per-surface acceptance. |
+| V11-43 | AI-native and generative interfaces | PARTIALLY IMPLEMENTED | Bounded document intelligence and AI interface work exist. A secure general streaming/generative UI system with universal tool-approval semantics is not claimed. |
+| V11-44 | Modular architecture | PARTIALLY IMPLEMENTED | AXIVESTRA uses modular components, libraries and CSS; the full proposed set of independent engines has not been justified or built. Avoid speculative abstraction. |
+| V11-45 | AI automation and open-source AI applications | PARTIALLY IMPLEMENTED | Current WhatsApp/task/document workflows are product-native; n8n, Open WebUI, Langfuse, AutoGPT and Dify have not been added by this continuation. |
+| V11-46 | Open-source replacement and cost engine | PARTIALLY IMPLEMENTED | Existing decisions prefer reuse/open-source and distinguish model/API/hosting costs. A complete quantified total-cost comparison for every paid alternative is not yet present. |
+| V11-47 | Specialist agent execution engine | NOT IMPLEMENTED | Candidate frameworks are documented, but no external coding-agent swarm is claimed as launched for this work. GitHub-connected repository operations are not the same as autonomous coding-agent execution. |
+| V11-48 | Specialist responsibilities | PARTIALLY IMPLEMENTED | Specialist responsibilities inform the audit and review, but separate named agents were not launched. Do not report simulated role reasoning as multi-agent execution. |
+| V11-49 | Parallel execution and safe integration | PARTIALLY IMPLEMENTED | Independent GitHub workflow jobs run in parallel; file updates to a shared branch were serialized to avoid races. No isolated multi-agent worktree execution is claimed. |
+| V11-50 | Execution speed | EXISTING AND WORKING | Work has been batched into targeted source changes and bounded reads. Validation has not been skipped for speed. |
+| V11-51 | Responsive desktop and mobile engineering | PARTIALLY IMPLEMENTED | Desktop/mobile Chromium coverage plus Android/Windows package workflows exist. Physical-device checks, all requested form factors, rotations, virtual keyboards and accessibility zoom remain unverified. |
+| V11-52 | Performance | PARTIALLY IMPLEMENTED | A performance audit and design constraints exist. This exact new head does not yet have a completed fresh performance benchmark. |
+| V11-53 | Accessibility | PARTIALLY IMPLEMENTED | Accessibility audit and browser target-size/navigation tests exist. Exact current-head browser acceptance is pending; screen-reader and physical-device review remain outstanding. |
+| V11-54 | Security | PARTIALLY IMPLEMENTED | Cloud-security-contract and Supabase invitation checks are in CI. Exact current-head complete security result is pending; broader dependency, supply-chain and runtime authorization review remains open. |
+| V11-55 | Automated testing | PARTIALLY IMPLEMENTED | Unit, integration, browser and packaging workflows exist. New dashboard/navigation/GPS/data-room browser corrections are committed but await exact-head results. |
+| V11-56 | GitHub Actions | PARTIALLY IMPLEMENTED | The stacked branch, WhatsApp Hub, Entity Network and Cross-Workspace workflows have been inspected. At register time, validation on the newest code changes is running; prior-head success is not carried forward as a pass for the new head. |
+| V11-57 | Seven implementation workstreams | PARTIALLY IMPLEMENTED | The project has separate UI/source/motion/responsive/creative/data-AI audit records. All seven workstreams are not release-complete. |
+| V11-58 | Required documentation | PARTIALLY IMPLEMENTED | Existing source, licence, design, motion, VFX, AI, responsive, accessibility, performance, regression and release reports are reused. This V11 register is added as the canonical V11 crosswalk; remaining reports should be created only when they contain verified findings. |
+| V11-59 | Requirement traceability | IMPLEMENTED — SECTION INDEX; ITEM CROSSWALK OPEN | All 72 sections are indexed here, with existing detailed registers linked below. Individual V11 named source/technique rows still need complete cross-reconciliation; no claim that every leaf item is closed. |
+| V11-60 | Conditional SaaS launch and discovery register | NOT APPLICABLE NOW | No public launch/listing campaign or marketplace submission is approved in this continuation. Reassess only when product readiness, public positioning and launch permission are established; do not create listings, pay for placements or manufacture reviews. |
+| V11-61 | GitHub Spec Kit | NOT INVESTIGATED | No Spec Kit installation or constitution/specify/plan/task execution has been verified for this branch. Continue with the repository's existing project instructions and tests unless a measured benefit justifies adoption. |
+| V11-62 | AXIVESTRA and AXIMACH continuity | EXISTING AND WORKING | AXIVESTRA PRs #129, #130, #134, #135 and #136 were refreshed; all are open draft PRs. AXIVESTRA work stays in its own repo. AXIMACH is a separate project and was not changed in this increment. Do not merge or deploy without approval. |
+| V11-63 | Four priority levels | EXISTING AND WORKING | The current browser acceptance and dashboard discoverability issues were prioritised above optional shader/VFX work. |
+| V11-64 | Complete execution sequence | PARTIALLY IMPLEMENTED | Repository inspection → failure diagnosis → targeted implementation → browser/package validation → evidence update is in progress. The full 20-phase programme has not been completed. |
+| V11-65 | Final acceptance conditions | BLOCKED / IN PROGRESS | The newest exact-head GitHub Actions run has not completed. Physical-device validation, item-level V11 source reconciliation and complete performance/accessibility acceptance are also open. |
+| V11-66 | Project delivery report | PARTIALLY IMPLEMENTED | Repository/branch/PR and commit facts are recorded in this register and the final report; update exact final head after CI. |
+| V11-67 | Requirement coverage report | PARTIALLY IMPLEMENTED | Section count is 72/72 indexed. Leaf-level source and technique completion counts are not yet calculated because the V11 item-level crosswalk is open. |
+| V11-68 | Source intelligence report | PARTIALLY IMPLEMENTED | Existing source snapshot and licence reports are referenced. The source counts are historical and must not be restated as freshly verified V11 coverage. |
+| V11-69 | Actual capability counts | NOT INVESTIGATED FOR V11 | No new numerical count is asserted in this register. Recalculate from deduplicated application capability inventory after the V11 source and route audit; do not inflate with library counts or mockups. |
+| V11-70 | Implementation report | IMPLEMENTED — CURRENT INCREMENT; CI PENDING | Dashboard primary insight visibility, module directory test alignment, GPS/map locator alignment, and the test-only future due date have been changed on the working PR branch. Exact-head validation remains pending. |
+| V11-71 | Testing report | BLOCKED / IN PROGRESS | Earlier head `764d3e75...` passed core regression, package build and several domain workflows but had browser-acceptance failures. Fixes were committed after that run; only a completed run on the latest head can establish their result. |
+| V11-72 | Delivery report | PARTIALLY IMPLEMENTED | Changes are committed to draft PR #136. No merge, release, deployment or production migration occurred. Artifact integrity and acceptance must be rechecked on the new final head. |
+
+## 3. Existing detailed evidence registers
+
+These files remain the evidence sources for their respective item inventories; they are not replaced by a 72-row heading crosswalk:
+
+- `docs/MASTER_PROJECT_CONTINUITY_AND_IMPLEMENTATION_REGISTER.md`
+- `docs/MASTER_SOURCE_REGISTER.md`
+- `docs/V8_SOURCE_REGISTER_ADDENDUM.md`
+- `docs/SOURCE_INVENTORY_COUNT_SNAPSHOT.md`
+- `docs/LICENSE_AND_COMMERCIAL_USE_MATRIX.md`
+- `docs/TECHNOLOGY_COMPATIBILITY_MATRIX.md`
+- `docs/V8_REQUIREMENT_TRACEABILITY.md`
+- `docs/TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md` — 462 mixed reference rows, not 462 pure effects or shipped features.
+- `docs/AXIVESTRA-19-UX-PRINCIPLES-STATUS.md`
+- `docs/AXIVESTRA-NINE-UX-LAWS-IMPLEMENTATION-AUDIT.md`
+- `docs/ANTI_AI_SLOP_DESIGN_AUDIT.md`
+- `docs/CREATIVE_CONCEPTS_SOURCE_AUDIT.md`
+- `docs/DESIGN_SYSTEM_ARCHITECTURE.md`
+- `docs/MOTION_ENGINE_SPECIFICATION.md`
+- `docs/VFX_ENGINE_SPECIFICATION.md`
+- `docs/AI_INTERFACE_CAPABILITY_REPORT.md`
+- `docs/RESPONSIVE_DEVICE_MATRIX.md`
+- `docs/PERFORMANCE_AUDIT.md`
+- `docs/ACCESSIBILITY_AUDIT.md`
+- `docs/AUTOMATED_TEST_RESULTS.md`
+- `docs/FINAL_REGRESSION_REPORT.md`
+
+## 4. Current exact-head validation boundary
+
+The following changes were committed after the failing browser-acceptance run for head `764d3e75b3a5854e3604fdc07151fc94af0b8276`:
+
+1. **Dashboard hierarchy:** `OverviewCommandDeck` and the six-action Dashboard Quick Access are moved outside the closed “More work management & controls” disclosure. The disclosure copy was updated to match its remaining contents.
+2. **Workspace-directory acceptance:** the current standard module list contains 18 workspaces, including “WhatsApp Import Register”. Tests now distinguish the 18-item directory from the 17 business-workspace data fixtures.
+3. **Navigation helpers:** browser tests open the actual collapsed module directory before using its hidden links.
+4. **GPS/map tests:** locators now match the implemented combobox and current “Use current GPS”, “Choose on map” and “Precise GPS” controls.
+5. **Data-room fixture:** the test-only due date was moved to 20 December 2099. Product expiry validation was not weakened.
+
+**Validation state:** the newest stacked branch validation and dependent domain workflows were queued/running after these commits. No pass is asserted here. Update this section with the exact head, run IDs, job results and artifact hashes after the workflows finish.
+
+## 5. Remaining V11 programme gates
+
+- Complete the **item-level** V11 source reconciliation: exact canonical identity, official documentation/source, maintenance, licence/terms, commercial-use scope, compatibility, security, integration cost, decision and evidence for every supplied candidate.
+- Reconcile every named creative principle, technique, experience, preset and VFX/shader family against existing catalogues; distinguish production, lab-only, deferred, duplicate, unsuitable and not investigated.
+- Complete browser acceptance for the updated dashboard, workspace routing, document/GPS workflows, multi-property units and mobile dock.
+- Recheck Android APK and Windows installer on the exact final head; package success is not physical-device acceptance.
+- Refresh accessibility, performance, security and responsive evidence on the exact final head.
+- Recompute actual capability counts only from the deduplicated app inventory and passing tests.
+- Keep PRs draft/open; do not merge, release or deploy without explicit user approval.
