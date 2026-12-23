@@ -47,7 +47,7 @@ function getMoneyMentions(text) {
 }
 
 function getPhoneCandidates(text) {
-  return [...new Set((text.match(PHONE)||[]).map(value=>value.trim()).filter(value=>{
+  return [...new Set((text.match(PHONE)||[]).map(value=>value.trim().replace(/[.,;:!?]+$/g,"")).filter(value=>{
     const digits=value.replace(/\D/g,"");
     return digits.length>=10 && digits.length<=15 && /[+()\s-]/.test(value);
   }))];
@@ -120,20 +120,28 @@ export function analyzeWhatsAppExport(parsed, attachmentNames = []) {
     }
     const areaMatch=text.match(AREA), bhkMatch=text.match(BHK), propertyMatch=text.match(PROPERTY);
     if (areaMatch || bhkMatch || propertyMatch) {
-      const signature=text.toLocaleLowerCase().replace(/\s+/g," ").slice(0,240);
+      const signature=text.toLocaleLowerCase().replace(/\\s+/g," ").slice(0,240);
       if (!seenAssets.has(signature)) {
         seenAssets.add(signature);
-        const srMatch=text.match(/(?:sr|guidance|circle)\s*(?:rate|value)?\s*[:=-]?\s*(₹?\s*[\d,.]+\s*(?:lakh|lac|crore|cr|k)?)/i);
-        const marketMatch=text.match(/market\s*(?:rate|value)?\s*[:=-]?\s*(₹?\s*[\d,.]+\s*(?:lakh|lac|crore|cr|k)?)/i);
-        const settlementMatch=text.match(/settlement\s*(?:rate|value|amount)?\s*[:=-]?\s*(₹?\s*[\d,.]+\s*(?:lakh|lac|crore|cr|k)?)/i);
+        const extract = pattern => {
+          const match=text.match(pattern);
+          return match ? match[1].trim() : "";
+        };
+        const fields={
+          srRate:extract(/\\b(?:sr|guidance|circle)\\s*rate\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i),
+          srValue:extract(/\\b(?:sr|guidance|circle)\\s*value\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i),
+          marketRate:extract(/\\bmarket\\s*rate\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i),
+          marketValue:extract(/\\bmarket\\s*value\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i),
+          settlementRate:extract(/\\bsettlement\\s*rate\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i),
+          settlementValue:extract(/\\bsettlement\\s*(?:value|amount)\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i)
+        };
         assets.push({
-          id:"wa-asset-"+assets.length, category:classifyAsset(text),
-          configuration:bhkMatch?stripPunctuation(bhkMatch[0]).toUpperCase().replace(/\s+/g," "):"",
-          areaValue:areaMatch?areaMatch[1].replace(/,/g,""):"", areaUnit:areaMatch?areaMatch[2]:"",
-          srValue:srMatch?srMatch[1].trim():"", marketValue:marketMatch?marketMatch[1].trim():"",
-          settlementValue:settlementMatch?settlementMatch[1].trim():"",
-          sourceSender:message.sender, date:message.date, timestamp:message.timestamp, excerpt:text.slice(0,600), messageId:message.id,
-          reviewRequired:true
+          id:"wa-asset-"+assets.length,category:classifyAsset(text),
+          configuration:bhkMatch?stripPunctuation(bhkMatch[0]).toUpperCase().replace(/\\s+/g," "):"",
+          areaValue:areaMatch?areaMatch[1].replace(/,/g,""):"",areaUnit:areaMatch?areaMatch[2]:"",
+          ...fields,
+          sourceSender:message.sender,date:message.date,timestamp:message.timestamp,excerpt:text.slice(0,600),
+          messageId:message.id,sourceMessageIds:[message.id],sourceIndex:messages.indexOf(message),reviewRequired:true
         });
       }
     }
@@ -159,6 +167,39 @@ export function analyzeWhatsAppExport(parsed, attachmentNames = []) {
       if (!seenLinks.has(normalized)) { seenLinks.add(normalized); links.push({url:normalized,sender:message.sender,date:message.date,messageId:message.id}); }
     }
   }
+  const ratePatterns = {
+    srRate:/\\b(?:sr|guidance|circle)\\s*rate\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i,
+    srValue:/\\b(?:sr|guidance|circle)\\s*value\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i,
+    marketRate:/\\bmarket\\s*rate\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i,
+    marketValue:/\\bmarket\\s*value\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i,
+    settlementRate:/\\bsettlement\\s*rate\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i,
+    settlementValue:/\\bsettlement\\s*(?:value|amount)\\s*[:=-]?\\s*(₹?\\s*[\\d,.]+(?:\\s*(?:lakh|lac|crore|cr|k))?)/i
+  };
+  assets.forEach((asset,index)=>{
+    const nextAsset=assets[index+1];
+    const startIndex=Number(asset.sourceIndex||0);
+    const endIndex=nextAsset?Number(nextAsset.sourceIndex):messages.length;
+    const context=messages.slice(startIndex,Math.min(endIndex,startIndex+8));
+    for(const message of context){
+      const contextText=clean(message.text);
+      if(!contextText)continue;
+      for(const [key,pattern] of Object.entries(ratePatterns)){
+        if(!asset[key]){
+          const match=contextText.match(pattern);
+          if(match){asset[key]=match[1].trim();if(!asset.sourceMessageIds.includes(message.id))asset.sourceMessageIds.push(message.id);}
+        }
+      }
+      if(!asset.areaValue){
+        const area=contextText.match(AREA);
+        if(area){asset.areaValue=area[1].replace(/,/g,"");asset.areaUnit=area[2];if(!asset.sourceMessageIds.includes(message.id))asset.sourceMessageIds.push(message.id);}
+      }
+      if(!asset.configuration){
+        const configuration=contextText.match(BHK);
+        if(configuration){asset.configuration=stripPunctuation(configuration[0]).toUpperCase().replace(/\\s+/g," ");if(!asset.sourceMessageIds.includes(message.id))asset.sourceMessageIds.push(message.id);}
+      }
+    }
+    delete asset.sourceIndex;
+  });
   const senders = [...new Set(messages.map(message=>message.sender).filter(name=>name && name!=="System" && !/^(you|me)$/i.test(name)))];
   const firstDate = messages.find(item=>item.date)?.date || "";
   const lastDate = [...messages].reverse().find(item=>item.date)?.date || "";
