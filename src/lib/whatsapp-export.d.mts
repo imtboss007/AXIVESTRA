@@ -1,8 +1,8 @@
 export type WhatsAppExportMessage = { id:string; timestamp:string; date:string; sender:string; text:string; lineCount:number };
 export type WhatsAppExportAsset = {
   id:string; category:string; configuration:string; areaValue:string; areaUnit:string;
-  srValue:string; marketValue:string; settlementValue:string; sourceSender:string;
-  date:string; timestamp:string; excerpt:string; messageId:string; reviewRequired:true;
+  srRate:string; srValue:string; marketRate:string; marketValue:string; settlementRate:string; settlementValue:string; sourceSender:string;
+  date:string; timestamp:string; excerpt:string; messageId:string; sourceMessageIds:string[]; reviewRequired:true;
 };
 export type WhatsAppMoneyMention = { id:string; amount:string; kind:string; sender:string; date:string; timestamp:string; excerpt:string; messageId:string; verified:false };
 export type WhatsAppActionMention = { id:string; title:string; sender:string; date:string; timestamp:string; excerpt:string; messageId:string; reviewRequired:true };
