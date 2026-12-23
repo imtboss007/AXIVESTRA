@@ -45,7 +45,7 @@ for (const mobile of [false, true]) {
     await expect(dialog.getByTestId("module-gps-capture")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Use current GPS" })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Choose on map" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Open map & choose address" }).click();
+    await dialog.getByRole("button", { name: "Choose on map" }).click();
     await expect(dialog.locator(".ax-record-map")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Precise GPS" })).toBeVisible();
     await dialog.getByRole("button", { name: "Close map" }).first().click();
