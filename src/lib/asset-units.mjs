@@ -90,5 +90,5 @@ export function assetUnitSummary(raw) {
   const rows = parseAssetUnits(raw);
   if (!rows.length) return "";
   const types = [...new Set(rows.map(row => row.category))];
-  return rows.length + " property / unit" + (rows.length === 1 ? "" : "s") + " · " + types.join(", ");
+  return rows.length === 1 ? "1 property / unit · " + types.join(", ") : rows.length + " properties / units · " + types.join(", ");
 }
