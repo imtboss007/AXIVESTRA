@@ -3188,7 +3188,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
 
             <details className="ax-overview-advanced ax-overview-advanced--operations">
-              <summary><span><strong>More work management & controls</strong><small>Upcoming schedule, approvals, linked activity, quick access and operational dashboards</small></span><ArrowUpRight size={16}/></summary>
+              <summary><span><strong>More work management & controls</strong><small>Upcoming schedule, approvals and operational dashboards</small></span><ArrowUpRight size={16}/></summary>
               <div className="ax-overview-advanced__body">
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
