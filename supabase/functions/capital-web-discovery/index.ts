@@ -8,6 +8,7 @@ const corsHeaders = {
 };
 const MAX_RESULTS = 10;
 const MAX_HTML_BYTES = 512 * 1024;
+const MAX_WORKSPACE_SCRAPES = 12;
 const SOCIAL_HOSTS = ["linkedin.com", "facebook.com", "instagram.com", "x.com", "twitter.com", "tiktok.com"];
 
 function jsonResponse(status: number, body: Record<string, unknown>) {
@@ -373,7 +374,6 @@ async function runWorkspaceDiscovery(
   if (leadSearch.status === "rejected" && customerSearch.status === "rejected") throw new Error("AnyCrawl could not complete either search. " + warnings.join(" "));
   const sources = await loadApprovedSources(admin, companyId, personalMode, userId);
   const scrapedCache = new Map<string, Record<string, unknown>>();
-  const scrapeLimit = 12;
   let scrapedCount = 0;
   const collect = async (rows: Array<Record<string, unknown>>, type: "lead" | "customer_reference") => {
     const output: Array<Record<string, unknown>> = [];
@@ -402,7 +402,7 @@ async function runWorkspaceDiscovery(
         output.push(row);
         continue;
       }
-      if (scrapedCount >= scrapeLimit) {
+      if (scrapedCount >= MAX_WORKSPACE_SCRAPES) {
         row.scrapeStatus = "approved_source_scrape_limit";
         output.push(row);
         continue;
