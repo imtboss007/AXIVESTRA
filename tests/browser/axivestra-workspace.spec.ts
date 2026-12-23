@@ -77,7 +77,7 @@ test("mobile: Workspaces cards and domain filters fit the phone screen", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await openExplorer(page);
   const browser = page.getByRole("region", { name: "Choose where to work." });
-  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(17);
+  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(expectedWorkspaceCount);
   const cards = await browser.locator(".ax-workspace-browser__card").evaluateAll(elements => elements.map(element => {
     const rect = element.getBoundingClientRect();
     return { width: rect.width, height: rect.height };
@@ -214,7 +214,12 @@ test("mobile: all 18 domain workspaces remain reachable, overflow-free and touch
   await page.setViewportSize({width:360,height:800});
   for(const name of ["Property Sale","Financials","Documents","Risk & Compliance","Property Sharing"]){
     await openMenu();
-    const target=["Financials","Documents","Risk & Compliance"].includes(name)
+    const isDirectoryRoute=!["Financials","Documents","Risk & Compliance"].includes(name);
+    if(isDirectoryRoute){
+      const moduleDirectory=page.locator(".ax-sidebar-modules");
+      if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
+    }
+    const target=!isDirectoryRoute
       ? page.locator(".nav-list").getByRole("button",{name,exact:true})
       : page.getByTestId("module-directory-"+(name==="Property Sharing"?"Sharing Property":name));
     await target.click();
