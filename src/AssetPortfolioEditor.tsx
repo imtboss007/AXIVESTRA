@@ -1,4 +1,4 @@
-import { ArrowDownRight, Building2, Plus, Trash2 } from "lucide-react";
+import { Building2, Plus, Trash2 } from "lucide-react";
 import { formatIndianCompactAmount } from "./lib/indian-amount.mjs";
 import {
   ASSET_CATEGORIES, UNIT_CONFIGURATIONS, parseAssetUnits, serializeAssetUnits, assetUnitRollup,
