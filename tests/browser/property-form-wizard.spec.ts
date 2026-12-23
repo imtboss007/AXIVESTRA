@@ -7,6 +7,8 @@ async function openSharingProperty(page, mobile) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open menu" }).click();
   }
+  const moduleDirectory = page.locator(".ax-sidebar-modules");
+  if (!(await moduleDirectory.evaluate(element => element.open))) await moduleDirectory.locator(":scope > summary").click();
   const moduleNavigation = page.getByRole("navigation", { name: "Asset workspaces" });
   await expect(moduleNavigation).toBeVisible();
   await moduleNavigation.getByRole("button", { name: "Sharing Property" }).click();
@@ -278,7 +280,7 @@ const standardWorkspaces = [
   "Litigation","Fund & Portfolio Management","Investor Relations","Compliance & KYC"
 ];
 
-test("desktop and mobile: all 17 workspaces open every record creation step", async ({ page }, testInfo) => {
+test("desktop and mobile: all 17 business workspaces open every record creation step", async ({ page }, testInfo) => {
   const mobile = testInfo.project.name === "mobile-chromium";
   test.skip(!mobile && testInfo.project.name !== "desktop-chromium", "Run on desktop and mobile Chromium only.");
   test.setTimeout(240_000);
@@ -290,7 +292,11 @@ test("desktop and mobile: all 17 workspaces open every record creation step", as
   const activate = async (locator) => mobile ? locator.tap() : locator.click();
 
   for (const moduleName of standardWorkspaces) {
-    if (mobile) await page.getByRole("button", { name: "Open menu" }).click();
+    if (mobile && !(await page.locator(".sidebar").evaluate(element => element.classList.contains("sidebar-open")))) {
+      await page.getByRole("button", { name: "Open menu" }).click();
+    }
+    const moduleDirectory = page.locator(".ax-sidebar-modules");
+    if (!(await moduleDirectory.evaluate(element => element.open))) await moduleDirectory.locator(":scope > summary").click();
     await activate(page.getByTestId("module-directory-" + moduleName));
 
     if (moduleName === "Sharing Property") {
