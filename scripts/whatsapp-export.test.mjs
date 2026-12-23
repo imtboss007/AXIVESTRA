@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { parseWhatsAppExportText, analyzeWhatsAppExport } from "../src/lib/whatsapp-export.mjs";
+
+const transcript = [
+  "31/12/2025, 10:30 am - Ravi: We are discussing 3 BHK Flat A-1202, built-up 1,650 sq ft.",
+  "31/12/2025, 10:31 am - Ravi: SR rate ₹5,500 per sq ft, market value 2.4 crore, settlement amount ₹2 crore.",
+  "31/12/2025, 10:33 am - Mohan: Please call the owner tomorrow and collect the sale deed.",
+  "31/12/2025, 10:34 am - Ravi: Location https://maps.google.com/?q=12.9716000,77.5946000",
+  "31/12/2025, 10:35 am - Ravi: Email me at ravi@example.com and see https://example.com/property",
+  "31/12/2025, 10:36 am - Ravi: IMG-20251231-WA0001.jpg (file attached)",
+  "[31/12/2025, 10:37:00 am] Sushma: The villa is 4,000 sq ft and needs review."
+].join("\n");
+const parsed = parseWhatsAppExportText(transcript,"WhatsApp Chat with Ravi.txt");
+assert.equal(parsed.chatName,"Ravi");
+assert.equal(parsed.messages.length,7);
+assert.equal(parsed.participants.length,3);
+assert.equal(parsed.messages[0].date,"2025-12-31");
+assert.equal(parsed.messages[6].sender,"Sushma");
+const analysis = analyzeWhatsAppExport(parsed,["IMG-20251231-WA0001.jpg","deed.pdf","voice.opus","tour.mp4"]);
+assert.ok(analysis.assets.some(item=>item.configuration==="3 BHK" && item.areaValue==="1,650"));
+assert.ok(analysis.assets.some(item=>item.category==="Villa"));
+assert.ok(analysis.financialMentions.some(item=>item.amount.includes("₹5,500")));
+assert.ok(analysis.financialMentions.some(item=>item.kind==="Settlement mention"));
+assert.ok(analysis.actionMentions.some(item=>/call the owner/i.test(item.title)));
+assert.ok(analysis.locations.some(item=>item.latitude==="12.9716000"));
+assert.ok(analysis.links.some(item=>item.url==="https://example.com/property"));
+assert.equal(analysis.attachments.images.length,1);
+assert.equal(analysis.attachments.documents.length,1);
+assert.equal(analysis.attachments.audio.length,1);
+assert.equal(analysis.attachments.videos.length,1);
+console.log("AXIVESTRA WhatsApp ZIP transcript and extraction parser passed.");
