@@ -1,4 +1,6 @@
-import { Building2, Plus, Trash2 } from "lucide-react";
+import { Building2, LocateFixed, MapPin, Plus, Trash2 } from "lucide-react";
+import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
+import { captureReliableDeviceLocation, reverseGeocodeRecordLocation } from "./lib/record-location";
 import { formatIndianCompactAmount } from "./lib/indian-amount.mjs";
 import {
   ASSET_CATEGORIES, UNIT_CONFIGURATIONS, parseAssetUnits, serializeAssetUnits, assetUnitRollup,
@@ -13,13 +15,49 @@ const area = (value: number) => value ? new Intl.NumberFormat("en-IN",{maximumFr
 export default function AssetPortfolioEditor({value,onChange,readOnly=false}:Props) {
   const units = parseAssetUnits(value);
   const rollup = assetUnitRollup(units);
-  const update = (id:string,key:keyof AssetUnit,next:string) =>
-    onChange(serializeAssetUnits(units.map(unit=>unit.id===id?{...unit,[key]:next}:unit)));
+  const [gpsBusyId,setGpsBusyId]=useState("");
+  const [gpsStatusById,setGpsStatusById]=useState<Record<string,string>>({});
+  const [mapUnitId,setMapUnitId]=useState("");
+  const updateMany = (id:string,patch:Partial<AssetUnit>) =>
+    onChange(serializeAssetUnits(units.map(unit=>unit.id===id?{...unit,...patch}:unit)));
+  const update = (id:string,key:keyof AssetUnit,next:string) => updateMany(id,{[key]:next} as Partial<AssetUnit>);
+  const captureUnitGps = async (unitId:string) => {
+    if(gpsBusyId)return;
+    setGpsBusyId(unitId);
+    setGpsStatusById(previous=>({...previous,[unitId]:"Waiting for a fresh precise GPS fix…"}));
+    try{
+      const fix=await captureReliableDeviceLocation(message=>setGpsStatusById(previous=>({...previous,[unitId]:message})),100);
+      const address=await reverseGeocodeRecordLocation(fix.latitude,fix.longitude).catch(()=> "");
+      updateMany(unitId,{
+        latitude:fix.latitude,longitude:fix.longitude,
+        gpsAccuracyMeters:String(fix.accuracyMeters),gpsQuality:fix.quality,
+        gpsCapturedAt:fix.capturedAt,gpsSource:"device",gpsResolvedAddress:address
+      });
+      setGpsStatusById(previous=>({...previous,[unitId]:address
+        ? "Unit GPS saved ("+fix.quality+" · ±"+fix.accuracyMeters+" m). Detected address is a separate suggestion."
+        : "Unit GPS saved ("+fix.quality+" · ±"+fix.accuracyMeters+" m). Address lookup unavailable."}));
+    }catch(error){
+      setGpsStatusById(previous=>({...previous,[unitId]:error instanceof Error?error.message:String(error)}));
+    }finally{setGpsBusyId("");}
+  };
+  const setUnitMapLocation=(unitId:string,location:SelectedRecordLocation)=>{
+    updateMany(unitId,{
+      latitude:location.latitude,longitude:location.longitude,
+      gpsAccuracyMeters:location.accuracyMeters!==undefined?String(location.accuracyMeters):"",
+      gpsQuality:location.accuracyMeters!==undefined?(location.accuracyMeters<=25?"Precise":location.accuracyMeters<=50?"Good":"Approximate"):"",
+      gpsCapturedAt:location.capturedAt||new Date().toISOString(),
+      gpsSource:location.source,
+      gpsResolvedAddress:location.address||""
+    });
+    setGpsStatusById(previous=>({...previous,[unitId]:"Unit map point saved separately. Manual unit address was not changed."}));
+    setMapUnitId("");
+  };
+  const useUnitResolvedAddress=(unit:AssetUnit)=>update(unit.id,"address",unit.gpsResolvedAddress);
   const add = () => onChange(serializeAssetUnits([...units, {
     id: "asset-unit-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7),
     name:"",category:"Apartment / Flat",configuration:"",unitNumber:"",tower:"",floor:"",
     bedrooms:"",bathrooms:"",areaValue:"",areaUnit:"sq ft",carpetArea:"",plotArea:"",
-    plotAreaUnit:"sq ft",surveyNumber:"",address:"",srRate:"",srValue:"",
+    plotAreaUnit:"sq ft",surveyNumber:"",address:"",latitude:"",longitude:"",gpsAccuracyMeters:"",gpsQuality:"",gpsCapturedAt:"",gpsSource:"",gpsResolvedAddress:"",srRate:"",srValue:"",
     marketRate:"",marketValue:"",settlementRate:"",settlementValue:"",notes:"",sourceMessageIds:[]
   }]));
   const remove = (id:string) => onChange(serializeAssetUnits(units.filter(unit=>unit.id!==id)));
@@ -62,7 +100,17 @@ export default function AssetPortfolioEditor({value,onChange,readOnly=false}:Pro
               <label>Plot area<input type="number" min="0" step="any" value={unit.plotArea} onChange={e=>update(unit.id,"plotArea",e.target.value)} placeholder="For land / villa" disabled={readOnly}/></label>
               <label>Plot area unit<select value={unit.plotAreaUnit} onChange={e=>update(unit.id,"plotAreaUnit",e.target.value)} disabled={readOnly}>{areaUnits.map(item=><option key={item}>{item}</option>)}</select></label>
               <label>Survey / property ID<input value={unit.surveyNumber} onChange={e=>update(unit.id,"surveyNumber",e.target.value)} placeholder="Survey / PID / khata" disabled={readOnly}/></label>
-              <label className="ax-asset-unit-fields__wide">Unit-specific address<input value={unit.address} onChange={e=>update(unit.id,"address",e.target.value)} placeholder="Only if different from the main record address" disabled={readOnly}/></label>
+              <label className="ax-asset-unit-fields__wide">Unit-specific address<input value={unit.address} onChange={e=>update(unit.id,"address",e.target.value)} placeholder="Exact address for this flat / villa / plot" disabled={readOnly}/></label>
+              <div className="ax-asset-unit-gps ax-asset-unit-fields__wide">
+                <div><strong><LocateFixed size={14}/> GPS for this property / unit</strong><small>Independent coordinates for this exact flat, villa or plot. The manual address above is never replaced by GPS.</small></div>
+                <div className="ax-asset-unit-gps__actions">
+                  <button type="button" className="secondary-button" disabled={readOnly||gpsBusyId!==""} onClick={()=>void captureUnitGps(unit.id)}><LocateFixed size={14}/>{gpsBusyId===unit.id?"Capturing…":"Use unit GPS"}</button>
+                  <button type="button" className="secondary-button" disabled={readOnly||gpsBusyId!==""} onClick={()=>setMapUnitId(mapUnitId===unit.id?"":unit.id)}><MapPin size={14}/>{mapUnitId===unit.id?"Hide unit map":"Choose unit on map"}</button>
+                </div>
+                {(unit.latitude||unit.longitude)&&<div className="ax-asset-unit-gps__readout"><strong>{unit.latitude}, {unit.longitude}</strong><small>{unit.gpsQuality?unit.gpsQuality+" fix · ":""}{unit.gpsAccuracyMeters?"±"+unit.gpsAccuracyMeters+" m · ":""}{unit.gpsCapturedAt?new Date(unit.gpsCapturedAt).toLocaleString():"Saved"}</small>{unit.gpsResolvedAddress&&<><span>{unit.gpsResolvedAddress}</span>{unit.gpsResolvedAddress!==unit.address&&<button type="button" className="text-button" onClick={()=>useUnitResolvedAddress(unit)} disabled={readOnly}>Use detected address</button>}</>}</div>}
+                {gpsStatusById[unit.id]&&<small className="ax-asset-unit-gps__status" role="status">{gpsStatusById[unit.id]}</small>}
+                {mapUnitId===unit.id&&<RecordLocationPicker initialLatitude={unit.latitude} initialLongitude={unit.longitude} initialAddress={unit.address} onSelect={location=>setUnitMapLocation(unit.id,location)} onClose={()=>setMapUnitId("")}/>}
+              </div>
             </div>
             <div className="ax-asset-unit-valuations">
               <div className="ax-asset-unit-valuations__heading"><strong>SR, market & settlement — this property only</strong><small>Keep rate and total value separately for each property or apartment.</small></div>
