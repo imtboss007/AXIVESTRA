@@ -1018,7 +1018,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         <small>Upload documents and use “Create combined synopsis · fast” for on-device text extraction and local OCR. It does not require Ollama, a Windows PC or PC sync. Pair a PC or configure a reachable HTTPS/private-network model only when you choose advanced multi-model review.</small>
       </span>
       {onPairWithWindows && <button type="button" className="secondary-button" disabled={busy || pairingBusy} title={pairingBusy ? "The Windows companion pairing flow is already active." : "Optional: pair with the Windows companion for AI deep review."} onClick={() => { if (!pairingBusy) void onPairWithWindows(); }}>
-        <ShieldCheck size={14}/> {pairingBusy ? "Pairing…" : "Optional PC sync"}
+        <ShieldCheck size={14}/> {pairingBusy ? "Pairing Windows PC…" : "Optional PC sync"}
       </button>}
     </div>}
     <label className="document-agent-visual-toggle">
