@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const helper = await readFile(new URL("../src/lib/record-location.ts", import.meta.url), "utf8");
+assert.match(helper, /enableHighAccuracy:\s*true/, "Device capture must explicitly request high accuracy.");
+assert.match(helper, /maximumAge:\s*0/, "Device capture must not use a stale cached location.");
+assert.match(helper, /accuracy <= 50/, "Good fixes should stop retrying once accurate enough.");
+assert.match(helper, /accuracyMeters > maxAccuracyMeters/, "Poor GPS fixes must not be silently saved.");
+assert.match(helper, /Precise location/, "Android approximate-only permission must be explained.");
+assert.match(helper, /photon\.komoot\.io\/api/, "Address lookup must offer multiple candidate matches.");
+assert.match(helper, /reverseGeocodeRecordLocation/, "GPS coordinates must support a separate reverse-geocoded address.");
+console.log("AXIVESTRA accurate GPS and address-geocoding contract passed.");
