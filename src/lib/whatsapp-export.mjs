@@ -8,6 +8,8 @@ const ACTION = /\b(call|send|share|forward|visit|meet|meeting|pay|transfer|colle
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig;
 const URL = /https?:\/\/[^\s<>]+/ig;
 const COORDINATES = /(?:geo:|[?&](?:q|query)=|@)(-?\d{1,2}\.\d{4,})[,; ]+(-?\d{1,3}\.\d{4,})/ig;
+const ADDRESS_LABEL = /(?:property\s+address|site\s+address|address|site\s+location|property\s+location|location)\s*[:=-]\s*([^\n]{8,180})/i;
+const ADDRESS_CONTEXT = /\b(?:located at|situated at|address is|site at|property at|flat at|villa at)\s+([^\n]{8,160})/i;
 const PHONE = /(?:\+?\d[\d\s().-]{7,}\d)/g;
 const clean = value => String(value ?? "").replace(/\u200e/g,"").trim();
 const stripPunctuation = value => String(value || "").replace(/[.,;:!?]+$/g,"").trim();
@@ -96,13 +98,22 @@ export function parseWhatsAppExportText(text, fileName = "WhatsApp Chat") {
 
 export function analyzeWhatsAppExport(parsed, attachmentNames = []) {
   const messages = parsed.messages || [];
-  const assets = [], financialMentions = [], actionMentions = [], locations = [], links = [], contactMentions = [];
-  const seenAssets = new Set(), seenFinancial = new Set(), seenActions = new Set(), seenLocations = new Set(), seenLinks = new Set(), seenContacts = new Set();
+  const assets = [], financialMentions = [], actionMentions = [], locations = [], links = [], contactMentions = [], addressMentions = [];
+  const seenAssets = new Set(), seenFinancial = new Set(), seenActions = new Set(), seenLocations = new Set(), seenLinks = new Set(), seenContacts = new Set(), seenAddresses = new Set();
   for (const message of messages) {
     const text = clean(message.text);
     if (!text) continue;
     const money = getMoneyMentions(text);
-        for (const phone of getPhoneCandidates(text)) {
+    const addressMatch = text.match(ADDRESS_LABEL) || text.match(ADDRESS_CONTEXT);
+    if(addressMatch){
+      const address=stripPunctuation(addressMatch[1]);
+      const key=address.toLocaleLowerCase();
+      if(address.length>=8 && !/^https?:\/\//i.test(address) && !seenAddresses.has(key)){
+        seenAddresses.add(key);
+        addressMentions.push({id:"wa-address-"+addressMentions.length,address,sender:message.sender,date:message.date,timestamp:message.timestamp,messageId:message.id,excerpt:text.slice(0,500),reviewRequired:true});
+      }
+    }
+    for (const phone of getPhoneCandidates(text)) {
       const key=message.id+"|phone|"+phone;
       if(!seenContacts.has(key)){seenContacts.add(key);contactMentions.push({id:"wa-contact-"+contactMentions.length,kind:"Phone number mentioned",value:phone,sender:message.sender,date:message.date,messageId:message.id,excerpt:text.slice(0,360),verified:false});}
     }
@@ -197,6 +208,9 @@ export function analyzeWhatsAppExport(parsed, attachmentNames = []) {
         const configuration=contextText.match(BHK);
         if(configuration){asset.configuration=stripPunctuation(configuration[0]).toUpperCase().replace(/\s+/g," ");if(!asset.sourceMessageIds.includes(message.id))asset.sourceMessageIds.push(message.id);}
       }
+      if(addressMentions.some(item=>item.messageId===message.id) && !asset.sourceMessageIds.includes(message.id)){
+        asset.sourceMessageIds.push(message.id);
+      }
     }
     delete asset.sourceIndex;
   });
@@ -210,5 +224,5 @@ export function analyzeWhatsAppExport(parsed, attachmentNames = []) {
     const target=/^(jpe?g|png|gif|webp|bmp|heic)$/.test(ext)?"images":/^(mp4|mov|3gp|mkv|webm)$/.test(ext)?"videos":/^(opus|mp3|m4a|aac|ogg|wav|amr)$/.test(ext)?"audio":/^(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|vcf)$/.test(ext)?"documents":"other";
     attachmentGroups[target].push(name);
   }
-  return { messages, participants:senders, firstDate, lastDate, assets, financialMentions, actionMentions, locations, links, contactMentions, attachments:attachmentGroups, messageCount:messages.length };
+  return { messages, participants:senders, firstDate, lastDate, assets, financialMentions, actionMentions, locations, links, contactMentions, addressMentions, attachments:attachmentGroups, messageCount:messages.length };
 }
