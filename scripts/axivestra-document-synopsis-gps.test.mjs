@@ -142,6 +142,9 @@ assert.match(whatsapp, /Business Cloud · phone only/, "Android must expose a PC
 assert.match(whatsapp, /if \(cloudMode\) return createCloudApi\(companyId\)/, "A selected PC-free cloud mode must take priority over a saved PC companion.");
 assert.match(whatsapp, /modeManuallyChosen/, "Automatic cloud detection must not override a user's selected WhatsApp mode.");
 assert.doesNotMatch(whatsapp, /setCloudMode\(false\);\s*void getCloudWhatsAppStatus/, "Mode detection must not reset a user's explicit PC-free selection.");
+assert.match(whatsapp, /Hosted Hub · phone only/, "Android must offer a personal WhatsApp option that does not require a PC.");
+assert.match(whatsapp, /hostedHubConfigured \? createRemoteApi\(hostedHubHost, hostedHubToken\) : undefined/, "Hosted Hub mode must use the phone-local HTTPS Hub credentials.");
+assert.match(whatsapp, /does not expose personal chat-history or attachment endpoints/, "The phone-only Hub must disclose its live chat-history/attachment limitation.");
 
 // Work assignment uses the existing task collection and carries assignee history.
 assert.match(app, /name: "Work Assignment Directory"/, "Work Assignment Directory must be in navigation.");

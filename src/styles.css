@@ -8602,3 +8602,9 @@ h2,h3{color:#e5f2fc}
 .ax-modern-shell .wa-export-extraction-results>article details{border-top:1px solid rgba(111,180,186,.1);padding-top:7px}
 .ax-modern-shell .wa-export-extraction-results>article details>summary{color:#9fd8c9;font-size:8px;font-weight:800;cursor:pointer}
 .ax-modern-shell .wa-export-extraction-results pre{max-height:220px;overflow:auto;margin:8px 0 0;padding:9px;border:1px solid rgba(111,180,186,.12);border-radius:7px;background:#041522;color:#c2d9d5;font:8px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.ax-whatsapp-hub-setup{margin:14px 0;padding:14px;border:1px solid var(--border-subtle,#29495e);border-radius:12px;background:var(--surface-soft,#0b2232)}
+.ax-whatsapp-hub-setup h4{margin:0 0 8px}
+.ax-whatsapp-hub-setup p{font-size:12px;line-height:1.6}
+.ax-whatsapp-hub-setup label{display:grid;gap:6px;margin:10px 0;font-size:12px;font-weight:600}
+.ax-whatsapp-hub-setup input{width:100%;min-width:0}
