@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app=readFileSync("src/App.tsx","utf8");
+const importer=readFileSync("src/WhatsAppExportImporter.tsx","utf8");
+const whatsapp=readFileSync("src/WhatsAppScheduler.tsx","utf8");
+const parser=readFileSync("src/lib/whatsapp-export.mjs","utf8");
+const handlerStart=app.indexOf("const handleWhatsAppExportImport = async");
+const handlerEnd=app.indexOf("const deleteProperty =",handlerStart);
+assert.ok(handlerStart>=0&&handlerEnd>handlerStart,"The ZIP import handler must exist in the existing App workspace.");
+const handler=app.slice(handlerStart,handlerEnd);
+
+assert.match(whatsapp,/WhatsAppExportImporter/, "The ZIP importer must be available in the WhatsApp workspace, separate from live device sync.");
+assert.match(whatsapp,/onImportWhatsAppExport/, "The WhatsApp workspace must forward the ZIP extraction payload to the app.");
+assert.match(importer,/JSZip\.loadAsync\(file/, "The importer must open the supplied ZIP instead of reading only live linked-device data.");
+assert.match(importer,/selected\.async\("string"\)/, "The exported TXT transcript must be read and parsed.");
+assert.match(importer,/attachmentPaths\.push\(item\.name\)/, "Every extracted attachment must preserve its original ZIP path.");
+assert.match(importer,/attachments:files,attachmentPaths/, "The complete attachment list and original relative paths must be handed to the app.");
+assert.match(handler,/payload\.archiveFile/, "The original archive must be retained as a source document.");
+assert.match(handler,/payload\.transcriptFile/, "The original chat transcript must be retained.");
+assert.match(handler,/const structuredIndex = new File\(\[JSON\.stringify/, "The complete chronological message and extraction index must be saved.");
+assert.match(handler,/\.\.\.payload\.attachments\.map/, "Every extracted ZIP file must be added to the document vault.");
+assert.match(handler,/localDb\.documents\.bulkPut\(vaultDocs\)/, "Source ZIP, transcript, structured index and attachments must be persisted to the local vault.");
+assert.match(handler,/module: "WhatsApp Import Register"/, "Each imported chat must create one source-linked register record.");
+assert.match(handler,/__assetUnits: serializeAssetUnits\(selectedUnits\)/, "Selected property candidates must enter the repeatable per-unit property schedule.");
+for(const field of ["srRate","srValue","marketRate","marketValue","settlementRate","settlementValue"])assert.ok(handler.includes(field),"WhatsApp property extraction must retain "+field+" for each unit.");
+assert.match(handler,/assignedTo: ""/, "Extracted actions must remain unassigned until reviewed.");
+assert.match(handler,/date: ""/, "Extracted actions must remain unscheduled until a person sets a due date.");
+assert.match(handler,/type: "WhatsApp action suggestion"/, "Action mentions must be marked as suggestions.");
+assert.match(handler,/verified: false|unverified/i, "Mentioned amounts and extracted people must be treated as unverified.");
+assert.doesNotMatch(handler,/setFinancials\(/, "Chat amount mentions must not be inserted as confirmed financial transactions.");
+assert.doesNotMatch(handler,/remoteUpsert\("financials"/, "Chat amount mentions must not be uploaded as booked payments.");
+assert.match(handler,/phone: ""/, "A sender name must not be assigned a phone number merely because a number occurs elsewhere in the chat.");
+assert.match(parser,/contactMentions/, "Mentioned phone numbers and email addresses must be indexed separately for verification.");
+console.log("AXIVESTRA WhatsApp ZIP-to-register and evidence-preservation contract passed.");
