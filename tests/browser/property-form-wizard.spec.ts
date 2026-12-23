@@ -179,6 +179,98 @@ test("mobile: wizard steps are selectable before the title is entered and option
 });
 
 
+
+test("desktop and mobile: one module record preserves multiple independently valued properties and GPS points", async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name === "mobile-chromium";
+  test.skip(!mobile && testInfo.project.name !== "desktop-chromium", "Run on desktop and mobile Chromium only.");
+  test.setTimeout(120_000);
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
+  const dialog = await openSharingProperty(page, mobile);
+  const recordTitle = "Multi-asset acceptance record";
+  await dialog.getByLabel("Record / deal name *").fill(recordTitle);
+  const steps = dialog.getByRole("navigation", { name: "Record form steps" });
+  const activate = async locator => mobile ? locator.tap() : locator.click();
+  await activate(steps.getByRole("button", { name: "Step 3: Property" }));
+
+  const editor = dialog.getByTestId("asset-portfolio-editor");
+  await expect(editor).toBeVisible();
+  await editor.getByRole("button", { name: "Add first property" }).click();
+  const cards = editor.locator("[data-testid='asset-unit-card']");
+  await expect(cards).toHaveCount(1);
+  const first = cards.nth(0);
+  await first.getByLabel("Property / unit name").fill("Flat A-101");
+  await first.getByLabel("Asset category").selectOption({ label: "Apartment / Flat" });
+  await first.getByLabel("Unit type / configuration").selectOption("2 BHK");
+  await first.getByLabel("Built-up / land area").fill("1250");
+  await first.getByLabel("Unit-specific address").fill("Manual address for Flat A-101");
+  const firstValues = first.locator(".ax-asset-unit-valuations__grid > div");
+  await firstValues.nth(0).getByLabel("Rate (₹)").fill("5500");
+  await firstValues.nth(0).getByLabel("Total SR value (₹)").fill("85 lakh");
+  await firstValues.nth(1).getByLabel("Rate (₹)").fill("8500");
+  await firstValues.nth(1).getByLabel("Total market value (₹)").fill("1.2 crore");
+  await firstValues.nth(2).getByLabel("Rate (₹)").fill("7000");
+  await firstValues.nth(2).getByLabel("Total settlement value (₹)").fill("95 lakh");
+
+  await editor.getByRole("button", { name: "Add property / unit" }).first().click();
+  await expect(cards).toHaveCount(2);
+  const second = cards.nth(1);
+  await second.getByLabel("Property / unit name").fill("Villa V-2");
+  await second.getByLabel("Asset category").selectOption({ label: "Villa" });
+  await second.getByLabel("Unit type / configuration").selectOption("Villa");
+  await second.getByLabel("Built-up / land area").fill("300");
+  await second.getByLabel("Area unit").selectOption("sq yd");
+  await second.getByLabel("Unit-specific address").fill("Manual address for Villa V-2");
+  const secondValues = second.locator(".ax-asset-unit-valuations__grid > div");
+  await secondValues.nth(0).getByLabel("Rate (₹)").fill("9000");
+  await secondValues.nth(0).getByLabel("Total SR value (₹)").fill("1 crore");
+  await secondValues.nth(1).getByLabel("Rate (₹)").fill("12000");
+  await secondValues.nth(1).getByLabel("Total market value (₹)").fill("2 crore");
+  await secondValues.nth(2).getByLabel("Rate (₹)").fill("10000");
+  await secondValues.nth(2).getByLabel("Total settlement value (₹)").fill("1.65 crore");
+
+  await page.context().grantPermissions(["geolocation"]);
+  await page.route("https://photon.komoot.io/reverse/**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ features: [{ properties: { name: "Mapped property point", city: "Bengaluru", country: "India" } }] })
+  }));
+  await page.context().setGeolocation({ latitude: 12.9716, longitude: 77.5946, accuracy: 18 });
+  await activate(first.getByRole("button", { name: "Use unit GPS" }));
+  await expect(first.locator(".ax-asset-unit-gps__readout")).toContainText("12.9716000");
+  await expect(first.locator(".ax-asset-unit-gps__readout")).toContainText("±18 m");
+  await expect(first.getByLabel("Unit-specific address")).toHaveValue("Manual address for Flat A-101");
+
+  await page.context().setGeolocation({ latitude: 12.9352, longitude: 77.6245, accuracy: 30 });
+  await activate(second.getByRole("button", { name: "Use unit GPS" }));
+  await expect(second.locator(".ax-asset-unit-gps__readout")).toContainText("12.9352000");
+  await expect(second.locator(".ax-asset-unit-gps__readout")).toContainText("±30 m");
+  await expect(second.getByLabel("Unit-specific address")).toHaveValue("Manual address for Villa V-2");
+
+  await activate(steps.getByRole("button", { name: "Step 5: Review" }));
+  await activate(dialog.getByRole("button", { name: "Save record" }));
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async () => page.evaluate(title => {
+    const rows = JSON.parse(localStorage.getItem("estateflow.properties") || "[]");
+    const record = rows.find(item => item.title === title && item.module === "Sharing Property");
+    if (!record) return false;
+    let units;
+    try { units = JSON.parse(record.moduleData?.__assetUnits || "[]"); } catch { return false; }
+    return units.length === 2
+      && units[0].name === "Flat A-101" && units[0].configuration === "2 BHK"
+      && units[0].srRate === "5500" && units[0].srValue === "85 lakh"
+      && units[0].marketRate === "8500" && units[0].marketValue === "1.2 crore"
+      && units[0].settlementRate === "7000" && units[0].settlementValue === "95 lakh"
+      && units[0].address === "Manual address for Flat A-101"
+      && units[0].latitude === "12.9716000" && units[0].gpsAccuracyMeters === "18"
+      && units[1].name === "Villa V-2" && units[1].category === "Villa"
+      && units[1].areaValue === "300" && units[1].areaUnit === "sq yd"
+      && units[1].srValue === "1 crore" && units[1].marketValue === "2 crore"
+      && units[1].settlementValue === "1.65 crore"
+      && units[1].address === "Manual address for Villa V-2"
+      && units[1].latitude === "12.9352000" && units[1].gpsAccuracyMeters === "30";
+  }, recordTitle)).toBe(true);
+});
+
 const standardWorkspaces = [
   "Property Sale","Property Loans","JV / JDA / JD","SR Rate Settlement",
   "Agricultural Land","Commercial Land","Sharing Property","Startup","Equity",
