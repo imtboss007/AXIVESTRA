@@ -60,7 +60,7 @@ test("desktop: Asset Intelligence directory is compact, searchable and domain-fi
   await expect(directory).toBeVisible();
   await expect(directory.getByTestId("dashboard-module-Property Sale")).toBeVisible();
   await expect(directory.locator(".ax-module-directory-card")).toHaveCount(6);
-  await expect(directory.getByTestId("module-directory-more")).toContainText("Show 11 more");
+  await expect(directory.getByTestId("module-directory-more")).toContainText("Show 12 more");
 
   await directory.getByTestId("module-category-Governance").click();
   await expect(directory.locator(".ax-module-directory-card")).toHaveCount(1);
@@ -73,7 +73,7 @@ test("desktop: Asset Intelligence directory is compact, searchable and domain-fi
 
   await directory.getByRole("searchbox", { name: "Search asset workspaces" }).fill("");
   await directory.getByTestId("module-directory-more").click();
-  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(17);
+  await expect(directory.locator(".ax-module-directory-card")).toHaveCount(18);
   await page.evaluate(() => window.scrollTo(0, 420));
   await expect(page.locator(".topbar")).toHaveClass(/is-compact/);
 });
@@ -106,7 +106,7 @@ test("desktop and mobile: each module has exact manual address plus separate opt
   await page.getByRole("button", { name: "New record", exact: true }).click();
   const location = page.getByTestId("module-location-panel");
   await expect(location).toBeVisible();
-  const address = location.getByRole("textbox", { name: /Exact address, landmark, village, PIN code or court/i });
+  const address = location.getByRole("combobox", { name: /Exact address, landmark, village, PIN code or court/i });
   await address.fill("Plot 18, Residency Road, Bengaluru 560025");
   await expect(location).toContainText("No GPS permission is requested when you type an address.");
   await location.getByRole("button", { name: "Use current GPS" }).click();
