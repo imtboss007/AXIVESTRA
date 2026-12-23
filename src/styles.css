@@ -8583,3 +8583,15 @@ h2,h3{color:#e5f2fc}
 @media(prefers-reduced-motion:reduce){
  .ax-modern-shell .wa-export-spinner{animation:none}
 }
+
+
+/* WhatsApp ZIP attachment extraction results */
+.ax-modern-shell .wa-export-extraction-results{display:flex;flex-direction:column;gap:8px}
+.ax-modern-shell .wa-export-extraction-results>article{display:flex;min-width:0;flex-direction:column;gap:7px;padding:10px;border:1px solid rgba(111,180,186,.14);border-radius:9px;background:rgba(4,18,29,.48)}
+.ax-modern-shell .wa-export-extraction-results>article>div{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ax-modern-shell .wa-export-extraction-results>article>div>strong{color:#d9eee8;font-size:9px;overflow-wrap:anywhere}
+.ax-modern-shell .wa-export-extraction-results>article>div>small{flex:0 0 auto;color:#8cb5ae;font-size:8px;text-align:right}
+.ax-modern-shell .wa-export-extraction-results>article>p{margin:0;color:#d8b887;font-size:9px;line-height:1.5}
+.ax-modern-shell .wa-export-extraction-results>article details{border-top:1px solid rgba(111,180,186,.1);padding-top:7px}
+.ax-modern-shell .wa-export-extraction-results>article details>summary{color:#9fd8c9;font-size:8px;font-weight:800;cursor:pointer}
+.ax-modern-shell .wa-export-extraction-results pre{max-height:220px;overflow:auto;margin:8px 0 0;padding:9px;border:1px solid rgba(111,180,186,.12);border-radius:7px;background:#041522;color:#c2d9d5;font:8px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
