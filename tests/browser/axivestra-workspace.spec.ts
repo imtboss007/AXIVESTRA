@@ -465,9 +465,16 @@ test("desktop and mobile: every module formats crores and opens table details, h
   const mobile=(page.viewportSize()?.width||1440)<=720;
   test.setTimeout(240_000);
   const openSection=async(name:string)=>{
-    if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
-    if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
-    else await page.locator(".nav-list").getByRole("button",{name:new RegExp("^"+name)}).click();
+    if(mobile && !(await page.locator(".sidebar").evaluate(element=>element.classList.contains("sidebar-open")))){
+      await page.getByRole("button",{name:"Open menu"}).click();
+    }
+    if(expectedModules.includes(name)){
+      const moduleDirectory=page.locator(".ax-sidebar-modules");
+      if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
+      await page.getByTestId("module-directory-"+name).click();
+    }else{
+      await page.locator(".nav-list").getByRole("button",{name:new RegExp("^"+name)}).click();
+    }
   };
   for(const module of expectedModules){
     await openSection(module);
