@@ -401,7 +401,8 @@ const moduleFields: Record<string, ModuleField[]> = {
     { key: "__whatsappActionSummary", label: "Work assignment suggestions", placeholder: "Unscheduled suggestions" },
     { key: "__whatsappLocationSummary", label: "Shared locations", placeholder: "Coordinate mentions" },
     { key: "__whatsappContactSummary", label: "Contact details mentioned", placeholder: "Unverified phone / email mentions" },
-    { key: "__whatsappStructuredIndexName", label: "Structured message index", placeholder: "Saved JSON file in Document Vault" }
+    { key: "__whatsappStructuredIndexName", label: "Structured message index", placeholder: "Saved JSON file in Document Vault" },
+    { key: "__whatsappDocumentExtractionSummary", label: "Attachment text / OCR extraction", placeholder: "Readable files, OCR pages and files needing review" }
   ]
 };
 type ModuleContactField = { key: string; label: string };
@@ -2541,9 +2542,22 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const now = new Date().toISOString();
     const recordId = uid();
     const title = (payload.chatKind === "group" ? "WhatsApp group · " : "WhatsApp chat · ") + payload.chatTitle.trim();
-    const selectedAssets = payload.analysis.assets.filter(item => payload.selectedAssetIds.includes(item.id));
-    const selectedFinancialMentions = payload.analysis.financialMentions.filter(item => payload.selectedFinancialMentionIds.includes(item.id));
-    const selectedActionMentions = payload.analysis.actionMentions.filter(item => payload.selectedActionMentionIds.includes(item.id));
+    const attachmentAnalysis = payload.attachmentAnalysis;
+    const selectedChatAssets = payload.analysis.assets.filter(item => payload.selectedAssetIds.includes(item.id));
+    const selectedAttachmentAssets = (attachmentAnalysis?.assets || []).filter(item => payload.selectedAttachmentAssetIds.includes(item.id));
+    const selectedAssets = [...selectedChatAssets, ...selectedAttachmentAssets];
+    const selectedChatFinancialMentions = payload.analysis.financialMentions.filter(item => payload.selectedFinancialMentionIds.includes(item.id));
+    const selectedAttachmentFinancialMentions = (attachmentAnalysis?.financialMentions || []).filter(item => payload.selectedAttachmentFinancialMentionIds.includes(item.id));
+    const selectedFinancialMentions = [...selectedChatFinancialMentions, ...selectedAttachmentFinancialMentions];
+    const selectedChatActions = payload.analysis.actionMentions.filter(item => payload.selectedActionMentionIds.includes(item.id));
+    const selectedAttachmentActions = (attachmentAnalysis?.actionMentions || []).filter(item => payload.selectedAttachmentActionMentionIds.includes(item.id));
+    const selectedActionMentions = [...selectedChatActions, ...selectedAttachmentActions];
+    const allLocations = [...payload.analysis.locations, ...(attachmentAnalysis?.locations || [])];
+    const allContactMentions = [...payload.analysis.contactMentions, ...(attachmentAnalysis?.contactMentions || [])];
+    const extractedFiles = payload.attachmentExtractions || [];
+    const extractedFilesWithText = extractedFiles.filter(item => item.content.trim());
+    const extractedOcrPages = extractedFiles.reduce((sum,item)=>sum+Number(item.ocrPages||0),0);
+    const extractionFailures = extractedFiles.filter(item => item.error).length;
     const selectedUnits = selectedAssets.map(item => {
       const areaUnitText = String(item.areaUnit || "").toLowerCase();
       const areaUnit = /yd/.test(areaUnitText) ? "sq yd" : /sq\.?\s*m/.test(areaUnitText) ? "sq m"
@@ -2617,15 +2631,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         __whatsappAssetSummary: selectedAssets.length + " property / unit candidates selected for review; each is saved separately below.",
         __whatsappFinancialSummary: selectedFinancialMentions.length + " unverified amount / rate mentions; not financial transactions.",
         __whatsappActionSummary: selectedActionMentions.length + " unscheduled, unassigned work suggestions.",
-        __whatsappLocationSummary: payload.analysis.locations.length + " shared map coordinate mention(s).",
-        __whatsappContactSummary: payload.analysis.contactMentions.length + " phone / email mentions; verify the owner before updating contact details.",
+        __whatsappLocationSummary: allLocations.length + " shared map coordinate mention(s).",
+        __whatsappContactSummary: allContactMentions.length + " phone / email mentions; verify the owner before updating contact details.",
+        __whatsappDocumentExtractionSummary: extractedFilesWithText.length + " files with extracted text · " + extractedOcrPages + " OCR pages · " + extractionFailures + " files need manual review.",
         __whatsappStructuredIndexName: "WhatsApp structured message index.json",
         __whatsappTranscriptPath: payload.transcriptPath,
         __whatsappFinancialMentions: JSON.stringify(selectedFinancialMentions),
         __whatsappActionMentions: JSON.stringify(selectedActionMentions),
-        __whatsappLocations: JSON.stringify(payload.analysis.locations),
+        __whatsappLocations: JSON.stringify(allLocations),
         __whatsappLinks: JSON.stringify(payload.analysis.links),
-        __whatsappContactMentions: JSON.stringify(payload.analysis.contactMentions),
+        __whatsappContactMentions: JSON.stringify(allContactMentions),
         __whatsappParticipantNames: JSON.stringify(participants),
         __assetUnits: serializeAssetUnits(selectedUnits)
       }
@@ -2642,15 +2657,42 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       assets: selectedAssets,
       financialMentions: selectedFinancialMentions,
       actionMentions: selectedActionMentions,
-      locations: payload.analysis.locations,
+      locations: allLocations,
       links: payload.analysis.links,
-      contactMentions: payload.analysis.contactMentions,
-      attachmentPaths: payload.attachmentPaths
+      contactMentions: allContactMentions,
+      attachmentPaths: payload.attachmentPaths,
+      attachmentExtractions: extractedFiles.map(item=>({name:item.name,kind:item.kind,pages:item.pages,ocrPages:item.ocrPages,error:item.error||""})),
+      attachmentCandidates: {
+        assets: selectedAttachmentAssets,
+        financialMentions: selectedAttachmentFinancialMentions,
+        actionMentions: selectedAttachmentActions
+      }
     }, null, 2)], safeFileStem + "-structured-index.json", { type: "application/json", lastModified: Date.now() });
+    const attachmentExtractionIndex = new File([JSON.stringify({
+      format: "AXIVESTRA_WHATSAPP_ATTACHMENT_EXTRACTION",
+      schemaVersion: 1,
+      importedAt: now,
+      chatTitle: payload.chatTitle,
+      files: extractedFiles.map(item=>({name:item.name,kind:item.kind,pages:item.pages,ocrPages:item.ocrPages,error:item.error||""})),
+      candidateCounts: {
+        assets:selectedAttachmentAssets.length,
+        financialMentions:selectedAttachmentFinancialMentions.length,
+        actionMentions:selectedAttachmentActions.length,
+        locations:attachmentAnalysis?.locations.length||0,
+        contactMentions:attachmentAnalysis?.contactMentions.length||0
+      }
+    },null,2)], safeFileStem + "-attachment-extraction-index.json",{type:"application/json",lastModified:Date.now()});
+    const extractedTextFiles = extractedFilesWithText.map((item,index)=>({
+      file: new File([item.content],safeFileStem+"-attachment-"+String(index+1).padStart(3,"0")+".txt",{type:"text/plain",lastModified:Date.now()}),
+      category: "WhatsApp extracted attachment text",
+      note: "Extracted text/OCR from ZIP attachment: " + item.name + " · " + item.kind + " · " + item.ocrPages + " OCR page(s). Original source file is preserved separately."
+    }));
     const sourceFiles: Array<{ file: File; category: string; note: string }> = [
       { file: payload.archiveFile, category: "WhatsApp original ZIP", note: "Original export ZIP. Preserved without modification." },
       { file: payload.transcriptFile, category: "WhatsApp chat transcript", note: "Selected transcript path inside ZIP: " + payload.transcriptPath },
       { file: structuredIndex, category: "WhatsApp structured message index", note: "Chronological message index and reviewable extraction candidates. Amounts and tasks remain unverified suggestions." },
+      { file: attachmentExtractionIndex, category: "WhatsApp attachment extraction index", note: "Extraction coverage and detected candidates for each attachment; original evidence remains preserved." },
+      ...extractedTextFiles,
       ...payload.attachments.map((file,index) => {
         const relativePath = payload.attachmentPaths[index] || file.name;
         const mime = String(file.type || "").toLowerCase();
@@ -2741,10 +2783,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     }
     setAuditEvents(previous => [{
       id: uid(), at: now, action: "created" as const, entity: "WhatsApp Import",
-      recordId, label: "Imported WhatsApp " + payload.chatKind + " export · " + payload.chatTitle + " · " + payload.analysis.messageCount + " messages"
+      recordId, label: "Imported WhatsApp " + payload.chatKind + " export · " + payload.analysis.messageCount + " messages · " + extractedTextFiles.length + " attachment text extractions"
     }, ...previous].slice(0,500));
     go("WhatsApp Import Register");
-    setNotice("WhatsApp export organised. Saved the original ZIP, transcript, structured message index and " + payload.attachments.length + " extracted attachments. " + createdContacts.length + " participant contacts added; " + suggestions.length + " action suggestions remain unassigned until reviewed.");
+    setNotice("WhatsApp export organised. Saved the original ZIP, transcript, all " + payload.attachments.length + " source attachments, structured indexes and " + extractedTextFiles.length + " searchable extracted-text files (" + extractedOcrPages + " OCR pages). " + createdContacts.length + " participant contacts added; " + suggestions.length + " action suggestions remain unassigned until reviewed. " + (extractionFailures ? extractionFailures + " file(s) need manual review." : ""));
   };
 
   const deleteProperty = (id: string) => { const record = properties.find(item => item.id === id); if (!window.confirm(`Delete ${record?.title || "this record"}? This removes it from your AXIVESTRA workspace.`)) return; setProperties(prev => prev.filter(p => p.id !== id)); remoteDelete("property_records", id); };
