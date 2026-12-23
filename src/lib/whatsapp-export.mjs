@@ -96,12 +96,20 @@ export function parseWhatsAppExportText(text, fileName = "WhatsApp Chat") {
 
 export function analyzeWhatsAppExport(parsed, attachmentNames = []) {
   const messages = parsed.messages || [];
-  const assets = [], financialMentions = [], actionMentions = [], locations = [], links = [];
-  const seenAssets = new Set(), seenFinancial = new Set(), seenActions = new Set(), seenLocations = new Set(), seenLinks = new Set();
+  const assets = [], financialMentions = [], actionMentions = [], locations = [], links = [], contactMentions = [];
+  const seenAssets = new Set(), seenFinancial = new Set(), seenActions = new Set(), seenLocations = new Set(), seenLinks = new Set(), seenContacts = new Set();
   for (const message of messages) {
     const text = clean(message.text);
     if (!text) continue;
     const money = getMoneyMentions(text);
+        for (const phone of getPhoneCandidates(text)) {
+      const key=message.id+"|phone|"+phone;
+      if(!seenContacts.has(key)){seenContacts.add(key);contactMentions.push({id:"wa-contact-"+contactMentions.length,kind:"Phone number mentioned",value:phone,sender:message.sender,date:message.date,messageId:message.id,excerpt:text.slice(0,360),verified:false});}
+    }
+    for (const email of text.match(EMAIL)||[]) {
+      const key=message.id+"|email|"+email.toLowerCase();
+      if(!seenContacts.has(key)){seenContacts.add(key);contactMentions.push({id:"wa-contact-"+contactMentions.length,kind:"Email mentioned",value:email,sender:message.sender,date:message.date,messageId:message.id,excerpt:text.slice(0,360),verified:false});}
+    }
     for (const amount of money) {
       const key=message.id+"|"+amount;
       if (seenFinancial.has(key)) continue;
@@ -161,5 +169,5 @@ export function analyzeWhatsAppExport(parsed, attachmentNames = []) {
     const target=/^(jpe?g|png|gif|webp|bmp|heic)$/.test(ext)?"images":/^(mp4|mov|3gp|mkv|webm)$/.test(ext)?"videos":/^(opus|mp3|m4a|aac|ogg|wav|amr)$/.test(ext)?"audio":/^(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|vcf)$/.test(ext)?"documents":"other";
     attachmentGroups[target].push(name);
   }
-  return { messages, participants:senders, firstDate, lastDate, assets, financialMentions, actionMentions, locations, links, attachments:attachmentGroups, messageCount:messages.length };
+  return { messages, participants:senders, firstDate, lastDate, assets, financialMentions, actionMentions, locations, links, contactMentions, attachments:attachmentGroups, messageCount:messages.length };
 }
