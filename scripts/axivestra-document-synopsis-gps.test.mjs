@@ -104,21 +104,28 @@ assert.match(androidWorkflow, /ACCESS_FINE_LOCATION/, "Android APK workflow must
 assert.match(androidWorkflow, /ACCESS_NETWORK_STATE/, "Android APK workflow must add network state permission.");
 assert.ok(androidWorkflow.includes('declaration + "\\n    <application"'), "Android permissions must be inserted with a real newline in the manifest.");
 
+const gpsHelper = read("src/lib/record-location.ts");
 assert.match(propertyForm, /data-testid="module-gps-capture"/, "Shared module record form must expose GPS controls.");
-assert.match(propertyForm, /const captureGps=async/, "Device GPS capture action must exist.");
-assert.match(propertyForm, /Geolocation\.checkPermissions/, "Native location permission must be checked.");
-assert.match(propertyForm, /Geolocation\.requestPermissions/, "Native location permission must be requested on demand.");
-assert.match(propertyForm, /Geolocation\.getCurrentPosition/, "Native device coordinates must be captured.");
-assert.match(propertyForm, /navigator\.geolocation\.getCurrentPosition/, "Browser device coordinates must be supported.");
-assert.match(propertyForm, /__gpsLatitude/, "Latitude must be stored in module metadata.");
+assert.match(propertyForm, /captureReliableDeviceLocation\(setGpsStatus,100\)/, "The shared record form must use the quality-checked GPS capture helper.");
+assert.match(gpsHelper, /Geolocation\.requestPermissions/, "Native location permission must be requested on demand.");
+assert.match(gpsHelper, /enableHighAccuracy:\s*true/, "GPS must request a fresh high-accuracy position.");
+assert.match(gpsHelper, /maximumAge:\s*0/, "GPS must not accept a stale cached position.");
+assert.match(gpsHelper, /accuracyMeters > maxAccuracyMeters/, "GPS readings worse than the configured accuracy ceiling must be rejected.");
+assert.match(gpsHelper, /Precise location/, "Android approximate-only permission must be explained.");
+assert.match(propertyForm, /__gpsLatitude/ , "Latitude must be stored in module metadata.");
 assert.match(propertyForm, /__gpsLongitude/, "Longitude must be stored in module metadata.");
 assert.match(propertyForm, /__gpsAccuracyMeters/, "GPS accuracy must be retained.");
 assert.match(propertyForm, /__gpsCapturedAt/, "GPS capture time must be retained.");
-assert.match(propertyForm, /const normalizedModuleData=\{\.\.\.form\.moduleData\}/, "GPS metadata must flow through the existing save payload.");
+assert.match(propertyForm, /location:previous\.location\.trim\(\) \? previous\.location : previous\.location/, "GPS capture must not replace the manual record address.");
+assert.match(propertyForm, /Use this address/, "The GPS-derived address must be copied only through explicit user action.");
 assert.match(propertyForm, /availableModules\.map\(module=>/, "The shared GPS form must serve the selected standard/custom module.");
 assert.match(location, /leaflet/, "Map picker must render a real map.");
-assert.match(location, /nominatim/, "Map picker must support address/landmark search.");
-assert.match(location, /Geolocation\.getCurrentPosition/, "Map picker must support current device location.");
+assert.match(location, /searchRecordAddresses/, "Map picker must show multiple address candidates.");
+assert.match(location, /ax-map-address-matches/, "Address candidates must be visible for explicit selection.");
+assert.match(location, /matches\.map\(\(match,index\)/, "The map must render each matching address for selection.");
+assert.doesNotMatch(location, /const first = results\[0\]/, "Map picker must not silently choose the first address match.");
+assert.match(location, /captureReliableDeviceLocation/, "Map picker must use accurate GPS rather than an unvalidated device fix.");
+assert.match(intelligenceDocs, /shared module record form/, "Shared per-module GPS scope must be documented.");
 assert.match(intelligenceDocs, /shared module record form/, "Shared per-module GPS scope must be documented.");
 
 // WhatsApp document and shared-location handoff.
