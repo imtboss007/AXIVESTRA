@@ -2,31 +2,40 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 async function centerForMobileInteraction(locator) {
-  // Use native scrolling so the nearest scroll container is handled correctly.
-  // Then keep the touch target inside the unobstructed area between the fixed
-  // top bar and the mobile quick-navigation dock.
-  await locator.evaluate(element => {
-    element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  // The application uses a smooth-scrolling document and a fixed header/dock.
+  // Temporarily disable smooth scrolling and place the target in the unobstructed
+  // viewport band directly; Playwright's own scroll-into-view can otherwise put
+  // a visible control underneath the sticky top bar.
+  await locator.evaluate(async element => {
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
 
-    const header = document.querySelector(".topbar");
-    const dock = document.querySelector(".ax-mobile-dock");
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const dockTop = dock && getComputedStyle(dock).display !== "none"
-      ? dock.getBoundingClientRect().top
-      : window.innerHeight;
-    const safeTop = Math.max(12, headerBottom + 14);
-    const safeBottom = Math.min(window.innerHeight - 12, dockTop - 14);
-    const safeCenter = (safeTop + safeBottom) / 2;
-    const rect = element.getBoundingClientRect();
-    const delta = rect.top + rect.height / 2 - safeCenter;
+    const safeViewportCenter = () => {
+      const header = document.querySelector(".topbar");
+      const dock = document.querySelector(".ax-mobile-dock");
+      const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+      const dockTop = dock && getComputedStyle(dock).display !== "none"
+        ? dock.getBoundingClientRect().top
+        : window.innerHeight;
+      const safeTop = Math.max(12, headerBottom + 18);
+      const safeBottom = Math.min(window.innerHeight - 12, dockTop - 18);
+      return safeTop + Math.max(0, safeBottom - safeTop) / 2;
+    };
 
-    if (Math.abs(delta) > 1) {
-      window.scrollBy({ top: delta, behavior: "instant" });
+    // Two passes account for sticky-header compacting and any layout shift after
+    // the first scroll. Use the document viewport, the page's active scroll root.
+    for (let pass = 0; pass < 2; pass += 1) {
+      const rect = element.getBoundingClientRect();
+      const delta = rect.top + rect.height / 2 - safeViewportCenter();
+      if (Math.abs(delta) <= 2) break;
+      window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: "auto" });
+      await new Promise(resolve => requestAnimationFrame(resolve));
     }
-  });
-  await locator.scrollIntoViewIfNeeded();
-}
 
+    root.style.scrollBehavior = previousScrollBehavior;
+  });
+}
 
 
 function readStoredZipEntries(filePath: string): Map<string, string> {
@@ -585,8 +594,12 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await openSection("Intelligence Hub");
   const dateButton=page.getByTestId("hub-date-open-qa-module-1");
   await expect(dateButton).toBeVisible();
-  if(mobile) await centerForMobileInteraction(dateButton);
-  await dateButton.click();
+  if(mobile) {
+    await centerForMobileInteraction(dateButton);
+    await dateButton.tap();
+  } else {
+    await dateButton.click();
+  }
   const hubDialog=page.getByRole("dialog",{name:"Record details: QA Property Sale record"});
   await expect(hubDialog).toBeVisible();
   await expect(hubDialog).toContainText("QA Primary Contact");
