@@ -23,6 +23,10 @@ assert.match(handler,/\.\.\.payload\.attachments\.map/, "Every extracted ZIP fil
 assert.match(handler,/localDb\.documents\.bulkPut\(vaultDocs\)/, "Source ZIP, transcript, structured index and attachments must be persisted to the local vault.");
 assert.match(handler,/module: "WhatsApp Import Register"/, "Each imported chat must create one source-linked register record.");
 assert.match(handler,/__assetUnits: serializeAssetUnits\(selectedUnits\)/, "Selected property candidates must enter the repeatable per-unit property schedule.");
+assert.match(handler,/const allAddressMentions = \[\.\.\.payload\.analysis\.addressMentions/, "Textual address mentions from chat and attachments must be preserved.");
+assert.match(handler,/address: unitAddress/, "A property unit may receive an address only when exactly one source-matched address exists.");
+assert.match(handler,/__whatsappAddressMentions: JSON\.stringify\(allAddressMentions\)/, "The import record must retain every reviewed textual address mention.");
+assert.match(handler,/addressMentions: allAddressMentions/, "The full structured index must retain address mentions and source provenance.");
 for(const field of ["srRate","srValue","marketRate","marketValue","settlementRate","settlementValue"])assert.ok(handler.includes(field),"WhatsApp property extraction must retain "+field+" for each unit.");
 assert.match(handler,/assignedTo: ""/, "Extracted actions must remain unassigned until reviewed.");
 assert.match(handler,/date: ""/, "Extracted actions must remain unscheduled until a person sets a due date.");
