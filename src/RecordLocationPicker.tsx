@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Check, LocateFixed, Search } from "lucide-react";
-import { captureReliableDeviceLocation, reverseGeocodeRecordLocation, searchRecordAddresses, type AddressMatch } from "./lib/record-location";
+import { captureReliableDeviceLocation, inferRecordAddressContext, reverseGeocodeRecordLocation, searchRecordAddresses, type AddressMatch } from "./lib/record-location";
 
 export type SelectedRecordLocation = {
   latitude: string;
@@ -57,8 +57,9 @@ export default function RecordLocationPicker({initialLatitude,initialLongitude,i
   useEffect(()=>{
     if(!mapElement.current||mapRef.current)return;
     const hasInitial=Boolean(initialLatitude&&initialLongitude&&Number.isFinite(Number(initialLatitude))&&Number.isFinite(Number(initialLongitude)));
-    const center:L.LatLngExpression=hasInitial?[Number(initialLatitude),Number(initialLongitude)]:FALLBACK_CENTER;
-    const map=L.map(mapElement.current,{zoomControl:true}).setView(center,hasInitial?16:5);
+    const addressContext = inferRecordAddressContext(initialAddress || "");
+    const center:L.LatLngExpression=hasInitial ? [Number(initialLatitude),Number(initialLongitude)] : addressContext ? [addressContext.latitude,addressContext.longitude] : FALLBACK_CENTER;
+    const map=L.map(mapElement.current,{zoomControl:true}).setView(center,hasInitial?16:addressContext?addressContext.zoom:5);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
       maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'
@@ -97,18 +98,26 @@ export default function RecordLocationPicker({initialLatitude,initialLongitude,i
     };
   },[]);
 
+  useEffect(()=>{
+    if(selected || !mapRef.current)return;
+    const context=inferRecordAddressContext(query);
+    if(context)mapRef.current.setView([context.latitude,context.longitude],context.zoom);
+  },[query,selected]);
+
   const searchAddress=async()=>{
     const term=query.trim();
     if(term.length<3){setStatus("Enter at least three characters of an address, landmark, area or PIN code.");return;}
-    setBusy(true);setMatches([]);setStatus("Searching for matching addresses…");
+    setBusy(true);setMatches([]);setStatus("Searching near the city or PIN code in your address…");
     try{
       const results=await searchRecordAddresses(term,8);
       setMatches(results);
+      const context=inferRecordAddressContext(term);
       setStatus(results.length
-        ? results.length+" possible locations found. Select the exact address that matches your property."
-        : "No address matches found. Try a more complete address, PIN code or choose a point on the map.");
+        ? results.length+" possible locations found. Select the exact address that matches your property; no result is selected automatically."
+        : context ? "No exact match was returned. The typed address is retained and the map is focused on "+context.name+". No GPS point has been saved; try a nearby landmark or select the correct point manually."
+          : "No address matches found. Try a more complete address, PIN code or choose a point on the map.");
     }catch(error){
-      setStatus(error instanceof Error?error.message:"Address search is unavailable. You can still choose the point directly on the map.");
+      setStatus(error instanceof Error?error.message:"Address search is unavailable. Your typed address is retained; you can still choose the point directly on the map.");
     }finally{setBusy(false);}
   };
 
@@ -152,6 +161,6 @@ export default function RecordLocationPicker({initialLatitude,initialLongitude,i
       <a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(selected.latitude)+"&mlon="+encodeURIComponent(selected.longitude)+"#map=18/"+encodeURIComponent(selected.latitude)+"/"+encodeURIComponent(selected.longitude)} target="_blank" rel="noreferrer">Open map ↗</a>
     </div>}
     <p className="ax-map-status" role="status" aria-live="polite">{busy?"Working…":status||"Search for an address, select one result, use precise GPS, or tap the map. Nothing here overwrites the manual address field."}</p>
-    <div className="ax-map-picker-actions"><small>Map tiles © OpenStreetMap contributors. Address search uses Photon/OpenStreetMap data; always verify the selected pin on the map.</small><button type="button" className="secondary-button" onClick={onClose}>Close map</button></div>
+    <div className="ax-map-picker-actions"><small>Map tiles © OpenStreetMap contributors. Address search uses Photon/OpenStreetMap data with city bias when recognized; always verify the selected pin. A typed address is never converted into coordinates unless you select a result or map point.</small><button type="button" className="secondary-button" onClick={onClose}>Close map</button></div>
   </section>;
 }

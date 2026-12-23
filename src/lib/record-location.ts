@@ -9,6 +9,22 @@ export type RecordGpsFix = {
   quality: "Precise" | "Good" | "Approximate";
 };
 export type AddressMatch = { id: string; latitude: string; longitude: string; label: string; country?: string };
+export type RecordAddressContext = { name: "Bengaluru"; latitude: number; longitude: number; zoom: number };
+
+/** A city hint focuses search/map results only; it never creates or saves a GPS pin. */
+export function inferRecordAddressContext(query: string): RecordAddressContext | null {
+  const value = String(query || "").normalize("NFKC").toLocaleLowerCase("en-IN");
+  const hasBengaluruHint = /\b(?:bengaluru|bangalore)\b/.test(value) || /\b560[0-9]{3}\b/.test(value);
+  return hasBengaluruHint ? { name: "Bengaluru", latitude: 12.9716, longitude: 77.5946, zoom: 12 } : null;
+}
+
+function distanceKm(latitudeA: number, longitudeA: number, latitudeB: number, longitudeB: number): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const dLat = radians(latitudeB - latitudeA);
+  const dLon = radians(longitudeB - longitudeA);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(latitudeA)) * Math.cos(radians(latitudeB)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 function qualityFor(accuracy: number): RecordGpsFix["quality"] {
   return accuracy <= 25 ? "Precise" : accuracy <= 50 ? "Good" : "Approximate";
@@ -101,17 +117,36 @@ function formatPhotonAddress(properties: Record<string, unknown>): string {
 export async function searchRecordAddresses(query: string, limit = 6): Promise<AddressMatch[]> {
   const term = query.trim();
   if (term.length < 3) return [];
-  const params = new URLSearchParams({ q: term, limit: String(Math.max(1, Math.min(limit, 10))), lang: "en" });
-  const result = await geocoderJson("https://photon.komoot.io/api/?" + params.toString()) as {
-    features?: Array<{ geometry?: { coordinates?: number[] }; properties?: Record<string, unknown> }>
-  };
-  return (result.features || []).flatMap((feature,index) => {
-    const coordinates = feature.geometry?.coordinates || [];
-    const longitude = Number(coordinates[0]), latitude = Number(coordinates[1]);
-    const label = formatPhotonAddress(feature.properties || {});
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !label) return [];
-    return [{ id: "address-" + index + "-" + latitude.toFixed(4) + "-" + longitude.toFixed(4), latitude: latitude.toFixed(7), longitude: longitude.toFixed(7), label, country: String(feature.properties?.country || "") }];
-  });
+  const context = inferRecordAddressContext(term);
+  const terms = context && !/\b(?:india|karnataka)\b/i.test(term) ? [term, term + ", Bengaluru, Karnataka, India"] : [term];
+  const maximum = Math.max(1, Math.min(limit, 10));
+  const matches: AddressMatch[] = [];
+  for (const candidate of terms) {
+    const params = new URLSearchParams({ q: candidate, limit: String(Math.min(10, maximum * 2)), lang: "en" });
+    if (context) {
+      params.set("lat", String(context.latitude));
+      params.set("lon", String(context.longitude));
+      params.set("zoom", String(context.zoom));
+      params.set("location_bias_scale", "0.2");
+    }
+    const result = await geocoderJson("https://photon.komoot.io/api/?" + params.toString()) as {
+      features?: Array<{ geometry?: { coordinates?: number[] }; properties?: Record<string, unknown> }>
+    };
+    for (const feature of result.features || []) {
+      const coordinates = feature.geometry?.coordinates || [];
+      const longitude = Number(coordinates[0]), latitude = Number(coordinates[1]);
+      const properties = feature.properties || {};
+      const label = formatPhotonAddress(properties);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !label) continue;
+      if (context && distanceKm(context.latitude, context.longitude, latitude, longitude) > 120) continue;
+      const id = "address-" + latitude.toFixed(5) + "-" + longitude.toFixed(5);
+      if (matches.some(match => match.id === id)) continue;
+      matches.push({ id, latitude: latitude.toFixed(7), longitude: longitude.toFixed(7), label, country: String(properties.country || "") });
+      if (matches.length >= maximum) return matches;
+    }
+    if (matches.length) break;
+  }
+  return matches;
 }
 
 export async function reverseGeocodeRecordLocation(latitude: string, longitude: string): Promise<string> {

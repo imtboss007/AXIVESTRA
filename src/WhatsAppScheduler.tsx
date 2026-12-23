@@ -269,14 +269,13 @@ function mergeAddressBookCache(previous: WhatsAppAddressBook, incoming: WhatsApp
 export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], pcCompanionConnected = false, canPairWithWindows = false, onPairWithWindows, onImportContacts, onImportGroups, onImportWhatsAppDocuments, onImportWhatsAppExport, onImportWhatsAppLocation, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
   const localApi = window.estateflowWhatsApp;
   const [cloudMode, setCloudMode] = useState(false);
+  const [modeManuallyChosen, setModeManuallyChosen] = useState(false);
   const [companionHost] = useState(() => readSaved("estateflow.whatsapp.host"));
   const [companionToken] = useState(() => readSaved("estateflow.whatsapp.token"));
   const api = useMemo<WhatsAppApi | undefined>(() => {
-    // Prefer the user's personal linked-device session when a PC companion is paired.
-    // The Meta cloud sender remains available for business-number messaging.
+    if (cloudMode) return createCloudApi(companyId);
     if (companionHost.trim() && companionToken.trim()) return createRemoteApi(companionHost, companionToken);
     if (localApi) return localApi;
-    if (cloudMode) return createCloudApi(companyId);
     return undefined;
   }, [cloudMode, localApi, companionHost, companionToken, companyId]);
   const supported = Boolean(api);
@@ -364,10 +363,10 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     const hasPersonalCompanion = Boolean(companionHost.trim() && companionToken.trim());
     setCloudMode(false);
     void getCloudWhatsAppStatus(companyId).then(result => {
-      if (active) setCloudMode(Boolean(result.configured) && !hasPersonalCompanion);
+      if (active && !modeManuallyChosen) setCloudMode(Boolean(result.configured) && !hasPersonalCompanion);
     }).catch(() => {});
     return () => { active = false; };
-  }, [companyId, companionHost, companionToken]);
+  }, [companyId, companionHost, companionToken, modeManuallyChosen]);
 
   useEffect(() => {
     if (!api) return;
@@ -415,6 +414,21 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
   const inform = (text: string) => {
     setLocalNotice(text);
     onNotice(text);
+  };
+
+  const chooseConnectionMode = (useCloud: boolean) => {
+    setModeManuallyChosen(true);
+    setCloudMode(useCloud);
+    if (useCloud && recipientMode === "group") {
+      setRecipientMode("contact");
+      setSelectedGroupJid("");
+    }
+    setWhatsAppChats([]);
+    setWhatsAppChatMessages([]);
+    setSelectedAttachmentIds([]);
+    setLocalNotice(useCloud
+      ? "PC-free mode selected. It uses the official Meta Business Cloud sender when configured; personal WhatsApp chat history and groups are not exposed by that API."
+      : "Personal linked-device mode selected. On Android, pairing with a Windows PC is optional and is only needed for this personal-account connection.");
   };
 
   const applyAddressBook = (book: WhatsAppAddressBook) => {
@@ -552,7 +566,11 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
 
   const scheduleMessage = async (immediate: boolean) => {
     if (!api) {
-      inform("Direct WhatsApp scheduling runs in the Windows desktop app. The Android APK cannot host the linked-device socket by itself; connect through the Windows host to send scheduled messages.");
+      inform("Personal linked-device scheduling needs a running linked-device sender. On Android you may use the PC-free Business Cloud option, or pair this phone with the optional Windows sender.");
+      return;
+    }
+    if (cloudMode && !status.connected) {
+      inform("The PC-free Business Cloud sender is not ready yet. Complete the one-time Meta Business Platform and AXIVESTRA cloud-worker setup; no PC pairing is required.");
       return;
     }
     setBusy(true);
@@ -703,15 +721,25 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
       <MessageCircle size={22}/>
     </div>
 
+    <div className="wa-transport-mode">
+      <div className="wa-mode-switch" role="tablist" aria-label="WhatsApp connection mode">
+        <button type="button" className={!cloudMode ? "wa-mode-active" : ""} role="tab" aria-selected={!cloudMode} onClick={() => chooseConnectionMode(false)}>Personal WhatsApp · linked device</button>
+        <button type="button" className={cloudMode ? "wa-mode-active" : ""} role="tab" aria-selected={cloudMode} onClick={() => chooseConnectionMode(true)}>Business Cloud · phone only</button>
+      </div>
+      <p>{cloudMode
+        ? "PC-free option: scheduled messages are stored in AXIVESTRA Cloud and sent by the official Meta WhatsApp Business Platform. It requires one-time Meta/Worker setup and supports saved individual contacts, not personal inbox history or groups."
+        : "Optional PC-linked option: use your personal WhatsApp number, groups and linked-device chat import through a running PC sender. On Android, you can leave PC pairing off and select Business Cloud instead."}</p>
+    </div>
+
     <section className={"wa-connection-card " + (status.connected ? "wa-connected" : "wa-disconnected")}>
       <div className="wa-connection-icon"><MessageCircle size={23}/></div>
       <div className="wa-connection-copy">
         <strong>{status.platform === "cloud-whatsapp-business" ? status.connected ? "Cloud WhatsApp sender connected" : "Cloud WhatsApp sender not ready" : status.connected ? "WhatsApp linked and connected" : status.connecting ? "Connecting to WhatsApp…" : supported ? "WhatsApp device not connected" : "Windows linked-device service required"}</strong>
         <p>{status.connected
           ? "Connected account: " + (status.senderNumber ? "+" + status.senderNumber : status.displayName || "Linked WhatsApp account")
-          : cloudMode ? "Cloud sender is selected. Check its connection status and deployment settings below."
-          : supported ? "Choose QR scan or phone-number pairing code to link your WhatsApp account."
-          : "This Android/browser build is a companion interface. The Windows AXIVESTRA app runs the direct linked-device connection and scheduled sender; it must be running on the same computer/network to deliver messages."}</p>
+          : cloudMode ? "PC-free Business Cloud mode is selected. Finish the Meta sender and cloud Worker setup to activate sending; Windows pairing is not required."
+          : supported ? "Choose QR scan or phone-number pairing code to link your personal WhatsApp account."
+          : "Personal linked-device mode needs its optional Windows sender on the same trusted network. Switch to Business Cloud for the PC-free route when your Meta Business sender is configured."}</p>
         <small>{status.platform === "cloud-whatsapp-business" ? "Queue is stored in AXIVESTRA cloud; the official Meta sender is server-side." : status.platform.startsWith("gateway-") ? "The linked WhatsApp session and message queue live on the hub server." : status.connected ? "Session saved locally on this Windows user profile." : "Link the account through the configured sender; the session stays with that sender."}</small>
         {status.error && <small className="wa-connection-error">{status.error}</small>}
         {status.webhook && !status.webhook.configured && <small className="wa-connection-error">Automatic stop-on-reply is not active: {status.webhook.error || status.webhook.reason || "Webhook not configured."}</small>}
@@ -725,13 +753,13 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
           </div>)}
     </section>
 
-    {canPairWithWindows && !pcCompanionConnected && onPairWithWindows && <section className="wa-phone-pair-card">
+    {canPairWithWindows && !cloudMode && !pcCompanionConnected && onPairWithWindows && <section className="wa-phone-pair-card">
       <div className="section-kicker">PHONE CONNECTION</div>
       <h3><Smartphone size={18}/> Connect WhatsApp from this phone</h3>
       <p>Pair AXIVESTRA with your Windows sender once. Then enter the personal WhatsApp number on this phone and request the WhatsApp linked-device code here. The Windows computer and phone must be on the same trusted Wi-Fi network for this companion route.</p>
       <ol><li>On Windows AXIVESTRA, open <strong>Settings → Sync WhatsApp + data</strong> and display the phone-link QR.</li><li>Tap the button below on this phone and scan that AXIVESTRA QR.</li><li>After pairing, use <strong>Generate pairing code</strong> below to link the personal WhatsApp account.</li></ol>
       <button type="button" className="primary-button" disabled={busy} onClick={()=>onPairWithWindows()}><QrCode size={16}/> Pair this phone with Windows</button>
-      <small>{pcCompanionConnected ? "This phone is already paired with the Windows companion. Refresh or reopen this screen if the connection has not appeared." : "Phone-only WhatsApp hosting is a separate mode and is not bundled in this APK yet. This button makes the existing PC-linked personal WhatsApp connection available on the phone."}</small>
+      <small>{pcCompanionConnected ? "This phone is already paired with the Windows companion. Refresh or reopen this screen if the connection has not appeared." : "PC pairing is optional. Use this only when you want your personal linked-device chats, groups and attachments on the phone; choose Business Cloud above for the PC-free business sender."}</small>
     </section>}
 
     {supported && !cloudMode && !status.connected && <div className="wa-link-options">
@@ -911,10 +939,10 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
       <label className="consent-check"><input type="checkbox" checked={consentConfirmed} onChange={event => setConsentConfirmed(event.target.checked)}/> I confirm this {recipientMode === "group" ? "WhatsApp group" : "recipient"} expects and has agreed to receive these follow-up messages.</label>
       <label className="consent-check"><input type="checkbox" checked={stopOnReply} onChange={event => setStopOnReply(event.target.checked)}/> Stop pending follow-ups when {recipientMode === "group" ? "a new message appears in this WhatsApp group" : "this contact replies"}.</label>
       <div className="form-actions wa-schedule-actions">
-        <button className="secondary-button" disabled={busy || !supported} onClick={() => void scheduleMessage(true)}><Send size={16}/>Send now</button>
-        <button className="primary-button" disabled={busy || !supported || !consentConfirmed || (recipientMode === "contact" ? !target.trim() : !selectedGroupJid) || (!message.trim() && !(cloudMode && templateName.trim()))} onClick={() => void scheduleMessage(false)}><CalendarClock size={16}/>{busy ? "Saving…" : sendMode === "once" ? "Schedule one message" : "Schedule follow-up sequence"}</button>
+        <button className="secondary-button" disabled={busy || !supported || (cloudMode && !status.connected)} onClick={() => void scheduleMessage(true)}><Send size={16}/>Send now</button>
+        <button className="primary-button" disabled={busy || !supported || (cloudMode && !status.connected) || !consentConfirmed || (recipientMode === "contact" ? !target.trim() : !selectedGroupJid) || (!message.trim() && !(cloudMode && templateName.trim()))} onClick={() => void scheduleMessage(false)}><CalendarClock size={16}/>{busy ? "Saving…" : sendMode === "once" ? "Schedule one message" : "Schedule follow-up sequence"}</button>
       </div>
-      <p className="wa-local-storage-note"><CheckCircle2 size={14}/> {cloudMode ? "Cloud queued messages do not depend on either app being open, but delivery requires the hosted worker, scheduled invocation and Meta WhatsApp credentials to stay valid." : "The Windows sender starts hidden at login and keeps running when you close the window to the system tray. Scheduled delivery still requires Windows to stay powered on, awake and online, with WhatsApp linked. Choosing Exit AXIVESTRA or putting the PC to sleep stops/delays delivery."}</p>
+      <p className="wa-local-storage-note"><CheckCircle2 size={14}/> {cloudMode ? "PC-free delivery: after Meta approval, cloud Worker deployment, credentials and webhook setup, scheduled sending continues without either phone or PC running. The cloud API sends only to individual numbers and does not sync personal chats/groups." : "Personal linked-device delivery: the Windows sender must stay powered on, awake and online, with WhatsApp linked. PC pairing is optional and is only required for this personal-account route. Switching to Business Cloud uses the PC-free sender when configured."}</p>
     </div>
 
     {localNotice && <div className="notice"><Info size={16}/>{localNotice}</div>}

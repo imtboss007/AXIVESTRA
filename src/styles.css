@@ -477,6 +477,11 @@ h1{font-family:"Manrope",sans-serif;color:#102b42;letter-spacing:-1.25px}
 .wa-connection-error{color:#a2443e!important;overflow-wrap:anywhere}
 .wa-account-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0 17px}
 .wa-mode-switch{display:flex;gap:5px;flex-wrap:wrap;padding:5px;border:1px solid #dfe8ef;background:#f5f8fb;border-radius:10px;margin:20px 0 14px}
+.wa-transport-mode{margin:10px 0 14px;padding:12px 14px;border:1px solid #29495e;border-radius:12px;background:#0a1c2b}
+.wa-transport-mode .wa-mode-switch{margin:0 0 8px;border-color:#29495e;background:#0c2536}
+.wa-transport-mode .wa-mode-switch button{color:#a8c1ce}
+.wa-transport-mode .wa-mode-switch button.wa-mode-active{background:#1d807a;color:#fff}
+.wa-transport-mode>p{margin:0;color:#9bb4c2;font-size:10px;line-height:1.6}
 .wa-mode-switch button{border:0;background:transparent;color:#647b8c;border-radius:7px;padding:10px 13px;font-size:10.5px;font-weight:700}
 .wa-mode-switch button.wa-mode-active{background:#12364f;color:#fff;box-shadow:0 2px 6px #0d2e430b}
 .wa-form{max-width:none;width:100%;display:flex;flex-direction:column;gap:14px}
@@ -8117,11 +8122,13 @@ h2,h3{color:#e5f2fc}
 .document-synopsis-body hr{width:100%;border:0;border-top:1px solid #244256}
 .document-synopsis-body strong{color:#eef9ff}
 
-.document-agent-connection-warning{display:flex;align-items:flex-start;gap:10px;margin:10px 0;padding:12px;border:1px solid #8b6332;border-radius:10px;background:#302314;color:#f1d3a8;font-size:10px;line-height:1.6}
-.document-agent-connection-warning>svg{flex:none;color:#ffc775}
-.document-agent-connection-warning>span{display:grid;gap:4px;min-width:0}
-.document-agent-connection-warning strong{color:#ffe0b2;font-size:11px}
-.document-agent-connection-warning small{color:#dbbf9e;font-size:10px;line-height:1.55}
+.document-agent-optional-note{display:flex;align-items:center;gap:10px;margin:10px 0;padding:11px 12px;border:1px solid #29495e;border-radius:10px;background:#0b2232;color:#b8d3df;font-size:10px;line-height:1.6}
+.document-agent-optional-note>svg{flex:none;color:#82d9dc}
+.document-agent-optional-note>span{display:grid;gap:3px;min-width:0;flex:1}
+.document-agent-optional-note strong{color:#dff5fc;font-size:11px}
+.document-agent-optional-note small{color:#9bb4c2;font-size:10px;line-height:1.55}
+.document-agent-optional-note .secondary-button{flex:none}
+@media(max-width:700px){.document-agent-optional-note{align-items:flex-start;flex-wrap:wrap}.document-agent-optional-note .secondary-button{margin-left:26px}}
 
 
 /* Asset Intelligence: compact workspace command centre */

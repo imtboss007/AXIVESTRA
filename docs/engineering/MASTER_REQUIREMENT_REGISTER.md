@@ -206,3 +206,16 @@ These are the six outstanding items from the current delivery report. Each is no
 - Refresh accessibility, performance, security and responsive evidence on the exact final head.
 - Recompute actual capability counts only from the deduplicated app inventory and passing tests.
 - Keep PRs draft/open; do not merge, release or deploy without explicit user approval.
+
+
+## 8. Android feedback — address resolution and PC-optional workflows (23 December 2026)
+
+The following acceptance items are tracked from the Android screenshots and user instruction. They are not marked passed until the updated build and device/browser evidence are available.
+
+| ID | Requirement | Change in this follow-up | Acceptance evidence still required |
+|---|---|---|---|
+| ANDROID-ADDR-01 | Typing a Bengaluru address must focus the map on Bengaluru and search locally; a no-match must never leave the map silently focused on an unrelated Indian region. No approximate location may be saved as an exact pin. | Added Bengaluru-aware Photon location bias, a full-city retry, distant-result filtering, and Bengaluru map context while retaining manual text. | Run address-search tests and verify the supplied Robertson Block / Ramachandrapuram query on Android; select/verify an exact result or map point. |
+| ANDROID-DOC-01 | Document upload, local text extraction, OCR, synopsis and export must work without Ollama, vision AI, Windows pairing or PC sync. Advanced AI is optional. | Fast local path remains the primary action; page-image AI defaults OFF; pairing is presented as an optional advanced feature. | Run full regression/build, install APK and test a searchable PDF, scanned PDF and image on Android in airplane/offline conditions after OCR language data is available. |
+| ANDROID-WA-01 | WhatsApp automation must offer a phone-only route; PC pairing/data sync must be optional and explicitly selectable. | Added a visible selector between the personal linked-device route and PC-free official Meta Business Cloud sender; manual choice overrides auto-default and PC companion priority. | Run worker/UI tests; verify configured Meta sender from Android and PC-off state. Meta credentials, approved templates and recipient consent are prerequisites; no live message sent in this follow-up. |
+
+**Boundary:** PC-free Business Cloud is not the same as syncing a personal WhatsApp inbox. Personal chats/groups remain on the linked-device route or can be imported by a user-selected WhatsApp export ZIP. The Meta Business Cloud route supports individual destinations only and requires one-time approved server-side setup.

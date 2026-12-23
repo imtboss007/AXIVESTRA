@@ -8,7 +8,7 @@ Supported formats: PDF, JPEG, PNG, WebP, BMP, DOC, DOCX, PPTX, XLS, XLSX, TXT, C
 
 ## Fast professional synopsis
 
-**Create combined synopsis · fast** is the default document action. It does not contact Ollama or wait for AI models.
+**Create combined synopsis · fast** is the default document action. It does not contact Ollama or wait for AI models. On Android, upload/select the files and run this action without pairing a Windows PC or configuring AI. The optional PC/AI connection note does not block local extraction. AI page-image review starts switched off and applies only to the separate advanced AI review.
 
 - Searchable PDF pages are read from their native text layer one page at a time. Native-text pages are not rasterised and do not invoke OCR. Sequential page processing keeps Android memory use bounded while the same fast text path remains available.
 - Pages with fewer than 80 extracted characters **or a poor embedded-text quality score** are rendered and re-read with OCR. This catches PDFs that contain a long but corrupted hidden OCR/text layer.
@@ -33,7 +33,7 @@ At least **two distinct configured models** are required for the multi-AI text a
 - The vision-language model examines handwriting, stamps, seals, signatures, tables, charts, QR/barcodes, diagrams, shapes and layout and compares its reading with OCR. This is a sample-based visual review for large PDFs, not a claim that every page of a 500-page file was visually interpreted.
 - The original vault files remain read-only. API keys are session-only.
 
-For local visual analysis, the suggested model is qwen2.5vl:3b through Ollama. On Android, 127.0.0.1 means the phone, not the Windows PC. The workspace displays a warning and a **Pair Windows PC** action when the companion is not linked. On Windows, open **Settings → Sync WhatsApp + data** to display the device-link QR; keep both devices on the same trusted Wi-Fi and scan that QR from the Android prompt. The phone receives a device-only token; the Windows master token is not placed in the QR. The scan flow reports success only when the current pairing request succeeds. Alternatively configure a reachable private-network/HTTPS endpoint. The fast synopsis does not require Ollama.
+For optional local visual analysis, the suggested model is qwen2.5vl:3b through Ollama. On Android, 127.0.0.1 means the phone, not the Windows PC. Pairing a Windows companion or configuring a reachable private-network/HTTPS endpoint is only needed when the user chooses AI deep review with a local model. The fast local synopsis and on-device OCR do not require a PC, pairing or AI model.
 
 ## Document classification
 

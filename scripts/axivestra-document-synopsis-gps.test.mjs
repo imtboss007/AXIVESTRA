@@ -44,7 +44,7 @@ assert.match(synopsis, /finalAuditAgents/, "Legal and cross-document specialists
 assert.match(synopsis, /visualSamplePages\(pdf\.numPages, 12\)/, "Deep visual inspection must be bounded to representative pages.");
 assert.match(synopsis, /if \(total <= limit\) return new Set\(Array\.from\(\{ length: total \}/, "All page images must be reviewed when a PDF has twelve pages or fewer.");
 assert.match(synopsis, /Math\.round\(index \* \(total - 1\) \/ \(limit - 1\)\)/, "Larger PDFs must sample evenly across the full page range.");
-assert.match(synopsis, /setVisualReview\] = useState\(true\)/, "AI page-image review must be enabled by default for the deep-review action.");
+assert.match(synopsis, /setVisualReview\] = useState\(false\)/, "AI page-image review must be off by default so basic mobile analysis never assumes a vision model.");
 assert.match(synopsis, /Include AI page-image analysis · ON/, "The user must see that visual analysis is enabled.");
 assert.match(synopsis, /offset \+= 4/, "Visual analysis must batch up to four page images per request.");
 assert.match(synopsis, /canvasJpegBase64\(canvas: HTMLCanvasElement, quality = 0\.84\)/, "Page images must retain enough detail for visual analysis.");
@@ -54,9 +54,9 @@ assert.match(pdfExtractor, /const needsOcr = nativeText\.length < 80 \|\| native
 assert.match(pdfExtractor, /if \(needsOcr \|\| needsVisual\)[\s\S]*await page\.render/, "PDF pages must render only for OCR or opt-in visual review.");
 assert.match(synopsis, /androidLoopbackMisconfigured/, "Android loopback AI configuration must be explained before a slow failed request.");
 assert.match(synopsis, /androidVisionPairingRequired/, "The Android pairing requirement must be detected before page-image analysis.");
-assert.match(synopsis, /Windows vision companion is not connected/, "The phone must visibly warn when the Windows vision companion is missing.");
+assert.match(synopsis, /Advanced AI review is optional/, "The phone must clearly frame PC/model pairing as optional.");
 assert.match(synopsis, /disabled=\{busy \|\| !selectedIds\.length \|\| androidVisionPairingRequired\}/, "AI deep review must be disabled until the Windows companion or reachable model endpoint is configured.");
-assert.match(synopsis, /Use the fast local synopsis in the meantime/, "The connection warning must provide a working fallback.");
+assert.match(synopsis, /does not require Ollama, a Windows PC or PC sync/, "The local document workflow must explicitly work without an AI endpoint or PC sync.");
 assert.doesNotMatch(synopsis, /androidVisionPairingRequired && visualReview && <div className="document-agent-connection-warning"/, "The pairing warning must not disappear when image review is toggled off.");
 assert.match(synopsis, /every page in PDFs up to 12 pages/, "The UI must accurately describe complete small-PDF image coverage.");
 assert.match(synopsis, /This Android device cannot reach Ollama at 127\.0\.0\.1:11434/, "The Android localhost limitation must be explained in the document workspace.");
@@ -127,6 +127,7 @@ assert.match(location, /Photon\/OpenStreetMap/, "The UI must identify the actual
 assert.match(gpsHelper, /photon\.komoot\.io\/reverse/, "Reverse geocoding must use the same supported address service as forward search.");
 assert.match(location, /ax-map-address-matches/, "Address candidates must be visible for explicit selection.");
 assert.match(location, /matches\.map\(\(match,index\)/, "The map must render each matching address for selection.");
+assert.match(location, /inferRecordAddressContext/, "A typed Bengaluru address must focus the map on Bengaluru instead of India's geographic centre.");
 assert.doesNotMatch(location, /const first = results\[0\]/, "Map picker must not silently choose the first address match.");
 assert.match(location, /captureReliableDeviceLocation/, "Map picker must use accurate GPS rather than an unvalidated device fix.");
 assert.match(intelligenceDocs, /shared module record form/, "Shared per-module GPS scope must be documented.");
@@ -159,7 +160,7 @@ assert.match(pdfExtractor, /Math\.min\(2\.0, 2200 \/ Math\.max/, "PDF render dim
 assert.match(pdfExtractor, /PDF pages processed/, "Whole-document progress must be distinct from per-page OCR progress.");
 assert.match(synopsis, /workerContext/, "Tesseract progress must identify the PDF page currently being recognized.");
 assert.match(synopsis, /onPairWithWindows\?: \(\) => Promise<void> \| void/, "Document intelligence must receive the authenticated Windows pairing callback.");
-assert.match(synopsis, /Pair Windows PC/, "The Android warning must offer a direct companion-pairing action.");
+assert.match(synopsis, /Optional PC sync/, "Advanced PC pairing must be visibly optional.");
 assert.match(synopsis, /pairingBusy \|\| !onPairWithWindows/, "The pairing action must prevent duplicate scans while the shared companion link flow is active.");
 assert.match(synopsis, /Pairing Windows PC…/, "The pairing action must expose truthful live progress while the QR scan/link operation is running.");
 assert.match(app, /pairingBusy=\{syncBusy\}/, "Both document intelligence entry points must receive the shared pairing operation state.");

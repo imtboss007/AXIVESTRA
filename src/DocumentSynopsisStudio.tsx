@@ -520,7 +520,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     try { return localStorage.getItem("axivestra.documentAgent.ocrLanguages") || DEFAULT_OCR_LANGUAGES; }
     catch { return DEFAULT_OCR_LANGUAGES; }
   });
-  const [visualReview, setVisualReview] = useState(true);
+  const [visualReview, setVisualReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [runLabel, setRunLabel] = useState("");
@@ -1010,19 +1010,18 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         <span className="document-agent-file-name"><strong>{item.name}</strong><small>{item.category} · {formatBytes(item.sizeBytes)}{item.property ? " · " + item.property : ""}</small></span>
       </label>)}
     </div> : <p className="document-agent-empty">Add documents above to activate source selection and analysis.</p>}
-    {androidVisionPairingRequired && <div className="document-agent-connection-warning" role="status">
-      <ShieldCheck size={17}/>
-      <span><strong>Windows vision companion is not connected</strong>
-        <small>This Android device cannot reach Ollama at 127.0.0.1:11434 on your PC. Fast local OCR still works, but AI deep review (including text specialists) is unavailable until the authenticated Windows companion is paired or a reachable private-network/HTTPS model endpoint is configured. On Windows, open Settings → Sync WhatsApp + data and keep both devices on the same Wi-Fi. Then pair this phone here.</small>
-        <button type="button" className="secondary-button" disabled={busy || pairingBusy || !onPairWithWindows} title={!onPairWithWindows ? "Open this screen on Android to scan the Windows PC link code." : pairingBusy ? "The Windows companion pairing flow is already active." : "Scan the QR code displayed in AXIVESTRA on Windows."} onClick={() => { if (onPairWithWindows && !pairingBusy) void onPairWithWindows(); }}>
-          <ShieldCheck size={14}/> {pairingBusy ? "Pairing Windows PC…" : "Pair Windows PC"}
-        </button>
-        <small>Use the fast local synopsis in the meantime; it does not require Ollama.</small>
+    {androidVisionPairingRequired && <div className="document-agent-optional-note" role="status">
+      <ShieldCheck size={16}/>
+      <span><strong>Advanced AI review is optional</strong>
+        <small>Upload documents and use “Create combined synopsis · fast” for on-device text extraction and local OCR. It does not require Ollama, a Windows PC or PC sync. Pair a PC or configure a reachable HTTPS/private-network model only when you choose advanced multi-model review.</small>
       </span>
+      {onPairWithWindows && <button type="button" className="secondary-button" disabled={busy || pairingBusy} title={pairingBusy ? "The Windows companion pairing flow is already active." : "Optional: pair with the Windows companion for AI deep review."} onClick={() => { if (!pairingBusy) void onPairWithWindows(); }}>
+        <ShieldCheck size={14}/> {pairingBusy ? "Pairing…" : "Optional PC sync"}
+      </button>}
     </div>}
     <label className="document-agent-visual-toggle">
       <input type="checkbox" checked={visualReview} disabled={busy} onChange={event => setVisualReview(event.target.checked)}/>
-      <span><strong>Include AI page-image analysis · ON</strong><small>AI deep review inspects every page in PDFs up to 12 pages; larger PDFs use 12 evenly spaced pages. Selected images are reviewed directly for handwriting, seals, stamps, tables, charts, signatures and layout. This requires the configured vision model. The fast local synopsis remains text/OCR-only.</small></span>
+      <span><strong>Include AI page-image analysis · {visualReview ? "ON" : "OFF"}</strong><small>Optional setting for AI deep review only. When enabled, selected page images are sent to the configured vision model for handwriting, seals, stamps, tables, charts, signatures and layout. Local OCR and the fast synopsis remain available without a vision model.</small></span>
     </label>
     <div className="document-agent-actions">
       <button type="button" className="primary-button" disabled={busy || !selectedIds.length} onClick={() => void generateInstantSynopsis()}><Sparkles size={15}/> {busy ? "Reading files…" : "Create combined synopsis · fast"}</button>
