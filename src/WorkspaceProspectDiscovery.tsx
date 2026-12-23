@@ -53,12 +53,6 @@ function domainOf(value: unknown): string {
   try { return new URL(String(value || "")).hostname.toLowerCase().replace(/^www\./, ""); }
   catch { return ""; }
 }
-function sourceIsApproved(source: DiscoveryRecord | undefined): boolean {
-  const rights = source?.rights && typeof source.rights === "object" ? source.rights as Record<string, unknown> : {};
-  return Boolean(source && source.kind === "source" && source.reviewStatus === "approved"
-    && source.accessMode === "automated" && rights.automatedAccess === true
-    && rights.internalUse === true && rights.commercialUse === true);
-}
 function dateLabel(value: unknown): string {
   const parsed = Date.parse(String(value || ""));
   return Number.isFinite(parsed) ? new Date(parsed).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "Not refreshed yet";
@@ -80,8 +74,6 @@ export default function WorkspaceProspectDiscovery({
   const workspaceRecords = useMemo(() => records.filter(item => item.kind === "workspace_prospect" && item.moduleName === selectedModule), [records, selectedModule]);
   const leadRecords = workspaceRecords.filter(item => item.prospectType === "lead");
   const customerRecords = workspaceRecords.filter(item => item.prospectType === "customer_reference");
-  const approvedSources = useMemo(() => records.filter(sourceIsApproved), [records]);
-  const pendingSources = useMemo(() => records.filter(item => item.kind === "source" && item.reviewStatus === "pending"), [records]);
   const refresh = useCallback(async () => {
     if (busy) return;
     if (!isSupabaseConfigured || !supabase) {
