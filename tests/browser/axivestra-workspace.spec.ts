@@ -1,6 +1,42 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+async function centerForMobileInteraction(locator) {
+  // The application uses a smooth-scrolling document and a fixed header/dock.
+  // Temporarily disable smooth scrolling and place the target in the unobstructed
+  // viewport band directly; Playwright's own scroll-into-view can otherwise put
+  // a visible control underneath the sticky top bar.
+  await locator.evaluate(async element => {
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+
+    const safeViewportCenter = () => {
+      const header = document.querySelector(".topbar");
+      const dock = document.querySelector(".ax-mobile-dock");
+      const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+      const dockTop = dock && getComputedStyle(dock).display !== "none"
+        ? dock.getBoundingClientRect().top
+        : window.innerHeight;
+      const safeTop = Math.max(12, headerBottom + 18);
+      const safeBottom = Math.min(window.innerHeight - 12, dockTop - 18);
+      return safeTop + Math.max(0, safeBottom - safeTop) / 2;
+    };
+
+    // Two passes account for sticky-header compacting and any layout shift after
+    // the first scroll. Use the document viewport, the page's active scroll root.
+    for (let pass = 0; pass < 2; pass += 1) {
+      const rect = element.getBoundingClientRect();
+      const delta = rect.top + rect.height / 2 - safeViewportCenter();
+      if (Math.abs(delta) <= 2) break;
+      window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: "auto" });
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+
+    root.style.scrollBehavior = previousScrollBehavior;
+  });
+}
+
 
 function readStoredZipEntries(filePath: string): Map<string, string> {
   const bytes = readFileSync(filePath);
@@ -332,23 +368,7 @@ test("desktop and mobile: all report views independently include or omit contact
       await expect(box).toBeChecked();
     }
   };
-  const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
-    const header = document.querySelector(".topbar");
-    const dock = document.querySelector(".ax-mobile-dock");
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const dockTop = dock && getComputedStyle(dock).display !== "none"
-      ? dock.getBoundingClientRect().top
-      : window.innerHeight;
-    const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
-    const rect = element.getBoundingClientRect();
-    const delta = rect.top + rect.height / 2 - safeCenter;
-    // AXIVESTRA intentionally uses smooth document scrolling. Browser acceptance
-    // must position touch targets instantly so the fixed header/dock cannot cover
-    // them while Playwright waits for stability.
-    if (Math.abs(delta) > 1) {
-      window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
-    }
-  });
+
   const setFourOptions = async (labels: string[], checked: boolean) => {
     for (const label of labels) {
       const box = page.getByRole("checkbox", { name: label, exact: true });
@@ -361,9 +381,10 @@ test("desktop and mobile: all report views independently include or omit contact
   };
   const pdfText = async (label: string) => {
     const button = page.getByRole("button", { name: label, exact: true });
-    if ((page.viewportSize()?.width || 1440) <= 720) await centerForMobileInteraction(button);
+    const mobile = (page.viewportSize()?.width || 1440) <= 720;
+    if (mobile) await centerForMobileInteraction(button);
     const pending = page.waitForEvent("download");
-    await button.click();
+    if (mobile) await button.tap(); else await button.click();
     const download = await pending;
     expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
     const file = await download.path();
@@ -377,9 +398,10 @@ test("desktop and mobile: all report views independently include or omit contact
   };
   const pptxText = async (label: string) => {
     const button = page.getByRole("button", { name: label, exact: true });
-    if ((page.viewportSize()?.width || 1440) <= 720) await centerForMobileInteraction(button);
+    const mobile = (page.viewportSize()?.width || 1440) <= 720;
+    if (mobile) await centerForMobileInteraction(button);
     const pending = page.waitForEvent("download");
-    await button.click();
+    if (mobile) await button.tap(); else await button.click();
     const download = await pending;
     expect(download.suggestedFilename()).toMatch(/\.pptx$/i);
     const file = await download.path();
@@ -572,8 +594,12 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await openSection("Intelligence Hub");
   const dateButton=page.getByTestId("hub-date-open-qa-module-1");
   await expect(dateButton).toBeVisible();
-  if(mobile) await centerForMobileInteraction(dateButton);
-  await dateButton.click();
+  if(mobile) {
+    await centerForMobileInteraction(dateButton);
+    await dateButton.tap();
+  } else {
+    await dateButton.click();
+  }
   const hubDialog=page.getByRole("dialog",{name:"Record details: QA Property Sale record"});
   await expect(hubDialog).toBeVisible();
   await expect(hubDialog).toContainText("QA Primary Contact");
@@ -864,23 +890,7 @@ test("desktop and mobile: Settings jump navigation exposes data, device and audi
 test("desktop and mobile: ten supplied visual concepts have working previews and controls", async ({ page }) => {
   await page.goto("/");
   const mobile=(page.viewportSize()?.width||1440)<=720;
-  const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
-    const header = document.querySelector(".topbar");
-    const dock = document.querySelector(".ax-mobile-dock");
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const dockTop = dock && getComputedStyle(dock).display !== "none"
-      ? dock.getBoundingClientRect().top
-      : window.innerHeight;
-    const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
-    const rect = element.getBoundingClientRect();
-    const delta = rect.top + rect.height / 2 - safeCenter;
-    // AXIVESTRA intentionally uses smooth document scrolling. Browser acceptance
-    // must position touch targets instantly so the fixed header/dock cannot cover
-    // them while Playwright waits for stability.
-    if (Math.abs(delta) > 1) {
-      window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
-    }
-  });
+
   if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
   await page.locator(".nav-list").getByRole("button",{name:"UI Experience Studio",exact:true}).click();
   await page.getByRole("button",{name:"Visual concepts",exact:true}).click();
