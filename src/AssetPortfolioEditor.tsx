@@ -96,10 +96,10 @@ export default function AssetPortfolioEditor({value,onChange,readOnly=false}:Pro
               <label>Bedrooms<input type="number" min="0" max="20" value={unit.bedrooms} onChange={e=>update(unit.id,"bedrooms",e.target.value)} placeholder="2" disabled={readOnly}/></label>
               <label>Bathrooms<input type="number" min="0" max="20" value={unit.bathrooms} onChange={e=>update(unit.id,"bathrooms",e.target.value)} placeholder="2" disabled={readOnly}/></label>
               <label>Built-up / land area<input type="number" min="0" step="any" value={unit.areaValue} onChange={e=>update(unit.id,"areaValue",e.target.value)} placeholder="1250" disabled={readOnly}/></label>
-              <label>Area unit<select value={unit.areaUnit} onChange={e=>update(unit.id,"areaUnit",e.target.value)} disabled={readOnly}>{areaUnits.map(item=><option key={item}>{item}</option>)}</select></label>
+              <label>Area unit<select aria-label="Area unit" value={unit.areaUnit} onChange={e=>update(unit.id,"areaUnit",e.target.value)} disabled={readOnly}>{areaUnits.map(item=><option key={item}>{item}</option>)}</select></label>
               <label>Carpet area (sq ft)<input type="number" min="0" step="any" value={unit.carpetArea} onChange={e=>update(unit.id,"carpetArea",e.target.value)} placeholder="950" disabled={readOnly}/></label>
               <label>Plot area<input type="number" min="0" step="any" value={unit.plotArea} onChange={e=>update(unit.id,"plotArea",e.target.value)} placeholder="For land / villa" disabled={readOnly}/></label>
-              <label>Plot area unit<select value={unit.plotAreaUnit} onChange={e=>update(unit.id,"plotAreaUnit",e.target.value)} disabled={readOnly}>{areaUnits.map(item=><option key={item}>{item}</option>)}</select></label>
+              <label>Plot area unit<select aria-label="Plot area unit" value={unit.plotAreaUnit} onChange={e=>update(unit.id,"plotAreaUnit",e.target.value)} disabled={readOnly}>{areaUnits.map(item=><option key={item}>{item}</option>)}</select></label>
               <label>Survey / property ID<input value={unit.surveyNumber} onChange={e=>update(unit.id,"surveyNumber",e.target.value)} placeholder="Survey / PID / khata" disabled={readOnly}/></label>
               <label className="ax-asset-unit-fields__wide">Unit-specific address<input value={unit.address} onChange={e=>update(unit.id,"address",e.target.value)} placeholder="Exact address for this flat / villa / plot" disabled={readOnly}/></label>
               <div className="ax-asset-unit-gps ax-asset-unit-fields__wide">
