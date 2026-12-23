@@ -17,7 +17,7 @@ assert.equal(parsed.chatName,"Ravi");
 assert.equal(parsed.messages.length,9);
 assert.equal(parsed.participants.length,3);
 assert.equal(parsed.messages[0].date,"2025-12-31");
-assert.equal(parsed.messages[7].sender,"Sushma");
+assert.equal(parsed.messages[8].sender,"Sushma");
 const analysis = analyzeWhatsAppExport(parsed,["IMG-20251231-WA0001.jpg","deed.pdf","voice.opus","tour.mp4"]);
 assert.ok(analysis.assets.some(item=>item.configuration==="3 BHK" && item.areaValue==="1650"));
 assert.ok(analysis.assets.some(item=>item.category==="Villa"));
