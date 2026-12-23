@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Building2, Check, Globe2, HandCoins, Link2, Network, Plus, Radar, ShieldCheck, Trash2, Users } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, ArrowUpRight, BadgeCheck, Building2, Check, Globe2, HandCoins, Link2, Network, Plus, Radar, ShieldCheck, Trash2, Users } from "lucide-react";
 import StartupTechnologyIntelligence from "./StartupTechnologyIntelligence";
 import GrantFundingDiscovery from "./GrantFundingDiscovery";
 import InvestorMatching from "./InvestorMatching";

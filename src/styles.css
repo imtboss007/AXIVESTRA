@@ -8625,3 +8625,11 @@ h2,h3{color:#e5f2fc}
 .wa-hosted-hub-pair-card label{display:grid;gap:7px;margin:12px 0;font-size:12px;font-weight:600}
 .wa-hosted-hub-pair-card input{width:100%;min-width:0}
 @media(max-width:700px){.ax-capital-web-results>article{display:grid}.ax-capital-web-results>article>.ax-capital-row-actions{width:100%;flex-wrap:wrap}.ax-capital-web-results>article .secondary-button{flex:1}}
+
+.ax-capital-overview-leads{margin-top:16px}
+.ax-capital-overview-search{margin-bottom:12px}
+.ax-capital-overview-saved-leads{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.ax-capital-overview-saved-leads>div{display:grid;gap:3px}
+.ax-capital-overview-saved-leads small{font-size:11px;color:var(--muted)}
+.ax-capital-overview-leads .ax-capital-record-list>article>a{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+@media(max-width:700px){.ax-capital-overview-saved-leads{align-items:flex-start;flex-direction:column}.ax-capital-overview-saved-leads .secondary-button{width:100%}}
