@@ -1,66 +1,103 @@
-# AXIVESTRA Capital Web Discovery
+# AXIVESTRA self-hosted public-web discovery
 
-Capital Intelligence uses self-hosted SearXNG for public-web search previews and an authenticated Supabase Edge Function for controlled website inspection. No paid search API key is required.
+AXIVESTRA uses **AnyCrawl** (MIT, open source) for two searches per workspace refresh and for scraping source-approved websites. Deploy AnyCrawl yourself; AXIVESTRA does not use the paid hosted AnyCrawl endpoint.
 
-## 1. Deploy SearXNG
+- Source: https://github.com/any4ai/AnyCrawl
+- API: `POST /v1/search` and `POST /v1/scrape`
+- Engine: `cheerio` for bounded HTML extraction.
+- Cache bypass: AXIVESTRA sends `max_age: 0` for a fresh page fetch.
 
-The official SearXNG documentation recommends its Docker Compose instancing template:
+## 1. Deploy AnyCrawl
 
-\`\`\`bash
-mkdir -p searxng/core-config
-cd searxng
-curl -fsSL -O https://raw.githubusercontent.com/searxng/searxng/master/container/docker-compose.yml
-curl -fsSL -O https://raw.githubusercontent.com/searxng/searxng/master/container/.env.example
-cp -i .env.example .env
-\`\`\`
+On a Linux host with Docker Engine and Docker Compose:
 
-Edit the environment file with your own strong secret and public HTTPS base URL, then configure \`core-config/settings.yml\` with JSON output enabled:
+```bash
+git clone https://github.com/any4ai/AnyCrawl.git
+cd AnyCrawl
+cp .env.example .env
+```
 
-\`\`\`yaml
-use_default_settings: true
-search:
-  formats:
-    - html
-    - json
-server:
-  debug: false
-  limiter: true
-  image_proxy: true
-\`\`\`
+Edit `.env` and set authentication on before starting the stack:
 
-Start the official Compose stack with \`docker compose up -d\`. Put it behind an HTTPS reverse proxy and restrict access to the SearXNG administration interface. Do not expose the internal container port directly to the public internet. See the current [official SearXNG container guide](https://docs.searxng.org/admin/installation-docker.html) and review its Compose and environment templates before each upgrade.
+```dotenv
+ANYCRAWL_API_AUTH_ENABLED=true
+ANYCRAWL_API_PORT=8080
+ANYCRAWL_HEADLESS=true
+ANYCRAWL_KEEP_ALIVE=true
+```
 
-## 2. Configure Supabase
+Use the official Compose file and its Redis, API and scrape-engine services:
 
-Set the following server secrets in the AXIVESTRA Supabase project:
+```bash
+docker compose up -d --build
+docker compose ps
+```
 
-- \`CAPITAL_DISCOVERY_SEARXNG_ENABLED=true\`
-- \`CAPITAL_DISCOVERY_SEARXNG_URL=https://your-private-searxng.example\`
-- \`CAPITAL_DISCOVERY_SEARXNG_BEARER_TOKEN\` only when your reverse proxy requires it.
+Generate a self-hosted API key from the API container:
 
-Deploy the function:
+```bash
+docker compose exec api pnpm --filter api key:generate
+```
 
-\`\`\`bash
+Save the generated key in a password manager or deployment secret store. Do not commit it to Git, put it in `.env.example`, expose it in a browser setting, or paste it into AXIVESTRA source code.
+
+Put the AnyCrawl API behind an HTTPS reverse proxy with authentication enabled. Make the HTTPS endpoint reachable from the AXIVESTRA Supabase Edge Function. Do not expose an unauthenticated container port directly to the public internet. Review AnyCrawl's current deployment guide and configuration before upgrades.
+
+## 2. Configure AXIVESTRA Supabase secrets
+
+From the AXIVESTRA project directory, set the base URL and generated key as server-side Edge Function secrets:
+
+```bash
+supabase secrets set \
+  CAPITAL_DISCOVERY_ANYCRAWL_ENABLED=true \
+  CAPITAL_DISCOVERY_ANYCRAWL_URL=https://crawler.example.com \
+  CAPITAL_DISCOVERY_ANYCRAWL_API_KEY=REPLACE_WITH_GENERATED_SELF_HOSTED_KEY
+```
+
+Replace the example host and key with your own deployment values. The base URL must be a clean HTTPS URL with no embedded credentials, query string or fragment.
+
+Deploy the discovery function:
+
+```bash
 supabase functions deploy capital-web-discovery
-\`\`\`
+```
 
-The function uses the signed-in user's JWT and checks company membership. Search is limited to members who can write; website inspection requires owner/admin plus an approved source record with automated, internal and commercial rights explicitly set to true.
+The browser sends only the action, workspace name, region and company context. The AnyCrawl URL and API key remain in Supabase secrets and are never returned to the client.
 
-## 3. Workflow
+## 3. Workspace refresh behavior
 
-1. Open Capital Intelligence → Discovery & Matching.
-2. Search by investor/fund type, keywords and region.
-3. Save result cards to **Saved web leads**. Search previews are always unverified.
-4. On a lead, choose **Add source for review**. Review the website's terms and licence; enter its terms URL and select only rights that are explicitly granted.
-5. Submit the source and have an owner/admin approve it.
-6. For an automated source, AXIVESTRA can inspect one page on that exact hostname. It first checks \`robots.txt\`; disallowed pages, redirects to another hostname, non-HTML pages, private/reserved DNS addresses and pages over 512 KB are rejected.
-7. Review the extracted title, description, headings and structured organisation metadata. Then add the lead to the source-linked candidate review queue. It remains unverified until a human qualifies it and explicitly promotes it.
+Open any AXIVESTRA asset workspace or Capital Intelligence. The shared discovery panel is set to auto-refresh when the workspace opens. The control can be switched off, and **Refresh leads + customers** always runs both searches together.
 
-## Scope and safety
+Each run:
+1. Searches module-specific business leads.
+2. Searches public client/customer references and case-study evidence.
+3. Stores or updates deduplicated `workspace_prospect` records in AXIVESTRA's existing Capital Intelligence collection.
+4. Updates `firstSeenAt`, `lastSeenAt` and `refreshCount`.
+5. Scrapes only a result whose exact hostname already has an approved automated source-rights record and passes the robots/DNS checks.
 
-- Search returns at most ten HTTPS public-web result previews. It does not scrape LinkedIn, Facebook, Instagram, X/Twitter or TikTok pages.
-- The site inspector fetches one user-selected page only. It does not spider links or build contact lists from personal profiles.
-- It does not infer ticket sizes, sectors, stages, investment availability, emails or personal phone numbers.
-- Page text is not bulk stored. AXIVESTRA stores the source URL and the small, user-reviewed extraction summary with its timestamp.
-- A SearXNG search result is not a licence to crawl the destination site. Every inspected domain needs its own owner/admin rights approval and robots.txt permission.
-- The SearXNG endpoint is disabled until the server secrets are configured; an unconfigured app displays a setup-required state rather than fabricating leads.
+The default query region is India and can be changed on the panel. Each query returns at most eight previews; a maximum of twelve approved pages are scraped in one refresh.
+
+## 4. Approve a source before scraping it
+
+A first search result is a preview, not a licence. For a new domain, choose **Request source review** on the result. AXIVESTRA saves a pending source record in Capital Intelligence → Discovery & Matching.
+
+A company owner/admin (or the owner of a personal workspace) must inspect the site's current terms and licence, enter the relevant terms URL and explicitly approve:
+- automated access;
+- internal use; and
+- commercial use.
+
+After approval, a later refresh can use AnyCrawl to scrape pages on that exact hostname. The function checks DNS addresses, robots.txt permission for `AXIVESTRAResearchBot`, redirect behavior, HTML content type and a 512 KB page limit. If any check fails, the record says why it was not scraped.
+
+## 5. Data handling
+
+- Search previews and scraped summaries remain marked **unverified** until a person reviews them.
+- Customer references are candidates based on explicit customer/client/case-study evidence, not an assertion that AXIVESTRA has verified the commercial relationship.
+- The app stores URLs, snippets, bounded extraction summaries and timestamps, not whole website copies.
+- It does not scrape LinkedIn, Facebook, Instagram, X/Twitter or TikTok profile pages.
+- It does not harvest personal email addresses, personal phone numbers or personal-profile data.
+- It does not automatically convert an internet result into a contact, customer, investor or property record.
+- Every refresh reports search errors, source approval waiting states, robots blocks and scrape failures; it does not turn a failed request into an empty-success message.
+
+## 6. Optional legacy search preview
+
+The original SearXNG `search.preview` action remains available to the older Capital Intelligence discovery screen. The new per-module **Refresh leads + customers** feature uses the self-hosted AnyCrawl connector above and does not require SearXNG.
