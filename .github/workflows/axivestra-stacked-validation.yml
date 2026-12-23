@@ -5,6 +5,7 @@ on:
     branches:
       - "feat/axivestra-*"
       - "docs/axivestra-*"
+      - "fix/axivestra-*"
     paths:
       - "src/**"
       - "scripts/**"

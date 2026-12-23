@@ -9,7 +9,9 @@ const savedProperty = (id: string, title: string, location: string) => ({
 });
 
 async function openModule(page, mobile: boolean, name: string) {
-  if (mobile) await page.getByRole("button", { name: "Open menu" }).click();
+  if (mobile && !(await page.locator(".sidebar").evaluate(element => element.classList.contains("sidebar-open")))) await page.getByRole("button", { name: "Open menu" }).click();
+  const moduleDirectory = page.locator(".ax-sidebar-modules");
+  if (!(await moduleDirectory.evaluate(element => element.open))) await moduleDirectory.locator(":scope > summary").click();
   await page.getByRole("navigation", { name: "Asset workspaces" }).getByRole("button", { name }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 }
@@ -43,7 +45,7 @@ test("desktop and mobile: record entry uses saved-location suggestions and an up
   await expect(dialog).toBeVisible();
 
   await dialog.getByLabel("Record / deal name *").fill("Live preview acceptance record");
-  const location = dialog.getByRole("combobox", { name: "Location / jurisdiction" });
+  const location = dialog.getByRole("combobox", { name: /Exact address, landmark, village, PIN code or court/i });
   await location.fill("beng");
   const suggestion = dialog.getByRole("option", { name: /Bengaluru, Karnataka/ });
   await expect(suggestion).toBeVisible();

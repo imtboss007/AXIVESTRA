@@ -44,8 +44,8 @@ assert.match(synopsis, /finalAuditAgents/, "Legal and cross-document specialists
 assert.match(synopsis, /visualSamplePages\(pdf\.numPages, 12\)/, "Deep visual inspection must be bounded to representative pages.");
 assert.match(synopsis, /if \(total <= limit\) return new Set\(Array\.from\(\{ length: total \}/, "All page images must be reviewed when a PDF has twelve pages or fewer.");
 assert.match(synopsis, /Math\.round\(index \* \(total - 1\) \/ \(limit - 1\)\)/, "Larger PDFs must sample evenly across the full page range.");
-assert.match(synopsis, /setVisualReview\] = useState\(true\)/, "AI page-image review must be enabled by default for the deep-review action.");
-assert.match(synopsis, /Include AI page-image analysis · ON/, "The user must see that visual analysis is enabled.");
+assert.match(synopsis, /setVisualReview\] = useState\(false\)/, "AI page-image review must be off by default so basic mobile analysis never assumes a vision model.");
+assert.match(synopsis, /Include AI page-image analysis · \{visualReview \? "ON" : "OFF"\}/, "The image-analysis setting must expose its live ON/OFF state.");
 assert.match(synopsis, /offset \+= 4/, "Visual analysis must batch up to four page images per request.");
 assert.match(synopsis, /canvasJpegBase64\(canvas: HTMLCanvasElement, quality = 0\.84\)/, "Page images must retain enough detail for visual analysis.");
 const pdfExtractor = synopsis.slice(synopsis.indexOf("async function extractPdf"), synopsis.indexOf("async function extractImage"));
@@ -54,12 +54,12 @@ assert.match(pdfExtractor, /const needsOcr = nativeText\.length < 80 \|\| native
 assert.match(pdfExtractor, /if \(needsOcr \|\| needsVisual\)[\s\S]*await page\.render/, "PDF pages must render only for OCR or opt-in visual review.");
 assert.match(synopsis, /androidLoopbackMisconfigured/, "Android loopback AI configuration must be explained before a slow failed request.");
 assert.match(synopsis, /androidVisionPairingRequired/, "The Android pairing requirement must be detected before page-image analysis.");
-assert.match(synopsis, /Windows vision companion is not connected/, "The phone must visibly warn when the Windows vision companion is missing.");
+assert.match(synopsis, /Advanced AI review is optional/, "The phone must clearly frame PC/model pairing as optional.");
 assert.match(synopsis, /disabled=\{busy \|\| !selectedIds\.length \|\| androidVisionPairingRequired\}/, "AI deep review must be disabled until the Windows companion or reachable model endpoint is configured.");
-assert.match(synopsis, /Use the fast local synopsis in the meantime/, "The connection warning must provide a working fallback.");
+assert.match(synopsis, /does not require Ollama, a Windows PC or PC sync/, "The local document workflow must explicitly work without an AI endpoint or PC sync.");
 assert.doesNotMatch(synopsis, /androidVisionPairingRequired && visualReview && <div className="document-agent-connection-warning"/, "The pairing warning must not disappear when image review is toggled off.");
 assert.match(synopsis, /every page in PDFs up to 12 pages/, "The UI must accurately describe complete small-PDF image coverage.");
-assert.match(synopsis, /This Android device cannot reach Ollama at 127\.0\.0\.1:11434/, "The Android localhost limitation must be explained in the document workspace.");
+assert.match(synopsis, /androidVisionPairingRequired && <div className="document-agent-optional-note"/, "A missing optional AI companion must be described as optional, not as a blocker to local document work.");
 assert.match(synopsis, /disabled=\{busy \|\| !selectedIds\.length \|\| androidVisionPairingRequired\}/, "Unreachable Android AI review must be disabled instead of producing a duplicate runtime error.");
 assert.match(synopsis, /title=\{androidVisionPairingRequired \? "Pair the Windows companion or configure a reachable model endpoint to enable AI deep review\."/ , "The disabled action must explain how to restore AI review.");
 assert.match(synopsis, /agentError\.includes\("This phone cannot reach Ollama"\)/, "The inline runtime warning must not duplicate the persistent connection warning.");
@@ -104,21 +104,32 @@ assert.match(androidWorkflow, /ACCESS_FINE_LOCATION/, "Android APK workflow must
 assert.match(androidWorkflow, /ACCESS_NETWORK_STATE/, "Android APK workflow must add network state permission.");
 assert.ok(androidWorkflow.includes('declaration + "\\n    <application"'), "Android permissions must be inserted with a real newline in the manifest.");
 
+const gpsHelper = read("src/lib/record-location.ts");
 assert.match(propertyForm, /data-testid="module-gps-capture"/, "Shared module record form must expose GPS controls.");
-assert.match(propertyForm, /const captureGps=async/, "Device GPS capture action must exist.");
-assert.match(propertyForm, /Geolocation\.checkPermissions/, "Native location permission must be checked.");
-assert.match(propertyForm, /Geolocation\.requestPermissions/, "Native location permission must be requested on demand.");
-assert.match(propertyForm, /Geolocation\.getCurrentPosition/, "Native device coordinates must be captured.");
-assert.match(propertyForm, /navigator\.geolocation\.getCurrentPosition/, "Browser device coordinates must be supported.");
-assert.match(propertyForm, /__gpsLatitude/, "Latitude must be stored in module metadata.");
+assert.match(propertyForm, /captureReliableDeviceLocation\(setGpsStatus,100\)/, "The shared record form must use the quality-checked GPS capture helper.");
+assert.match(gpsHelper, /Geolocation\.requestPermissions/, "Native location permission must be requested on demand.");
+assert.match(gpsHelper, /enableHighAccuracy:\s*true/, "GPS must request a fresh high-accuracy position.");
+assert.match(gpsHelper, /maximumAge:\s*0/, "GPS must not accept a stale cached position.");
+assert.match(gpsHelper, /accuracyMeters > maxAccuracyMeters/, "GPS readings worse than the configured accuracy ceiling must be rejected.");
+assert.match(gpsHelper, /Precise location/, "Android approximate-only permission must be explained.");
+assert.match(propertyForm, /__gpsLatitude/ , "Latitude must be stored in module metadata.");
 assert.match(propertyForm, /__gpsLongitude/, "Longitude must be stored in module metadata.");
 assert.match(propertyForm, /__gpsAccuracyMeters/, "GPS accuracy must be retained.");
 assert.match(propertyForm, /__gpsCapturedAt/, "GPS capture time must be retained.");
-assert.match(propertyForm, /const normalizedModuleData=\{\.\.\.form\.moduleData\}/, "GPS metadata must flow through the existing save payload.");
+const gpsApplyBlock=propertyForm.slice(propertyForm.indexOf("const applyGpsPosition"),propertyForm.indexOf("const captureGps"));
+assert.ok(gpsApplyBlock.includes("moduleData:{") && gpsApplyBlock.includes("__gpsResolvedAddress"), "GPS coordinates and detected address must be saved separately in module metadata.");
+assert.doesNotMatch(gpsApplyBlock, /\blocation\s*:/, "GPS capture must never overwrite the manual address field.");
+assert.match(propertyForm, /Use this address/, "The GPS-derived address must be copied only through explicit user action.");
 assert.match(propertyForm, /availableModules\.map\(module=>/, "The shared GPS form must serve the selected standard/custom module.");
 assert.match(location, /leaflet/, "Map picker must render a real map.");
-assert.match(location, /nominatim/, "Map picker must support address/landmark search.");
-assert.match(location, /Geolocation\.getCurrentPosition/, "Map picker must support current device location.");
+assert.match(location, /searchRecordAddresses/, "Map picker must show multiple address candidates.");
+assert.match(location, /Photon\/OpenStreetMap/, "The UI must identify the actual address data source.");
+assert.match(gpsHelper, /photon\.komoot\.io\/reverse/, "Reverse geocoding must use the same supported address service as forward search.");
+assert.match(location, /ax-map-address-matches/, "Address candidates must be visible for explicit selection.");
+assert.match(location, /matches\.map\(\(match,index\)/, "The map must render each matching address for selection.");
+assert.match(location, /inferRecordAddressContext/, "A typed Bengaluru address must focus the map on Bengaluru instead of India's geographic centre.");
+assert.doesNotMatch(location, /const first = results\[0\]/, "Map picker must not silently choose the first address match.");
+assert.match(location, /captureReliableDeviceLocation/, "Map picker must use accurate GPS rather than an unvalidated device fix.");
 assert.match(intelligenceDocs, /shared module record form/, "Shared per-module GPS scope must be documented.");
 
 // WhatsApp document and shared-location handoff.
@@ -127,6 +138,13 @@ assert.match(app, /onImportWhatsAppLocation=/, "WhatsApp shared locations must e
 assert.match(app, /locationPrefill=\{whatsAppLocationPrefill\}/, "WhatsApp coordinates must prefill the record form.");
 assert.match(whatsapp, /listChatMessages/, "WhatsApp chat browsing integration must exist.");
 assert.match(whatsapp, /downloadChatMedia/, "WhatsApp attachment retrieval must require explicit selection.");
+assert.match(whatsapp, /Business Cloud · PC-free/, "Android must expose the PC-free official Business Cloud mode.");
+assert.match(whatsapp, /if \(cloudMode\) return createCloudApi\(companyId\)/, "A selected PC-free cloud mode must take priority over a saved PC companion.");
+assert.match(whatsapp, /modeManuallyChosen/, "Automatic cloud detection must not override a user's selected WhatsApp mode.");
+assert.doesNotMatch(whatsapp, /setCloudMode\(false\);\s*void getCloudWhatsAppStatus/, "Mode detection must not reset a user's explicit PC-free selection.");
+assert.match(whatsapp, /Hosted Hub · phone only/, "Android must offer a personal WhatsApp option that does not require a PC.");
+assert.match(whatsapp, /hostedHubConfigured \? createRemoteApi\(hostedHubHost, hostedHubToken\) : undefined/, "Hosted Hub mode must use the phone-local HTTPS Hub credentials.");
+assert.match(whatsapp, /does not expose personal chat-history or attachment endpoints/, "The phone-only Hub must disclose its live chat-history/attachment limitation.");
 
 // Work assignment uses the existing task collection and carries assignee history.
 assert.match(app, /name: "Work Assignment Directory"/, "Work Assignment Directory must be in navigation.");
@@ -135,5 +153,35 @@ assert.match(app, /assignmentHistory/, "Task assignment history must be saved.")
 assert.match(app, /Assigned to \(person's name\)/, "Task form must capture an assignee name.");
 assert.match(app, /moduleName:initial\?\.moduleName/, "Task form must retain AXIVESTRA module association.");
 assert.match(assignment, /person-wise|assignedTo|assignmentHistory/i, "Work Assignment Directory must group/filter by people and preserve history.");
+
+const mobileDock = app.slice(app.indexOf('<nav className="ax-mobile-dock"'), app.indexOf("</nav>", app.indexOf('<nav className="ax-mobile-dock"')));
+assert.match(mobileDock, /go\("Work Assignment Directory"\)/, "Mobile quick navigation must open Work Assignment Directory.");
+assert.match(mobileDock, /aria-label="Open Work Assignment Directory"/, "Work Directory must have an accessible name.");
+assert.match(mobileDock, /<span>Work Directory<\/span>/, "The dock label must read Work Directory.");
+assert.doesNotMatch(mobileDock, /go\("Contacts"\)|<span>Contacts<\/span>/, "Only the bottom shortcut to Contacts must be replaced.");
+assert.match(app, /const paired = await scanAndPairWithPc\(\)/, "Pairing success must depend on the current QR scan result.");
+assert.match(app, /const scanAndPairWithPc = async \(\): Promise<boolean>/, "The PC QR scan must report explicit success or failure.");
+assert.match(pdfExtractor, /for \(let pageNumber = 1; pageNumber <= pdf\.numPages; pageNumber \+= 1\)/, "PDF extraction must process pages sequentially to bound Android memory.");
+assert.doesNotMatch(pdfExtractor, /Promise\.all\(batch\.map/, "PDF page rendering must not allocate a batch of canvases concurrently.");
+assert.match(pdfExtractor, /Math\.min\(2\.0, 2200 \/ Math\.max/, "PDF render dimensions must be bounded for unusually large source pages.");
+assert.match(pdfExtractor, /PDF pages processed/, "Whole-document progress must be distinct from per-page OCR progress.");
+assert.match(synopsis, /workerContext/, "Tesseract progress must identify the PDF page currently being recognized.");
+assert.match(synopsis, /onPairWithWindows\?: \(\) => Promise<void> \| void/, "Document intelligence must receive the authenticated Windows pairing callback.");
+assert.match(synopsis, /Optional PC sync/, "Advanced PC pairing must be visibly optional.");
+assert.match(synopsis, /disabled=\{busy \|\| pairingBusy\}/, "The optional Windows pairing action must be disabled while a shared link operation is active.");
+assert.match(synopsis, /if \(!pairingBusy\) void onPairWithWindows\(\)/, "The optional Windows pairing callback must guard against duplicate scans.");
+assert.match(synopsis, /Pairing Windows PC…/, "The pairing action must expose truthful live progress while the QR scan/link operation is running.");
+assert.match(app, /pairingBusy=\{syncBusy\}/, "Both document intelligence entry points must receive the shared pairing operation state.");
+
+
+// Phone-only hosted WhatsApp Hub configuration and mode.
+assert.match(app, /WhatsApp Hub · phone only · no PC required/, "Android settings must expose a standalone phone-to-Hub configuration.");
+assert.match(app, /estateflow\.whatsapp\.hubHost/, "The hosted Hub address must be stored separately from the Windows companion.");
+assert.match(app, /estateflow\.whatsapp\.hubToken/, "The hosted Hub token must be stored separately from the Windows companion.");
+assert.match(app, /parsed\.protocol !== "https:"/, "Remote Hub credentials must be accepted only with HTTPS.");
+assert.match(whatsapp, /Hosted Hub · phone only/, "Android must offer a personal WhatsApp option that does not require a PC.");
+assert.match(whatsapp, /hostedHubConfigured \? createRemoteApi\(hostedHubHost, hostedHubToken\) : undefined/, "Hosted Hub mode must use the phone-local HTTPS Hub credentials.");
+assert.match(whatsapp, /does not expose personal chat-history or attachment endpoints/, "The phone-only Hub must disclose its live chat-history/attachment limitation.");
+assert.match(whatsapp, /Because AXIVESTRA and WhatsApp are on this same phone/, "Same-phone pairing instructions must direct users to the pairing-code route.");
 
 console.log("AXIVESTRA document intelligence, standalone synopsis, GPS, WhatsApp intake and work-assignment contract: PASS");

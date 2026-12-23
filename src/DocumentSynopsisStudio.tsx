@@ -11,9 +11,10 @@ type DocumentItem = {
   id: string; name: string; category: string; sizeBytes: number; mimeType: string;
   property?: string; createdAt: string; notes?: string;
 };
-type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; onNotice: (message: string) => void };
+type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; pairingBusy?: boolean; onPairWithWindows?: () => Promise<void> | void; onNotice: (message: string) => void };
 type VisualPage = { page: number; imageBase64: string; ocrText: string };
 type ExtractedSource = { name: string; content: string; pages: number; kind: string; vaultCategory?: string; ocrPages?: number; visualPages?: VisualPage[] };
+export type WhatsAppAttachmentExtraction = { name: string; content: string; kind: string; pages: number; ocrPages: number; error?: string };
 type OcrWorker = Awaited<ReturnType<typeof createWorker>>;
 type AgentMessage = { role: string; content: string; images?: string[] };
 type AgentProvider = "ollama" | "openai-compatible";
@@ -76,14 +77,21 @@ function makeLazyOcrWorker(
 ) {
   let worker: OcrWorker | null = null;
   let workerPromise: Promise<OcrWorker | null> | null = null;
+  let workerContext = "";
   return {
-    get: async (): Promise<OcrWorker | null> => {
+    get: async (context?: string): Promise<OcrWorker | null> => {
+      // Refresh context for each page so Tesseract's percentage is not mistaken
+      // for the percentage of the complete PDF.
+      workerContext = context || "";
       if (worker) return worker;
       if (!workerPromise) {
         workerPromise = createWorker(languages, undefined, {
           logger: message => {
-            if (message.status) onProgress(message.status
-              + (typeof message.progress === "number" ? " · " + Math.round(message.progress * 100) + "%" : ""));
+            if (message.status) {
+              const label = workerContext ? workerContext + " · " : "";
+              onProgress(label + message.status
+                + (typeof message.progress === "number" ? " · " + Math.round(message.progress * 100) + "%" : ""));
+            }
           }
         }).then(created => {
           worker = created;
@@ -238,7 +246,7 @@ async function recognizeCanvas(worker: OcrWorker | null, canvas: HTMLCanvasEleme
   };
 }
 
-type EnsureOcrWorker = () => Promise<OcrWorker | null>;
+type EnsureOcrWorker = (context?: string) => Promise<OcrWorker | null>;
 
 async function extractPdf(
   blob: Blob,
@@ -256,67 +264,80 @@ async function extractPdf(
   let ocrPages = 0;
   let nativeTextPages = 0;
   let scannedPages = 0;
-  const batchSize = 12;
 
-  // Native-text pages are extracted concurrently and are never rasterised.
-  for (let offset = 1; offset <= pdf.numPages; offset += batchSize) {
-    const end = Math.min(pdf.numPages, offset + batchSize - 1);
-    onProgress?.("Extracting PDF text · pages " + offset + "–" + end + " of " + pdf.numPages + "…");
-    const batch = Array.from({ length: end - offset + 1 }, (_, index) => offset + index);
-    await Promise.all(batch.map(async pageNumber => {
+  try {
+    // Process one page at a time. Reuse one Tesseract worker and keep only the
+    // current page canvas resident; this avoids a 12-canvas memory spike on Android.
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const overallBefore = Math.round(((pageNumber - 1) / Math.max(1, pdf.numPages)) * 100);
+      onProgress?.("PDF page " + pageNumber + "/" + pdf.numPages + " · overall " + overallBefore + "% · reading embedded text");
       const page = await pdf.getPage(pageNumber);
-      const content = await page.getTextContent({ includeMarkedContent: false });
-      const nativeText = content.items.map(item => "str" in item ? item.str : "")
-        .filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-      const nativeQuality = scoreTextLayerQuality(nativeText);
-      // Long but corrupted embedded OCR layers must be re-read from the rendered page.
-      const needsOcr = nativeText.length < 80 || nativeQuality.score < 65;
-      const needsVisual = visualSamples.has(pageNumber);
-      let pageText = nativeText;
-      let method = "selectable PDF text";
-      let confidence = 100;
+      let canvas: HTMLCanvasElement | null = null;
 
-      if (needsOcr || needsVisual) {
-        const baseViewport = page.getViewport({ scale: 1 });
-        const scale = Math.min(2.2, 2400 / Math.max(baseViewport.width, baseViewport.height));
-        const viewport = page.getViewport({ scale: Math.max(1.6, scale) });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Could not render PDF page " + pageNumber + " for OCR.");
-        await page.render({ canvasContext: context, viewport }).promise;
+      try {
+        const content = await page.getTextContent({ includeMarkedContent: false });
+        const nativeText = content.items.map(item => "str" in item ? item.str : "")
+          .filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+        const nativeQuality = scoreTextLayerQuality(nativeText);
+        // Long but corrupted embedded OCR layers must be re-read from the rendered page.
+        const needsOcr = nativeText.length < 80 || nativeQuality.score < 65;
+        const needsVisual = visualSamples.has(pageNumber);
+        let pageText = nativeText;
+        let method = "selectable PDF text";
+        let confidence = 100;
 
-        if (needsOcr) {
-          scannedPages += 1;
-          method = "local OCR";
-          onProgress?.("OCR scanned page " + pageNumber + " of " + pdf.numPages + "…");
-          const ocrWorker = await ensureOcrWorker();
-          const ocr = await recognizeCanvas(ocrWorker, canvas);
-          pageText = ocr.text || "[No readable text extracted from this scanned page.]";
-          confidence = ocr.confidence;
-          if (ocr.used) ocrPages += 1;
+        if (needsOcr || needsVisual) {
+          const baseViewport = page.getViewport({ scale: 1 });
+          // Bound the longest edge. Do not apply a minimum scale after this cap:
+          // that could recreate oversized canvases for unusually large source pages.
+          const scale = Math.min(2.0, 2200 / Math.max(baseViewport.width, baseViewport.height));
+          const viewport = page.getViewport({ scale });
+          canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Could not render PDF page " + pageNumber + " for OCR.");
+          await page.render({ canvasContext: context, viewport }).promise;
+
+          if (needsOcr) {
+            scannedPages += 1;
+            method = "local OCR";
+            onProgress?.("PDF page " + pageNumber + "/" + pdf.numPages + " · local OCR starting");
+            const ocrWorker = await ensureOcrWorker("PDF page " + pageNumber + "/" + pdf.numPages + " · overall " + overallBefore + "%");
+            const ocr = await recognizeCanvas(ocrWorker, canvas);
+            pageText = ocr.text || "[No readable text extracted from this scanned page.]";
+            confidence = ocr.confidence;
+            if (ocr.used) ocrPages += 1;
+          }
+          if (needsVisual) {
+            visualPages.push({
+              page: pageNumber,
+              imageBase64: canvasJpegBase64(canvas),
+              ocrText: pageText || "[No selectable text on this sampled page.]"
+            });
+          }
         }
-        if (needsVisual) {
-          visualPages.push({
-            page: pageNumber,
-            imageBase64: canvasJpegBase64(canvas),
-            ocrText: pageText || "[No selectable text on this sampled page.]"
-          });
+
+        if (!needsOcr) nativeTextPages += 1;
+        pages[pageNumber - 1] = "PAGE " + pageNumber + " [" + method
+          + (needsOcr ? "; OCR confidence " + confidence + "%; original embedded text quality " + nativeQuality.score : "; embedded text quality " + nativeQuality.score)
+          + "]\n" + (pageText || "[No text detected.]");
+      } finally {
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
         }
-        canvas.width = 0;
-        canvas.height = 0;
+        page.cleanup();
       }
 
-      if (!needsOcr) nativeTextPages += 1;
-      pages[pageNumber - 1] = "PAGE " + pageNumber + " [" + method
-        + (needsOcr ? "; OCR confidence " + confidence + "%; original embedded text quality " + nativeQuality.score : "; embedded text quality " + nativeQuality.score)
-        + "]\n" + (pageText || "[No text detected.]");
-      page.cleanup();
-    }));
+      const overallAfter = Math.round((pageNumber / Math.max(1, pdf.numPages)) * 100);
+      onProgress?.("PDF pages processed " + pageNumber + "/" + pdf.numPages + " · overall " + overallAfter
+        + "% · " + nativeTextPages + " searchable · " + scannedPages + " scanned · " + ocrPages + " OCR completed");
+    }
+  } finally {
+    try { await pdf.cleanup(); } catch { /* The page loop already released its resources. */ }
   }
-  onProgress?.("Read " + pdf.numPages + " PDF pages · " + nativeTextPages + " searchable · " + scannedPages + " scanned · " + ocrPages + " OCR completed.");
-  try { await pdf.cleanup(); } catch { /* PDF text is already extracted. */ }
+
   return {
     name: "",
     content: pages.join("\n\n"),
@@ -438,8 +459,8 @@ async function extractDocument(
   else if (ext === "docx") result = await extractOffice(blob, "DOCX", ensureOcrWorker, includeVisual, onProgress);
   else if (ext === "pptx") result = await extractOffice(blob, "PPTX", ensureOcrWorker, includeVisual, onProgress);
   else if (["xls", "xlsx"].includes(ext)) result = await extractSpreadsheet(blob);
-  else if (["txt", "md", "csv"].includes(ext)) result = await extractTextFile(blob);
-  else if (["jpg", "jpeg", "png", "webp", "bmp"].includes(ext)) result = await extractImage(name, blob, ensureOcrWorker, includeVisual, onProgress);
+  else if (["txt", "md", "csv", "vcf", "json", "xml", "html", "htm", "eml"].includes(ext)) result = await extractTextFile(blob);
+  else if (["jpg", "jpeg", "png", "webp", "bmp", "heic"].includes(ext)) result = await extractImage(name, blob, ensureOcrWorker, includeVisual, onProgress);
   else if (ext === "doc") {
     throw new Error("Legacy .doc extraction is not enabled. Save it as .docx or PDF and add that copy.");
   } else {
@@ -448,14 +469,58 @@ async function extractDocument(
   return { ...result, name };
 }
 
-export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", onNotice }: Props) {
+// Reuse the same local PDF / Office / spreadsheet / Tesseract extraction
+// engine for every document and image in an exported WhatsApp ZIP.
+export async function extractWhatsAppAttachmentFiles(
+  files: File[],
+  onProgress: (message: string) => void = () => {}
+): Promise<WhatsAppAttachmentExtraction[]> {
+  const worker = makeLazyOcrWorker(
+    DEFAULT_OCR_LANGUAGES,
+    onProgress,
+    error => onProgress("OCR worker warning: " + (error instanceof Error ? error.message : String(error)))
+  );
+  const results: WhatsAppAttachmentExtraction[] = [];
+  try {
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      const extension = extensionOf(file.name);
+      if (/^(mp3|m4a|aac|ogg|opus|amr|wav|mp4|mov|3gp|mkv|webm)$/i.test(extension)) {
+        results.push({
+          name: file.name, kind: "Audio / video", pages: 0, ocrPages: 0, content: "",
+          error: "Original media is preserved. Automatic speech transcription is not enabled in this offline importer."
+        });
+        onProgress("Preserved media " + (index + 1) + "/" + files.length + " · " + file.name);
+        continue;
+      }
+      onProgress("Extracting attachment " + (index + 1) + "/" + files.length + " · " + file.name);
+      try {
+        const source = await extractDocument(file.name, file, worker.get, false, onProgress);
+        results.push({
+          name: source.name, kind: source.kind, pages: source.pages || 0,
+          ocrPages: source.ocrPages || 0, content: source.content || ""
+        });
+      } catch (error) {
+        results.push({
+          name: file.name, kind: "Not extracted", pages: 0, ocrPages: 0,
+          content: "", error: error instanceof Error ? error.message : String(error)
+        });
+      }
+    }
+  } finally {
+    await worker.terminate();
+  }
+  return results;
+}
+
+export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", pairingBusy = false, onPairWithWindows, onNotice }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [agents, setAgents] = useState<AiAgent[]>(loadAgentSettings);
   const [ocrLanguages, setOcrLanguages] = useState(() => {
     try { return localStorage.getItem("axivestra.documentAgent.ocrLanguages") || DEFAULT_OCR_LANGUAGES; }
     catch { return DEFAULT_OCR_LANGUAGES; }
   });
-  const [visualReview, setVisualReview] = useState(true);
+  const [visualReview, setVisualReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [runLabel, setRunLabel] = useState("");
@@ -473,12 +538,13 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
   const androidVisionPairingRequired = useMemo(() => {
     if (Capacitor.getPlatform() !== "android" || (companionHost.trim() && companionToken.trim())) return false;
     return agents.some(agent => {
+      if (agent.role === VISUAL_AGENT_ROLE && !visualReview) return false;
       try {
         const host = new URL(agent.endpoint).hostname.toLowerCase();
         return ["127.0.0.1", "localhost", "[::1]"].includes(host);
       } catch { return false; }
     });
-  }, [agents, companionHost, companionToken]);
+  }, [agents, companionHost, companionToken, visualReview]);
 
   const toggleAll = () => setSelectedIds(allSelected ? [] : documents.map(document => document.id));
   const toggleOne = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
@@ -678,6 +744,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       const useDesktopIpc = !usePairedPc && typeof desktopApi?.runDocumentAgent === "function";
       const androidLoopbackMisconfigured = Capacitor.getPlatform() === "android" && !usePairedPc
         && selectedAgents.some(agent => {
+          if (agent.role === VISUAL_AGENT_ROLE && !visualReview) return false;
           try { return agent.provider === "ollama" && ["127.0.0.1", "localhost", "[::1]"].includes(new URL(agent.endpoint).hostname.toLowerCase()); }
           catch { return false; }
         });
@@ -945,15 +1012,18 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         <span className="document-agent-file-name"><strong>{item.name}</strong><small>{item.category} · {formatBytes(item.sizeBytes)}{item.property ? " · " + item.property : ""}</small></span>
       </label>)}
     </div> : <p className="document-agent-empty">Add documents above to activate source selection and analysis.</p>}
-    {androidVisionPairingRequired && <div className="document-agent-connection-warning" role="status">
-      <ShieldCheck size={17}/>
-      <span><strong>Windows vision companion is not connected</strong>
-        <small>This Android device cannot reach Ollama at 127.0.0.1:11434 on your PC. Fast local OCR still works, but AI deep review (including text specialists) is unavailable until the authenticated Windows companion is paired or a reachable private-network/HTTPS model endpoint is configured. Use the fast local synopsis in the meantime.</small>
+    {androidVisionPairingRequired && <div className="document-agent-optional-note" role="status">
+      <ShieldCheck size={16}/>
+      <span><strong>Advanced AI review is optional</strong>
+        <small>Upload documents and use “Create combined synopsis · fast” for on-device text extraction and local OCR. It does not require Ollama, a Windows PC or PC sync. Pair a PC or configure a reachable HTTPS/private-network model only when you choose advanced multi-model review.</small>
       </span>
+      {onPairWithWindows && <button type="button" className="secondary-button" disabled={busy || pairingBusy} title={pairingBusy ? "The Windows companion pairing flow is already active." : "Optional: pair with the Windows companion for AI deep review."} onClick={() => { if (!pairingBusy) void onPairWithWindows(); }}>
+        <ShieldCheck size={14}/> {pairingBusy ? "Pairing Windows PC…" : "Optional PC sync"}
+      </button>}
     </div>}
     <label className="document-agent-visual-toggle">
       <input type="checkbox" checked={visualReview} disabled={busy} onChange={event => setVisualReview(event.target.checked)}/>
-      <span><strong>Include AI page-image analysis · ON</strong><small>AI deep review inspects every page in PDFs up to 12 pages; larger PDFs use 12 evenly spaced pages. Selected images are reviewed directly for handwriting, seals, stamps, tables, charts, signatures and layout. This requires the configured vision model. The fast local synopsis remains text/OCR-only.</small></span>
+      <span><strong>Include AI page-image analysis · {visualReview ? "ON" : "OFF"}</strong><small>Optional setting for AI deep review only. When enabled, every page in PDFs up to 12 pages is inspected; larger PDFs use 12 evenly spaced pages. Selected images are sent to the configured vision model for handwriting, seals, stamps, tables, charts, signatures and layout. Local OCR and the fast synopsis remain available without a vision model.</small></span>
     </label>
     <div className="document-agent-actions">
       <button type="button" className="primary-button" disabled={busy || !selectedIds.length} onClick={() => void generateInstantSynopsis()}><Sparkles size={15}/> {busy ? "Reading files…" : "Create combined synopsis · fast"}</button>

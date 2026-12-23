@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } from "./lib/indian-amount.mjs";
 import { downloadIntelligencePdf, downloadIntelligencePptx, downloadExcelWorkbook } from "./lib/report-export.mjs";
 import { parseFollowUps } from "./lib/follow-ups";
+import { assetUnitSummary, parseAssetUnits } from "./lib/asset-units.mjs";
 import AxivestraMagnet from "./AxivestraMagnet";
 import { normalizeSearchText } from "./lib/normalize-search.mjs";
 import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
@@ -147,7 +148,9 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   const statuses = Array.from(new Set(records.map(row => row.status || "Unspecified")));
   const stageCounts = statuses.map(status => ({ status, count: records.filter(row => row.status === status).length })).sort((a,b) => b.count-a.count);
   const coreDataFields: ModuleField[] = [
-    { key: "location", label: "Location / collateral", placeholder: "" },
+    { key: "location", label: "Manual address / jurisdiction", placeholder: "" },
+    { key: "gpsCoordinates", label: "GPS coordinates", placeholder: "" },
+    { key: "assetUnitsSummary", label: "Property / unit schedule", placeholder: "" },
     { key: "value", label: "Value / exposure", placeholder: "" },
     { key: "targetDeadline", label: "Target deadline", placeholder: "" },
     { key: "nextFollowUpDate", label: "Next follow-up", placeholder: "" },
@@ -157,9 +160,13 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   ];
   const dataFields = [...coreDataFields, ...fields.filter(field => !coreDataFields.some(core => core.key === field.key))];
   const getFieldValue = (record: ModuleRecord, key: string) => {
-    const coreValue = key === "location" || key === "value" || key === "targetDeadline" || key === "nextFollowUpDate" || key === "nextAction" || key === "ownershipDetails" || key === "notes"
-      ? String(record[key as keyof ModuleRecord] || "")
-      : String(record.moduleData?.[key] || "");
+    const coreValue = key === "gpsCoordinates"
+      ? [record.moduleData?.__gpsLatitude,record.moduleData?.__gpsLongitude].filter(Boolean).join(", ")
+      : key === "assetUnitsSummary"
+        ? assetUnitSummary(record.moduleData?.__assetUnits || "")
+        : key === "location" || key === "value" || key === "targetDeadline" || key === "nextFollowUpDate" || key === "nextAction" || key === "ownershipDetails" || key === "notes"
+          ? String(record[key as keyof ModuleRecord] || "")
+          : String(record.moduleData?.[key] || "");
     const field = fields.find(item => item.key === key);
     if (field?.type === "contact") return contactsById.get(coreValue)?.name || "";
     if (field?.type === "contacts") return coreValue.split(",").map(id => contactsById.get(id.trim())?.name).filter(Boolean).join(", ");
@@ -469,6 +476,21 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       <div className="ax-hub-record-modal__head"><div><span className="section-kicker">{inspectedRecord.module}</span><h2>{inspectedRecord.title}</h2><p>{inspectedRecord.location||"Location not entered"} · {inspectedRecord.status}</p></div><button type="button" aria-label="Close record details" onClick={()=>setInspectedRecord(null)}>×</button></div>
       <div className="ax-hub-record-modal__grid">{[["Value / exposure",currency(inspectedRecord.value)],["SR / guidance rate",currency(srRateFor(inspectedRecord))],["Market rate",currency(marketRateFor(inspectedRecord))],["Settlement value",currency(settlementValueFor(inspectedRecord))],["Area",inspectedRecord.areaValue?inspectedRecord.areaValue+" "+(inspectedRecord.areaUnit||"sq ft"):"—"],["Primary contact",linkedContacts(inspectedRecord).find(person=>person.id===inspectedRecord.primaryContactId)?.name||inspectedRecord.contact||"—"],["Follow-up contacts",followUpContactIds(inspectedRecord).map(id=>contactsById.get(id)?.name||"").filter(Boolean).join(", ")||"—"],["Primary groups",linkedGroups(inspectedRecord,"primary").join(", ")||"—"],["Follow-up groups",linkedGroups(inspectedRecord,"follow").join(", ")||"—"],["Survey / property ID",inspectedRecord.surveyNumber||"—"],["Ownership / parties",inspectedRecord.ownershipDetails||"—"],["Target deadline",inspectedRecord.targetDeadline||"—"],["Next follow-up",inspectedRecord.nextFollowUpDate?dateLabel(inspectedRecord.nextFollowUpDate):"—"],["Next action",inspectedRecord.nextAction||"—"]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}
       {dataFields.filter(field=>getFieldValue(inspectedRecord,field.key).trim()).map(field=><article key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(inspectedRecord,field.key))}</strong></article>)}</div>
+      {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length>0&&<section className="ax-module-detail-assets">
+        <div className="ax-module-detail-assets__head"><div><strong>Properties & individual units</strong><small>{parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length} separately valued property / unit records</small></div><span>Saved per unit</span></div>
+        {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").map((unit,index)=><article key={unit.id} className="ax-module-detail-asset">
+          <div><span>{String(index+1).padStart(2,"0")}</span><strong>{unit.name||unit.unitNumber||unit.category}</strong><small>{unit.category}{unit.configuration?" · "+unit.configuration:""}{unit.tower?" · "+unit.tower:""}{unit.floor?" · "+unit.floor:""}</small></div>
+          <dl>
+            <dt>Size</dt><dd>{unit.areaValue?unit.areaValue+" "+unit.areaUnit:"—"}{unit.carpetArea?" · Carpet "+unit.carpetArea+" sq ft":""}{unit.plotArea?" · Plot "+unit.plotArea+" "+unit.plotAreaUnit:""}</dd>
+            <dt>Unit address</dt><dd>{unit.address||"—"}</dd>
+            <dt>Unit GPS</dt><dd>{unit.latitude&&unit.longitude?unit.latitude+", "+unit.longitude+(unit.gpsAccuracyMeters?" · ±"+unit.gpsAccuracyMeters+" m":""):"—"}</dd>
+            <dt>SR value</dt><dd>{unit.srValue||"—"}{unit.srRate?" · Rate "+unit.srRate:""}</dd>
+            <dt>Market value</dt><dd>{unit.marketValue||"—"}{unit.marketRate?" · Rate "+unit.marketRate:""}</dd>
+            <dt>Settlement</dt><dd>{unit.settlementValue||"—"}{unit.settlementRate?" · Rate "+unit.settlementRate:""}</dd>
+          </dl>
+          {unit.notes&&<p>{unit.notes}</p>}
+        </article>)}
+      </section>}
       {parseFollowUps(inspectedRecord.moduleData).length>0&&<div className="ax-module-detail-notes"><strong>Follow-up history</strong>{parseFollowUps(inspectedRecord.moduleData).map(entry=><p key={entry.id}>{entry.date}{entry.time?" · "+entry.time:""} · {entry.description} · {entry.status} · {entry.priority}{entry.nextAction?" · Next: "+entry.nextAction:""}</p>)}</div>}
       {inspectedRecord.notes&&<div className="ax-module-detail-notes"><strong>Notes / evidence</strong><p>{inspectedRecord.notes}</p></div>}
       <div className="ax-hub-modal-actions"><button type="button" className="secondary-button" onClick={()=>setInspectedRecord(null)}>Close</button><button type="button" className="primary-button" onClick={()=>{const record=inspectedRecord;if(record){setInspectedRecord(null);onEdit(record);}}}>Edit record</button></div>

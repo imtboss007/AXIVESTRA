@@ -42,251 +42,63 @@ const expectedModules = [
   "Compliance & KYC"
 ];
 
+const expectedWorkspaceCount = 18;
+
 async function openExplorer(page) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
-  if ((page.viewportSize()?.width || 1440) <= 720) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByText("Workspace Explorer", { exact: true }).first().click();
-  await expect(page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" })).toBeVisible();
+  await page.getByRole("tab", { name: "Workspaces" }).click();
+  await expect(page.getByRole("region", { name: "Choose where to work." })).toBeVisible();
 }
 
-test("desktop: all 17 workspaces, detail panels, view controls, filters and orbital motion", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Desktop-only orbital interaction checks.");
+test("desktop: Workspaces is a searchable, domain-filtered directory", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "Desktop workspace browser acceptance.");
   await openExplorer(page);
-  const hub = page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" });
-  await hub.getByRole("button", { name: "Pause rotation" }).click();
-  const nodes = hub.locator("button.ax-orbit-node");
-  await expect(nodes).toHaveCount(17);
-  await expect(hub.locator(".ax-orbit-telemetry")).toBeVisible();
-  await expect(hub.locator(".ax-orbit-telemetry__metric").first()).toContainText("17");
-  await expect(hub.locator(".ax-orbit-constellation")).toBeVisible();
-  await expect(hub.locator(".ax-orbit-atmosphere .ax-orbit-beacon")).toHaveCount(4);
-  await expect(hub.locator(".ax-orbit-ring")).toHaveCount(1);
-  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="outer"]')).toHaveCount(9);
-  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="inner"]')).toHaveCount(8);
-  const stage = hub.locator(".ax-orbit-stage");
-  await expect(stage).toHaveAttribute("data-orbit-dimensionality", "3d");
-  await expect(stage).toHaveCSS("perspective", "1250px");
-  await expect(hub.locator(".ax-orbit-core__sphere")).toHaveCSS("animation-name", "none");
-  await expect(hub.locator(".ax-orbit-ring--outer")).toHaveCSS("transform-style", "preserve-3d");
-  await expect(hub.locator(".ax-orbit-node-slot").nth(2)).toHaveCSS("transform", /matrix3d/);
-  const stageBox = await stage.boundingBox();
-  const nodeBoxes = await nodes.evaluateAll(elements => elements.map(element => {
-    const rect = element.getBoundingClientRect();
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-  }));
-  expect(stageBox).not.toBeNull();
-  for (const rect of nodeBoxes) {
-    expect(rect.left).toBeGreaterThanOrEqual(stageBox!.x - 1);
-    expect(rect.right).toBeLessThanOrEqual(stageBox!.x + stageBox!.width + 1);
-    expect(rect.top).toBeGreaterThanOrEqual(stageBox!.y - 1);
-    expect(rect.bottom).toBeLessThanOrEqual(stageBox!.y + stageBox!.height + 1);
-  }
-  await expect(hub.locator(".ax-orbit-core__sphere")).toHaveCSS("animation-name", "none");
-  await expect(hub.locator(".ax-orbit-core__surface")).toHaveCSS("animation-name", "ax-orbit-core-surface-spin");
-  await stage.evaluate(element => element.scrollIntoView({ block: "center", inline: "center" }));
-  const desktopTarget = await nodes.evaluateAll(elements => {
-    for (const element of elements) {
-      const rect = element.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      if (hit === element || element.contains(hit)) {
-        return { label: element.getAttribute("aria-label"), name: element.querySelector("strong")?.textContent?.trim() };
-      }
-    }
-    return null;
-  });
-  expect(desktopTarget).not.toBeNull();
-  await hub.getByRole("button", { name: desktopTarget!.label! }).click({ force: true });
-  await expect(page.getByRole("heading", { name: desktopTarget!.name!, level: 1 })).toBeVisible();
-  await page.locator(".nav-list").getByRole("button", { name: "Workspace Explorer" }).click();
-  await expect(hub).toBeVisible();
-
-  await hub.getByRole("button", { name: "Grid", exact: true }).click();
-  await expect(hub).toHaveClass(/is-grid-view/);
-  for (const name of expectedModules) {
-    const node = hub.getByRole("button", { name: "Inspect " + name + " details" });
-    await expect(node).toBeVisible();
-    await node.click({ force: true });
-    await expect(node).toHaveAttribute("aria-pressed", "true");
-    await expect(hub.getByRole("region", { name: name + " module details" })).toBeVisible();
-    await hub.getByRole("button", { name: "Close module details" }).click();
-  }
-
-  await hub.getByRole("button", { name: "Orbit", exact: true }).click();
-  await expect(hub).toHaveClass(/is-orbit-view/);
-
-  await hub.getByRole("button", { name: "Resume rotation" }).click();
-  const outerRing = hub.locator(".ax-orbit-ring--outer");
-  await expect(outerRing).toHaveCSS("animation-name", "ax-orbit-node-orbit");
-  await hub.getByRole("button", { name: "Pause rotation" }).click();
-  await expect(hub).toHaveClass(/is-rotation-paused/);
-  await expect(outerRing).toHaveCSS("animation-play-state", "paused");
-  await hub.getByRole("button", { name: "Resume rotation" }).click();
-  await expect(outerRing).toHaveCSS("animation-play-state", "running");
-
-  await expect(hub.locator("svg.ax-orbit-routes path.ax-orbit-spoke").first()).toBeVisible();
-  await expect(hub.locator("svg.ax-orbit-routes path.ax-orbit-route-path").first()).toHaveAttribute("d", /M/);
-
-  const search = hub.getByRole("searchbox", { name: "Search workspaces or groups" });
-  await search.fill("Litigation");
-  await expect(nodes).toHaveCount(1);
-  await expect(hub.getByRole("button", { name: /Open Litigation,/ })).toBeVisible();
-  await search.fill("");
-  await hub.getByRole("button", { name: /Credit\s*&\s*Lending/ }).click();
-  await expect(nodes).toHaveCount(3);
-  await hub.getByRole("button", { name: "All groups" }).click();
-  await expect(nodes).toHaveCount(17);
-
-  await page.getByText("Intelligence Hub", { exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Intelligence Hub" })).toBeVisible();
+  const browser = page.getByRole("region", { name: "Choose where to work." });
+  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(expectedWorkspaceCount);
+  await expect(browser.getByTestId("workspace-browser-Property Sale")).toBeVisible();
+  await browser.getByRole("searchbox", { name: "Search all workspaces" }).fill("litigation");
+  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(1);
+  await expect(browser.getByTestId("workspace-browser-Litigation")).toBeVisible();
+  await browser.getByRole("searchbox", { name: "Search all workspaces" }).fill("");
+  await browser.getByRole("button", { name: /^Real Assets/ }).click();
+  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(3);
+  await browser.getByRole("button", { name: /^All/ }).click();
+  await browser.getByTestId("workspace-browser-Property Sale").click();
+  await expect(page.getByRole("heading", { name: "Property Sale", exact: true, level: 1 })).toBeVisible();
+  await page.locator(".nav-list").getByRole("button", { name: "Asset Intelligence" }).click();
+  await page.getByRole("tab", { name: "Workspaces" }).click();
+  await expect(browser).toBeVisible();
 });
 
-test("mobile: explorer and all workspaces remain usable in responsive layout", async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
-  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile-only responsive checks.");
+
+test("mobile: Workspaces cards and domain filters fit the phone screen", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "Mobile workspace browser acceptance.");
   await page.setViewportSize({ width: 390, height: 844 });
-  const centerForMobileInteraction = async (locator) => locator.evaluate(element => {
-    const header = document.querySelector(".topbar");
-    const dock = document.querySelector(".ax-mobile-dock");
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const dockTop = dock && getComputedStyle(dock).display !== "none"
-      ? dock.getBoundingClientRect().top
-      : window.innerHeight;
-    const safeCenter = (Math.max(12, headerBottom + 14) + Math.min(window.innerHeight - 12, dockTop - 14)) / 2;
-    const rect = element.getBoundingClientRect();
-    const delta = rect.top + rect.height / 2 - safeCenter;
-    // AXIVESTRA intentionally uses smooth document scrolling. Browser acceptance
-    // must position touch targets instantly so the fixed header/dock cannot cover
-    // them while Playwright waits for stability.
-    if (Math.abs(delta) > 1) {
-      window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
-    }
-  });
   await openExplorer(page);
-  const hub = page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" });
-  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(17);
-  await expect(hub.locator(".ax-orbit-telemetry")).toBeVisible();
-  await expect(hub.locator(".ax-orbit-telemetry__metric").first()).toContainText("17");
-  await expect(hub.locator(".ax-orbit-constellation")).toBeVisible();
-  await expect(hub.locator(".ax-orbit-atmosphere .ax-orbit-beacon")).toHaveCount(4);
-  await expect(hub.locator(".ax-orbit-ring")).toHaveCount(1);
-  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="outer"]')).toHaveCount(9);
-  await expect(hub.locator('.ax-orbit-node-slot[data-module-shell="inner"]')).toHaveCount(8);
-  const mobileStage = hub.locator(".ax-orbit-stage");
-  await expect(mobileStage).toHaveAttribute("data-orbit-dimensionality", "3d");
-  await expect(mobileStage).toHaveAttribute("data-mobile-orbit-layout", "staggered-ellipse");
-  await expect(hub.locator(".ax-orbit-core__sphere")).toHaveCSS("animation-name", "none");
-  const mobileOuterRing = hub.locator(".ax-orbit-ring--outer");
-  await expect(hub.locator("button.ax-orbit-node").first()).toHaveCSS("width", "62px");
-  await expect(mobileOuterRing).toHaveCSS("animation-name", "ax-orbit-node-orbit");
-  await expect(mobileOuterRing).toHaveCSS("transform-style", "preserve-3d");
-  await expect(hub.getByRole("button", { name: "Pause rotation" })).toBeVisible();
-  await hub.getByRole("button", { name: "Pause rotation" }).click();
-  await expect(mobileOuterRing).toHaveCSS("animation-play-state", "paused");
-  await hub.getByRole("button", { name: "Resume rotation" }).click();
-  await expect(mobileOuterRing).toHaveCSS("animation-play-state", "running");
-  await expect(hub.locator(".ax-orbit-node-slot").nth(2)).toHaveCSS("transform", /matrix3d/);
-  const mobileStageBox = await mobileStage.boundingBox();
-  const mobileNodeBoxes = await hub.locator("button.ax-orbit-node").evaluateAll(elements => elements.map(element => {
+  const browser = page.getByRole("region", { name: "Choose where to work." });
+  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(expectedWorkspaceCount);
+  const cards = await browser.locator(".ax-workspace-browser__card").evaluateAll(elements => elements.map(element => {
     const rect = element.getBoundingClientRect();
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+    return { width: rect.width, height: rect.height };
   }));
-  expect(mobileStageBox).not.toBeNull();
-  for (const rect of mobileNodeBoxes) {
-    expect(rect.left).toBeGreaterThanOrEqual(mobileStageBox!.x - 1);
-    expect(rect.right).toBeLessThanOrEqual(mobileStageBox!.x + mobileStageBox!.width + 1);
-    expect(rect.top).toBeGreaterThanOrEqual(mobileStageBox!.y - 1);
-    expect(rect.bottom).toBeLessThanOrEqual(mobileStageBox!.y + mobileStageBox!.height + 1);
-  }
-  await expect(hub.locator(".ax-orbit-core__sphere")).toHaveCSS("animation-name", "none");
-  await expect(hub.locator(".ax-orbit-core__surface")).toHaveCSS("animation-name", "ax-orbit-core-surface-spin");
-  await mobileStage.scrollIntoViewIfNeeded();
-  await expect(mobileStage).toBeInViewport();
-  const mobileTarget = await hub.locator("button.ax-orbit-node").evaluateAll(elements => {
-    for (const element of elements) {
-      const rect = element.getBoundingClientRect();
-      const samples = [
-        [rect.left + rect.width / 2, rect.top + rect.height / 2],
-        [rect.left + 6, rect.top + rect.height / 2],
-        [rect.right - 6, rect.top + rect.height / 2],
-        [rect.left + rect.width / 2, rect.top + 6],
-        [rect.left + rect.width / 2, rect.bottom - 6],
-      ];
-      for (const [x, y] of samples) {
-        const hit = document.elementFromPoint(x, y);
-        const actualCard = hit instanceof Element ? hit.closest("button.ax-orbit-node") : null;
-        if (actualCard) {
-          return { label: actualCard.getAttribute("aria-label"), name: actualCard.querySelector("strong")?.textContent?.trim() };
-        }
-      }
-    }
-    return null;
-  });
-  if (!mobileTarget) {
-    const diagnostics = await hub.locator("button.ax-orbit-node").evaluateAll(elements => elements.slice(0, 8).map(element => {
-      const rect = element.getBoundingClientRect();
-      const samples = [
-        [rect.left + rect.width / 2, rect.top + rect.height / 2],
-        [rect.left + 6, rect.top + rect.height / 2],
-        [rect.right - 6, rect.top + rect.height / 2],
-        [rect.left + rect.width / 2, rect.top + 6],
-        [rect.left + rect.width / 2, rect.bottom - 6],
-      ];
-      return {
-        label: element.getAttribute("aria-label"),
-        rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-        pointerEvents: getComputedStyle(element).pointerEvents,
-        zIndex: getComputedStyle(element).zIndex,
-        hits: samples.map(([x, y]) => {
-          const hit = document.elementFromPoint(x, y);
-          return {
-            x, y,
-            tag: hit?.tagName || null,
-            className: typeof hit?.className === "string" ? hit.className : "",
-            label: hit?.getAttribute?.("aria-label") || null,
-          };
-        }),
-      };
-    }));
-    console.log("[AXIVESTRA MOBILE ORBIT HIT TEST]", JSON.stringify(diagnostics));
-  }
-  expect(mobileTarget).not.toBeNull();
-  await hub.getByRole("button", { name: mobileTarget!.label! }).click({ force: true });
-  await expect(page.getByRole("heading", { name: mobileTarget!.name!, level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByText("Workspace Explorer", { exact: true }).first().click();
-  await expect(hub).toBeVisible();
-  await hub.getByRole("button", { name: "Grid", exact: true }).click();
-  await expect(hub).toHaveClass(/is-grid-view/);
-  for (const name of expectedModules) {
-    const node = hub.getByRole("button", { name: "Inspect " + name + " details" });
-    await expect(node).toBeVisible();
-    await centerForMobileInteraction(node);
-    await node.tap();
-    await expect(node).toHaveAttribute("aria-pressed", "true");
-    await expect(hub.getByRole("region", { name: name + " module details" })).toBeVisible();
-    await hub.getByRole("button", { name: "Close module details" }).click();
-  }
-  const search = hub.getByRole("searchbox", { name: "Search workspaces or groups" });
-  await search.fill("Litigation");
-  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(1);
-  await search.fill("");
-  await hub.getByRole("button", { name: "Credit & Lending", exact: false }).click();
-  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(3);
-  await hub.getByRole("button", { name: "All groups" }).click();
-  await expect(hub.locator("button.ax-orbit-node")).toHaveCount(17);
-  const horizontalOverflow = await page.evaluate(() =>
-    Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth
-  );
-  expect(horizontalOverflow).toBeLessThanOrEqual(1);
+  expect(cards.every(card => card.width >= 130 && card.height >= 44)).toBeTruthy();
+  await browser.getByRole("button", { name: /^Real Assets/ }).tap();
+  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(3);
+  await browser.getByTestId("workspace-browser-Agricultural Land").tap();
+  await expect(page.getByRole("heading", { name: "Agricultural Land", exact: true, level: 1 })).toBeVisible();
+  const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
 });
+
 
 test("desktop: all primary workspaces are reachable from navigation", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "Primary route sweep runs on desktop only.");
   await page.goto("/");
+  await page.locator(".ax-sidebar-modules > summary").click();
   const nav = page.locator(".nav-list");
   const routes = [
-    "Asset Intelligence", "Workspace Explorer", "Intelligence Hub", "AXIVESTRA Shift",
+    "Asset Intelligence", "AXIVESTRA Shift",
     "All Properties", "Contacts", "Follow-up Registry", "Client & Deal Hub",
     "Financials", "Documents", "Schedule & Tasks", "Risk & Compliance",
     "Approvals", "WhatsApp Automation"
@@ -299,6 +111,12 @@ test("desktop: all primary workspaces are reachable from navigation", async ({ p
     await expect(page.getByRole("heading", { name: expectedHeading }).first()).toBeVisible();
     await expect(nav.getByRole("button", { name: new RegExp("^" + route) })).toHaveClass(/active/);
   }
+  await nav.getByRole("button", { name: "Asset Intelligence" }).click();
+  await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Workspaces" }).click();
+  await expect(page.getByRole("heading", { name: "Choose where to work." })).toBeVisible();
+  await page.getByRole("tab", { name: "Insights" }).click();
+  await expect(page.getByRole("heading", { name: "Search your records." })).toBeVisible();
 });
 
 
@@ -332,7 +150,7 @@ test("mobile navigation exposes drawer state and restores focus on close",async(
   await expect(toggle).toBeFocused();
 });
 
-test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch-sized",async({page},testInfo)=>{
+test("mobile: all 18 domain workspaces remain reachable, overflow-free and touch-sized",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="mobile-chromium","Mobile domain-route acceptance.");
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
@@ -355,7 +173,8 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
     {name:"Litigation",directory:true},
     {name:"Fund & Portfolio Management",directory:true},
     {name:"Investor Relations",directory:true},
-    {name:"Compliance & KYC",directory:true}
+    {name:"Compliance & KYC",directory:true},
+    {name:"WhatsApp Import Register",directory:true}
   ];
   const sidebar=page.locator(".sidebar");
   const overflow=async()=>page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
@@ -367,6 +186,7 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   };
 
   await openMenu();
+  await page.locator(".ax-sidebar-modules > summary").click();
   const menuButton=page.getByRole("button",{name:"Open menu"});
   const menuHeight=await menuButton.evaluate(el=>el.getBoundingClientRect().height);
   expect(menuHeight).toBeGreaterThanOrEqual(44);
@@ -394,7 +214,12 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   await page.setViewportSize({width:360,height:800});
   for(const name of ["Property Sale","Financials","Documents","Risk & Compliance","Property Sharing"]){
     await openMenu();
-    const target=["Financials","Documents","Risk & Compliance"].includes(name)
+    const isDirectoryRoute=!["Financials","Documents","Risk & Compliance"].includes(name);
+    if(isDirectoryRoute){
+      const moduleDirectory=page.locator(".ax-sidebar-modules");
+      if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
+    }
+    const target=!isDirectoryRoute
       ? page.locator(".nav-list").getByRole("button",{name,exact:true})
       : page.getByTestId("module-directory-"+(name==="Property Sharing"?"Sharing Property":name));
     await target.click();
@@ -404,17 +229,24 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
   }
 });
 
-test("desktop: Explorer quick links open the linked operational views", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-chromium", "Explorer shortcut checks run on desktop only.");
-  await openExplorer(page);
-  let hub = page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" });
-  await hub.getByRole("button", { name: "AXIVESTRA Shift", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "AXIVESTRA Shift" })).toBeVisible();
-  await page.locator(".nav-list").getByRole("button", { name: "Workspace Explorer" }).click();
-  hub = page.getByRole("region", { name: "AXIVESTRA orbital workspace navigation" });
-  await hub.getByRole("button", { name: "Open all records" }).click();
-  await expect(page.getByRole("heading", { name: "All Properties", level: 1 })).toBeVisible();
+test("desktop: Workspaces and Insights stay inside Asset Intelligence", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "Asset Intelligence subview navigation acceptance.");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
+  const nav = page.locator(".nav-list");
+  await expect(nav.getByRole("button", { name: "Workspace Explorer" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Intelligence Hub" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Workspaces" }).click();
+  await page.getByRole("region", { name: "Choose where to work." }).getByTestId("workspace-browser-Property Sale").click();
+  await expect(page.getByRole("heading", { name: "Property Sale", exact: true, level: 1 })).toBeVisible();
+  await nav.getByRole("button", { name: "Asset Intelligence" }).click();
+  await page.getByRole("tab", { name: "Insights" }).click();
+  await expect(page.getByRole("heading", { name: "Search your records." })).toBeVisible();
+  const advanced = page.locator(".ax-intelligence-advanced-tools");
+  await expect(advanced).toBeVisible();
+  await expect(advanced).not.toHaveAttribute("open", "");
 });
+
 
 
 
@@ -480,6 +312,16 @@ test("desktop and mobile: all report views independently include or omit contact
   await page.goto("/");
   const mobile = (page.viewportSize()?.width || 1440) <= 720;
   const openSection = async (name: string) => {
+    if (name === "Intelligence Hub") {
+      if (mobile) {
+        const sidebar = page.locator(".sidebar");
+        if (await sidebar.evaluate(el=>el.classList.contains("sidebar-open"))) {
+          await page.getByRole("button", { name: "Close menu" }).click();
+        }
+      }
+      await page.getByRole("tab", { name: "Insights" }).click();
+      return;
+    }
     if (mobile) await page.getByRole("button", { name: "Open menu" }).click();
     await page.locator(".nav-list").getByRole("button", { name: new RegExp("^" + name) }).click();
   };
@@ -518,8 +360,10 @@ test("desktop and mobile: all report views independently include or omit contact
     }
   };
   const pdfText = async (label: string) => {
+    const button = page.getByRole("button", { name: label, exact: true });
+    if ((page.viewportSize()?.width || 1440) <= 720) await centerForMobileInteraction(button);
     const pending = page.waitForEvent("download");
-    await page.getByRole("button", { name: label, exact: true }).click();
+    await button.click();
     const download = await pending;
     expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
     const file = await download.path();
@@ -532,8 +376,10 @@ test("desktop and mobile: all report views independently include or omit contact
     }
   };
   const pptxText = async (label: string) => {
+    const button = page.getByRole("button", { name: label, exact: true });
+    if ((page.viewportSize()?.width || 1440) <= 720) await centerForMobileInteraction(button);
     const pending = page.waitForEvent("download");
-    await page.getByRole("button", { name: label, exact: true }).click();
+    await button.click();
     const download = await pending;
     expect(download.suggestedFilename()).toMatch(/\.pptx$/i);
     const file = await download.path();
@@ -548,8 +394,9 @@ test("desktop and mobile: all report views independently include or omit contact
 
   const hubOptions = ["Include primary names", "Include follow-up names", "Include primary groups", "Include follow-up groups"];
   await openSection("Intelligence Hub");
-  await expect(page.getByRole("heading", { name: "Intelligence Hub" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Search your records." })).toBeVisible();
   await expect(page.locator(".ax-hub-export-summary strong")).toContainText("1 matching records");
+  await page.locator(".ax-hub-report-options > summary").click();
   await assertFourOptions(hubOptions);
   expectIncluded(await pdfText("Download PDF"));
   await setFourOptions(hubOptions, false);
@@ -627,9 +474,29 @@ test("desktop and mobile: every module formats crores and opens table details, h
   const mobile=(page.viewportSize()?.width||1440)<=720;
   test.setTimeout(240_000);
   const openSection=async(name:string)=>{
-    if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
-    if(expectedModules.includes(name)) await page.getByTestId("module-directory-"+name).click();
-    else await page.locator(".nav-list").getByRole("button",{name:new RegExp("^"+name)}).click();
+    if(name==="Intelligence Hub"){
+      if(mobile){
+        const sidebar=page.locator(".sidebar");
+        if(await sidebar.evaluate(element=>element.classList.contains("sidebar-open"))){
+          await page.getByRole("button",{name:"Close menu"}).click();
+        }
+        await page.locator(".ax-mobile-dock").getByRole("button",{name:"Home"}).click();
+      }else{
+        await page.locator(".nav-list").getByRole("button",{name:"Asset Intelligence",exact:true}).click();
+      }
+      await page.getByRole("tab",{name:"Insights"}).click();
+      return;
+    }
+    if(mobile && !(await page.locator(".sidebar").evaluate(element=>element.classList.contains("sidebar-open")))){
+      await page.getByRole("button",{name:"Open menu"}).click();
+    }
+    if(expectedModules.includes(name)){
+      const moduleDirectory=page.locator(".ax-sidebar-modules");
+      if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
+      await page.getByTestId("module-directory-"+name).click();
+    }else{
+      await page.locator(".nav-list").getByRole("button",{name:new RegExp("^"+name)}).click();
+    }
   };
   for(const module of expectedModules){
     await openSection(module);
@@ -705,6 +572,7 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await openSection("Intelligence Hub");
   const dateButton=page.getByTestId("hub-date-open-qa-module-1");
   await expect(dateButton).toBeVisible();
+  if(mobile) await centerForMobileInteraction(dateButton);
   await dateButton.click();
   const hubDialog=page.getByRole("dialog",{name:"Record details: QA Property Sale record"});
   await expect(hubDialog).toBeVisible();
@@ -724,6 +592,7 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(hubDialog).toContainText("2026-11-15");
   await expect(hubDialog).toContainText("11:15");
   await hubDialog.getByRole("button",{name:"Close record details"}).click();
+  await page.getByRole("button",{name:"Show filters"}).click();
   await expect(page.getByText("Area / size range")).toBeVisible();
   await expect(page.getByText("SR / guidance rate")).toBeVisible();
   await expect(page.getByText("Market value / rate")).toBeVisible();
@@ -796,6 +665,8 @@ test("desktop and mobile: Property Sharing is a dedicated first-class ownership 
   await page.goto("/");
   const mobile=(page.viewportSize()?.width||1440)<=720;
   if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
+  const moduleDirectory=page.locator(".ax-sidebar-modules");
+  if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
   await expect(page.locator(".nav-list").getByRole("button",{name:"Property Sharing",exact:true})).toHaveCount(0);
   await page.getByTestId("module-directory-Sharing Property").click();
   await expect(page.getByRole("heading",{name:"Property Sharing",level:1})).toBeVisible();
@@ -907,6 +778,8 @@ test("desktop and mobile: JSON import merges a legacy module record and persists
   };
   const openHousingLoan=async()=>{
     if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+    const moduleDirectory=page.locator(".ax-sidebar-modules");
+    if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
     await page.getByTestId("module-directory-Housing Loan").click();
   };
   await openSettings();

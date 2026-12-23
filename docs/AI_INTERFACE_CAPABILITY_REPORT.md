@@ -47,3 +47,14 @@
 10. Redact credentials and minimise any stored conversation/tool traces.
 
 No AI provider, model, key or paid service was enabled in this increment.
+
+
+## Additional source candidates — 18 December 2026
+
+- **OpenUI** (MIT; `thesysdev/openui`): a streaming-first, framework-agnostic generative-UI language and renderers. It is a UI protocol/runtime candidate, not an agent security gateway. Not integrated because AXIVESTRA lacks an approved general-purpose LLM gateway, typed allow-listed tool layer, tenant/RBAC re-authorisation, idempotency, human approval and audit for AI-originated writes.
+- **Magnitude** (Apache-2.0; `magnitudedev/magnitude`): desktop local inference that uses GPU, RAM and SSD across supported PCs/Macs. It may be evaluated as an optional Windows-side inference engine alongside or instead of Ollama only after testing the model, machine hardware, companion endpoint and Windows/Android network path. It is not a mobile Android engine; no runtime/model was installed.
+- **Orca** (MIT; `stablyai/orca`): developer-side coordinator and parallel worker fleet that uses the user's existing coding-agent CLIs and local/remote machines. It is not a model or inference provider and was not launched from this environment.
+- **Awesome Design.md** is already registered as a reference collection; no duplicate integration.
+- **Strata** at the supplied URL was not found; no alternate was guessed.
+
+No model provider, API key, paid service, inference runtime or customer-facing generated interface was enabled.

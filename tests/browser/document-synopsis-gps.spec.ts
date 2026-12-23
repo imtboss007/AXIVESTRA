@@ -17,6 +17,8 @@ async function openSharedModuleRecord(page, mobile, moduleName = "Sharing Proper
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open menu" }).click();
   }
+  const moduleDirectory = page.locator(".ax-sidebar-modules");
+  if (!(await moduleDirectory.evaluate(element => element.open))) await moduleDirectory.locator(":scope > summary").click();
   const modules = page.getByRole("navigation", { name: "Asset workspaces" });
   await expect(modules.getByRole("button", { name: moduleName })).toBeVisible();
   await modules.getByRole("button", { name: moduleName }).click();
@@ -41,11 +43,11 @@ for (const mobile of [false, true]) {
     test.skip(testInfo.project.name !== (mobile ? "mobile-chromium" : "desktop-chromium"), "Run in the matching browser project.");
     const dialog = await openSharedModuleRecord(page, mobile);
     await expect(dialog.getByTestId("module-gps-capture")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Capture GPS location" })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Open map & choose address" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Open map & choose address" }).click();
+    await expect(dialog.getByRole("button", { name: "Use current GPS" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Choose on map" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Choose on map" }).click();
     await expect(dialog.locator(".ax-record-map")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Use my location" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Precise GPS" })).toBeVisible();
     await dialog.getByRole("button", { name: "Close map" }).first().click();
   });
 

@@ -40,8 +40,11 @@ assert.match(css, /env\(safe-area-inset-bottom/, "Mobile spacing must account fo
 
 
 
-assert.match(app, /import AxivestraOrbitalHub from "\.\/AxivestraOrbitalHub"/, "The existing application must load the orbital workspace component.");
-assert.match(app, /<AxivestraOrbitalHub[\s\S]*?onOpen=\{name => go\(name\)\}/, "The orbital nodes must open the existing workspace navigation.");
+assert.doesNotMatch(app, /import AxivestraOrbitalHub from "\.\/AxivestraOrbitalHub"|<AxivestraOrbitalHub/, "The legacy orbital navigator must not be mounted in the simplified user-facing application.");
+assert.match(app, /className="ax-workspace-browser"/, "The user-facing Workspace view must use the simple workspace browser.");
+assert.match(app, /className="ax-workspace-browser__grid"/, "The workspace browser must present a responsive card grid.");
+assert.match(app, /workspaceExplorerFilteredModules\.map/, "Every workspace card must come from the actual filtered module list.");
+assert.match(css, /\.ax-workspace-browser__card/, "Workspace cards must have a dedicated visual and interaction system.");
 assert.match(orbit, /aria-label="AXIVESTRA orbital workspace navigation"/, "The orbital navigation must have an accessible landmark.");
 assert.match(orbit, /const filtered = items[\s\S]*?\.map\(\(item, sourceIndex\)/, "The orbital navigation must filter and map the supplied workspaces.");
 assert.match(orbit, /setInspectedModule\(item\.name\)/, "Selecting a module node must open its in-command-centre detail panel.");
@@ -83,15 +86,15 @@ assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.ax-orb
 assert.match(app, /name: "Overview", label: "Asset Intelligence"/, "The Asset Intelligence dashboard must have an explicit primary navigation label.");
 assert.match(app, /navigation\.map\(\(\{ name, label, icon: Icon \}\) =>/, "The navigation must display the dashboard label while preserving its internal route ID.");
 assert.match(app, /active === "Overview" \? "Asset Intelligence" : active/, "The dashboard breadcrumb must be explicit.");
-assert.match(app, /ASSET INTELLIGENCE DASHBOARD/, "The overview page must be identified as the Asset Intelligence dashboard.");
+assert.match(app, /ASSET INTELLIGENCE/, "The overview page must be identified as Asset Intelligence.");
 assert.match(app, /active === "Overview" && !rangeSearch[\s\S]*?<PortfolioAnalytics/, "Asset Intelligence must have its own analytics dashboard, separate from Workspace Explorer.");
 assert.match(analytics, /Recorded amounts[\s\S]*?Pipeline health[\s\S]*?Cashflow/, "The Asset Intelligence dashboard must expose portfolio, pipeline and cashflow analysis.");
-assert.match(app, /The orbital map is a visual workspace navigator[\s\S]*?records, analytics, relationships and decisions live in the operating modules and intelligence workspace/, "Workspace Explorer must remain separate from the Asset Intelligence dashboard.");
+assert.match(app, /className="ax-workspace-browser"[\s\S]*?Choose where to work/, "Workspace selection must be a clear, non-orbital page inside Asset Intelligence.");
 
 console.log("AXIVESTRA visual-system contract passed.");
 
 
-assert.match(app, /name: "Intelligence Hub"/, "The Intelligence Hub must be present in primary navigation.");
+assert.match(app, /className="ax-asset-intelligence-tabs"[\s\S]*?role="tab"[\s\S]*?Insights/, "Insights must be a tab inside the Asset Intelligence area, not another primary navigation destination.");
 assert.match(app, /name: "AXIVESTRA Shift"/, "AXIVESTRA Shift must be present in primary navigation.");
 assert.match(app, /loadDeviceSyncBaseline\(/, "Device sync baselines must load from IndexedDB.");
 assert.match(app, /saveDeviceSyncBaseline\(/, "Device sync baselines must be saved outside localStorage.");
@@ -206,43 +209,28 @@ assert.ok(css.includes(".ax-orbit-hub.is-grid-view .ax-orbit-core { display: non
 assert.ok(css.includes("@media (max-width: 720px)") && css.includes(".ax-orbit-hub.is-grid-view .ax-orbit-nodes { grid-template-columns: repeat(2"), "Grid view must remain responsive on mobile.");
 
 
-assert.match(orbit, /type ModuleDetail =/, "The orbital detail panel must use a typed module-detail contract.");
-assert.match(orbit, /details: ModuleDetail\[\]/, "The orbital hub must receive actual module detail data.");
-assert.match(app, /details=\{modules\.map\(module => \{/, "The application must supply detail data for every existing module.");
-assert.match(app, /fields: \(moduleFields\[module\.name\] \|\| \[\]\)\.map/, "Module subcategories must come from the configured module field definitions.");
-assert.match(app, /records: moduleRecords\.map\(record =>/, "The detail panel must be backed by the saved records for each module.");
-assert.match(app, /contacts: contacts\.filter\(contact => linkedContactIds\.has\(contact\.id\)\)/, "Contact relationships must use the saved contact links.");
-assert.match(app, /tasks: tasks\.filter\(task =>/, "The module panel must connect its saved schedule tasks.");
-assert.match(app, /financials: financials\.filter\(entry => recordIds\.has\(entry\.propertyId\)\)/, "Financial activity must be linked by the source record ID.");
-assert.match(app, /risks: riskRecords\.filter\(risk => Boolean\(risk\.propertyId && recordIds\.has\(risk\.propertyId\)\)\)/, "Risk items must be linked by the source record ID.");
-assert.match(app, /approvals: approvalRequests\.filter\(approval => Boolean\(approval\.propertyId && recordIds\.has\(approval\.propertyId\)\)\)/, "Approval items must be linked by the source record ID.");
-assert.match(orbit, /documents: \{ id: string; name: string; category: string; expiresOn: string; sizeBytes: number \}\[\]/, "The module detail contract must include linked documents and evidence files.");
-assert.match(app, /documents: documents\.filter\(document => recordIds\.has\(document\.propertyId\)\)/, "Documents must be linked to the module panel by persisted source record ID.");
-assert.match(orbit, /Documents & files/, "The module detail panel must show the linked document/evidence section.");
-assert.match(orbit, /onOpen\("Documents"\)/, "The linked evidence section must navigate to the document vault.");
-assert.match(orbit, /inspectedDetail\.documents\.length/, "The module panel must show the saved linked document count.");
-assert.match(orbit, /RELATIONSHIP GRAPH/, "The module panel must expose linked contacts.");
-assert.match(orbit, /Subcategories & fields/, "The module panel must expose its configured subcategories.");
-assert.match(orbit, /Recent workflow activity/, "The module panel must preview linked workflow activity.");
-assert.match(orbit, /inspectedDetail\.financials\.slice/, "The module panel must preview saved financial entries.");
-assert.match(orbit, /inspectedDetail\.risks\.slice/, "The module panel must preview saved risk items.");
-assert.match(orbit, /inspectedDetail\.approvals\.slice/, "The module panel must preview saved approval items.");
-assert.match(orbit, /target:"Schedule & Tasks"/, "The module panel must link to the schedule workflow.");
-assert.match(orbit, /target:"Financials"/, "The module panel must link to the financial workflow.");
-assert.match(orbit, /target:"Risk & Compliance"/, "The module panel must link to risk management.");
-assert.match(orbit, /target:"Approvals"/, "The module panel must link to approvals.");
-assert.match(orbit, /onClick=\{\(\) => onOpen\(workflow\.target\)\}/, "Connected workflow actions must route through the existing navigation callback.");
-assert.match(css, /\.ax-orbit-detail__body/, "The module detail panel must have a responsive two-column layout.");
-assert.match(css, /@media\s*\(max-width:\s*600px\)[\s\S]*?\.ax-orbit-detail__side/, "The module detail panel must adapt to mobile.");
+assert.match(app, /<ModuleWorkbench[\s\S]*?records=\{filteredProperties\.filter\(record=>active==="All Properties"\|\|record\.module===active\)\}/, "Selecting a workspace must open the real record workbench with its saved records.");
+assert.match(app, /fields=\{active==="All Properties" \? \[\] : moduleFieldsFor\(active\)\}/, "Each module workbench must receive its own configured field definitions.");
+assert.match(app, /contacts=\{contacts\}[\s\S]*?groups=\{savedWhatsAppGroups\}[\s\S]*?documents=\{documents\}[\s\S]*?tasks=\{tasks\}[\s\S]*?financials=\{financials\}[\s\S]*?risks=\{riskRecords\}[\s\S]*?approvals=\{approvalRequests\}/, "The record workbench must receive its linked contacts, groups, documents, tasks, finances, risks and approvals.");
+assert.match(mw, /const coreDataFields: ModuleField\[\] = \[/, "Every module detail must use the shared core data field register.");
+assert.match(mw, /key: "location", label: "Manual address \/ jurisdiction"/, "Every module detail must expose the separately saved manual address.");
+assert.match(mw, /key: "gpsCoordinates", label: "GPS coordinates"/, "Every module detail must expose optional GPS coordinates.");
+assert.match(mw, /record\.moduleData\?\.__gpsLatitude,record\.moduleData\?\.__gpsLongitude/, "GPS detail must render the saved latitude and longitude values.");
+assert.match(mw, /documents\.filter\(document => recordIds\.has\(document\.propertyId\)\)|documents\.filter/, "The module workbench must retain linked documents.");
+assert.match(mw, /financials\.filter/, "The module workbench must retain linked financial activity.");
+assert.match(mw, /risks\.filter/, "The module workbench must retain linked risk records.");
+assert.match(mw, /approvals\.filter/, "The module workbench must retain linked approval records.");
+assert.match(css, /\.ax-workspace-browser__card/, "Module navigation must use the new responsive card layout rather than the orbital side panel.");
+assert.match(css, /@media\(max-width:720px\)[\s\S]*?\.ax-workspace-browser__grid\{grid-template-columns:repeat\(2/, "The workspace browser must remain a two-column mobile layout.");
 
-assert.match(app, /name: "Workspace Explorer"/, "The orbital navigator must have a dedicated Workspace Explorer route.");
-const explorerStart = app.indexOf('active === "Workspace Explorer" && <>');
-assert.ok(explorerStart >= 0 && app.indexOf("<AxivestraOrbitalHub", explorerStart) > explorerStart, "The orbital navigator must be mounted only by the Workspace Explorer route.");
+const explorerStart = app.indexOf('active === "Workspace Explorer" && <section className="ax-workspace-browser"');
+assert.ok(explorerStart >= 0 && app.indexOf('className="ax-workspace-browser__grid"', explorerStart) > explorerStart, "The Workspaces tab must render the searchable responsive card directory.");
 const overviewStart = app.indexOf('{active === "Overview" && !rangeSearch && <>');
 const intelligenceStart = app.indexOf('{active === "Intelligence Hub" && <section', overviewStart);
-assert.ok(overviewStart >= 0 && intelligenceStart > overviewStart, "The primary Asset Intelligence Overview route must be present.");
-assert.doesNotMatch(app.slice(overviewStart, intelligenceStart), /<AxivestraOrbitalHub/, "The orbital navigator must not displace the primary product overview.");
-assert.match(app, /ASSET INTELLIGENCE DASHBOARD/, "The default landing page must identify the Asset Intelligence dashboard.");
+assert.ok(overviewStart >= 0 && intelligenceStart > overviewStart, "The primary Asset Intelligence Overview and Insights subview must remain available.");
+assert.doesNotMatch(app.slice(overviewStart, intelligenceStart), /<AxivestraOrbitalHub/, "The old orbital navigator must not displace the primary product overview.");
+assert.match(app, /ASSET INTELLIGENCE/, "The default landing page must identify the Asset Intelligence area.");
+assert.match(app, /className="ax-asset-intelligence-tabs"[\s\S]*?Overview[\s\S]*?Workspaces[\s\S]*?Insights/, "Users must navigate the three simple views within one Asset Intelligence area.");
 assert.match(app, /RECORDED VALUE \/ EXPOSURE/, "Mixed module amounts must be labelled as recorded value/exposure.");
 assert.match(analytics, /Recorded value \/ exposure by workspace/, "Cross-module amount charts must not call mixed amounts asset allocation.");
 assert.doesNotMatch(analytics, /Asset allocation/, "Generic values across assets, debt and legal exposure must not be described as asset allocation.");
