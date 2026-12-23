@@ -360,8 +360,10 @@ test("desktop and mobile: all report views independently include or omit contact
     }
   };
   const pdfText = async (label: string) => {
+    const button = page.getByRole("button", { name: label, exact: true });
+    if ((page.viewportSize()?.width || 1440) <= 720) await centerForMobileInteraction(button);
     const pending = page.waitForEvent("download");
-    await page.getByRole("button", { name: label, exact: true }).click();
+    await button.click();
     const download = await pending;
     expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
     const file = await download.path();
@@ -374,8 +376,10 @@ test("desktop and mobile: all report views independently include or omit contact
     }
   };
   const pptxText = async (label: string) => {
+    const button = page.getByRole("button", { name: label, exact: true });
+    if ((page.viewportSize()?.width || 1440) <= 720) await centerForMobileInteraction(button);
     const pending = page.waitForEvent("download");
-    await page.getByRole("button", { name: label, exact: true }).click();
+    await button.click();
     const download = await pending;
     expect(download.suggestedFilename()).toMatch(/\.pptx$/i);
     const file = await download.path();
@@ -568,6 +572,7 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await openSection("Intelligence Hub");
   const dateButton=page.getByTestId("hub-date-open-qa-module-1");
   await expect(dateButton).toBeVisible();
+  if(mobile) await centerForMobileInteraction(dateButton);
   await dateButton.click();
   const hubDialog=page.getByRole("dialog",{name:"Record details: QA Property Sale record"});
   await expect(hubDialog).toBeVisible();
@@ -587,6 +592,7 @@ test("desktop and mobile: every module formats crores and opens table details, h
   await expect(hubDialog).toContainText("2026-11-15");
   await expect(hubDialog).toContainText("11:15");
   await hubDialog.getByRole("button",{name:"Close record details"}).click();
+  await page.getByRole("button",{name:"Show filters"}).click();
   await expect(page.getByText("Area / size range")).toBeVisible();
   await expect(page.getByText("SR / guidance rate")).toBeVisible();
   await expect(page.getByText("Market value / rate")).toBeVisible();
