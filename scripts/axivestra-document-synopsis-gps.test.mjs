@@ -45,7 +45,7 @@ assert.match(synopsis, /visualSamplePages\(pdf\.numPages, 12\)/, "Deep visual in
 assert.match(synopsis, /if \(total <= limit\) return new Set\(Array\.from\(\{ length: total \}/, "All page images must be reviewed when a PDF has twelve pages or fewer.");
 assert.match(synopsis, /Math\.round\(index \* \(total - 1\) \/ \(limit - 1\)\)/, "Larger PDFs must sample evenly across the full page range.");
 assert.match(synopsis, /setVisualReview\] = useState\(false\)/, "AI page-image review must be off by default so basic mobile analysis never assumes a vision model.");
-assert.match(synopsis, /Include AI page-image analysis · ON/, "The user must see that visual analysis is enabled.");
+assert.match(synopsis, /Include AI page-image analysis · \{visualReview \? "ON" : "OFF"\}/, "The image-analysis setting must expose its live ON/OFF state.");
 assert.match(synopsis, /offset \+= 4/, "Visual analysis must batch up to four page images per request.");
 assert.match(synopsis, /canvasJpegBase64\(canvas: HTMLCanvasElement, quality = 0\.84\)/, "Page images must retain enough detail for visual analysis.");
 const pdfExtractor = synopsis.slice(synopsis.indexOf("async function extractPdf"), synopsis.indexOf("async function extractImage"));
@@ -59,7 +59,7 @@ assert.match(synopsis, /disabled=\{busy \|\| !selectedIds\.length \|\| androidVi
 assert.match(synopsis, /does not require Ollama, a Windows PC or PC sync/, "The local document workflow must explicitly work without an AI endpoint or PC sync.");
 assert.doesNotMatch(synopsis, /androidVisionPairingRequired && visualReview && <div className="document-agent-connection-warning"/, "The pairing warning must not disappear when image review is toggled off.");
 assert.match(synopsis, /every page in PDFs up to 12 pages/, "The UI must accurately describe complete small-PDF image coverage.");
-assert.match(synopsis, /This Android device cannot reach Ollama at 127\.0\.0\.1:11434/, "The Android localhost limitation must be explained in the document workspace.");
+assert.match(synopsis, /androidVisionPairingRequired && <div className="document-agent-optional-note"/, "A missing optional AI companion must be described as optional, not as a blocker to local document work.");
 assert.match(synopsis, /disabled=\{busy \|\| !selectedIds\.length \|\| androidVisionPairingRequired\}/, "Unreachable Android AI review must be disabled instead of producing a duplicate runtime error.");
 assert.match(synopsis, /title=\{androidVisionPairingRequired \? "Pair the Windows companion or configure a reachable model endpoint to enable AI deep review\."/ , "The disabled action must explain how to restore AI review.");
 assert.match(synopsis, /agentError\.includes\("This phone cannot reach Ollama"\)/, "The inline runtime warning must not duplicate the persistent connection warning.");

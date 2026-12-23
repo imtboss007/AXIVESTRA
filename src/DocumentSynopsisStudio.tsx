@@ -538,12 +538,13 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
   const androidVisionPairingRequired = useMemo(() => {
     if (Capacitor.getPlatform() !== "android" || (companionHost.trim() && companionToken.trim())) return false;
     return agents.some(agent => {
+      if (agent.role === VISUAL_AGENT_ROLE && !visualReview) return false;
       try {
         const host = new URL(agent.endpoint).hostname.toLowerCase();
         return ["127.0.0.1", "localhost", "[::1]"].includes(host);
       } catch { return false; }
     });
-  }, [agents, companionHost, companionToken]);
+  }, [agents, companionHost, companionToken, visualReview]);
 
   const toggleAll = () => setSelectedIds(allSelected ? [] : documents.map(document => document.id));
   const toggleOne = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
@@ -743,6 +744,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       const useDesktopIpc = !usePairedPc && typeof desktopApi?.runDocumentAgent === "function";
       const androidLoopbackMisconfigured = Capacitor.getPlatform() === "android" && !usePairedPc
         && selectedAgents.some(agent => {
+          if (agent.role === VISUAL_AGENT_ROLE && !visualReview) return false;
           try { return agent.provider === "ollama" && ["127.0.0.1", "localhost", "[::1]"].includes(new URL(agent.endpoint).hostname.toLowerCase()); }
           catch { return false; }
         });
