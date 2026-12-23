@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import JSZip from "jszip";
-import { Archive, CheckCircle2, FileArchive, FileImage, FileText, MapPin, MessageCircle, Plus, Upload, Users } from "lucide-react";
+import JSZip, { type JSZipObject } from "jszip";
+import { Archive, Building2, CheckCircle2, FileArchive, FileImage, FileText, MapPin, MessageCircle, Upload, Users } from "lucide-react";
 import { analyzeWhatsAppExport, parseWhatsAppExportText, type WhatsAppExportAnalysis } from "./lib/whatsapp-export.mjs";
 
 export type WhatsAppExportImportPayload = {
   archiveFile: File;
   transcriptFile: File;
   attachments: File[];
+  attachmentPaths: string[];
   chatTitle: string;
   chatKind: "individual" | "group";
   transcriptPath: string;
@@ -23,7 +24,7 @@ type Props = {
   busy?: boolean;
 };
 
-type ZipEntry = { name:string; entry:JSZip.JSZipObject };
+type ZipEntry = { name:string; entry:JSZipObject };
 const baseName = (path:string) => path.split("/").pop() || path;
 const extension = (name:string) => (name.toLowerCase().match(/\.([a-z0-9]+)$/)||[])[1]||"";
 const mimeFor = (name:string) => {
@@ -51,7 +52,7 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
   const [zipError,setZipError]=useState("");
 
   const transcriptChoices=useMemo(()=>entries.filter(item=>/\.txt$/i.test(item.name)),[entries]);
-  const attachmentEntries=useMemo(()=>entries.filter(item=>item.name!==transcriptPath && !/\.txt$/i.test(item.name)),[entries,transcriptPath]);
+  const attachmentEntries=useMemo(()=>entries.filter(item=>item.name!==transcriptPath),[entries,transcriptPath]);
 
   const parseZip = async (file:File, preferredPath?:string) => {
     setZipBusy(true);setZipError("");setZipStatus("Opening ZIP archive…");
@@ -72,7 +73,7 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
       if(transcript.length>50*1024*1024)throw new Error("The transcript is larger than 50 MB. Split the conversation into smaller exports.");
       const parsed=parseWhatsAppExportText(transcript,selected.name);
       if(!parsed.messages.length)throw new Error("The ZIP transcript was found, but no dated WhatsApp messages could be recognised. Keep the original .txt unchanged and try again.");
-      const mediaNames=all.filter(entry=>entry!==selected && !/\.txt$/i.test(entry.name)).map(entry=>baseName(entry.name));
+      const mediaNames=all.filter(entry=>entry!==selected).map(entry=>entry.name);
       const result=analyzeWhatsAppExport(parsed,mediaNames);
       setArchiveFile(file);setTranscriptText(transcript);setAnalysis(result);
       setChatTitle(parsed.chatName);setChatKind(kindFromName(file.name+" "+selected.name));
@@ -107,16 +108,18 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
     try {
       setZipStatus("Extracting the original transcript and media files…");
       const files:File[]=[];
+      const attachmentPaths:string[]=[];
       let total=0;
       for(const item of attachmentEntries) {
         const blob=await item.entry.async("blob");
         total+=blob.size;
         if(total>500*1024*1024)throw new Error("The extracted media exceeds 500 MB. Import smaller ZIP exports to protect device storage.");
         files.push(new File([blob],baseName(item.name),{type:mimeFor(item.name),lastModified:archiveFile.lastModified}));
+        attachmentPaths.push(item.name);
       }
       const transcriptFile=new File([transcriptText],baseName(transcriptPath),{type:"text/plain",lastModified:archiveFile.lastModified});
       await onImport({
-        archiveFile,transcriptFile,attachments:files,chatTitle:chatTitle.trim()||analysis.participants[0]||"WhatsApp chat",
+        archiveFile,transcriptFile,attachments:files,attachmentPaths,chatTitle:chatTitle.trim()||analysis.participants[0]||"WhatsApp chat",
         chatKind,transcriptPath,analysis,
         selectedAssetIds,selectedFinancialMentionIds,selectedActionMentionIds,includeParticipants
       });
