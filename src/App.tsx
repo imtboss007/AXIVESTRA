@@ -2669,6 +2669,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         companyId: company?.id || "",
         propertyId: recordId,
         property: title,
+        contactId: payload.chatKind === "individual" ? (participantIds.get(participants[0] || "") || "") : "",
         name: source.file.name,
         category: source.category,
         storagePath: "local-vault:" + id,
