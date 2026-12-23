@@ -4,7 +4,7 @@ export type AssetUnit = {
   id: string; name: string; category: string; configuration: string; unitNumber: string;
   tower: string; floor: string; bedrooms: string; bathrooms: string; areaValue: string;
   areaUnit: string; carpetArea: string; plotArea: string; plotAreaUnit: string;
-  surveyNumber: string; address: string; srRate: string; srValue: string;
+  surveyNumber: string; address: string; latitude: string; longitude: string; gpsAccuracyMeters: string; gpsQuality: string; gpsCapturedAt: string; gpsSource: string; gpsResolvedAddress: string; srRate: string; srValue: string;
   marketRate: string; marketValue: string; settlementRate: string; settlementValue: string;
   notes: string; sourceMessageIds: string[];
 };
