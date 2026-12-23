@@ -23,3 +23,18 @@ assert.match(assetUnitSummary(serialized), /3 properties \/ units/);
 assert.equal(parseAssetUnits("not-json").length, 0);
 assert.equal(parseAssetUnits(JSON.stringify({bad:true})).length, 0);
 console.log("AXIVESTRA repeatable asset/unit data contract passed.");
+
+import { readFile } from "node:fs/promises";
+const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const editor = await readFile(new URL("../src/AssetPortfolioEditor.tsx", import.meta.url), "utf8");
+const workbench = await readFile(new URL("../src/ModuleWorkbench.tsx", import.meta.url), "utf8");
+assert.match(app, /<AssetPortfolioEditor value=\{form\.moduleData\.__assetUnits/, "Every standard and custom module must use the same repeatable property editor.");
+assert.match(app, /normalizedModuleData\.__assetUnits=serializeAssetUnits\(assetUnits\)/, "Property/unit rows must persist in the record's module data.");
+assert.match(editor, /Add property \/ unit/, "Users must have a visible plus action to add more than one property/unit.");
+assert.match(editor, /3 separate valuations|three separate valuations/, "The editor must keep the three valuation tracks separate.");
+for (const token of ["srRate","srValue","marketRate","marketValue","settlementRate","settlementValue","2 BHK","3 BHK","Penthouse","Villa","Duplex","Triplex"]) {
+  assert.ok(editor.includes(token) || JSON.stringify(await import("../src/lib/asset-units.mjs")).includes(token), "Missing unit field or category: "+token);
+}
+assert.match(workbench, /parseAssetUnits\(inspectedRecord\.moduleData\?\.__assetUnits/, "Record detail must show the separate property/unit rows.");
+assert.match(workbench, /unit\.srValue[\s\S]*?unit\.marketValue[\s\S]*?unit\.settlementValue/, "Each unit must show its own SR, market and settlement values.");
+console.log("AXIVESTRA shared multi-property form and unit detail contract passed.");
