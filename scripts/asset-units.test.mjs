@@ -4,7 +4,7 @@ import { createAssetUnit, parseAssetUnits, serializeAssetUnits, assetUnitRollup,
 const units = [
   createAssetUnit({ name: "Flat A-101", category: "Apartment / Flat", configuration: "2 BHK", areaValue: "1250", srValue: "85 lakh", marketValue: "1.2 crore", settlementValue: "95 lakh" }),
   createAssetUnit({ name: "Penthouse PH-1", category: "Penthouse", configuration: "Penthouse", areaValue: "2600", areaUnit: "sq ft", srValue: "1.4 crore", marketValue: "2 crore", settlementValue: "1.65 crore" }),
-  createAssetUnit({ name: "Villa V-2", category: "Villa", configuration: "Villa", areaValue: "300", areaUnit: "sq yd", plotArea: "400", plotAreaUnit: "sq yd", srValue: "1 crore", marketValue: "1.5 crore", settlementValue: "1.2 crore" })
+  createAssetUnit({ name: "Villa V-2", category: "Villa", configuration: "Villa", areaValue: "300", areaUnit: "sq yd", plotArea: "400", plotAreaUnit: "sq yd", address:"Villa Road, Bengaluru",latitude:"12.9716000",longitude:"77.5946000",gpsAccuracyMeters:"15",gpsQuality:"Precise",gpsCapturedAt:"2026-12-23T08:00:00Z",gpsSource:"device",gpsResolvedAddress:"Villa Road, Bengaluru, Karnataka", srValue: "1 crore", marketValue: "1.5 crore", settlementValue: "1.2 crore" })
 ];
 const serialized = serializeAssetUnits(units);
 const restored = parseAssetUnits(serialized);
@@ -12,6 +12,11 @@ assert.equal(restored.length, 3);
 assert.equal(restored[0].configuration, "2 BHK");
 assert.equal(restored[1].category, "Penthouse");
 assert.equal(restored[2].category, "Villa");
+assert.equal(restored[2].latitude,"12.9716000");
+assert.equal(restored[2].longitude,"77.5946000");
+assert.equal(restored[2].gpsAccuracyMeters,"15");
+assert.equal(restored[2].gpsQuality,"Precise");
+assert.equal(restored[2].address,"Villa Road, Bengaluru");
 assert.equal(areaInSquareFeet("300", "sq yd"), 2700);
 const rollup = assetUnitRollup(restored);
 assert.equal(rollup.count, 3);
