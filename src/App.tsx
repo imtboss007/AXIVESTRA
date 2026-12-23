@@ -11,11 +11,12 @@ import {
 import { localDb, loadDeviceSyncBaseline, saveDeviceSyncBaseline } from "./lib/local-db";
 import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalWorkspace, personalStorageKey, type WorkspaceCompany, type WorkspaceCollections } from "./lib/supabase";
 import WhatsAppScheduler from "./WhatsAppScheduler";
+import type { WhatsAppExportImportPayload } from "./WhatsAppExportImporter";
 import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
 import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
 import AssetPortfolioEditor from "./AssetPortfolioEditor";
 import { captureReliableDeviceLocation, reverseGeocodeRecordLocation, type RecordGpsFix } from "./lib/record-location";
-import { parseAssetUnits, serializeAssetUnits } from "./lib/asset-units.mjs";
+import { createAssetUnit, parseAssetUnits, serializeAssetUnits } from "./lib/asset-units.mjs";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import { OverviewCommandDeck, ContactsRelationshipSnapshot, FinancialsFlowPanel } from "./WorkspaceInsightPanels";
 import IntentCanvas from "./IntentCanvas";
@@ -386,6 +387,21 @@ const moduleFields: Record<string, ModuleField[]> = {
     { key: "riskRating", label: "Counterparty risk rating", placeholder: "Low / medium / high / critical" },
     { key: "reviewDueDate", label: "Next KYC review date", placeholder: "Date", type: "date" },
     { key: "evidenceStatus", label: "Evidence checklist", placeholder: "ID, registration, BO, source of funds…" }
+  ],
+  "WhatsApp Import Register": [
+    { key: "__whatsappChatTitle", label: "Source conversation / group", placeholder: "WhatsApp individual or group name" },
+    { key: "__whatsappChatKind", label: "Conversation type", placeholder: "Individual or group" },
+    { key: "__whatsappMessageCount", label: "Messages extracted", placeholder: "Count", type: "number" },
+    { key: "__whatsappFirstDate", label: "First message date", placeholder: "Date" },
+    { key: "__whatsappLastDate", label: "Latest message date", placeholder: "Date" },
+    { key: "__whatsappSourceZipName", label: "Original ZIP evidence", placeholder: "Original export filename" },
+    { key: "__whatsappParticipants", label: "Participants", placeholder: "Names observed in the chat" },
+    { key: "__whatsappAssetSummary", label: "Property / unit candidates", placeholder: "Candidate count and review status" },
+    { key: "__whatsappFinancialSummary", label: "Money / rate mentions", placeholder: "Unverified message mentions — not transactions" },
+    { key: "__whatsappActionSummary", label: "Work assignment suggestions", placeholder: "Unscheduled suggestions" },
+    { key: "__whatsappLocationSummary", label: "Shared locations", placeholder: "Coordinate mentions" },
+    { key: "__whatsappContactSummary", label: "Contact details mentioned", placeholder: "Unverified phone / email mentions" },
+    { key: "__whatsappStructuredIndexName", label: "Structured message index", placeholder: "Saved JSON file in Document Vault" }
   ]
 };
 type ModuleContactField = { key: string; label: string };
@@ -2519,6 +2535,217 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     closeTaskForm();
     setNotice("Task saved on this device. Background notifications still require a scheduler.");
   };
+  const handleWhatsAppExportImport = async (payload: WhatsAppExportImportPayload) => {
+    if (company?.role === "read_only") throw new Error("Read-only company access cannot import WhatsApp exports.");
+    if (!payload.archiveFile || !payload.transcriptFile) throw new Error("The original ZIP and transcript are required.");
+    const now = new Date().toISOString();
+    const recordId = uid();
+    const title = (payload.chatKind === "group" ? "WhatsApp group · " : "WhatsApp chat · ") + payload.chatTitle.trim();
+    const selectedAssets = payload.analysis.assets.filter(item => payload.selectedAssetIds.includes(item.id));
+    const selectedFinancialMentions = payload.analysis.financialMentions.filter(item => payload.selectedFinancialMentionIds.includes(item.id));
+    const selectedActionMentions = payload.analysis.actionMentions.filter(item => payload.selectedActionMentionIds.includes(item.id));
+    const selectedUnits = selectedAssets.map(item => {
+      const areaUnitText = String(item.areaUnit || "").toLowerCase();
+      const areaUnit = /yd/.test(areaUnitText) ? "sq yd" : /sq\.?\s*m/.test(areaUnitText) ? "sq m"
+        : /acre/.test(areaUnitText) ? "acre" : /gunta/.test(areaUnitText) ? "gunta"
+        : /cent/.test(areaUnitText) ? "cent" : "sq ft";
+      const configuration = ["Studio","1 BHK","2 BHK","3 BHK","4 BHK","5+ BHK","Duplex","Triplex","Penthouse","Villa","Independent house","Plot only","Other"]
+        .find(value => value.toLowerCase() === String(item.configuration || "").toLowerCase()) || "";
+      return createAssetUnit({
+        name: item.configuration ? item.category + " · " + item.configuration : item.category,
+        category: item.category,
+        configuration,
+        areaValue: item.areaValue,
+        areaUnit,
+        srRate: item.srRate || "",
+        srValue: item.srValue || "",
+        marketRate: item.marketRate || "",
+        marketValue: item.marketValue || "",
+        settlementRate: item.settlementRate || "",
+        settlementValue: item.settlementValue || "",
+        notes: "Suggested from WhatsApp message by " + item.sourceSender + " on " + item.date + ". Confirm the property identity, size, rate and value against source evidence.",
+        sourceMessageIds: item.sourceMessageIds || [item.messageId]
+      });
+    });
+    const participants = [...new Set(payload.analysis.participants.map(name => String(name).trim()).filter(Boolean))];
+    let nextContacts = [...contactsRef.current];
+    const participantIds = new Map<string,string>();
+    const createdContacts: ContactRecord[] = [];
+    for (const name of participants) {
+      const existing = nextContacts.find(contact => contact.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase()
+        || String(contact.whatsappName || "").trim().toLocaleLowerCase() === name.toLocaleLowerCase());
+      if (existing) { participantIds.set(name, existing.id); continue; }
+      if (!payload.includeParticipants) continue;
+      const contact: ContactRecord = {
+        id: uid(), name, phone: "", role: "Other",
+        notes: "Name observed as a sender in the WhatsApp export '" + payload.chatTitle + "'. Identity and phone number are not verified; link this person to an existing master contact before outreach.",
+        whatsappName: name
+      };
+      nextContacts.unshift(contact);
+      createdContacts.push(contact);
+      participantIds.set(name, contact.id);
+    }
+
+    const record: PropertyRecord = {
+      id: recordId,
+      title,
+      module: "WhatsApp Import Register",
+      location: "",
+      value: "",
+      status: "Imported · Review required",
+      contact: participants[0] || "",
+      primaryContactId: "",
+      targetDeadline: "",
+      nextFollowUpDate: "",
+      nextAction: "Review extracted property, amount and action mentions; verify against source chat and media.",
+      notes: "Imported from a WhatsApp " + payload.chatKind + " ZIP export. Original ZIP, transcript, structured message index and all extracted attachments are stored in the local Document Vault. Money amounts in chat messages are mentions only and have not been recorded as verified transactions. Property and action candidates require review.",
+      createdAt: now,
+      surveyNumber: "",
+      ownershipDetails: "",
+      areaValue: "",
+      areaUnit: "sq ft",
+      dimensions: "",
+      ratePerUnit: "",
+      moduleData: {
+        __whatsappChatTitle: payload.chatTitle,
+        __whatsappChatKind: payload.chatKind,
+        __whatsappMessageCount: String(payload.analysis.messageCount),
+        __whatsappFirstDate: payload.analysis.firstDate,
+        __whatsappLastDate: payload.analysis.lastDate,
+        __whatsappSourceZipName: payload.archiveFile.name,
+        __whatsappParticipants: participants.join(", "),
+        __whatsappAssetSummary: selectedAssets.length + " property / unit candidates selected for review; each is saved separately below.",
+        __whatsappFinancialSummary: selectedFinancialMentions.length + " unverified amount / rate mentions; not financial transactions.",
+        __whatsappActionSummary: selectedActionMentions.length + " unscheduled, unassigned work suggestions.",
+        __whatsappLocationSummary: payload.analysis.locations.length + " shared map coordinate mention(s).",
+        __whatsappContactSummary: payload.analysis.contactMentions.length + " phone / email mentions; verify the owner before updating contact details.",
+        __whatsappStructuredIndexName: "WhatsApp structured message index.json",
+        __whatsappTranscriptPath: payload.transcriptPath,
+        __whatsappFinancialMentions: JSON.stringify(selectedFinancialMentions),
+        __whatsappActionMentions: JSON.stringify(selectedActionMentions),
+        __whatsappLocations: JSON.stringify(payload.analysis.locations),
+        __whatsappLinks: JSON.stringify(payload.analysis.links),
+        __whatsappContactMentions: JSON.stringify(payload.analysis.contactMentions),
+        __whatsappParticipantNames: JSON.stringify(participants),
+        __assetUnits: serializeAssetUnits(selectedUnits)
+      }
+    };
+    const safeFileStem = payload.chatTitle.trim().replace(/[^a-z0-9-_]+/gi,"-").replace(/^-+|-+$/g,"").slice(0,60) || "whatsapp-chat";
+    const structuredIndex = new File([JSON.stringify({
+      format: "AXIVESTRA_WHATSAPP_IMPORT",
+      schemaVersion: 1,
+      importedAt: now,
+      conversation: { title: payload.chatTitle, kind: payload.chatKind, transcriptPath: payload.transcriptPath },
+      messageCount: payload.analysis.messageCount,
+      participants: payload.analysis.participants,
+      messages: payload.analysis.messages,
+      assets: selectedAssets,
+      financialMentions: selectedFinancialMentions,
+      actionMentions: selectedActionMentions,
+      locations: payload.analysis.locations,
+      links: payload.analysis.links,
+      contactMentions: payload.analysis.contactMentions,
+      attachmentPaths: payload.attachmentPaths
+    }, null, 2)], safeFileStem + "-structured-index.json", { type: "application/json", lastModified: Date.now() });
+    const sourceFiles: Array<{ file: File; category: string; note: string }> = [
+      { file: payload.archiveFile, category: "WhatsApp original ZIP", note: "Original export ZIP. Preserved without modification." },
+      { file: payload.transcriptFile, category: "WhatsApp chat transcript", note: "Selected transcript path inside ZIP: " + payload.transcriptPath },
+      { file: structuredIndex, category: "WhatsApp structured message index", note: "Chronological message index and reviewable extraction candidates. Amounts and tasks remain unverified suggestions." },
+      ...payload.attachments.map((file,index) => {
+        const relativePath = payload.attachmentPaths[index] || file.name;
+        const mime = String(file.type || "").toLowerCase();
+        const category = mime.startsWith("image/") ? "WhatsApp image"
+          : mime.startsWith("video/") ? "WhatsApp video"
+          : mime.startsWith("audio/") ? "WhatsApp audio"
+          : /\.(pdf|docx?|xlsx?|pptx?|csv|txt|vcf)$/i.test(relativePath) ? "WhatsApp document"
+          : "WhatsApp attachment";
+        return { file, category, note: "Extracted from original ZIP path: " + relativePath };
+      })
+    ];
+    const vaultDocs = sourceFiles.map(source => {
+      const id = uid();
+      return {
+        id,
+        companyId: company?.id || "",
+        propertyId: recordId,
+        property: title,
+        name: source.file.name,
+        category: source.category,
+        storagePath: "local-vault:" + id,
+        mimeType: source.file.type || "application/octet-stream",
+        sizeBytes: source.file.size,
+        expiresOn: "",
+        notes: "WhatsApp source: " + payload.chatTitle + ". " + source.note,
+        createdAt: now,
+        file: source.file
+      };
+    });
+    try {
+      await localDb.documents.bulkPut(vaultDocs);
+    } catch (error) {
+      throw new Error("AXIVESTRA could not save the ZIP and extracted files into this device's local vault. Check available storage and try a smaller export. " + (error instanceof Error ? error.message : String(error)));
+    }
+
+    setProperties(previous => [record, ...previous]);
+    remoteUpsert("property_records", {
+      id: record.id, title: record.title, module: record.module, location: record.location, value: null,
+      status: record.status, contact: record.contact, primary_contact_id: null,
+      target_deadline: null, next_follow_up_date: null, next_action: record.nextAction, notes: record.notes,
+      created_at: record.createdAt, survey_number: "", ownership_details: "", area_value: null,
+      area_unit: record.areaUnit, dimensions: "", rate_per_unit: null, module_data: record.moduleData
+    });
+    if (createdContacts.length) {
+      contactsRef.current = nextContacts;
+      setContacts(nextContacts);
+      createdContacts.forEach(contact => remoteUpsert("contacts", {
+        id: contact.id, name: contact.name, phone: "", role: contact.role, notes: contact.notes,
+        whatsapp_name: contact.whatsappName || "", whatsapp_jid: ""
+      }));
+    }
+    setDocuments(previous => [
+      ...vaultDocs.map(({ id, propertyId, property, contactId, name, category, storagePath, mimeType, sizeBytes, expiresOn, notes, createdAt }) =>
+        ({ id, propertyId, property, contactId, name, category, storagePath, mimeType, sizeBytes, expiresOn, notes, createdAt })),
+      ...previous
+    ]);
+
+    const suggestions: TaskRecord[] = selectedActionMentions.map(item => {
+      const contactId = participantIds.get(item.sender) || "";
+      return {
+        id: uid(),
+        title: item.title.slice(0,180),
+        date: "",
+        time: "",
+        type: "WhatsApp action suggestion",
+        property: title,
+        propertyId: recordId,
+        contactId: contactId || undefined,
+        contactName: item.sender || "",
+        notes: "Unscheduled suggestion extracted from " + payload.chatTitle + " on " + (item.date || "an undated message") + ". Source message: " + item.excerpt + ". Verify the context, person responsible and due date before scheduling or acting.",
+        done: false,
+        createdAt: now,
+        assignedAt: now,
+        assignedTo: "",
+        moduleName: "WhatsApp Import Register",
+        priority: "Normal",
+        nextAction: "Review source and set an owner / due date."
+      };
+    });
+    if (suggestions.length) {
+      setTasks(previous => [...suggestions, ...previous]);
+      suggestions.forEach(task => remoteUpsert("tasks", {
+        id: task.id, title: task.title, due_date: "", due_time: "", task_type: task.type,
+        property_id: recordId, contact_id: task.contactId || null, property_label: title,
+        notes: task.notes, is_done: false
+      }));
+    }
+    setAuditEvents(previous => [{
+      id: uid(), at: now, action: "created" as const, entity: "WhatsApp Import",
+      recordId, label: "Imported WhatsApp " + payload.chatKind + " export · " + payload.chatTitle + " · " + payload.analysis.messageCount + " messages"
+    }, ...previous].slice(0,500));
+    go("WhatsApp Import Register");
+    setNotice("WhatsApp export organised. Saved the original ZIP, transcript, structured message index and " + payload.attachments.length + " extracted attachments. " + createdContacts.length + " participant contacts added; " + suggestions.length + " action suggestions remain unassigned until reviewed.");
+  };
+
   const deleteProperty = (id: string) => { const record = properties.find(item => item.id === id); if (!window.confirm(`Delete ${record?.title || "this record"}? This removes it from your AXIVESTRA workspace.`)) return; setProperties(prev => prev.filter(p => p.id !== id)); remoteDelete("property_records", id); };
   const deleteContact = (id: string) => { setContacts(prev => prev.filter(c => c.id !== id)); remoteDelete("contacts", id); };
   const deleteTask = (id: string) => { setTasks(prev => prev.filter(t => t.id !== id)); remoteDelete("tasks", id); };
@@ -3217,7 +3444,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onNotice={setNotice}/>
              {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
-          {active === "WhatsApp Automation" && <WhatsAppScheduler key={waCompanionRevision} companyId={company?.id || ""} pcCompanionConnected={Boolean(syncHost && syncToken)} canPairWithWindows={Capacitor.getPlatform()==="android"} onPairWithWindows={pairWhatsAppPhoneWithPc} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} onImportWhatsAppLocation={(location)=>{setWhatsAppLocationPrefill(location);setEditingProperty(null);setShowPropertyForm(true);setNotice("WhatsApp-shared location added to a new module record. Choose the module and save the record.");}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
+          {active === "WhatsApp Automation" && <WhatsAppScheduler key={waCompanionRevision} companyId={company?.id || ""} pcCompanionConnected={Boolean(syncHost && syncToken)} canPairWithWindows={Capacitor.getPlatform()==="android"} onPairWithWindows={pairWhatsAppPhoneWithPc} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} onImportWhatsAppExport={handleWhatsAppExportImport} onImportWhatsAppLocation={(location)=>{setWhatsAppLocationPrefill(location);setEditingProperty(null);setShowPropertyForm(true);setNotice("WhatsApp-shared location added to a new module record. Choose the module and save the record.");}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}
           {active === "Risk & Compliance" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">CONTROL FRAMEWORK</span><h2>Risk & compliance register</h2><p>Track risks, owners, mitigation and time-bound actions.</p></div><button className="primary-button" onClick={()=>setShowRiskForm(true)}><Plus size={16}/> Log risk</button></div>
             <div className="risk-overview-grid"><div className="risk-overview-card"><span>High / critical open risks</span><strong>{highRiskCount}</strong></div><div className="risk-overview-card"><span>Open litigation matters</span><strong>{openLitigationCount}</strong></div><div className="risk-overview-card"><span>Overdue tasks</span><strong>{overdueTaskCount}</strong></div><div className="risk-overview-card"><span>Documents expiring in 30 days</span><strong>{expiringDocumentCount}</strong></div></div>
