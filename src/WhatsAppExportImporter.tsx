@@ -140,7 +140,8 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
         lineCount:item.content.split("\n").length
       }));
       const documentResult=analyzeWhatsAppExport({messages:documentMessages},[]);
-      const prefix=(kind:string,rows:Array<{id:string}>)=>rows.map((item,index)=>({...item,id:"wa-doc-"+kind+"-"+index}));
+      const prefix = <T extends { id: string },>(kind: string, rows: T[]): T[] =>
+        rows.map((item,index)=>({...item,id:"wa-doc-"+kind+"-"+index}));
       const normalized:WhatsAppExportAnalysis={
         ...documentResult,
         participants:[],
