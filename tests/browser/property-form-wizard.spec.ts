@@ -220,7 +220,7 @@ test("desktop and mobile: one module record preserves multiple independently val
   await second.getByLabel("Asset category").selectOption({ label: "Villa" });
   await second.getByLabel("Unit type / configuration").selectOption("Villa");
   await second.getByLabel("Built-up / land area").fill("300");
-  await second.getByLabel("Area unit").selectOption("sq yd");
+  await second.getByRole("combobox",{name:"Area unit",exact:true}).selectOption("sq yd");
   await second.getByLabel("Unit-specific address").fill("Manual address for Villa V-2");
   const secondValues = second.locator(".ax-asset-unit-valuations__grid > div");
   await secondValues.nth(0).getByLabel("Rate (₹)").fill("9000");
