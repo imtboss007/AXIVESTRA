@@ -4,6 +4,7 @@ import { parseWhatsAppExportText, analyzeWhatsAppExport } from "../src/lib/whats
 const transcript = [
   "31/12/2025, 10:30 am - Ravi: We are discussing 3 BHK Flat A-1202, built-up 1,650 sq ft.",
   "31/12/2025, 10:31 am - Ravi: SR rate ₹5,500 per sq ft, market value 2.4 crore, settlement amount ₹2 crore.",
+  "31/12/2025, 10:32 am - Ravi: Contact number mentioned: +91 98765 43210.",
   "31/12/2025, 10:33 am - Mohan: Please call the owner tomorrow and collect the sale deed.",
   "31/12/2025, 10:34 am - Ravi: Location https://maps.google.com/?q=12.9716000,77.5946000",
   "31/12/2025, 10:35 am - Ravi: Email me at ravi@example.com and see https://example.com/property",
@@ -12,13 +13,16 @@ const transcript = [
 ].join("\n");
 const parsed = parseWhatsAppExportText(transcript,"WhatsApp Chat with Ravi.txt");
 assert.equal(parsed.chatName,"Ravi");
-assert.equal(parsed.messages.length,7);
+assert.equal(parsed.messages.length,8);
 assert.equal(parsed.participants.length,3);
 assert.equal(parsed.messages[0].date,"2025-12-31");
 assert.equal(parsed.messages[6].sender,"Sushma");
 const analysis = analyzeWhatsAppExport(parsed,["IMG-20251231-WA0001.jpg","deed.pdf","voice.opus","tour.mp4"]);
 assert.ok(analysis.assets.some(item=>item.configuration==="3 BHK" && item.areaValue==="1650"));
 assert.ok(analysis.assets.some(item=>item.category==="Villa"));
+const flat = analysis.assets.find(item=>item.configuration==="3 BHK");
+assert.ok(flat && flat.srRate.includes("5,500") && flat.marketValue.includes("2.4 crore") && flat.settlementValue.includes("2 crore"), "An apartment mention must collect nearby SR, market and settlement amounts before the next asset mention.");
+assert.ok(analysis.contactMentions.some(item=>item.kind==="Phone number mentioned" && item.value==="+91 98765 43210"));
 assert.ok(analysis.financialMentions.some(item=>item.amount.includes("₹5,500")));
 assert.ok(analysis.financialMentions.some(item=>item.kind==="Settlement mention"));
 assert.ok(analysis.actionMentions.some(item=>/call the owner/i.test(item.title)));
