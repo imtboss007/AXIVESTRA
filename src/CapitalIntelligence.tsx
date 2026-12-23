@@ -65,6 +65,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
   const [relationshipForm, setRelationshipForm] = useState({ fromEntityId: "", toEntityId: "", relationshipType: "invests_in", verificationStatus: "unverified", evidenceRef: "", notes: "" });
   const [eventForm, setEventForm] = useState({ entityId: "", counterpartyEntityId: "", eventType: "commitment", amount: "", currency: "INR", occurredAt: dateToday(), status: "recorded", sourceRef: "", notes: "" });
   const [sourceForm, setSourceForm] = useState({ name: "", jurisdiction: "", url: "", accessMode: "manual", automatedAccess: false, internalUse: false, commercialUse: false, redistribution: false, termsUrl: "", notes: "" });
+  const [editingSourceId, setEditingSourceId] = useState("");
   const [candidateForm, setCandidateForm] = useState({ sourceId: "", name: "", entityType: "investor", jurisdiction: "", website: "", investorType: "", sectors: "", stages: "", ticketMin: "", ticketMax: "", ticketCurrency: "INR", evidenceRef: "", notes: "" });
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
@@ -163,22 +164,50 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
     setEventForm({ entityId: "", counterpartyEntityId: "", eventType: "commitment", amount: "", currency: "INR", occurredAt: dateToday(), status: "recorded", sourceRef: "", notes: "" });
     setNotice("Capital event saved. It is a recorded entry, not an independently verified bank or fund balance.");
   };
+  const resetSourceForm = () => {
+    setEditingSourceId("");
+    setSourceForm({ name: "", jurisdiction: "", url: "", accessMode: "manual", automatedAccess: false, internalUse: false, commercialUse: false, redistribution: false, termsUrl: "", notes: "" });
+  };
+  const editSource = (source: CapitalRecord) => {
+    const rights = source.rights || {};
+    setEditingSourceId(source.id);
+    setSourceForm({
+      name: String(source.name || ""),
+      jurisdiction: String(source.jurisdiction || ""),
+      url: String(source.url || ""),
+      accessMode: String(source.accessMode || "manual"),
+      automatedAccess: rights.automatedAccess === true,
+      internalUse: rights.internalUse === true,
+      commercialUse: rights.commercialUse === true,
+      redistribution: rights.redistribution === true,
+      termsUrl: String(source.termsUrl || ""),
+      notes: String(source.notes || "")
+    });
+    setNotice("Edit the source terms and rights. Saving keeps it pending until an authorised reviewer approves it.");
+  };
   const handleSourceSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!/^https:\/\//i.test(sourceForm.url.trim())) { setNotice("A source URL must use HTTPS."); return; }
     const now = new Date().toISOString();
-    append({
-      id: makeId(), kind: "source", name: sourceForm.name.trim(), jurisdiction: sourceForm.jurisdiction.trim(),
+    const values = {
+      name: sourceForm.name.trim(), jurisdiction: sourceForm.jurisdiction.trim(),
       url: sourceForm.url.trim(), accessMode: sourceForm.accessMode,
       rights: { automatedAccess: sourceForm.automatedAccess, internalUse: sourceForm.internalUse, commercialUse: sourceForm.commercialUse, redistribution: sourceForm.redistribution },
       termsUrl: sourceForm.termsUrl.trim(), notes: sourceForm.notes.trim(),
-      reviewStatus: "pending", createdAt: now, updatedAt: now
-    });
-    setSourceForm({ name: "", jurisdiction: "", url: "", accessMode: "manual", automatedAccess: false, internalUse: false, commercialUse: false, redistribution: false, termsUrl: "", notes: "" });
+      reviewStatus: "pending", updatedAt: now
+    };
+    if (editingSourceId) {
+      update(editingSourceId, { ...values, reviewedAt: null, reviewedBy: null });
+      resetSourceForm();
+      setNotice("Source details saved. It remains pending and cannot be scraped until an authorised reviewer approves the explicit rights.");
+      return;
+    }
+    append({ id: makeId(), kind: "source", ...values, createdAt: now });
+    resetSourceForm();
     setNotice("Source added to the review queue. It cannot be used until its rights are approved.");
   };
   const approveSource = (source: CapitalRecord) => {
-    if (!canReviewSources) { setNotice("Only a company owner or admin can approve source rights."); return; }
+    if (!canReviewSources) { setNotice("Only a company owner or admin can approve source rights. Personal workspace source approvals are handled by its owner."); return; }
     const issues = [
       ...(!source.name ? ["Source name is missing."] : []),
       ...(!/^https:\/\//i.test(String(source.url || "")) ? ["HTTPS source URL is required."] : []),
@@ -188,7 +217,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
     ];
     if (issues.length) { setNotice("Cannot approve source: " + issues.join(" ")); return; }
     update(source.id, { reviewStatus: "approved", reviewedAt: new Date().toISOString(), reviewedBy: "Authorised workspace reviewer" });
-    setNotice("Source rights recorded as approved for " + (source.accessMode === "automated" ? "automated use. The page inspector can run after the capital web-discovery function is deployed and robots.txt allows the requested page." : "manual research only.") );
+    setNotice("Source rights recorded as approved for " + (source.accessMode === "automated" ? "automated use. Module refresh can scrape this approved hostname when self-hosted AnyCrawl is configured and robots.txt allows the page." : "manual research only.") );
   };
   const handleCandidateSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -541,10 +570,13 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
               {([["automatedAccess","Automated access"],["internalUse","Internal use"],["commercialUse","Commercial use"],["redistribution","Redistribution"]] as const).map(([key,title])=><label key={key}><input type="checkbox" checked={sourceForm[key]} onChange={event=>setSourceForm({...sourceForm,[key]:event.target.checked})}/>{title}</label>)}
             </div>
             <label>Review notes<textarea rows={2} value={sourceForm.notes} onChange={event=>setSourceForm({...sourceForm,notes:event.target.value})} placeholder="Terms URL, date reviewed, access restrictions, permitted fields…"/></label>
-            <button className="primary-button" type="submit" disabled={readOnly}><Plus size={15}/> Add source for review</button>
+            <div className="ax-capital-row-actions">
+              <button className="primary-button" type="submit" disabled={readOnly}><Plus size={15}/> {editingSourceId ? "Save source changes" : "Add source for review"}</button>
+              {editingSourceId && <button className="secondary-button" type="button" onClick={resetSourceForm}>Cancel edit</button>}
+            </div>
           </form>
-          <div className="ax-capital-record-list">{sources.map(source=><article key={source.id}><div><strong>{String(source.name)}</strong><small>{String(source.jurisdiction||"Jurisdiction not set")} · {String(source.accessMode)} · {label(source.reviewStatus)}</small><small>Automated: {source.rights?.automatedAccess?"yes":"no"} · Internal: {source.rights?.internalUse?"yes":"no"} · Commercial: {source.rights?.commercialUse?"yes":"no"} · Redistribution: {source.rights?.redistribution?"yes":"no"}</small><small><a href={String(source.url)} target="_blank" rel="noreferrer">{String(source.url)}</a></small>{Boolean(source.termsUrl) && <small>Terms: <a href={String(source.termsUrl)} target="_blank" rel="noreferrer">{String(source.termsUrl)}</a></small>}{source.accessMode==="automated" && source.reviewStatus==="approved" && <small className="ax-capital-muted">Rights approved only. No provider adapter is connected or enabled.</small>}</div>
-              <div className="ax-capital-row-actions">{source.reviewStatus==="pending" && canReviewSources && !readOnly && <button type="button" className="secondary-button" onClick={()=>approveSource(source)}>Review rights</button>}{!readOnly && <button type="button" className="delete-button" onClick={()=>remove(source.id)} aria-label="Delete source"><Trash2 size={15}/></button>}</div>
+          <div className="ax-capital-record-list">{sources.map(source=><article key={source.id}><div><strong>{String(source.name)}</strong><small>{String(source.jurisdiction||"Jurisdiction not set")} · {String(source.accessMode)} · {label(source.reviewStatus)}</small><small>Automated: {source.rights?.automatedAccess?"yes":"no"} · Internal: {source.rights?.internalUse?"yes":"no"} · Commercial: {source.rights?.commercialUse?"yes":"no"} · Redistribution: {source.rights?.redistribution?"yes":"no"}</small><small><a href={String(source.url)} target="_blank" rel="noreferrer">{String(source.url)}</a></small>{Boolean(source.termsUrl) && <small>Terms: <a href={String(source.termsUrl)} target="_blank" rel="noreferrer">{String(source.termsUrl)}</a></small>}{source.accessMode==="automated" && source.reviewStatus==="approved" && <small className="ax-capital-muted">Rights approved. Module refresh uses self-hosted AnyCrawl when configured and still checks robots.txt before scraping.</small>}</div>
+              <div className="ax-capital-row-actions">{!readOnly && <button type="button" className="secondary-button" onClick={()=>editSource(source)}>Edit source</button>}{source.reviewStatus==="pending" && canReviewSources && !readOnly && <button type="button" className="secondary-button" onClick={()=>approveSource(source)}>Review rights</button>}{!readOnly && <button type="button" className="delete-button" onClick={()=>remove(source.id)} aria-label="Delete source"><Trash2 size={15}/></button>}</div>
             </article>)}
             {sources.length===0 && <p className="ax-capital-empty">No source has been approved. External fetching remains disabled.</p>}</div>
         </section>
