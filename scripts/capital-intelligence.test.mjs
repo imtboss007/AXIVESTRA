@@ -75,6 +75,7 @@ assert.equal(parseCapitalImport({ version: 1, records: [{ id: "s1", kind: "start
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "g1", kind: "funding_opportunity" }, { id: "a1", kind: "funding_application" }] }).length, 2, "Phase 8 records remain portable through Capital Intelligence backups");
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "mp1", kind: "investor_match_profile" }, { id: "md1", kind: "match_decision" }] }).length, 2, "Phase 9 records remain portable through Capital Intelligence backups");
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "lead1", kind: "lead" }] }).length, 1, "Unverified web leads remain portable through Capital Intelligence backups.");
+assert.equal(parseCapitalImport({ version: 1, records: [{ id: "prospect1", kind: "workspace_prospect", moduleName: "Property Sale", prospectType: "lead" }] }).length, 1, "Workspace lead/customer prospects remain portable through Capital Intelligence backups.");
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "fr1", kind: "founder_readiness_profile" }] }).length, 1, "Phase 10 founder readiness profiles remain portable through Capital Intelligence backups");
 assert.equal(parseCapitalImport({ version: 1, records: [{ id: "fp1", kind: "fundraising_pipeline" }, { id: "fa1", kind: "fundraising_activity" }] }).length, 2, "Phase 11 fundraising CRM records remain portable through Capital Intelligence backups");
 
