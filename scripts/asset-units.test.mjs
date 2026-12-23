@@ -43,3 +43,10 @@ for (const token of ["srRate","srValue","marketRate","marketValue","settlementRa
 assert.match(workbench, /parseAssetUnits\(inspectedRecord\.moduleData\?\.__assetUnits/, "Record detail must show the separate property/unit rows.");
 assert.match(workbench, /unit\.srValue[\s\S]*?unit\.marketValue[\s\S]*?unit\.settlementValue/, "Each unit must show its own SR, market and settlement values.");
 console.log("AXIVESTRA shared multi-property form and unit detail contract passed.");
+
+assert.match(editor, /captureReliableDeviceLocation\(message=>/, "Each property/unit must request its own precise GPS fix.");
+assert.match(editor, /gpsResolvedAddress/, "Each unit keeps a separate detected address suggestion.");
+assert.match(editor, /Use detected address/, "A detected per-unit address must only be copied after explicit user action.");
+assert.match(editor, /RecordLocationPicker/, "Each property/unit must be independently selectable on the map.");
+assert.match(workbench, /unit\.latitude&&unit\.longitude/, "Unit detail must display its own GPS coordinates.");
+console.log("AXIVESTRA per-unit GPS and address contract passed.");
