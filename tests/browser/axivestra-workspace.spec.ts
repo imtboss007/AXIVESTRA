@@ -470,6 +470,19 @@ test("desktop and mobile: every module formats crores and opens table details, h
   const mobile=(page.viewportSize()?.width||1440)<=720;
   test.setTimeout(240_000);
   const openSection=async(name:string)=>{
+    if(name==="Intelligence Hub"){
+      if(mobile){
+        const sidebar=page.locator(".sidebar");
+        if(await sidebar.evaluate(element=>element.classList.contains("sidebar-open"))){
+          await page.getByRole("button",{name:"Close menu"}).click();
+        }
+        await page.locator(".ax-mobile-dock").getByRole("button",{name:"Home"}).click();
+      }else{
+        await page.locator(".nav-list").getByRole("button",{name:"Asset Intelligence",exact:true}).click();
+      }
+      await page.getByRole("tab",{name:"Insights"}).click();
+      return;
+    }
     if(mobile && !(await page.locator(".sidebar").evaluate(element=>element.classList.contains("sidebar-open")))){
       await page.getByRole("button",{name:"Open menu"}).click();
     }
@@ -759,6 +772,8 @@ test("desktop and mobile: JSON import merges a legacy module record and persists
   };
   const openHousingLoan=async()=>{
     if(mobile) await page.getByRole("button",{name:"Open menu"}).click();
+    const moduleDirectory=page.locator(".ax-sidebar-modules");
+    if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
     await page.getByTestId("module-directory-Housing Loan").click();
   };
   await openSettings();
