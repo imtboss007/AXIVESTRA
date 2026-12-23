@@ -31,6 +31,12 @@ type Props = {
 };
 
 const clean = (value: unknown, maximum = 500) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maximum);
+function sourceIsApproved(source: DiscoveryRecord | undefined): boolean {
+  const rights = source?.rights && typeof source.rights === "object" ? source.rights as Record<string, unknown> : {};
+  return Boolean(source && source.kind === "source" && source.reviewStatus === "approved"
+    && source.accessMode === "automated" && rights.automatedAccess === true
+    && rights.internalUse === true && rights.commercialUse === true);
+}
 const makeId = () => globalThis.crypto?.randomUUID?.() || "prospect-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 function canonicalUrl(value: unknown): string {
   try {
@@ -240,7 +246,10 @@ export default function WorkspaceProspectDiscovery({
     {workspaceRecords.length > 0 ? <div className="ax-workspace-discovery__list">
       {[...workspaceRecords].sort((a,b)=>String(b.lastSeenAt||"").localeCompare(String(a.lastSeenAt||""))).slice(0,16).map(record=>{
         const isCustomer = record.prospectType === "customer_reference";
-        const pendingSource = records.some(item=>item.kind==="source" && domainOf(item.url)===String(record.domain||""));
+        const domainSources = records.filter(item=>item.kind==="source" && domainOf(item.url)===String(record.domain||""));
+        const pendingSource = domainSources.some(item=>item.reviewStatus==="pending");
+        const approvedSource = domainSources.some(sourceIsApproved);
+        const sourceExists = domainSources.length > 0;
         return <article key={record.id}>
           <div className="ax-workspace-discovery__record">
             <span className={"ax-workspace-discovery__tag " + (isCustomer ? "customer" : "lead")}>{isCustomer ? "CUSTOMER REFERENCE · UNVERIFIED" : "LEAD · UNVERIFIED"}</span>
@@ -256,8 +265,10 @@ export default function WorkspaceProspectDiscovery({
           </div>
           <div className="ax-workspace-discovery__actions">
             <a href={String(record.sourceUrl)} target="_blank" rel="noreferrer"><ArrowUpRight size={13}/> Source</a>
-            {record.crawlStatus !== "scraped" && !pendingSource && <button type="button" onClick={()=>requestSourceReview(record)}>Request source review</button>}
+            {record.crawlStatus !== "scraped" && !sourceExists && <button type="button" onClick={()=>requestSourceReview(record)}>Request source review</button>}
             {pendingSource && <span><Clock3 size={12}/> Source review pending</span>}
+            {sourceExists && !pendingSource && !approvedSource && <span><ShieldCheck size={12}/> Update source rights in catalogue</span>}
+            {approvedSource && record.crawlStatus !== "scraped" && <span><Clock3 size={12}/> Approved source · retry on next refresh</span>}
             {record.crawlStatus === "scraped" && <span><CheckCircle2 size={12}/> Scraped from approved source</span>}
           </div>
         </article>;
