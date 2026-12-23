@@ -145,11 +145,11 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
       const normalized:WhatsAppExportAnalysis={
         ...documentResult,
         participants:[],
-        assets:prefix("asset",documentResult.assets),
-        financialMentions:prefix("money",documentResult.financialMentions),
-        actionMentions:prefix("action",documentResult.actionMentions),
-        contactMentions:prefix("contact",documentResult.contactMentions),
-        locations:prefix("location",documentResult.locations),
+        assets:prefix("asset",documentResult.assets) as WhatsAppExportAnalysis["assets"],
+        financialMentions:prefix("money",documentResult.financialMentions) as WhatsAppExportAnalysis["financialMentions"],
+        actionMentions:prefix("action",documentResult.actionMentions) as WhatsAppExportAnalysis["actionMentions"],
+        contactMentions:prefix("contact",documentResult.contactMentions) as WhatsAppExportAnalysis["contactMentions"],
+        locations:prefix("location",documentResult.locations) as WhatsAppExportAnalysis["locations"],
         messageCount:documentMessages.length
       };
       setAttachmentExtractions(results);
