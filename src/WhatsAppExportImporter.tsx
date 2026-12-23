@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import JSZip, { type JSZipObject } from "jszip";
-import { Archive, Building2, CheckCircle2, FileArchive, FileImage, FileText, MapPin, MessageCircle, Upload, Users } from "lucide-react";
+import { Archive, Building2, CheckCircle2, FileArchive, FileImage, FileText, MapPin, Upload, Users } from "lucide-react";
 import { analyzeWhatsAppExport, parseWhatsAppExportText, type WhatsAppExportAnalysis } from "./lib/whatsapp-export.mjs";
 
 export type WhatsAppExportImportPayload = {
