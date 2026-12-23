@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import WhatsAppExportImporter, { type WhatsAppExportImportPayload } from "./WhatsAppExportImporter";
 import {
   MessageCircle, CalendarClock, CheckCircle2, QrCode, RefreshCw, Smartphone,
   Ban, RotateCcw, Send, Unplug, ShieldCheck, Info, Users, Search, FileDown, MapPin
@@ -170,7 +171,7 @@ function createCloudApi(companyId: string): WhatsAppApi {
   };
 }
 
-type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; pcCompanionConnected?: boolean; canPairWithWindows?: boolean; onPairWithWindows?: () => void; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; onImportWhatsAppLocation?: (location: { latitude: string; longitude: string; address: string; source: "whatsapp" }) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
+type Props = { companyId?: string; contacts?: ContactOption[]; properties?: PropertyOption[]; savedGroups?: WhatsAppGroupOption[]; pcCompanionConnected?: boolean; canPairWithWindows?: boolean; onPairWithWindows?: () => void; onImportContacts?: (contacts: SyncedWhatsAppContact[]) => void; onImportGroups?: (groups: WhatsAppGroupOption[]) => void; onImportWhatsAppDocuments?: (files: File[], sourceChat: string) => void; onImportWhatsAppExport?: (payload: WhatsAppExportImportPayload) => Promise<void> | void; onImportWhatsAppLocation?: (location: { latitude: string; longitude: string; address: string; source: "whatsapp" }) => void; initialContactId?: string; initialPropertyId?: string; initialTaskId?: string; initialTaskTitle?: string; onNotice: (message: string) => void };
 const localDate = () => {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -837,6 +838,8 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
       <p className="wa-local-storage-note">Only the files you select are downloaded. Attachment bytes are fetched from your linked WhatsApp session, then copied into the AXIVESTRA local document vault. The linked-device cache is local to the Windows companion; this is not a PC-free connection.</p>
     </section>
 
+    <WhatsAppExportImporter onImport={payload=>onImportWhatsAppExport?.(payload)} onNotice={inform}/>
+    
     <div className="notice notice-warn">
       <ShieldCheck size={18}/><div><strong>Account and consent notice</strong>
         <p>{cloudMode ? "Cloud sending uses Meta’s official WhatsApp Business Platform. After cloud deployment, queue setup and scheduler activation, messages can be processed with both devices switched off. Free-form text is generally allowed only inside the 24-hour customer-service window; otherwise use an approved template. A sent status means Meta accepted the request, not that it was read." : "This connection uses an unofficial WhatsApp Web-compatible library, not Meta’s official Business Platform. WhatsApp may disconnect or restrict accounts using unofficial clients. Use it only for expected, consent-based follow-ups. AXIVESTRA requests the chat history that WhatsApp makes available to this linked device and caches a bounded recent set. Attachments are not downloaded automatically; you choose which files to import. The linked-device session and its local cache remain on the Windows PC, while imported contacts and saved group details can also be synced to your configured AXIVESTRA database."}</p>
