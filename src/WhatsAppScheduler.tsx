@@ -361,7 +361,6 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
   useEffect(() => {
     let active = true;
     const hasPersonalCompanion = Boolean(companionHost.trim() && companionToken.trim());
-    setCloudMode(false);
     void getCloudWhatsAppStatus(companyId).then(result => {
       if (active && !modeManuallyChosen) setCloudMode(Boolean(result.configured) && !hasPersonalCompanion);
     }).catch(() => {});
@@ -372,18 +371,29 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     if (!api) return;
     let active = true;
     const refresh = async () => {
+      let nextStatus: DirectStatus;
       try {
-        const [nextStatus, nextQueue] = await Promise.all([api.getStatus(), api.getQueue()]);
+        nextStatus = await api.getStatus();
         if (!active) return;
         setStatus(nextStatus);
-        setQueue(nextQueue);
-        try {
-          const nextAddressBook = await api.getAddressBook();
-          if (active) setAddressBook(previous => mergeAddressBookCache(previous, nextAddressBook));
-        } catch { /* Some remote senders do not expose address-book sync; keep the saved cache visible. */ }
       } catch (error) {
         if (active) setStatus(previous => ({ ...previous, error: error instanceof Error ? error.message : String(error) }));
+        return;
       }
+      try {
+        const nextQueue = await api.getQueue();
+        if (active) setQueue(nextQueue);
+      } catch (error) {
+        if (active && !nextStatus.error) {
+          setStatus(previous => ({ ...previous, error: nextStatus.platform === "cloud-whatsapp-business"
+            ? "Cloud sender status is available, but the AXIVESTRA cloud queue could not be loaded: " + (error instanceof Error ? error.message : String(error))
+            : error instanceof Error ? error.message : String(error) }));
+        }
+      }
+      try {
+        const nextAddressBook = await api.getAddressBook();
+        if (active) setAddressBook(previous => mergeAddressBookCache(previous, nextAddressBook));
+      } catch { /* Some senders do not expose address-book sync; keep the saved cache visible. */ }
     };
     void refresh();
     const unsubscribe = api.onUpdate(payload => {
@@ -419,6 +429,21 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
   const chooseConnectionMode = (useCloud: boolean) => {
     setModeManuallyChosen(true);
     setCloudMode(useCloud);
+    const hasPersonalSender = Boolean(localApi || (companionHost.trim() && companionToken.trim()));
+    setStatus(previous => ({
+      ...previous,
+      supported: useCloud || hasPersonalSender,
+      platform: useCloud ? "cloud-whatsapp-business" : localApi ? "windows-desktop"
+        : companionHost.trim() && companionToken.trim() ? "gateway-linked-device" : "android-or-browser",
+      connected: false,
+      connecting: false,
+      senderNumber: "",
+      displayName: "",
+      qrDataUrl: "",
+      pairingCode: "",
+      error: useCloud ? "Checking the PC-free Business Cloud sender…" : "",
+      webhook: undefined
+    }));
     if (useCloud && recipientMode === "group") {
       setRecipientMode("contact");
       setSelectedGroupJid("");
@@ -792,10 +817,10 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
         <div><span>AXIVESTRA contacts</span><strong>{contacts.length}</strong></div>
       </div>
       <div className="form-actions wa-address-book-actions">
-        <button className="primary-button" disabled={!supported || syncBusy || !status.connected} onClick={() => void syncWhatsAppAddressBook()}><RefreshCw size={15}/>{syncBusy ? "Syncing…" : "Sync WhatsApp now"}</button>
-        <button className="secondary-button" disabled={!supported || importBusy} onClick={() => void importSavedAddressBook()}><Users size={15}/>{importBusy ? "Loading saved cache…" : "Import saved contacts & groups"}</button>
+        <button className="primary-button" disabled={!supported || cloudMode || syncBusy || !status.connected} title={cloudMode ? "Personal WhatsApp contacts are not available through the official Business Cloud API." : undefined} onClick={() => void syncWhatsAppAddressBook()}><RefreshCw size={15}/>{syncBusy ? "Syncing…" : "Sync WhatsApp now"}</button>
+        <button className="secondary-button" disabled={!supported || cloudMode || importBusy} title={cloudMode ? "Use AXIVESTRA company contacts in Business Cloud mode." : undefined} onClick={() => void importSavedAddressBook()}><Users size={15}/>{importBusy ? "Loading saved cache…" : "Import saved contacts & groups"}</button>
       </div>
-      <p className="wa-local-storage-note"><Info size={14}/>{addressBook.lastSyncedAt ? "Last sync: " + prettyDate(addressBook.lastSyncedAt) + ". " : ""}{cloudMode ? "Cloud mode uses contacts and properties saved in AXIVESTRA. The personal WhatsApp address book is not available through the official cloud API." : "Your synced directory is cached on the Windows device and the group list is also saved in AXIVESTRA. The personal linked-device session stays on Windows; this phone browses it through the authenticated local companion while both devices are on the trusted network."}</p>
+      <p className="wa-local-storage-note"><Info size={14}/>{addressBook.lastSyncedAt ? "Last sync: " + prettyDate(addressBook.lastSyncedAt) + ". " : ""}{cloudMode ? "Cloud mode uses contacts and properties saved in AXIVESTRA. Personal WhatsApp contacts are not available through the official cloud API. Use AXIVESTRA company contacts; they are shared through the workspace cloud and do not require PC pairing." : "Your synced directory is cached on the Windows device and the group list is also saved in AXIVESTRA. The personal linked-device session stays on Windows; this phone browses it through the authenticated local companion while both devices are on the trusted network."}</p>
       {addressBook.note && <div className="notice"><Info size={16}/>{addressBook.note}</div>}
       {addressBook.warnings?.map((warning,index)=><div className="notice notice-warn" key={index}><Info size={16}/>{warning}</div>)}
       {duplicateCleanupMessage && <div className="notice"><CheckCircle2 size={16}/>{duplicateCleanupMessage}</div>}

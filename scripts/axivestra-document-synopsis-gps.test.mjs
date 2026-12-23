@@ -138,6 +138,10 @@ assert.match(app, /onImportWhatsAppLocation=/, "WhatsApp shared locations must e
 assert.match(app, /locationPrefill=\{whatsAppLocationPrefill\}/, "WhatsApp coordinates must prefill the record form.");
 assert.match(whatsapp, /listChatMessages/, "WhatsApp chat browsing integration must exist.");
 assert.match(whatsapp, /downloadChatMedia/, "WhatsApp attachment retrieval must require explicit selection.");
+assert.match(whatsapp, /Business Cloud · phone only/, "Android must expose a PC-free Business Cloud mode selector.");
+assert.match(whatsapp, /if \(cloudMode\) return createCloudApi\(companyId\)/, "A selected PC-free cloud mode must take priority over a saved PC companion.");
+assert.match(whatsapp, /modeManuallyChosen/, "Automatic cloud detection must not override a user's selected WhatsApp mode.");
+assert.doesNotMatch(whatsapp, /setCloudMode\(false\);\s*void getCloudWhatsAppStatus/, "Mode detection must not reset a user's explicit PC-free selection.");
 
 // Work assignment uses the existing task collection and carries assignee history.
 assert.match(app, /name: "Work Assignment Directory"/, "Work Assignment Directory must be in navigation.");
