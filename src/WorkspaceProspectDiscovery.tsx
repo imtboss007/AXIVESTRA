@@ -175,7 +175,6 @@ export default function WorkspaceProspectDiscovery({
       onChange(Array.from(nextById.values()));
       setLastRefresh(refreshedAt);
       const warnings = Array.isArray(data.warnings) ? data.warnings.map((item: unknown) => clean(item, 200)).filter(Boolean) : [];
-      const total = uniqueResults.size;
       setMessage(total
         ? "Refresh complete: " + leads.length + " lead results and " + customers.length + " customer-reference results. " + scrapedCount + " pages were scraped from approved sources; " + approvalCount + " are waiting for source-rights approval. " + uniqueResults.size + " records were saved or updated."
         : "The search provider responded but returned no matching results for " + selectedModule + ". Try a different region or workspace.");
