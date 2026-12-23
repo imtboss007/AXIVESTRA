@@ -266,7 +266,7 @@ function mergeAddressBookCache(previous: WhatsAppAddressBook, incoming: WhatsApp
   };
 }
 
-export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], pcCompanionConnected = false, canPairWithWindows = false, onPairWithWindows, onImportContacts, onImportGroups, onImportWhatsAppDocuments, onImportWhatsAppLocation, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
+export default function WhatsAppScheduler({ companyId = "", contacts = [], properties = [], savedGroups = [], pcCompanionConnected = false, canPairWithWindows = false, onPairWithWindows, onImportContacts, onImportGroups, onImportWhatsAppDocuments, onImportWhatsAppExport, onImportWhatsAppLocation, initialContactId, initialPropertyId, initialTaskId, initialTaskTitle, onNotice }: Props) {
   const localApi = window.estateflowWhatsApp;
   const [cloudMode, setCloudMode] = useState(false);
   const [companionHost] = useState(() => readSaved("estateflow.whatsapp.host"));
