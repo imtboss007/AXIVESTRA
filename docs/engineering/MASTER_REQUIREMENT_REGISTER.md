@@ -83,7 +83,7 @@ Status words follow V11: EXISTING AND WORKING; EXISTING BUT DEFECTIVE; PARTIALLY
 | V11-56 | GitHub Actions | PARTIALLY IMPLEMENTED | The stacked branch, WhatsApp Hub, Entity Network and Cross-Workspace workflows have been inspected. At register time, validation on the newest code changes is running; prior-head success is not carried forward as a pass for the new head. |
 | V11-57 | Seven implementation workstreams | PARTIALLY IMPLEMENTED | The project has separate UI/source/motion/responsive/creative/data-AI audit records. All seven workstreams are not release-complete. |
 | V11-58 | Required documentation | PARTIALLY IMPLEMENTED | Existing source, licence, design, motion, VFX, AI, responsive, accessibility, performance, regression and release reports are reused. This V11 register is added as the canonical V11 crosswalk; remaining reports should be created only when they contain verified findings. |
-| V11-59 | Requirement traceability | IMPLEMENTED — SECTION INDEX; ITEM CROSSWALK OPEN | All 72 sections are indexed here, with existing detailed registers linked below. Individual V11 named source/technique rows still need complete cross-reconciliation; no claim that every leaf item is closed. |
+| V11-59 | Requirement traceability | PARTIALLY IMPLEMENTED — SECTION INDEX + SOURCE METADATA SNAPSHOT | All 72 sections are indexed. A V11 GitHub-source metadata addendum now records exact repository identity, root SPDX metadata, last-push signals, archived/404 states and reuse boundaries for a broad set of directly linked sources. Leaf-level creative technique, non-GitHub service and package/model/data licence reconciliation remains open. |
 | V11-60 | Conditional SaaS launch and discovery register | NOT APPLICABLE NOW | No public launch/listing campaign or marketplace submission is approved in this continuation. Reassess only when product readiness, public positioning and launch permission are established; do not create listings, pay for placements or manufacture reviews. |
 | V11-61 | GitHub Spec Kit | NOT INVESTIGATED | No Spec Kit installation or constitution/specify/plan/task execution has been verified for this branch. Continue with the repository's existing project instructions and tests unless a measured benefit justifies adoption. |
 | V11-62 | AXIVESTRA and AXIMACH continuity | EXISTING AND WORKING | AXIVESTRA PRs #129, #130, #134, #135 and #136 were refreshed; all are open draft PRs. AXIVESTRA work stays in its own repo. AXIMACH is a separate project and was not changed in this increment. Do not merge or deploy without approval. |
@@ -92,11 +92,11 @@ Status words follow V11: EXISTING AND WORKING; EXISTING BUT DEFECTIVE; PARTIALLY
 | V11-65 | Final acceptance conditions | BLOCKED / IN PROGRESS | The newest exact-head GitHub Actions run has not completed. Physical-device validation, item-level V11 source reconciliation and complete performance/accessibility acceptance are also open. |
 | V11-66 | Project delivery report | PARTIALLY IMPLEMENTED | Repository/branch/PR and commit facts are recorded in this register and the final report; update exact final head after CI. |
 | V11-67 | Requirement coverage report | PARTIALLY IMPLEMENTED | Section count is 72/72 indexed. Leaf-level source and technique completion counts are not yet calculated because the V11 item-level crosswalk is open. |
-| V11-68 | Source intelligence report | PARTIALLY IMPLEMENTED | Existing source snapshot and licence reports are referenced. The source counts are historical and must not be restated as freshly verified V11 coverage. |
+| V11-68 | Source intelligence report | PARTIALLY IMPLEMENTED — METADATA REFRESH ADDED | Existing master source/licence/compatibility registers are reused. `docs/engineering/V11_GITHUB_SOURCE_METADATA_SNAPSHOT.md` adds a 23 Dec 2026 GitHub REST metadata screen for exact V11 repository paths. This is identity/root-SPDX/last-push evidence only, not deep source review or legal clearance. Historical inventory counts are not treated as current V11 totals. |
 | V11-69 | Actual capability counts | NOT INVESTIGATED FOR V11 | No new numerical count is asserted in this register. Recalculate from deduplicated application capability inventory after the V11 source and route audit; do not inflate with library counts or mockups. |
-| V11-70 | Implementation report | IMPLEMENTED — CURRENT INCREMENT; CI PENDING | Dashboard primary insight visibility, module directory test alignment, GPS/map locator alignment, and the test-only future due date have been changed on the working PR branch. Exact-head validation remains pending. |
-| V11-71 | Testing report | BLOCKED / IN PROGRESS | Earlier head `764d3e75...` passed core regression, package build and several domain workflows but had browser-acceptance failures. Fixes were committed after that run; only a completed run on the latest head can establish their result. |
-| V11-72 | Delivery report | PARTIALLY IMPLEMENTED | Changes are committed to draft PR #136. No merge, release, deployment or production migration occurred. Artifact integrity and acceptance must be rechecked on the new final head. |
+| V11-70 | Implementation report | IMPLEMENTED — CURRENT INCREMENT; CI PENDING | Earlier dashboard discoverability, module-directory alignment, GPS locator alignment and test-fixture changes remain in the branch. This continuation also corrected the Intelligence Hub navigation helper, expands the collapsed module directory in the JSON import test, updates the GPS mock to Photon, gives each property area selector a distinct accessible name, and keeps the report download anchor attached through mobile dispatch. Commits: `93eda03`, `22ad9be`, `90f8d79`, `8126c23`, `4cb1bf4`. |
+| V11-71 | Testing report | IN PROGRESS — EXACT-HEAD RUN #919 | Previous exact head `40f5b7c` passed core regression, web production build and Android/Windows packaging, but browser acceptance failed: 74 passed, 9 failed, 35 skipped. The failure log showed four deterministic test-harness causes plus a mobile PDF download dispatch issue. Corrections are committed through `4cb1bf4`. Run #919 (`51276325001`) is validating that exact new head; regression and web build have passed, browser acceptance and APK/EXE jobs were still running at the register update boundary. WhatsApp Hub #3145, Cross-Workspace #520 and Entity Network #484 passed on the same head. |
+| V11-72 | Delivery report | PARTIALLY IMPLEMENTED | Changes are committed to draft PR #136, current code head at register update `4cb1bf4`; source metadata snapshot docs commit `ce65811` is also on the branch. No merge, production release, production deployment or production migration occurred. Exact-head APK/EXE/Playwright artifacts and hashes must be refreshed after run #919 finishes. |
 
 ## 3. Existing detailed evidence registers
 
@@ -135,6 +135,47 @@ The following changes were committed after the failing browser-acceptance run fo
 5. **Data-room fixture:** the test-only due date was moved to 20 December 2099. Product expiry validation was not weakened.
 
 **Validation state:** the newest stacked branch validation and dependent domain workflows were queued/running after these commits. No pass is asserted here. Update this section with the exact head, run IDs, job results and artifact hashes after the workflows finish.
+
+## 6. V11 continuation — exact-head fixes and validation (23 December 2026)
+
+**Repository:** `imtboss007/AXIVESTRA`  
+**Working branch:** `fix/axivestra-android-ocr-work-directory`  
+**Pull request:** [#136](https://github.com/imtboss007/AXIVESTRA/pull/136) — open, draft  
+**Code head at this update:** `4cb1bf467465f994028f9f9ce881941f110b98b1`  
+**Source-metadata documentation commit:** `ce65811dce698e62c83a00a670e12ac979475b17`
+
+### Browser failure analysis and correction
+
+Run #916 on head `40f5b7c70620889988fb4f4d16eea3b9cf3943b5` reported **74 passed, 9 failed, 35 skipped**. The nine failures clustered around these distinct causes:
+
+1. The all-module browser test attempted to find “Intelligence Hub” as a sidebar item. It is actually reached through the Asset Intelligence **Insights** tab.
+2. The JSON import browser helper clicked a Housing Loan item inside a collapsed module-directory disclosure.
+3. The GPS browser test intercepted the retired Nominatim reverse-geocoder endpoint while the current implementation calls Photon.
+4. The multi-property browser test used an ambiguous accessible label shared by “Area unit” and “Plot area unit”.
+5. The mobile report-export browser test did not receive the download event because the anchor was detached immediately after the programmatic click.
+
+Corrections committed to PR #136:
+
+- `93eda03` — navigate to Intelligence Hub through the actual Insights tab and expand the module directory in the JSON import helper.
+- `22ad9be` — mock the current Photon reverse-geocoder response in GPS acceptance.
+- `90f8d79` — provide distinct accessible names to per-unit area selectors.
+- `8126c23` — target the exact Area unit control in the multi-property test.
+- `4cb1bf4` — keep the report-export anchor in the document briefly after the click so mobile download dispatch can complete.
+
+These are test determinism/accessibility/download-dispatch corrections; product data, validation rules and business behaviour were not weakened to suppress failures.
+
+### New validation boundary
+
+- Run #919: [stacked branch validation](https://github.com/imtboss007/AXIVESTRA/actions/runs/51276325001), head `4cb1bf4`. The full regression suite and production web build completed successfully; desktop/mobile browser acceptance and Android/Windows package jobs were still running at this update.
+- [WhatsApp Hub #3145](https://github.com/imtboss007/AXIVESTRA/actions/runs/51276325024): passed on `4cb1bf4`.
+- [Cross-Workspace Network #520](https://github.com/imtboss007/AXIVESTRA/actions/runs/51276324992): passed on `4cb1bf4`.
+- [Entity Network #484](https://github.com/imtboss007/AXIVESTRA/actions/runs/51276325032): passed on `4cb1bf4`.
+
+Do not treat an earlier run or a passing non-browser workflow as proof that the latest browser acceptance has passed. Refresh the exact run before marking release gates complete.
+
+### Source identity metadata
+
+`docs/engineering/V11_GITHUB_SOURCE_METADATA_SNAPSHOT.md` now records a broad GitHub repository metadata screen across the V11-linked virtualization, coding-agent, UI, AI protocol, frontend, crawling, MCP, agent, memory, inference, document, automation, analytics and developer-tool categories. It records exact-path 404 outcomes and root `NOASSERTION` values explicitly. It does not claim code-level review, legal clearance, package-level licence verification or runtime compatibility.
 
 ## 5. Remaining V11 programme gates
 
