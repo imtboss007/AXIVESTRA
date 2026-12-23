@@ -2553,6 +2553,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const selectedAttachmentActions = (attachmentAnalysis?.actionMentions || []).filter(item => payload.selectedAttachmentActionMentionIds.includes(item.id));
     const selectedActionMentions = [...selectedChatActions, ...selectedAttachmentActions];
     const allLocations = [...payload.analysis.locations, ...(attachmentAnalysis?.locations || [])];
+    const allAddressMentions = [...payload.analysis.addressMentions, ...(attachmentAnalysis?.addressMentions || [])]
+      .filter((item,index,all)=>all.findIndex(other=>other.messageId===item.messageId&&other.address.trim().toLocaleLowerCase()===item.address.trim().toLocaleLowerCase())===index);
     const allContactMentions = [...payload.analysis.contactMentions, ...(attachmentAnalysis?.contactMentions || [])];
     const allLinks = [...payload.analysis.links, ...(attachmentAnalysis?.links || [])];
     const extractedFiles = payload.attachmentExtractions || [];
@@ -2560,6 +2562,11 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const extractedOcrPages = extractedFiles.reduce((sum,item)=>sum+Number(item.ocrPages||0),0);
     const extractionFailures = extractedFiles.filter(item => item.error).length;
     const selectedUnits = selectedAssets.map(item => {
+      const sourceMessageIds = item.sourceMessageIds || [item.messageId];
+      const matchedAddresses = [...new Set(allAddressMentions
+        .filter(address => sourceMessageIds.includes(address.messageId))
+        .map(address => address.address.trim()).filter(Boolean))];
+      const unitAddress = matchedAddresses.length === 1 ? matchedAddresses[0] : "";
       const areaUnitText = String(item.areaUnit || "").toLowerCase();
       const areaUnit = /yd/.test(areaUnitText) ? "sq yd" : /sq\.?\s*m/.test(areaUnitText) ? "sq m"
         : /acre/.test(areaUnitText) ? "acre" : /gunta/.test(areaUnitText) ? "gunta"
@@ -2569,6 +2576,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       return createAssetUnit({
         name: item.configuration ? item.category + " · " + item.configuration : item.category,
         category: item.category,
+        address: unitAddress,
         configuration,
         areaValue: item.areaValue,
         areaUnit,
@@ -2633,6 +2641,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         __whatsappFinancialSummary: selectedFinancialMentions.length + " unverified amount / rate mentions; not financial transactions.",
         __whatsappActionSummary: selectedActionMentions.length + " unscheduled, unassigned work suggestions.",
         __whatsappLocationSummary: allLocations.length + " shared map coordinate mention(s).",
+        __whatsappAddressSummary: allAddressMentions.length + " textual address mention(s) preserved; linked to a property only when exactly one source-matched address exists.",
+        __whatsappAddressMentions: JSON.stringify(allAddressMentions),
         __whatsappContactSummary: allContactMentions.length + " phone / email mentions; verify the owner before updating contact details.",
         __whatsappDocumentExtractionSummary: extractedFilesWithText.length + " files with extracted text · " + extractedOcrPages + " OCR pages · " + extractionFailures + " files need manual review.",
         __whatsappStructuredIndexName: "WhatsApp structured message index.json",
@@ -2659,6 +2669,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       financialMentions: selectedFinancialMentions,
       actionMentions: selectedActionMentions,
       locations: allLocations,
+      addressMentions: allAddressMentions,
       links: allLinks,
       contactMentions: allContactMentions,
       attachmentPaths: payload.attachmentPaths,
