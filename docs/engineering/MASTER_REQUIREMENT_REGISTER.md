@@ -219,3 +219,13 @@ The following acceptance items are tracked from the Android screenshots and user
 | ANDROID-WA-01 | WhatsApp automation must offer a phone-only route; PC pairing/data sync must be optional and explicitly selectable. | Added a visible selector between the personal linked-device route and PC-free official Meta Business Cloud sender; manual choice overrides auto-default and PC companion priority. | Run worker/UI tests; verify configured Meta sender from Android and PC-off state. Meta credentials, approved templates and recipient consent are prerequisites; no live message sent in this follow-up. |
 
 **Boundary:** PC-free Business Cloud is not the same as syncing a personal WhatsApp inbox. Personal chats/groups remain on the linked-device route or can be imported by a user-selected WhatsApp export ZIP. The Meta Business Cloud route supports individual destinations only and requires one-time approved server-side setup.
+
+
+## 9. Android follow-up — hosted personal WhatsApp Hub and phone-only sync (23 December 2026)
+
+| ID | Requirement | Implementation in this branch | Acceptance / external setup still required |
+|---|---|---|---|
+| ANDROID-WA-02 | Personal WhatsApp automation and contacts/groups must be selectable from Android without a Windows PC; Windows linking remains optional. | Added an Android-only HTTPS Hub URL/token setting, separate from the Windows companion and AXIVESTRA company data sync. Added a third transport mode, Hosted Hub · phone only, which uses the existing self-hosted Baileys API for pairing, contacts/groups and scheduled sends. | Deploy the Hub with `ESTATEFLOW_GATEWAY_PROVIDER=baileys`, persistent `/app/data`, HTTPS reverse proxy, bridge/webhook secrets and a live service; test QR/pairing code, contact/group sync, queue scheduling and PC-off delivery. Not deployed by this change. |
+| ANDROID-WA-03 | Preserve PC-free/official and PC-linked personal routes without falsely claiming identical features. | Meta Business Cloud remains official and individual-number only. Baileys Hosted Hub is personal-account and supports contacts/groups/scheduling, but not live chat history or media download. The Windows linked-device route retains its existing chat/media workflow. | Physical Android verification, connected account test number and explicit consent checks remain open. Baileys is unofficial; account logout/restriction risk must be accepted by the operator. |
+
+**Hub separation:** Hosted WhatsApp credentials are stored in the phone's separate `estateflow.whatsapp.hubHost` and `estateflow.whatsapp.hubToken` keys. They do not replace the existing Windows companion keys or AXIVESTRA's own company-data sync connection. Removing the Hub configuration does not clear personal/company records or the Windows pairing.

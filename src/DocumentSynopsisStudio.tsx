@@ -1023,7 +1023,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
     </div>}
     <label className="document-agent-visual-toggle">
       <input type="checkbox" checked={visualReview} disabled={busy} onChange={event => setVisualReview(event.target.checked)}/>
-      <span><strong>Include AI page-image analysis · {visualReview ? "ON" : "OFF"}</strong><small>Optional setting for AI deep review only. When enabled, every PDF page is inspected for PDFs up to 12 pages; larger PDFs use 12 evenly spaced pages. Selected images are sent to the configured vision model for handwriting, seals, stamps, tables, charts, signatures and layout. Local OCR and the fast synopsis remain available without a vision model.</small></span>
+      <span><strong>Include AI page-image analysis · {visualReview ? "ON" : "OFF"}</strong><small>Optional setting for AI deep review only. When enabled, every page in PDFs up to 12 pages is inspected; larger PDFs use 12 evenly spaced pages. Selected images are sent to the configured vision model for handwriting, seals, stamps, tables, charts, signatures and layout. Local OCR and the fast synopsis remain available without a vision model.</small></span>
     </label>
     <div className="document-agent-actions">
       <button type="button" className="primary-button" disabled={busy || !selectedIds.length} onClick={() => void generateInstantSynopsis()}><Sparkles size={15}/> {busy ? "Reading files…" : "Create combined synopsis · fast"}</button>

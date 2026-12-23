@@ -81,10 +81,10 @@ function createRemoteApi(host: string, token: string): WhatsAppApi {
       try {
         data = typeof response.data === "string" ? JSON.parse(response.data) as CompanionResponse : response.data as CompanionResponse;
       } catch {
-        throw new Error("The Windows PC returned an unreadable response.");
+        throw new Error("The WhatsApp linked sender returned an unreadable response.");
       }
       if (response.status < 200 || response.status >= 300 || data.ok === false) {
-        throw new Error(data.error || ("Windows PC request failed (" + response.status + ")."));
+        throw new Error(data.error || ("WhatsApp linked sender request failed (" + response.status + ")."));
       }
       return data;
     }
@@ -95,8 +95,8 @@ function createRemoteApi(host: string, token: string): WhatsAppApi {
     });
     let data: CompanionResponse;
     try { data = await response.json() as CompanionResponse; }
-    catch { throw new Error("The Windows PC returned an unreadable response."); }
-    if (!response.ok || data.ok === false) throw new Error(data.error || ("Windows PC request failed (" + response.status + ")."));
+    catch { throw new Error("The WhatsApp linked sender returned an unreadable response."); }
+    if (!response.ok || data.ok === false) throw new Error(data.error || ("WhatsApp linked sender request failed (" + response.status + ")."));
     return data;
   };
   const fallbackStatus = (): DirectStatus => ({ supported: true, platform: "windows-desktop", connected: false, connecting: false, senderNumber: "", displayName: "", qrDataUrl: "", pairingCode: "", error: "", lastConnectedAt: "" });
@@ -476,7 +476,7 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
 
   const importSavedAddressBook = async () => {
     if (!api) {
-      inform("Open AXIVESTRA on the Windows PC or connect to its companion address to import the saved WhatsApp cache.");
+      inform("Configure a Windows linked sender or Hosted Hub in Settings → Sync WhatsApp + data to import the saved WhatsApp cache.");
       return;
     }
     setImportBusy(true);
@@ -493,7 +493,7 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
 
   const syncWhatsAppAddressBook = async () => {
     if (!api) {
-      inform("Open the Windows AXIVESTRA app or connect to your Windows companion first.");
+      inform("Configure a WhatsApp sender in Settings → Sync WhatsApp + data. Hosted Hub works directly from this phone without Windows pairing.");
       return;
     }
     setSyncBusy(true);
@@ -518,7 +518,9 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     setBusy(true);
     try {
       await api.connect();
-      inform("WhatsApp is starting. Scan the QR code below using WhatsApp → Linked devices → Link a device.");
+      inform(hostedHubMode
+        ? "The hosted Hub QR is ready. Because AXIVESTRA and WhatsApp are on this same phone, use Option 2 · Pair with phone number below. The QR is for a second device."
+        : "WhatsApp is starting. Scan the QR code below using WhatsApp → Linked devices → Link a device.");
       const latest = await api.getStatus();
       setStatus(latest);
     } catch (error) {
@@ -535,7 +537,9 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
       const result = await api.requestPairingCode(pairPhone);
       const latest = await api.getStatus();
       setStatus(latest);
-      inform("Pairing code generated. On your phone, open WhatsApp → Linked devices → Link a device → Link with phone number, then enter the code.");
+      inform(hostedHubMode
+        ? "Pairing code generated. On this same phone, switch to WhatsApp → Linked devices → Link a device → Link with phone number, then return to AXIVESTRA and enter the code."
+        : "Pairing code generated. On your phone, open WhatsApp → Linked devices → Link a device → Link with phone number, then enter the code.");
       if (result.code) setStatus(previous => ({ ...previous, pairingCode: result.code, qrDataUrl: "" }));
     } catch (error) {
       // Refresh status even on failure so the user sees the sender's actual error
@@ -748,7 +752,7 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     const removedGroups = Number(addressBook.duplicatesRemoved?.groups || 0);
     if (!removedContacts && !removedGroups) return "";
     return "Removed " + removedContacts + " duplicate WhatsApp contact record(s) and " + removedGroups +
-      " duplicate WhatsApp group record(s) from the saved Windows cache. AXIVESTRA contact duplicates are also consolidated by WhatsApp identity while preserving contact details and linked records.";
+      " duplicate WhatsApp group record(s) from the linked sender cache. AXIVESTRA contact duplicates are also consolidated by WhatsApp identity while preserving contact details and linked records.";
   }, [addressBook.duplicatesRemoved]);
 
   return <section className="data-panel whatsapp-workspace">
@@ -999,7 +1003,7 @@ export default function WhatsAppScheduler({ companyId = "", contacts = [], prope
     </div>
 
     <div className="section-heading wa-queue-heading">
-      <div><span className="section-kicker">MESSAGE QUEUE</span><h2>Scheduled messages</h2><p>Delivery state and follow-up history for this Windows profile.</p></div>
+      <div><span className="section-kicker">MESSAGE QUEUE</span><h2>Scheduled messages</h2><p>{cloudMode ? "Delivery state for this AXIVESTRA cloud workspace." : hostedHubMode ? "Delivery state and follow-up history for the hosted WhatsApp Hub." : "Delivery state and follow-up history for this Windows profile."}</p></div>
       {supported && <button className="secondary-button" onClick={() => { if (api) void api.getQueue().then(setQueue); }}><RefreshCw size={15}/>Refresh</button>}
     </div>
     {queue.length === 0 ? <div className="empty-state"><CalendarClock size={24}/><strong>No scheduled messages yet</strong><p>Choose a contact and schedule your first follow-up above.</p></div> :

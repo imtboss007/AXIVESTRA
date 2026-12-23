@@ -172,4 +172,15 @@ assert.match(synopsis, /pairingBusy \|\| !onPairWithWindows/, "The pairing actio
 assert.match(synopsis, /Pairing Windows PC…/, "The pairing action must expose truthful live progress while the QR scan/link operation is running.");
 assert.match(app, /pairingBusy=\{syncBusy\}/, "Both document intelligence entry points must receive the shared pairing operation state.");
 
+
+// Phone-only hosted WhatsApp Hub configuration and mode.
+assert.match(app, /WhatsApp Hub · phone only · no PC required/, "Android settings must expose a standalone phone-to-Hub configuration.");
+assert.match(app, /estateflow\.whatsapp\.hubHost/, "The hosted Hub address must be stored separately from the Windows companion.");
+assert.match(app, /estateflow\.whatsapp\.hubToken/, "The hosted Hub token must be stored separately from the Windows companion.");
+assert.match(app, /parsed\.protocol !== "https:"/, "Remote Hub credentials must be accepted only with HTTPS.");
+assert.match(whatsapp, /Hosted Hub · phone only/, "Android must offer a personal WhatsApp option that does not require a PC.");
+assert.match(whatsapp, /hostedHubConfigured \? createRemoteApi\(hostedHubHost, hostedHubToken\) : undefined/, "Hosted Hub mode must use the phone-local HTTPS Hub credentials.");
+assert.match(whatsapp, /does not expose personal chat-history or attachment endpoints/, "The phone-only Hub must disclose its live chat-history/attachment limitation.");
+assert.match(whatsapp, /Because AXIVESTRA and WhatsApp are on this same phone/, "Same-phone pairing instructions must direct users to the pairing-code route.");
+
 console.log("AXIVESTRA document intelligence, standalone synopsis, GPS, WhatsApp intake and work-assignment contract: PASS");

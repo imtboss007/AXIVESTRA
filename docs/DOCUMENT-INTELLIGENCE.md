@@ -57,7 +57,11 @@ WhatsApp may provide only partial history to a linked device. AXIVESTRA does not
 
 This linked-device path uses an unofficial WhatsApp Web-compatible library, not Meta's official Business Platform. WhatsApp may disconnect or restrict unofficial clients. Use only with accounts and messages you are authorized to access. The optional official Meta business sender does not expose personal WhatsApp chat history or groups.
 
-A separate PC-free personal-chat connection is not included in this implementation. The existing Windows linked-device route remains available; the PC-free route is a future optional mode.
+### Optional PC connection and phone-only use
+
+The fast local document synopsis and device OCR are independent of the Windows companion, Ollama and vision models. Keep AI page-image review switched off for ordinary source extraction. Pair a Windows companion only when you choose its local AI specialist endpoint or the Windows linked-device WhatsApp workflow. This document path does not require WhatsApp pairing or PC sync.
+
+The Android app can also connect to the separate self-hosted WhatsApp Hub over HTTPS. That service is for WhatsApp sessions and scheduling, not document processing or AXIVESTRA company-record sync. It requires a persistent Hub server and bridge token.
 
 ## GPS per module record
 
