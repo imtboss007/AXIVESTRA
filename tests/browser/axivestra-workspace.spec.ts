@@ -42,6 +42,8 @@ const expectedModules = [
   "Compliance & KYC"
 ];
 
+const expectedWorkspaceCount = 18;
+
 async function openExplorer(page) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
@@ -53,7 +55,7 @@ test("desktop: Workspaces is a searchable, domain-filtered directory", async ({ 
   test.skip(testInfo.project.name !== "desktop-chromium", "Desktop workspace browser acceptance.");
   await openExplorer(page);
   const browser = page.getByRole("region", { name: "Choose where to work." });
-  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(17);
+  await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(expectedWorkspaceCount);
   await expect(browser.getByTestId("workspace-browser-Property Sale")).toBeVisible();
   await browser.getByRole("searchbox", { name: "Search all workspaces" }).fill("litigation");
   await expect(browser.locator(".ax-workspace-browser__card")).toHaveCount(1);
@@ -93,6 +95,7 @@ test("mobile: Workspaces cards and domain filters fit the phone screen", async (
 test("desktop: all primary workspaces are reachable from navigation", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "Primary route sweep runs on desktop only.");
   await page.goto("/");
+  await page.locator(".ax-sidebar-modules > summary").click();
   const nav = page.locator(".nav-list");
   const routes = [
     "Asset Intelligence", "AXIVESTRA Shift",
@@ -147,7 +150,7 @@ test("mobile navigation exposes drawer state and restores focus on close",async(
   await expect(toggle).toBeFocused();
 });
 
-test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch-sized",async({page},testInfo)=>{
+test("mobile: all 18 domain workspaces remain reachable, overflow-free and touch-sized",async({page},testInfo)=>{
   test.skip(testInfo.project.name!=="mobile-chromium","Mobile domain-route acceptance.");
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
@@ -170,7 +173,8 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
     {name:"Litigation",directory:true},
     {name:"Fund & Portfolio Management",directory:true},
     {name:"Investor Relations",directory:true},
-    {name:"Compliance & KYC",directory:true}
+    {name:"Compliance & KYC",directory:true},
+    {name:"WhatsApp Import Register",directory:true}
   ];
   const sidebar=page.locator(".sidebar");
   const overflow=async()=>page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
@@ -222,7 +226,8 @@ test("mobile: all 17 domain workspaces remain reachable, overflow-free and touch
 
 test("desktop: Workspaces and Insights stay inside Asset Intelligence", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "Asset Intelligence subview navigation acceptance.");
-  await openWorkspace(page, false);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
   const nav = page.locator(".nav-list");
   await expect(nav.getByRole("button", { name: "Workspace Explorer" })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Intelligence Hub" })).toHaveCount(0);
@@ -629,6 +634,8 @@ test("desktop and mobile: Property Sharing is a dedicated first-class ownership 
   await page.goto("/");
   const mobile=(page.viewportSize()?.width||1440)<=720;
   if(mobile)await page.getByRole("button",{name:"Open menu"}).click();
+  const moduleDirectory=page.locator(".ax-sidebar-modules");
+  if(!(await moduleDirectory.evaluate(element=>element.open))) await moduleDirectory.locator(":scope > summary").click();
   await expect(page.locator(".nav-list").getByRole("button",{name:"Property Sharing",exact:true})).toHaveCount(0);
   await page.getByTestId("module-directory-Sharing Property").click();
   await expect(page.getByRole("heading",{name:"Property Sharing",level:1})).toBeVisible();
