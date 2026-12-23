@@ -96,10 +96,19 @@ test("mobile: Asset Intelligence shows a short card set and touch-friendly domai
 test("desktop and mobile: each module has exact manual address plus separate optional GPS", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
-  await page.route("https://nominatim.openstreetmap.org/reverse?**", route => route.fulfill({
+  await page.route("https://photon.komoot.io/reverse/**", route => route.fulfill({
     status: 200,
     contentType: "application/json",
-    body: JSON.stringify({ display_name: "42 Residency Road, Bengaluru, Karnataka, India" })
+    body: JSON.stringify({
+      features: [{
+        properties: {
+          name: "42 Residency Road",
+          city: "Bengaluru",
+          state: "Karnataka",
+          country: "India"
+        }
+      }]
+    })
   }));
   await page.context().grantPermissions(["geolocation"]);
   await page.context().setGeolocation({ latitude: 12.9716, longitude: 77.5946, accuracy: 7 });
