@@ -33,3 +33,15 @@ assert.doesNotMatch(handler,/remoteUpsert\("financials"/, "Chat amount mentions 
 assert.match(handler,/phone: ""/, "A sender name must not be assigned a phone number merely because a number occurs elsewhere in the chat.");
 assert.match(parser,/contactMentions/, "Mentioned phone numbers and email addresses must be indexed separately for verification.");
 console.log("AXIVESTRA WhatsApp ZIP-to-register and evidence-preservation contract passed.");
+
+const documentStudio=readFileSync("src/DocumentSynopsisStudio.tsx","utf8");
+assert.match(importer,/extractWhatsAppAttachmentFiles/, "ZIP attachment import must call the existing local document/OCR extraction engine.");
+assert.match(documentStudio,/export async function extractWhatsAppAttachmentFiles/, "The app must expose local attachment text/OCR extraction for ZIP processing.");
+assert.match(documentStudio,/extractDocument\(file\.name, file, worker\.get/, "PDF, DOCX/PPTX, spreadsheets, text and image attachments must use the shared extraction dispatcher.");
+assert.match(importer,/attachmentAnalysis/, "Extracted attachment text must be parsed for properties, amounts, contacts and actions before import.");
+assert.match(importer,/selectedAttachmentFinancialMentionIds/, "Attachment-derived amount mentions must remain reviewable before import.");
+assert.match(handler,/const extractedTextFiles = extractedFilesWithText\.map/, "Full extracted document/OCR text must be saved as searchable vault evidence.");
+assert.match(handler,/category: "WhatsApp extracted attachment text"/, "Text extracted from media must have its own searchable vault category.");
+assert.match(handler,/attachmentExtractionIndex/, "Per-file extraction and OCR coverage must be preserved as an index.");
+assert.match(handler,/__whatsappDocumentExtractionSummary/, "The import record must expose attachment extraction coverage.");
+console.log("AXIVESTRA WhatsApp attachment OCR-to-vault contract passed.");
