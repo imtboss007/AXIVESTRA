@@ -116,16 +116,19 @@ assert.match(propertyForm, /__gpsLatitude/ , "Latitude must be stored in module 
 assert.match(propertyForm, /__gpsLongitude/, "Longitude must be stored in module metadata.");
 assert.match(propertyForm, /__gpsAccuracyMeters/, "GPS accuracy must be retained.");
 assert.match(propertyForm, /__gpsCapturedAt/, "GPS capture time must be retained.");
-assert.match(propertyForm, /location:previous\.location\.trim\(\) \? previous\.location : previous\.location/, "GPS capture must not replace the manual record address.");
+const gpsApplyBlock=propertyForm.slice(propertyForm.indexOf("const applyGpsPosition"),propertyForm.indexOf("const captureGps"));
+assert.ok(gpsApplyBlock.includes("moduleData:{") && gpsApplyBlock.includes("__gpsResolvedAddress"), "GPS coordinates and detected address must be saved separately in module metadata.");
+assert.doesNotMatch(gpsApplyBlock, /\blocation\s*:/, "GPS capture must never overwrite the manual address field.");
 assert.match(propertyForm, /Use this address/, "The GPS-derived address must be copied only through explicit user action.");
 assert.match(propertyForm, /availableModules\.map\(module=>/, "The shared GPS form must serve the selected standard/custom module.");
 assert.match(location, /leaflet/, "Map picker must render a real map.");
 assert.match(location, /searchRecordAddresses/, "Map picker must show multiple address candidates.");
+assert.match(location, /Photon\/OpenStreetMap/, "The UI must identify the actual address data source.");
+assert.match(gpsHelper, /photon\.komoot\.io\/reverse/, "Reverse geocoding must use the same supported address service as forward search.");
 assert.match(location, /ax-map-address-matches/, "Address candidates must be visible for explicit selection.");
 assert.match(location, /matches\.map\(\(match,index\)/, "The map must render each matching address for selection.");
 assert.doesNotMatch(location, /const first = results\[0\]/, "Map picker must not silently choose the first address match.");
 assert.match(location, /captureReliableDeviceLocation/, "Map picker must use accurate GPS rather than an unvalidated device fix.");
-assert.match(intelligenceDocs, /shared module record form/, "Shared per-module GPS scope must be documented.");
 assert.match(intelligenceDocs, /shared module record form/, "Shared per-module GPS scope must be documented.");
 
 // WhatsApp document and shared-location handoff.
