@@ -2,12 +2,18 @@ import { useMemo, useRef, useState } from "react";
 import JSZip, { type JSZipObject } from "jszip";
 import { Archive, Building2, CheckCircle2, FileArchive, FileImage, FileText, MapPin, Upload, Users } from "lucide-react";
 import { analyzeWhatsAppExport, parseWhatsAppExportText, type WhatsAppExportAnalysis } from "./lib/whatsapp-export.mjs";
+import { extractWhatsAppAttachmentFiles, type WhatsAppAttachmentExtraction } from "./DocumentSynopsisStudio";
 
 export type WhatsAppExportImportPayload = {
   archiveFile: File;
   transcriptFile: File;
   attachments: File[];
   attachmentPaths: string[];
+  attachmentExtractions: WhatsAppAttachmentExtraction[];
+  attachmentAnalysis: WhatsAppExportAnalysis | null;
+  selectedAttachmentAssetIds: string[];
+  selectedAttachmentFinancialMentionIds: string[];
+  selectedAttachmentActionMentionIds: string[];
   chatTitle: string;
   chatKind: "individual" | "group";
   transcriptPath: string;
@@ -47,6 +53,13 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
   const [selectedFinancialMentionIds,setSelectedFinancialMentionIds]=useState<string[]>([]);
   const [selectedActionMentionIds,setSelectedActionMentionIds]=useState<string[]>([]);
   const [includeParticipants,setIncludeParticipants]=useState(true);
+  const [attachmentExtractions,setAttachmentExtractions]=useState<WhatsAppAttachmentExtraction[]>([]);
+  const [attachmentAnalysis,setAttachmentAnalysis]=useState<WhatsAppExportAnalysis|null>(null);
+  const [selectedAttachmentAssetIds,setSelectedAttachmentAssetIds]=useState<string[]>([]);
+  const [selectedAttachmentFinancialMentionIds,setSelectedAttachmentFinancialMentionIds]=useState<string[]>([]);
+  const [selectedAttachmentActionMentionIds,setSelectedAttachmentActionMentionIds]=useState<string[]>([]);
+  const [extractBusy,setExtractBusy]=useState(false);
+  const [extractStatus,setExtractStatus]=useState("");
   const [zipBusy,setZipBusy]=useState(false);
   const [zipStatus,setZipStatus]=useState("");
   const [zipError,setZipError]=useState("");
@@ -76,6 +89,9 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
       const mediaNames=all.filter(entry=>entry!==selected).map(entry=>entry.name);
       const result=analyzeWhatsAppExport(parsed,mediaNames);
       setArchiveFile(file);setTranscriptText(transcript);setAnalysis(result);
+      setAttachmentExtractions([]);setAttachmentAnalysis(null);
+      setSelectedAttachmentAssetIds([]);setSelectedAttachmentFinancialMentionIds([]);setSelectedAttachmentActionMentionIds([]);
+      setExtractStatus("");
       setChatTitle(parsed.chatName);setChatKind(kindFromName(file.name+" "+selected.name));
       setSelectedAssetIds(result.assets.map(item=>item.id));
       setSelectedFinancialMentionIds(result.financialMentions.map(item=>item.id));
@@ -102,6 +118,54 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
     void parseZip(archiveFile,path);
   };
 
+  const extractAttachmentContents = async () => {
+    if(!attachmentEntries.length){setExtractStatus("This ZIP has no media or supporting files to extract.");return;}
+    setExtractBusy(true);setZipError("");setExtractStatus("Preparing source files for local document analysis…");
+    try{
+      const files:File[]=[];
+      let total=0;
+      for(const item of attachmentEntries){
+        const blob=await item.entry.async("blob");
+        total+=blob.size;
+        if(total>500*1024*1024)throw new Error("The extracted media exceeds 500 MB. Import a smaller ZIP or split the export.");
+        files.push(new File([blob],baseName(item.name),{type:mimeFor(item.name),lastModified:archiveFile?.lastModified||Date.now()}));
+      }
+      const results=await extractWhatsAppAttachmentFiles(files,setExtractStatus);
+      const documentMessages=results.filter(item=>item.content.trim()).map((item,index)=>({
+        id:"wa-attachment-"+index,
+        timestamp:"",
+        date:"",
+        sender:"Attachment: "+item.name,
+        text:item.content,
+        lineCount:item.content.split("\n").length
+      }));
+      const documentResult=analyzeWhatsAppExport({messages:documentMessages},[]);
+      const prefix=(kind:string,rows:Array<{id:string}>)=>rows.map((item,index)=>({...item,id:"wa-doc-"+kind+"-"+index}));
+      const normalized:WhatsAppExportAnalysis={
+        ...documentResult,
+        participants:[],
+        assets:prefix("asset",documentResult.assets),
+        financialMentions:prefix("money",documentResult.financialMentions),
+        actionMentions:prefix("action",documentResult.actionMentions),
+        contactMentions:prefix("contact",documentResult.contactMentions),
+        locations:prefix("location",documentResult.locations),
+        messageCount:documentMessages.length
+      };
+      setAttachmentExtractions(results);
+      setAttachmentAnalysis(normalized);
+      setSelectedAttachmentAssetIds(normalized.assets.map(item=>item.id));
+      setSelectedAttachmentFinancialMentionIds(normalized.financialMentions.map(item=>item.id));
+      setSelectedAttachmentActionMentionIds(normalized.actionMentions.map(item=>item.id));
+      const extracted=results.filter(item=>item.content.trim()).length;
+      const ocrPages=results.reduce((sum,item)=>sum+Number(item.ocrPages||0),0);
+      const failed=results.filter(item=>item.error).length;
+      setExtractStatus(extracted+" attachment(s) had searchable text extracted · "+ocrPages+" OCR page(s) · "+failed+" file(s) preserved without text extraction.");
+    }catch(error){
+      setZipError(error instanceof Error?error.message:String(error));
+      setExtractStatus("");
+    }finally{setExtractBusy(false);}
+  };
+
   const submit = async () => {
     if(!archiveFile||!analysis||!transcriptText||!transcriptPath)return;
     setZipBusy(true);setZipError("");
@@ -121,6 +185,8 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
       await onImport({
         archiveFile,transcriptFile,attachments:files,attachmentPaths,chatTitle:chatTitle.trim()||analysis.participants[0]||"WhatsApp chat",
         chatKind,transcriptPath,analysis,
+        attachmentExtractions,attachmentAnalysis,
+        selectedAttachmentAssetIds,selectedAttachmentFinancialMentionIds,selectedAttachmentActionMentionIds,
         selectedAssetIds,selectedFinancialMentionIds,selectedActionMentionIds,includeParticipants
       });
       setZipStatus("Import sent to the AXIVESTRA registers. The archive and source evidence are being saved.");
@@ -170,7 +236,15 @@ export default function WhatsAppExportImporter({onImport,onNotice,busy=false}:Pr
         {analysis.actionMentions.length>0&&<section className="wa-export-review-section"><div className="wa-export-review-heading"><h4><CheckCircle2 size={15}/> Follow-up / action suggestions</h4><small>{selectedActionMentionIds.length} selected</small></div>{analysis.actionMentions.map(item=><label className="wa-export-candidate" key={item.id}><input type="checkbox" checked={selectedActionMentionIds.includes(item.id)} onChange={event=>toggle(selectedActionMentionIds,item.id,setSelectedActionMentionIds,event.target.checked)}/><span><strong>{item.title}</strong><small>{item.excerpt}</small><em>{item.sender} · source message {item.date||"date unavailable"} · confirm due date and assignee</em></span></label>)}</section>}
         {analysis.locations.length>0&&<section className="wa-export-review-section"><h4><MapPin size={15}/> Shared map locations</h4>{analysis.locations.map(item=><div className="wa-export-location" key={item.id}><span>{item.latitude}, {item.longitude}</span><small>{item.sender} · {item.date}</small></div>)}</section>}
         {analysis.links.length>0&&<section className="wa-export-review-section"><h4>Links found · {analysis.links.length}</h4><div className="wa-export-link-list">{analysis.links.slice(0,15).map(item=><a key={item.url} href={item.url} target="_blank" rel="noreferrer">{item.url}</a>)}</div></section>}
-        <section className="wa-export-review-section"><h4><FileImage size={15}/> Attachment inventory</h4><div className="wa-export-media-grid">{Object.entries(analysis.attachments).filter(([,items])=>items.length>0).map(([category,items])=><div key={category}><strong>{category} · {items.length}</strong><small>{items.slice(0,4).map(name=>name.split("/").pop()).join(" · ")}{items.length>4?" · +"+(items.length-4)+" more":""}</small></div>)}</div><p>Original ZIP and all extracted files will be preserved in Document Vault. Images, PDF and Office files are retained as evidence; run document analysis from the vault to OCR and extract their contents.</p></section>
+        <section className="wa-export-review-section"><div className="wa-export-review-heading"><h4><FileImage size={15}/> Attachment inventory</h4><small>{attachmentEntries.length} source files</small></div><div className="wa-export-media-grid">{Object.entries(analysis.attachments).filter(([,items])=>items.length>0).map(([category,items])=><div key={category}><strong>{category} · {items.length}</strong><small>{items.slice(0,4).map(name=>name.split("/").pop()).join(" · ")}{items.length>4?" · +"+(items.length-4)+" more":""}</small></div>)}</div><p>The original ZIP and every extracted file are preserved. Use local extraction to read PDF, Office, spreadsheets, VCF, text and supported images. Audio/video are saved as evidence but are not automatically transcribed.</p>
+          <button type="button" className="secondary-button" disabled={extractBusy||zipBusy||attachmentEntries.length===0} onClick={()=>void extractAttachmentContents()}><FileSearch size={15}/>{extractBusy?"Reading attachments…":"Read document & photo contents (local OCR)"}</button>
+          {extractStatus&&<small role="status" aria-live="polite">{extractStatus}</small>}
+          {attachmentExtractions.length>0&&<div className="wa-export-extraction-results">{attachmentExtractions.map(item=><article key={item.name}><div><strong>{item.name}</strong><small>{item.kind} · {item.pages} page/sheet · {item.ocrPages} OCR page(s)</small></div>{item.error&&<p>{item.error}</p>}{item.content&&<details><summary>Extracted text preview</summary><pre>{item.content.slice(0,1800)}{item.content.length>1800?"…":""}</pre></details>}</article>)}</div>}
+        </section>
+        {attachmentAnalysis&&<section className="wa-export-review-section"><div className="wa-export-review-heading"><h4><Building2 size={15}/> Properties found inside attachments</h4><small>{selectedAttachmentAssetIds.length} selected</small></div>{attachmentAnalysis.assets.length===0&&<p>No property/unit candidates were detected in extracted file text. The original files remain saved.</p>}{attachmentAnalysis.assets.map(item=><label className="wa-export-candidate" key={item.id}><input type="checkbox" checked={selectedAttachmentAssetIds.includes(item.id)} onChange={event=>toggle(selectedAttachmentAssetIds,item.id,setSelectedAttachmentAssetIds,event.target.checked)}/><span><strong>{item.category}{item.configuration?" · "+item.configuration:""}{item.areaValue?" · "+item.areaValue+" "+item.areaUnit:""}</strong><small>{item.excerpt}</small><em>Source: {item.sourceSender} · verify against original file before relying on extracted values</em></span></label>)}</section>}
+        {attachmentAnalysis&&attachmentAnalysis.financialMentions.length>0&&<section className="wa-export-review-section"><div className="wa-export-review-heading"><h4><FileText size={15}/> Amount / rate mentions in attachments</h4><small>{selectedAttachmentFinancialMentionIds.length} selected</small></div>{attachmentAnalysis.financialMentions.map(item=><label className="wa-export-candidate" key={item.id}><input type="checkbox" checked={selectedAttachmentFinancialMentionIds.includes(item.id)} onChange={event=>toggle(selectedAttachmentFinancialMentionIds,item.id,setSelectedAttachmentFinancialMentionIds,event.target.checked)}/><span><strong>{item.amount} · {item.kind}</strong><small>{item.excerpt}</small><em>Source: {item.sender} · extraction suggestion, not a verified transaction</em></span></label>)}</section>}
+        {attachmentAnalysis&&attachmentAnalysis.actionMentions.length>0&&<section className="wa-export-review-section"><div className="wa-export-review-heading"><h4><CheckCircle2 size={15}/> Action mentions in attachments</h4><small>{selectedAttachmentActionMentionIds.length} selected</small></div>{attachmentAnalysis.actionMentions.map(item=><label className="wa-export-candidate" key={item.id}><input type="checkbox" checked={selectedAttachmentActionMentionIds.includes(item.id)} onChange={event=>toggle(selectedAttachmentActionIds,item.id,setSelectedAttachmentActionMentionIds,event.target.checked)}/><span><strong>{item.title}</strong><small>{item.excerpt}</small><em>Source: {item.sender} · remains unscheduled and unassigned</em></span></label>)}</section>}
+
         <details className="wa-export-message-preview"><summary>Preview conversation timeline · {analysis.messages.length} messages</summary><div>{analysis.messages.slice(0,30).map(item=><article key={item.id}><small>{item.date} {item.timestamp?new Date(item.timestamp).toLocaleTimeString():""}</small><strong>{item.sender}</strong><p>{item.text}</p></article>)}{analysis.messages.length>30&&<small>Full transcript, including all remaining messages, is saved in the original chat TXT and ZIP.</small>}</div></details>
         <div className="wa-export-importer__commit"><span>The source ZIP and the complete transcript are always preserved. Only the selected suggestions are added to their registers.</span><button type="button" className="primary-button" disabled={zipBusy||busy} onClick={()=>void submit()}><CheckCircle2 size={16}/>{busy?"Saving to registers…":"Import & organise chat"}</button></div>
       </>}
