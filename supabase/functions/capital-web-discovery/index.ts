@@ -190,6 +190,259 @@ async function inspectApprovedPage(url: URL) {
   return { url: url.toString(), title, description, headings, organisations: parseStructuredOrganisations(html), inspectedAt: new Date().toISOString(), robotsAllowed: true, contentType };
 }
 
+
+const MODULE_SEARCH_TERMS: Record<string, string> = {
+  "Property Sale": "residential commercial property for sale real estate listings developers land transactions",
+  "Property Loans": "property finance mortgage lenders loan against property secured lending",
+  "JV / JDA / JD": "real estate joint venture joint development agreement landowner developer projects",
+  "SR Rate Settlement": "property valuation guidance value settlement survey valuation services",
+  "Agricultural Land": "agricultural land sale farmland buyers agribusiness land investment",
+  "Commercial Land": "commercial land plots warehouses industrial property development",
+  "Sharing Property": "co ownership property investment joint ownership property transfer",
+  "Startup": "startup companies founders venture funding business opportunities",
+  "Equity": "private equity investors shareholders equity funding transactions",
+  "Unsecured Company Loan": "business loans unsecured company finance NBFC lenders",
+  "Personal Loan": "personal loan lending providers banks NBFC finance",
+  "Housing Loan": "home loans housing finance mortgage providers banks NBFC",
+  "House Purchase": "houses apartments villas homes for sale real estate developers",
+  "Litigation": "commercial litigation dispute resolution law firms legal services",
+  "Fund & Portfolio Management": "private equity venture capital fund managers portfolio investments",
+  "Investor Relations": "angel investors venture capital funds family offices investment mandates",
+  "Compliance & KYC": "corporate compliance KYC due diligence beneficial ownership services",
+  "WhatsApp Import Register": "business messaging customer relationship management WhatsApp commerce"
+};
+function buildWorkspaceSearchQuery(moduleName: string, description: string, region: string, type: "lead" | "customer_reference"): string {
+  const terms = MODULE_SEARCH_TERMS[moduleName] || cleanText(moduleName + " " + description, 160);
+  const intent = type === "lead"
+    ? "companies businesses service providers listings opportunities"
+    : "customers clients case studies projects deployments success stories";
+  return cleanText([terms, intent, region, "official website"].filter(Boolean).join(" "), 260);
+}
+function extractCustomerEvidence(value: string): string {
+  const text = textFromHtml(value, 12000);
+  const match = /\b(customer|customers|client|clients|case stud(?:y|ies)|success stor(?:y|ies)|trusted by|implemented at|deployed at|used by|project reference)\b/i.exec(text);
+  if (!match || match.index === undefined) return "";
+  return cleanText(text.slice(Math.max(0, match.index - 130), Math.min(text.length, match.index + 340)), 520);
+}
+function sourceAllowsAutomatedUse(source: Record<string, unknown> | undefined): boolean {
+  const rights = (source?.rights || {}) as Record<string, unknown>;
+  return Boolean(source && source.kind === "source" && source.reviewStatus === "approved"
+    && source.accessMode === "automated" && rights.automatedAccess === true
+    && rights.internalUse === true && rights.commercialUse === true);
+}
+function matchingApprovedSource(sources: Array<Record<string, unknown>>, url: URL): Record<string, unknown> | undefined {
+  return sources.find(source => {
+    if (!sourceAllowsAutomatedUse(source)) return false;
+    try { return safePublicHttpsUrl(String(source.url || "")).hostname.toLowerCase() === url.hostname.toLowerCase(); }
+    catch { return false; }
+  });
+}
+async function assertPageAllowedForAnyCrawl(url: URL): Promise<void> {
+  await assertPublicDnsDestination(url);
+  const robotsUrl = new URL("/robots.txt", url.origin);
+  await assertPublicDnsDestination(robotsUrl);
+  const robotsResponse = await fetch(robotsUrl, {
+    redirect: "manual", signal: AbortSignal.timeout(7000),
+    headers: { "User-Agent": "AXIVESTRAResearchBot/1.0 (+source-governed public website inspection)" }
+  });
+  let robots = "";
+  if (robotsResponse.status === 404) robots = "";
+  else if (robotsResponse.status >= 200 && robotsResponse.status < 300) robots = await readTextLimited(robotsResponse, 256 * 1024);
+  else {
+    await robotsResponse.body?.cancel();
+    throw new Error("The site's robots.txt could not be checked safely; scraping is blocked.");
+  }
+  if (!robotsAllows(robots, url.pathname + url.search)) throw new Error("robots.txt disallows this page for AXIVESTRAResearchBot.");
+  await assertPublicDnsDestination(url);
+  const response = await fetch(url, {
+    redirect: "manual", signal: AbortSignal.timeout(9000),
+    headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "AXIVESTRAResearchBot/1.0 (+source-governed public website inspection)" }
+  });
+  if (response.status >= 300 && response.status < 400) {
+    await response.body?.cancel();
+    throw new Error("The page redirects. Approve the destination hostname separately before scraping.");
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error("The approved website returned HTTP " + response.status + ".");
+  }
+  const finalUrl = safePublicHttpsUrl(response.url || url.toString());
+  if (finalUrl.hostname.toLowerCase() !== url.hostname.toLowerCase()) {
+    await response.body?.cancel();
+    throw new Error("Cross-domain redirects are not followed by AXIVESTRA.");
+  }
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  await response.body?.cancel();
+  if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) throw new Error("Only HTML pages are approved for website scraping.");
+  if (contentLength > MAX_HTML_BYTES) throw new Error("The website page exceeds the 512 KB scraping limit.");
+}
+async function anyCrawlRequest(base: URL, apiKey: string, path: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const endpoint = new URL(path, base);
+  const response = await fetch(endpoint, {
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(25000),
+    headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  if (response.status >= 300 && response.status < 400) throw new Error("AnyCrawl endpoint redirected; use its canonical HTTPS base URL.");
+  let parsed: Record<string, unknown>;
+  try { parsed = await response.json() as Record<string, unknown>; }
+  catch { throw new Error("AnyCrawl returned an invalid JSON response."); }
+  if (!response.ok || parsed.success === false) {
+    const status = response.status === 401 ? " (check the AnyCrawl API key)" : response.status === 402 ? " (the self-hosted service reported insufficient credits)" : "";
+    throw new Error(cleanText(parsed.error || parsed.message || ("AnyCrawl HTTP " + response.status), 240) + status);
+  }
+  return parsed;
+}
+async function searchAnyCrawl(base: URL, apiKey: string, query: string, limit: number): Promise<Array<Record<string, unknown>>> {
+  const payload = await anyCrawlRequest(base, apiKey, "/v1/search", {
+    engine: "google", query, limit, pages: 1, lang: "en", country: "in", safe_search: 1
+  });
+  return Array.isArray(payload.data) ? payload.data as Array<Record<string, unknown>> : [];
+}
+async function scrapeAnyCrawlApprovedPage(base: URL, apiKey: string, url: URL) {
+  await assertPageAllowedForAnyCrawl(url);
+  const payload = await anyCrawlRequest(base, apiKey, "/v1/scrape", {
+    url: url.toString(), engine: "cheerio", formats: ["html", "markdown"],
+    only_main_content: true, timeout: 20000, max_age: 0, store_in_cache: true
+  });
+  const data = payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+    ? payload.data as Record<string, unknown>
+    : Array.isArray(payload.data) && payload.data[0] && typeof payload.data[0] === "object"
+      ? payload.data[0] as Record<string, unknown>
+      : {};
+  if (data.status && data.status !== "completed") throw new Error("AnyCrawl did not complete the page scrape.");
+  const finalUrl = safePublicHttpsUrl(String(data.url || url.toString()));
+  if (finalUrl.hostname.toLowerCase() !== url.hostname.toLowerCase()) throw new Error("AnyCrawl returned content from a different hostname; the result was discarded.");
+  const html = typeof data.html === "string" ? data.html.slice(0, MAX_HTML_BYTES) : "";
+  const markdown = typeof data.markdown === "string" ? cleanText(data.markdown, 8000) : "";
+  const title = cleanText(data.title || (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ""), 220) || url.hostname;
+  const description = parseMeta(html, "description") || parseMeta(html, "og:description");
+  const organisations = parseStructuredOrganisations(html);
+  const evidence = extractCustomerEvidence(html || markdown);
+  return {
+    url: finalUrl.toString(), title, description, organisations,
+    customerEvidenceExcerpt: evidence, customerEvidenceFound: Boolean(evidence),
+    scrapedAt: new Date().toISOString(), robotsAllowed: true
+  };
+}
+async function loadApprovedSources(admin: ReturnType<typeof createClient>, companyId: string, personalMode: boolean, userId: string): Promise<Array<Record<string, unknown>>> {
+  let rows: Array<{ payload?: unknown }> = [];
+  if (personalMode) {
+    const { data, error } = await admin.from("personal_records").select("payload")
+      .eq("user_id", userId).eq("record_type", "capital_intelligence").is("deleted_at", null);
+    if (error) throw new Error("Could not load personal source-rights approvals.");
+    rows = data || [];
+  } else {
+    const { data, error } = await admin.from("company_records").select("payload")
+      .eq("company_id", companyId).eq("record_type", "capital_intelligence").is("deleted_at", null);
+    if (error) throw new Error("Could not load company source-rights approvals.");
+    rows = data || [];
+  }
+  return rows.map(row => row.payload).filter((row): row is Record<string, unknown> =>
+    Boolean(row && typeof row === "object" && (row as Record<string, unknown>).kind === "source"));
+}
+async function runWorkspaceDiscovery(
+  admin: ReturnType<typeof createClient>, companyId: string, personalMode: boolean, userId: string,
+  moduleName: string, description: string, region: string, limit: number
+) {
+  const enabled = Deno.env.get("CAPITAL_DISCOVERY_ANYCRAWL_ENABLED") !== "false";
+  const baseText = Deno.env.get("CAPITAL_DISCOVERY_ANYCRAWL_URL") || "";
+  const apiKey = Deno.env.get("CAPITAL_DISCOVERY_ANYCRAWL_API_KEY") || "";
+  if (!enabled || !baseText || !apiKey) throw new Error("Self-hosted AnyCrawl is not configured. Set CAPITAL_DISCOVERY_ANYCRAWL_URL and CAPITAL_DISCOVERY_ANYCRAWL_API_KEY in Supabase Edge Function secrets, then retry. AXIVESTRA does not call the paid hosted AnyCrawl API.");
+  let base: URL;
+  try {
+    base = new URL(baseText);
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error();
+    base.pathname = base.pathname.replace(/\/+$/, "") + "/";
+  } catch { throw new Error("CAPITAL_DISCOVERY_ANYCRAWL_URL must be a clean HTTPS self-hosted base URL."); }
+  const safeRegion = cleanText(region || "India", 80) || "India";
+  const queries = {
+    leads: buildWorkspaceSearchQuery(moduleName, description, safeRegion, "lead"),
+    customers: buildWorkspaceSearchQuery(moduleName, description, safeRegion, "customer_reference")
+  };
+  const [leadSearch, customerSearch] = await Promise.allSettled([
+    searchAnyCrawl(base, apiKey, queries.leads, limit),
+    searchAnyCrawl(base, apiKey, queries.customers, limit)
+  ]);
+  const warnings: string[] = [];
+  const rawLeads = leadSearch.status === "fulfilled" ? leadSearch.value : [];
+  const rawCustomers = customerSearch.status === "fulfilled" ? customerSearch.value : [];
+  if (leadSearch.status === "rejected") warnings.push("Lead search: " + cleanText(leadSearch.reason?.message || leadSearch.reason, 180));
+  if (customerSearch.status === "rejected") warnings.push("Customer-reference search: " + cleanText(customerSearch.reason?.message || customerSearch.reason, 180));
+  if (leadSearch.status === "rejected" && customerSearch.status === "rejected") throw new Error("AnyCrawl could not complete either search. " + warnings.join(" "));
+  const sources = await loadApprovedSources(admin, companyId, personalMode, userId);
+  const scrapedCache = new Map<string, Record<string, unknown>>();
+  const scrapeLimit = 12;
+  let scrapedCount = 0;
+  const collect = async (rows: Array<Record<string, unknown>>, type: "lead" | "customer_reference") => {
+    const output: Array<Record<string, unknown>> = [];
+    const seen = new Set<string>();
+    for (const item of rows) {
+      if (output.length >= limit) break;
+      let url: URL;
+      try { url = safePublicHttpsUrl(String(item.url || "")); } catch { continue; }
+      if (!isPreviewHostAllowed(url.hostname)) continue;
+      url.hash = "";
+      const normalizedUrl = url.toString();
+      if (seen.has(normalizedUrl)) continue;
+      seen.add(normalizedUrl);
+      const row: Record<string, unknown> = {
+        title: cleanText(item.title || url.hostname, 220), url: normalizedUrl,
+        domain: url.hostname.toLowerCase().replace(/^www\./, ""),
+        snippet: cleanText(item.description || item.snippet || "", 700),
+        source: cleanText(item.source || "AnyCrawl Google Search", 100),
+        prospectType: type, scrapeStatus: "awaiting_source_approval",
+        scrapedTitle: "", scrapedDescription: "", namedOrganisations: [],
+        customerEvidenceFound: false, customerEvidenceExcerpt: "",
+        robotsAllowed: false, scrapedAt: ""
+      };
+      const approvedSource = matchingApprovedSource(sources, url);
+      if (!approvedSource) {
+        output.push(row);
+        continue;
+      }
+      if (scrapedCount >= scrapeLimit) {
+        row.scrapeStatus = "approved_source_scrape_limit";
+        output.push(row);
+        continue;
+      }
+      scrapedCount += 1;
+      try {
+        let scraped = scrapedCache.get(normalizedUrl);
+        if (!scraped) {
+          scraped = await scrapeAnyCrawlApprovedPage(base, apiKey, url);
+          scrapedCache.set(normalizedUrl, scraped);
+        }
+        row.scrapeStatus = "scraped";
+        row.scrapedTitle = scraped.title;
+        row.scrapedDescription = scraped.description;
+        row.namedOrganisations = scraped.organisations;
+        row.customerEvidenceFound = scraped.customerEvidenceFound;
+        row.customerEvidenceExcerpt = scraped.customerEvidenceExcerpt;
+        row.robotsAllowed = true;
+        row.scrapedAt = scraped.scrapedAt;
+      } catch (error) {
+        const reason = cleanText(error instanceof Error ? error.message : error, 240);
+        row.scrapeStatus = /robots\.txt|robots|disallows/i.test(reason) ? "blocked_robots" : "scrape_failed";
+        row.scrapeMessage = reason;
+      }
+      output.push(row);
+    }
+    return output;
+  };
+  const [leads, customerReferences] = await Promise.all([
+    collect(rawLeads, "lead"), collect(rawCustomers, "customer_reference")
+  ]);
+  return {
+    ok: true, provider: "AnyCrawl (self-hosted)", moduleName, region: safeRegion,
+    refreshedAt: new Date().toISOString(), refreshId: crypto.randomUUID(),
+    leads, customerReferences, scrapedCount,
+    awaitingApprovalCount: leads.concat(customerReferences).filter(row => row.scrapeStatus === "awaiting_source_approval").length,
+    warnings
+  };
+}
+
 Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return jsonResponse(405, { ok: false, error: "Use POST to access capital web discovery." });
@@ -204,17 +457,23 @@ Deno.serve(async request => {
   const companyId = String(body.companyId || "").trim();
   const action = String(body.action || "");
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if (!uuidPattern.test(companyId)) return jsonResponse(400, { ok: false, error: "A valid AXIVESTRA company ID is required." });
-  if (action !== "search.preview" && action !== "site.inspect") return jsonResponse(400, { ok: false, error: "Choose search.preview or site.inspect." });
+  const personalMode = action === "workspace.refresh" && !companyId;
+  if (companyId && !uuidPattern.test(companyId)) return jsonResponse(400, { ok: false, error: "A valid AXIVESTRA company ID is required." });
+  if (!companyId && !personalMode) return jsonResponse(400, { ok: false, error: "A signed-in personal workspace or valid AXIVESTRA company workspace is required." });
+  if (action !== "search.preview" && action !== "site.inspect" && action !== "workspace.refresh") return jsonResponse(400, { ok: false, error: "Choose search.preview, site.inspect or workspace.refresh." });
   const token = authorization.replace(/^Bearer\s+/i, "");
   const userClient = createClient(supabaseUrl, publicKey, { global: { headers: { Authorization: authorization } }, auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
   const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
   const { data: authData, error: authError } = await userClient.auth.getUser(token);
   if (authError || !authData.user) return jsonResponse(401, { ok: false, error: "Your AXIVESTRA session is invalid or expired. Sign in again." });
-  const { data: membership, error: membershipError } = await admin.from("company_memberships").select("role").eq("company_id", companyId).eq("user_id", authData.user.id).maybeSingle();
-  if (membershipError) return jsonResponse(500, { ok: false, error: "Could not verify your AXIVESTRA company permissions." });
-  if (!membership) return jsonResponse(403, { ok: false, error: "You do not have access to this AXIVESTRA company." });
-  if (membership.role === "read_only") return jsonResponse(403, { ok: false, error: "Read-only members cannot run capital discovery." });
+  let membershipRole = personalMode ? "personal" : "";
+  if (companyId) {
+    const { data: membership, error: membershipError } = await admin.from("company_memberships").select("role").eq("company_id", companyId).eq("user_id", authData.user.id).maybeSingle();
+    if (membershipError) return jsonResponse(500, { ok: false, error: "Could not verify your AXIVESTRA company permissions." });
+    if (!membership) return jsonResponse(403, { ok: false, error: "You do not have access to this AXIVESTRA company." });
+    membershipRole = String(membership.role || "");
+  }
+  if (membershipRole === "read_only") return jsonResponse(403, { ok: false, error: "Read-only members cannot run capital discovery." });
 
   if (action === "search.preview") {
     const enabled = Deno.env.get("CAPITAL_DISCOVERY_SEARXNG_ENABLED") === "true";
@@ -262,7 +521,22 @@ Deno.serve(async request => {
     return jsonResponse(200, { ok: true, provider: "SearXNG", active: true, unverified: true, results });
   }
 
-  if (!["owner", "admin"].includes(String(membership.role))) return jsonResponse(403, { ok: false, error: "Only a company owner or admin can inspect a website after source-rights approval." });
+  if (action === "workspace.refresh") {
+    const moduleName = cleanText(body.moduleName, 100);
+    const description = cleanText(body.moduleDescription, 180);
+    const region = cleanText(body.region || "India", 80);
+    const limit = Math.min(8, Math.max(1, Math.floor(Number(body.limit) || 8)));
+    if (moduleName.length < 2) return jsonResponse(400, { ok: false, error: "Choose a valid AXIVESTRA workspace before refreshing." });
+    try {
+      return jsonResponse(200, await runWorkspaceDiscovery(admin, companyId, personalMode, authData.user.id, moduleName, description, region, limit));
+    } catch (error) {
+      const message = cleanText(error instanceof Error ? error.message : error, 500);
+      const disabled = /not configured|CAPITAL_DISCOVERY_ANYCRAWL/i.test(message);
+      return jsonResponse(disabled ? 503 : 502, { ok: false, providerDisabled: disabled, error: message });
+    }
+  }
+
+  if (personalMode || !["owner", "admin"].includes(membershipRole)) return jsonResponse(403, { ok: false, error: "Only a company owner or admin can inspect a website after source-rights approval." });
   const sourceId = String(body.sourceId || "").trim();
   const pageUrl = String(body.url || "").trim();
   if (!sourceId || !pageUrl) return jsonResponse(400, { ok: false, error: "An approved source ID and page URL are required." });
