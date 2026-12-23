@@ -13,6 +13,9 @@ import { supabase, softDeleteCompanyRecords, syncCompanyWorkspace, syncPersonalW
 import WhatsAppScheduler from "./WhatsAppScheduler";
 import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
 import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
+import AssetPortfolioEditor from "./AssetPortfolioEditor";
+import { captureReliableDeviceLocation, reverseGeocodeRecordLocation, type RecordGpsFix } from "./lib/record-location";
+import { parseAssetUnits, serializeAssetUnits } from "./lib/asset-units.mjs";
 import PortfolioAnalytics from "./PortfolioAnalytics";
 import { OverviewCommandDeck, ContactsRelationshipSnapshot, FinancialsFlowPanel } from "./WorkspaceInsightPanels";
 import IntentCanvas from "./IntentCanvas";
@@ -150,7 +153,8 @@ const standardModules = [
   { name: "Litigation", icon: Scale, color: "amber", group: "Legal & Risk", description: "Case chronology, exposure, counsel and hearing deadlines." },
   { name: "Fund & Portfolio Management", icon: PieChart, color: "blue", group: "Portfolio & Funds", description: "Commitments, deployed capital, NAV, fees, hurdle rates and benchmarks." },
   { name: "Investor Relations", icon: Users, color: "mint", group: "Investor Services", description: "LPs, investors, commitments, paid-in capital, KYC status and reporting." },
-  { name: "Compliance & KYC", icon: ShieldCheck, color: "violet", group: "Governance", description: "Counterparty onboarding, beneficial ownership, screening and review dates." }
+  { name: "Compliance & KYC", icon: ShieldCheck, color: "violet", group: "Governance", description: "Counterparty onboarding, beneficial ownership, screening and review dates." },
+  { name: "WhatsApp Import Register", icon: MessageCircle, color: "green", group: "Communications", description: "Imported individual and group chats, source evidence, people, property references, financial mentions and follow-up actions." }
 ];
 const navigation = [
   { name: "Overview", label: "Asset Intelligence", icon: LayoutDashboard },
@@ -3558,61 +3562,58 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const gpsAccuracy=form.moduleData.__gpsAccuracyMeters || "";
   const gpsCapturedAt=form.moduleData.__gpsCapturedAt || "";
   const gpsResolvedAddress=form.moduleData.__gpsResolvedAddress || "";
-  const reverseGeocodeGps=async(latitude:string,longitude:string)=>{
-    try{
-      const params=new URLSearchParams({format:"jsonv2",lat:latitude,lon:longitude,zoom:"18",addressdetails:"1"});
-      const response=await fetch("https://nominatim.openstreetmap.org/reverse?"+params.toString(),{headers:{Accept:"application/json"}});
-      if(!response.ok)return "";
-      const result=await response.json() as {display_name?:string};
-      return String(result.display_name||"");
-    }catch{return "";}
-  };
-  const applyGpsPosition=async(position:{coords:{latitude:number;longitude:number;accuracy:number};timestamp?:number})=>{
-    const latitude=position.coords.latitude.toFixed(7);
-    const longitude=position.coords.longitude.toFixed(7);
-    const accuracy=String(Math.round(position.coords.accuracy));
-    const capturedAt=new Date(position.timestamp || Date.now()).toISOString();
-    const resolvedAddress=await reverseGeocodeGps(latitude,longitude);
+  const gpsQuality=form.moduleData.__gpsQuality || "";
+  const applyGpsPosition=async(position:RecordGpsFix)=>{
+    const resolvedAddress=await reverseGeocodeRecordLocation(position.latitude,position.longitude).catch(()=> "");
     setForm(previous=>({
       ...previous,
-      // Never overwrite an address the user has deliberately typed.
-      location:previous.location.trim() ? previous.location : resolvedAddress || previous.location,
-      moduleData:{...previous.moduleData,__gpsLatitude:latitude,__gpsLongitude:longitude,__gpsAccuracyMeters:accuracy,__gpsSource:"device",__gpsCapturedAt:capturedAt,__gpsResolvedAddress:resolvedAddress}
+      // Manual address is a separate field and is never populated or overwritten by GPS.
+      moduleData:{
+        ...previous.moduleData,
+        __gpsLatitude:position.latitude,
+        __gpsLongitude:position.longitude,
+        __gpsAccuracyMeters:String(position.accuracyMeters),
+        __gpsQuality:position.quality,
+        __gpsSource:"device",
+        __gpsCapturedAt:position.capturedAt,
+        __gpsResolvedAddress:resolvedAddress
+      }
     }));
     setGpsStatus(resolvedAddress
-      ? (form.location.trim() ? "GPS point captured. Your typed address was kept; the detected address is available separately below." : "GPS point and a matching address were captured.")
-      : "GPS coordinates captured. Address lookup is unavailable; you can keep or type the address separately.");
+      ? position.quality+" GPS fix saved (±"+position.accuracyMeters+" m). Detected address is shown separately; your typed address was not changed."
+      : position.quality+" GPS fix saved (±"+position.accuracyMeters+" m). Address lookup is unavailable; your typed address was not changed.");
   };
   const captureGps=async()=>{
     if(gpsBusy)return;
     setGpsBusy(true);
-    setGpsStatus("Requesting device location permission…");
+    setGpsStatus("Requesting a fresh, precise device location…");
     try{
-      if(Capacitor.isNativePlatform()){
-        let permission=await Geolocation.checkPermissions();
-        if(permission.location!=="granted" && permission.coarseLocation!=="granted") permission=await Geolocation.requestPermissions();
-        if(permission.location!=="granted" && permission.coarseLocation!=="granted") throw new Error("Location permission was denied. Allow location access for AXIVESTRA in Android settings.");
-        const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:0});
-        await applyGpsPosition(position);
-      }else{
-        if(!navigator.geolocation) throw new Error("Device location is unavailable in this browser. Use the address box or map instead.");
-        const position=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:0}));
-        await applyGpsPosition(position);
-      }
+      const position=await captureReliableDeviceLocation(setGpsStatus,100);
+      await applyGpsPosition(position);
     }catch(error){
-      setGpsStatus(error instanceof Error ? error.message : "Could not capture device location. Check permission and GPS settings.");
+      setGpsStatus(error instanceof Error ? error.message : "Could not capture an accurate GPS fix. Check Precise location permission and retry.");
     }finally{setGpsBusy(false);}
   };
   const applyMapLocation=(location:SelectedRecordLocation)=>{
-    const capturedAt=new Date().toISOString();
+    const capturedAt=location.capturedAt || new Date().toISOString();
     setForm(previous=>({
       ...previous,
-      // Keep the exact text supplied by the user. The geocoded address stays in the GPS box.
-      location:previous.location.trim() ? previous.location : location.address || previous.location,
-      moduleData:{...previous.moduleData,__gpsLatitude:location.latitude,__gpsLongitude:location.longitude,__gpsSource:location.source,__gpsCapturedAt:capturedAt,__gpsResolvedAddress:location.address || ""}
+      // The map/GPS result is metadata only. User-entered address text remains untouched.
+      moduleData:{
+        ...previous.moduleData,
+        __gpsLatitude:location.latitude,
+        __gpsLongitude:location.longitude,
+        ...(location.accuracyMeters ? {__gpsAccuracyMeters:String(location.accuracyMeters)} : {}),
+        ...(location.accuracyMeters ? {__gpsQuality:location.accuracyMeters<=25?"Precise":location.accuracyMeters<=50?"Good":"Approximate"} : {}),
+        __gpsSource:location.source,
+        __gpsCapturedAt:capturedAt,
+        __gpsResolvedAddress:location.address || ""
+      }
     }));
     setMapPickerOpen(false);
-    setGpsStatus("Map point saved separately. Your typed address is preserved; use the detected address below only when it is the one you want.");
+    setGpsStatus(location.accuracyMeters
+      ? "Map/GPS point saved (±"+location.accuracyMeters+" m). The manual address was not changed."
+      : "Map point saved separately. The manual address was not changed.");
   };
   const useResolvedGpsAddress=()=>{
     if(!gpsResolvedAddress)return;
@@ -3622,7 +3623,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
   const clearGps=()=>{
     setForm(previous=>{
       const moduleData={...previous.moduleData};
-      ["__gpsLatitude","__gpsLongitude","__gpsAccuracyMeters","__gpsSource","__gpsCapturedAt","__gpsResolvedAddress"].forEach(key=>delete moduleData[key]);
+      ["__gpsLatitude","__gpsLongitude","__gpsAccuracyMeters","__gpsQuality","__gpsSource","__gpsCapturedAt","__gpsResolvedAddress"].forEach(key=>delete moduleData[key]);
       return {...previous,moduleData};
     });
     setGpsStatus("GPS coordinates removed. The typed address has been kept.");
@@ -3759,6 +3760,8 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
     const normalizedMarketRate=normalizeIndianAmount(form.moduleData.marketRatePerUnit ?? "");
     const normalizedSettlementValue=normalizeIndianAmount(form.moduleData.settlementAmount ?? "");
     const normalizedModuleData={...form.moduleData};
+    const assetUnits=parseAssetUnits(form.moduleData.__assetUnits || "[]");
+    normalizedModuleData.__assetUnits=serializeAssetUnits(assetUnits);
     const invalidLabels:string[]=[];
     if(form.value.trim() && normalizedValue===null)invalidLabels.push("Headline value / exposure");
     if(form.ratePerUnit.trim() && normalizedRate===null)invalidLabels.push("SR / guidance rate");
@@ -3864,14 +3867,14 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
 
         <div className="ax-record-gps-box" data-testid="module-gps-capture">
           <div className="ax-record-location-label"><LocateFixed size={16}/><strong>GPS coordinates</strong><span>Optional</span></div>
-          <p>Capture the device's current point or select a point on the map. Coordinates are saved independently of the address.</p>
+          <p>AXIVESTRA requests a fresh precise fix, checks its accuracy and rejects readings worse than 100 metres. Your manual address is always kept separately.</p>
           <div className="ax-record-gps-actions">
             <button type="button" className="secondary-button" disabled={gpsBusy} onClick={()=>void captureGps()}><LocateFixed size={14}/>{gpsBusy?"Capturing…":"Use current GPS"}</button>
             <button type="button" className="secondary-button" disabled={gpsBusy} onClick={()=>setMapPickerOpen(open=>!open)}><MapPin size={14}/>{mapPickerOpen?"Hide map":"Choose on map"}</button>
           </div>
           {gpsLatitude && gpsLongitude ? <div className="ax-gps-readout">
             <strong>{gpsLatitude}, {gpsLongitude}</strong>
-            <small>{gpsAccuracy ? "Accuracy ±"+gpsAccuracy+" m · " : ""}{gpsCapturedAt ? "Captured "+new Date(gpsCapturedAt).toLocaleString() : "Saved GPS point"}</small>
+            <small>{gpsQuality ? gpsQuality+" fix · " : ""}{gpsAccuracy ? "Accuracy ±"+gpsAccuracy+" m · " : ""}{gpsCapturedAt ? "Captured "+new Date(gpsCapturedAt).toLocaleString() : "Saved GPS point"}</small>
             <a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(gpsLatitude)+"&mlon="+encodeURIComponent(gpsLongitude)+"#map=18/"+encodeURIComponent(gpsLatitude)+"/"+encodeURIComponent(gpsLongitude)} target="_blank" rel="noreferrer">View GPS point on map ↗</a>
             <button type="button" className="ax-gps-clear" onClick={clearGps}>Remove GPS coordinates</button>
           </div> : <div className="ax-record-gps-empty"><LocateFixed size={17}/><span>No GPS point added. This is optional.</span></div>}
@@ -3900,7 +3903,9 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       <div className="form-two"><label>Survey number / property ID<input value={form.surveyNumber} onChange={event=>update("surveyNumber",event.target.value)} placeholder="Survey / PID / khata no."/></label><label>Ownership / parties<input value={form.ownershipDetails} onChange={event=>update("ownershipDetails",event.target.value)} placeholder="Owner / co-owners / parties"/></label></div>
       <div className="form-two"><label>Land / built-up area<input type="number" min="0" step="0.0001" value={form.areaValue} onChange={event=>update("areaValue",event.target.value)} placeholder="Area"/></label><label>Area unit<select value={form.areaUnit} onChange={event=>update("areaUnit",event.target.value)}>{["sq ft","sq yd","sq m","acre","gunta","hectare","cent"].map(unit=><option key={unit}>{unit}</option>)}</select></label></div>
       <label>Dimensions / boundary notes<input value={form.dimensions} onChange={event=>update("dimensions",event.target.value)} placeholder="e.g. 30 × 40 ft; east road"/></label>
-    </div>}{(PROPERTY_LINK_MODULES.includes(form.module) || isCustomModule) && <div className="module-data-section ax-associated-property-links">
+    </div>}
+    <AssetPortfolioEditor value={form.moduleData.__assetUnits || "[]"} onChange={value=>setForm(previous=>({...previous,moduleData:{...previous.moduleData,__assetUnits:value}}))}/>
+    {(PROPERTY_LINK_MODULES.includes(form.module) || isCustomModule) && <div className="module-data-section ax-associated-property-links">
   <div className="form-section-title"><span className="section-kicker">LINKED PROPERTY / COLLATERAL</span><p>Connect existing assets to this workspace record without duplicating or moving their source records.</p></div>
   {availableLinkedProperties.length===0 ? <p className="ax-associated-property-empty">No saved property records are available to link yet. Add an asset record first; you can return here to associate it later.</p> : <div className="ax-associated-property-picker">
     <label>Search saved properties<input type="search" value={linkedPropertyQuery} onChange={event=>setLinkedPropertyQuery(event.target.value)} placeholder="Search by property, module or location…"/></label>
