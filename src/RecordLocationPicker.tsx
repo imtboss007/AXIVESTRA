@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Check, LocateFixed, MapPin, Search } from "lucide-react";
+import { Check, LocateFixed, Search } from "lucide-react";
 import { captureReliableDeviceLocation, reverseGeocodeRecordLocation, searchRecordAddresses, type AddressMatch } from "./lib/record-location";
 
 export type SelectedRecordLocation = {
