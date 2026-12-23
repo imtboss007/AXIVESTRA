@@ -7,10 +7,11 @@ export type WhatsAppExportAsset = {
 export type WhatsAppMoneyMention = { id:string; amount:string; kind:string; sender:string; date:string; timestamp:string; excerpt:string; messageId:string; verified:false };
 export type WhatsAppActionMention = { id:string; title:string; sender:string; date:string; timestamp:string; excerpt:string; messageId:string; reviewRequired:true };
 export type WhatsAppLocationMention = { id:string; latitude:string; longitude:string; address:string; url:string; sender:string; date:string; messageId:string; excerpt:string };
+export type WhatsAppContactMention = { id:string; kind:string; value:string; sender:string; date:string; messageId:string; excerpt:string; verified:false };
 export type WhatsAppExportAnalysis = {
   messages:WhatsAppExportMessage[]; participants:string[]; firstDate:string; lastDate:string;
   assets:WhatsAppExportAsset[]; financialMentions:WhatsAppMoneyMention[]; actionMentions:WhatsAppActionMention[];
-  locations:WhatsAppLocationMention[]; links:Array<{url:string;sender:string;date:string;messageId:string}>;
+  locations:WhatsAppLocationMention[]; links:Array<{url:string;sender:string;date:string;messageId:string}>; contactMentions:WhatsAppContactMention[];
   attachments:Record<"images"|"videos"|"audio"|"documents"|"other",string[]>; messageCount:number;
 };
 export function parseWhatsAppExportText(text:string,fileName?:string): {chatName:string;messages:WhatsAppExportMessage[];participants:string[];messageCount:number};
