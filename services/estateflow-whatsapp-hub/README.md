@@ -1,72 +1,47 @@
 # AXIVESTRA WhatsApp Hub
 
-This small adapter lets the existing AXIVESTRA WhatsApp screen use one normalized API while the transport underneath is OpenWA or WA-AKG. It combines useful patterns from both projects:
+A self-hosted, persistent WhatsApp session and scheduling service for AXIVESTRA. The standalone open-source Baileys transport lets AXIVESTRA on Android connect directly to a hosted Hub over HTTPS, so a Windows PC does not need to stay paired or powered on. OpenWA and WA-AKG adapters remain optional alternatives.
 
-- A persistent scheduler with one-time and recurring client follow-ups.
-- Gateway API access, QR/pairing flow, and connection status.
-- Syncable WhatsApp contacts, phone numbers/display names, and group names cached in the hub's persistent data directory.
-- Individual or group destinations linked to AXIVESTRA contacts, properties/deals and tasks; group sends require the exact group ID to have been confirmed for the currently synced account.
-- AXIVESTRA-owned queue, opt-in confirmation, stop-on-contact-reply or group activity, cancellation/retry, cooldown, daily cap, and message history fields.
-- One common API so AXIVESTRA does not need separate screens for the two gateway products.
+## What the Hub does
 
-This adds integration code; it does not copy either upstream project's source code. If both gateways are configured with the automatic setting, OpenWA is selected as the only active transport. AXIVESTRA never sends a queued message through both providers.
+- Keeps a personal linked-device session on a persistent server disk and reconnects after a service restart.
+- Supports QR and WhatsApp phone-number pairing-code flows.
+- Syncs personal WhatsApp contacts and group names into AXIVESTRA.
+- Runs a persistent schedule queue, one-time sends and repeat follow-ups linked to AXIVESTRA contacts, properties and tasks.
+- Applies consent confirmation, cooldown, daily send limits, cancellation/retry and stop-on-reply when the signed webhook is configured.
+- Exposes one authenticated API for Android and desktop clients.
+
+**Current Hub scope:** Baileys exposes contacts, groups, pairing and message sending. This Hub version does not expose live personal chat-history or attachment-download endpoints. Use the optional Windows linked-device route for live chat/document browsing or import a WhatsApp chat ZIP from the phone.
 
 ## WhatsApp account warning
 
-Both WA-AKG and OpenWA use unofficial WhatsApp Web connections. They can expose a linked account to restriction or logout. Use a dedicated test number first; do not begin with a primary personal or business number. For production customer messaging, use Meta's official WhatsApp Business Platform with a separately hosted, secured integration. This repository's local-first app does not require a hosted database.
+Baileys is an unofficial WhatsApp Web-compatible transport, not Meta's official WhatsApp Business Platform. WhatsApp may log out or restrict accounts using unofficial clients. Use a dedicated test number first, not a primary personal or business number. Only send messages to people who have opted in or reasonably expect the communication, and honour stop requests.
 
-Only message people who have opted in or otherwise expect the communication. The repeat cap is 20 messages per sequence, sends are rate-limited, and the system does not create an infinite “send until reply” loop. A “sent” result means the gateway accepted the send request; it does not mean that the recipient read it.
+For policy-aligned business messaging, use AXIVESTRA's separate official Meta WhatsApp Business Platform sender. It can send business-number messages but cannot read a personal WhatsApp inbox, contacts or groups.
 
-## Simple setup
+## Configure a PC-free Hub
 
-1. Run one gateway server. Do not create two sessions for the same WhatsApp number in both gateways.
-2. Copy the example environment file to a real .env file.
-3. Generate two different random secrets, each at least 32 characters long. Put one in ESTATEFLOW_BRIDGE_TOKEN and the other in ESTATEFLOW_WEBHOOK_TOKEN.
-4. Put the gateway API address and key in the matching settings below:
-   - OpenWA API base URL usually ends in /api and its default port is 2785.
-   - WA-AKG API base URL usually ends in /api and its default port is 3000.
-   - A session ID is optional; the hub can create a session named estateflow and remember its ID when you connect.
-5. Leave ESTATEFLOW_GATEWAY_PROVIDER as auto. It detects whichever gateway is configured. If both are set, OpenWA is selected deterministically so no message is sent twice.
-6. Use HTTPS for gateway endpoints reached over an untrusted network. Allow insecure HTTP only on a trusted local/Docker network. Do not expose either the hub or gateway directly to the public internet.
-7. Start the hub from this directory by running npm install, npm test, then npm start. To use Docker, configure .env first and run docker compose up -d --build.
+1. Provision a persistent server/container. Keep the Hub running with persistent storage mounted at `/app/data`; ephemeral hosts can lose the linked-device session and queue.
+2. Copy `.env.example` to `.env` and set `ESTATEFLOW_GATEWAY_PROVIDER=baileys`.
+3. Generate two different random secrets of at least 32 characters:
+   - `ESTATEFLOW_BRIDGE_TOKEN` — Android/desktop client API token.
+   - `ESTATEFLOW_WEBHOOK_TOKEN` — signed incoming-message webhook secret.
+4. Put the Hub behind an HTTPS reverse proxy. Docker Compose binds to loopback by default; do not expose raw HTTP or the Hub port directly to the public internet.
+5. Run `npm ci`, `npm run check`, `npm start`, or use `docker compose up -d --build`. Preserve the named `estateflow-whatsapp-data` volume across deployments.
 
-The service refuses to start if either secret is missing or too short. The runtime data directory stores the session ID and queue and is excluded from Git. Back it up securely. Never commit .env, API keys, linked-session credentials, QR codes, or pairing codes.
+Never commit `.env`, bridge/webhook tokens, Baileys auth files, QR codes or pairing codes. The persistent volume contains linked-device credentials and must be backed up securely.
 
-## Connect AXIVESTRA
+## Connect from Android — no Windows PC
 
-In the WhatsApp Automation screen, enter the hub's address and ESTATEFLOW_BRIDGE_TOKEN in the companion connection section. For a PC and phone on the same trusted LAN, use the PC's private LAN address. For remote access, use an HTTPS reverse proxy and its HTTPS address. The supplied Docker Compose file binds the hub to host loopback by default. For an Android phone on the same LAN, set HUB_BIND_IP in .env to the host's private LAN IP and restrict port 47822 with the host firewall to that LAN only; never expose raw HTTP on a public interface. For cloud access, keep the hub bound to loopback and use an HTTPS reverse proxy. ESTATEFLOW_PUBLIC_WEBHOOK_URL must be a public HTTPS URL ending in /api/webhook/incoming.
+1. Deploy the Hub and enter its HTTPS root URL and `ESTATEFLOW_BRIDGE_TOKEN` in AXIVESTRA → **Settings → Sync WhatsApp + data → WhatsApp Hub · phone only**.
+2. Save the details on this phone. Open **WhatsApp Automation** and choose **Hosted Hub · phone only**.
+3. Connect using QR or generate a WhatsApp phone-number pairing code. Complete WhatsApp's Linked devices flow; the pairing code is not your WhatsApp PIN.
+4. Tap **Sync WhatsApp now** to bring the contacts and groups exposed by the linked session into AXIVESTRA. Schedule one-time or repeat messages. The Hub can send while the phone and Windows PC are off, provided the Hub, persistent disk and linked session remain online and valid.
 
-The endpoints mirror AXIVESTRA's companion API:
-- GET /api/status
-- GET /api/queue
-- GET /api/address-book
-- POST /api/sync-address-book
-- POST /api/connect
-- POST /api/pairing-code
-- POST /api/disconnect
-- POST /api/schedule
-- POST /api/send-now
-- POST /api/cancel
-- POST /api/retry
+The bridge token is stored on this Android device. Use a server you control, keep HTTPS enabled, and rotate the token if the phone is lost.
 
-Every /api endpoint requires the X-EstateFlow-Token header. The public health endpoint reveals configuration state only, not credentials.
+## Alternate providers and API
 
-## QR and pairing
+OpenWA and WA-AKG are optional legacy gateway providers. Set `ESTATEFLOW_GATEWAY_PROVIDER=openwa` or `wa-akg` with their matching base URL/API key. `auto` selects a configured legacy gateway; explicit `baileys` uses the standalone hosted provider.
 
-Use Connect with QR in AXIVESTRA. If pairing by phone number is preferred, use the pairing-code control. On the phone, open WhatsApp, then Linked devices, and follow the on-screen linking steps. The hub asks the configured gateway to create or start a session, then reads its connection state and QR endpoint.
-
-Gateway versions may change their response format. Before linking a real number, verify that /api/status returns the real status and QR image from the installed gateway version. The adapter reports status errors instead of assuming a connection worked.
-
-## Stop follow-ups after a reply
-
-Set ESTATEFLOW_PUBLIC_WEBHOOK_URL to the hub's public HTTPS URL ending in /api/webhook/incoming. After the WhatsApp session is started, the hub registers a message.received webhook with the selected provider:
-- OpenWA: POST /api/sessions/{sessionId}/webhooks and verifies the X-OpenWA-Signature HMAC header.
-- WA-AKG: POST /api/webhooks/{sessionId} and verifies the X-Webhook-Signature HMAC header.
-
-Both signatures are checked against the exact raw request body with ESTATEFLOW_WEBHOOK_TOKEN. The app shows a warning when stop-on-reply is not configured. The hub does not treat a mere status response or an unsigned webhook as an authenticated reply.
-
-A verified private one-to-one inbound message cancels pending follow-ups for that number. A verified incoming group message cancels the remaining pending sequence for that same group when stop-on-reply is enabled. Messages sent from your own account are ignored. Test the signature and payload with a consenting test contact and test group before using production recipients.
-
-## Scope and deployment status
-
-This adapter implements the unified interface and local queue. It still requires a running upstream gateway, server credentials, webhook configuration, and live end-to-end testing. No gateway has been deployed or linked by committing these files. See the official Meta WhatsApp Business Platform documentation for its separate compliant integration path.
+All `/api/*` endpoints require `X-EstateFlow-Token`: `GET /api/status`, `GET /api/queue`, `GET /api/address-book`, `POST /api/sync-address-book`, `POST /api/connect`, `POST /api/pairing-code`, `POST /api/disconnect`, `POST /api/schedule`, `POST /api/send-now`, `POST /api/cancel` and `POST /api/retry`. The public health endpoint reports configuration only and never returns bridge or webhook secrets.

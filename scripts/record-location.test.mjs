@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const helper = await readFile(new URL("../src/lib/record-location.ts", import.meta.url), "utf8");
+assert.match(helper, /enableHighAccuracy:\s*true/, "Device capture must explicitly request high accuracy.");
+assert.match(helper, /maximumAge:\s*0/, "Device capture must not use a stale cached location.");
+assert.match(helper, /accuracy <= 50/, "Good fixes should stop retrying once accurate enough.");
+assert.match(helper, /accuracyMeters > maxAccuracyMeters/, "Poor GPS fixes must not be silently saved.");
+assert.match(helper, /Precise location/, "Android approximate-only permission must be explained.");
+assert.match(helper, /photon\.komoot\.io\/api/, "Address lookup must offer multiple candidate matches.");
+assert.match(helper, /location_bias_scale/, "Bengaluru-qualified address searches must use Photon city bias.");
+assert.match(helper, /inferRecordAddressContext/, "A recognized Bengaluru address must focus the map on Bengaluru without saving coordinates.");
+assert.match(helper, /distanceKm\(context\.latitude, context\.longitude/, "City-qualified results must reject distant same-name matches.");
+assert.match(helper, /Bengaluru, Karnataka, India/, "An incomplete Bengaluru suffix must be retried with full city context.");
+assert.match(helper, /reverseGeocodeRecordLocation/, "GPS coordinates must support a separate reverse-geocoded address.");
+console.log("AXIVESTRA accurate GPS and address-geocoding contract passed.");

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarClock, Download, FileDown, Filter, MapPin, X } from "lucide-react";
+import { CalendarClock, Download, FileDown, Filter, MapPin, Search, X } from "lucide-react";
 import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } from "./lib/indian-amount.mjs";
 import { legacyRecordFollowUp, parseFollowUps, type FollowUpEntry, type FollowUpRecordLike } from "./lib/follow-ups";
 import { downloadIntelligencePdf, downloadIntelligencePptx } from "./lib/report-export.mjs";
@@ -83,7 +83,8 @@ export default function IntelligenceHubExplorer({properties,contacts,modules,mod
   const [marketMin,setMarketMin]=useState("");const [marketMax,setMarketMax]=useState("");
   const [primaryIds,setPrimaryIds]=useState<string[]>([]);const [followIds,setFollowIds]=useState<string[]>([]);
   const [primaryGroups,setPrimaryGroups]=useState<string[]>([]);const [followGroups,setFollowGroups]=useState<string[]>([]);
-  const [showFilters,setShowFilters]=useState(true);
+  const [showFilters,setShowFilters]=useState(false);
+  const [quickQuery,setQuickQuery]=useState("");
   const [selectedRecord,setSelectedRecord]=useState<HubRecord|null>(null);
   const [reportGroup,setReportGroup]=useState("all");
   const [includePrimary,setIncludePrimary]=useState(true);const [includeFollow,setIncludeFollow]=useState(true);
@@ -105,6 +106,16 @@ export default function IntelligenceHubExplorer({properties,contacts,modules,mod
   const primaryContactOptions=contacts.filter(person=>usedPrimaryIds.has(person.id)).map(person=>({id:person.id,label:person.name+(person.role?" · "+person.role:"")+(person.phone?" · "+person.phone:"")})).sort((a,b)=>a.label.localeCompare(b.label));
   const followContactOptions=contacts.filter(person=>usedFollowIds.has(person.id)).map(person=>({id:person.id,label:person.name+(person.role?" · "+person.role:"")+(person.phone?" · "+person.phone:"")})).sort((a,b)=>a.label.localeCompare(b.label));
   const filtered=useMemo(()=>properties.filter(record=>{
+    if(quickQuery.trim()){
+      const searchText=[
+        record.title,record.module,record.location,record.status,record.contact,record.surveyNumber,
+        record.ownershipDetails,record.notes,record.nextAction,
+        ...Object.values(record.moduleData||{}),
+        ...recordPrimaryIds(record,contacts).map(id=>contacts.find(item=>item.id===id)?.name||""),
+        ...recordFollowIds(record).map(id=>contacts.find(item=>item.id===id)?.name||"")
+      ].join(" ").toLocaleLowerCase();
+      if(!searchText.includes(quickQuery.trim().toLocaleLowerCase()))return false;
+    }
     if(moduleIds.length&& !moduleIds.includes(record.module))return false;
     if(location.trim()&&!String(record.location||"").toLowerCase().includes(location.trim().toLowerCase()))return false;
     const factor=AREA_FACTORS[areaUnit]||1, area=Number(record.areaValue||0)*(AREA_FACTORS[record.areaUnit||"sq ft"]||1)/factor;
@@ -128,9 +139,9 @@ export default function IntelligenceHubExplorer({properties,contacts,modules,mod
     if(primaryGroups.length&&!primaryGroups.some(id=>canonicalGroupIds(pg).includes(id)))return false;
     if(followGroups.length&&!followGroups.some(id=>canonicalGroupIds(fg).includes(id)))return false;
     return true;
-  }),[properties,moduleIds,location,areaMin,areaMax,areaUnit,srMin,srMax,valueMin,valueMax,marketMin,marketMax,primaryIds,followIds,primaryGroups,followGroups,contacts,moduleFields]);
+  }),[properties,quickQuery,moduleIds,location,areaMin,areaMax,areaUnit,srMin,srMax,valueMin,valueMax,marketMin,marketMax,primaryIds,followIds,primaryGroups,followGroups,contacts,moduleFields]);
   const totals=useMemo(()=>filtered.reduce((acc,record)=>({value:acc.value+(parseIndianAmount(record.value||"")||0),count:acc.count+1}),{value:0,count:0}),[filtered]);
-  const clearFilters=()=>{setModuleIds([]);setLocation("");setAreaMin("");setAreaMax("");setAreaUnit("sq ft");setSrMin("");setSrMax("");setValueMin("");setValueMax("");setMarketMin("");setMarketMax("");setPrimaryIds([]);setFollowIds([]);setPrimaryGroups([]);setFollowGroups([]);};
+  const clearFilters=()=>{setQuickQuery("");setModuleIds([]);setLocation("");setAreaMin("");setAreaMax("");setAreaUnit("sq ft");setSrMin("");setSrMax("");setValueMin("");setValueMax("");setMarketMin("");setMarketMax("");setPrimaryIds([]);setFollowIds([]);setPrimaryGroups([]);setFollowGroups([]);};
   const labelNames=(ids:string[])=>ids.map(id=>contacts.find(person=>person.id===id)?.name).filter(Boolean).join(", ");
   const reportRows=()=>{
     const data=filtered.map(record=>{
@@ -156,7 +167,8 @@ export default function IntelligenceHubExplorer({properties,contacts,modules,mod
   const activeSelectedRecord=selectedRecord?properties.find(record=>record.id===selectedRecord.id)||selectedRecord:null;
   const selectedFollowUps=activeSelectedRecord?(()=>{const saved=parseFollowUps(activeSelectedRecord.moduleData);const legacy=legacyRecordFollowUp(activeSelectedRecord);return saved.length?saved:(legacy?[legacy]:[]);})():[];
   return <section className="ax-hub-explorer data-panel">
-    <div className="ax-hub-explorer__head"><div><span className="section-kicker">CROSS-MODULE RECORD SEARCH</span><h2>Filter, inspect and export saved records</h2><p>Filters operate on stored module records. Missing amounts and areas are not treated as zero-valued matches.</p></div><div className="ax-hub-explorer__head-actions"><button type="button" className="secondary-button" onClick={()=>setShowFilters(value=>!value)}><Filter size={15}/>{showFilters?"Hide filters":"Show filters"}</button><button type="button" className="secondary-button" onClick={clearFilters}>Clear all filters</button></div></div>
+    <div className="ax-hub-explorer__head"><div><span className="section-kicker">INSIGHTS · SAVED RECORDS</span><h2>Search your records.</h2><p>Start with a name, address, module or contact. Advanced filters and report settings stay out of the way until needed.</p></div><div className="ax-hub-explorer__head-actions"><button type="button" className="secondary-button" onClick={()=>setShowFilters(value=>!value)}><Filter size={15}/>{showFilters?"Hide filters":"Show filters"}</button><button type="button" className="secondary-button" onClick={clearFilters}>Clear all filters</button></div></div>
+    <label className="ax-hub-quick-search"><Search size={17}/><input type="search" value={quickQuery} onChange={event=>setQuickQuery(event.target.value)} placeholder="Search name, address, contact or reference…" aria-label="Search all saved records"/>{quickQuery&&<button type="button" aria-label="Clear record search" onClick={()=>setQuickQuery("")}><X size={14}/></button>}<span>{filtered.length.toLocaleString("en-IN")} matches</span></label>
     {showFilters&&<div className="ax-hub-filter-grid">
       <CheckList title="Module type" items={moduleOptions} selected={moduleIds} onChange={setModuleIds}/>
       <div className="ax-hub-filter-field"><label><MapPin size={14}/> Location search</label><input value={location} onChange={event=>setLocation(event.target.value)} placeholder="Search location / collateral"/></div>
@@ -171,27 +183,29 @@ export default function IntelligenceHubExplorer({properties,contacts,modules,mod
     </div>}
     <div className="ax-hub-export-panel">
       <div className="ax-hub-export-summary"><strong>{filtered.length.toLocaleString("en-IN")} matching records</strong><span>Recorded value / exposure: {money(totals.value)}</span></div>
-      <div className="ax-hub-export-options">
-        <label>Report scope<select value={reportGroup} onChange={event=>setReportGroup(event.target.value)}><option value="all">All filtered records</option><option value="primary">Primary-contact-wise</option><option value="follow">Follow-up-contact-wise</option><option value="date">Follow-up date/time-wise</option></select></label>
-        <label><input type="checkbox" checked={includePrimary} onChange={event=>setIncludePrimary(event.target.checked)}/> Include primary names</label>
-        <label><input type="checkbox" checked={includeFollow} onChange={event=>setIncludeFollow(event.target.checked)}/> Include follow-up names</label>
-        <label><input type="checkbox" checked={includePrimaryGroup} onChange={event=>setIncludePrimaryGroup(event.target.checked)}/> Include primary groups</label>
-        <label><input type="checkbox" checked={includeFollowGroup} onChange={event=>setIncludeFollowGroup(event.target.checked)}/> Include follow-up groups</label>
-      </div>
+      <details className="ax-hub-report-options"><summary>Report output choices</summary>
+        <div className="ax-hub-export-options">
+          <label>Report scope<select value={reportGroup} onChange={event=>setReportGroup(event.target.value)}><option value="all">All filtered records</option><option value="primary">Primary-contact-wise</option><option value="follow">Follow-up-contact-wise</option><option value="date">Follow-up date/time-wise</option></select></label>
+          <label><input type="checkbox" checked={includePrimary} onChange={event=>setIncludePrimary(event.target.checked)}/> Include primary names</label>
+          <label><input type="checkbox" checked={includeFollow} onChange={event=>setIncludeFollow(event.target.checked)}/> Include follow-up names</label>
+          <label><input type="checkbox" checked={includePrimaryGroup} onChange={event=>setIncludePrimaryGroup(event.target.checked)}/> Include primary groups</label>
+          <label><input type="checkbox" checked={includeFollowGroup} onChange={event=>setIncludeFollowGroup(event.target.checked)}/> Include follow-up groups</label>
+        </div>
+      </details>
       <div className="ax-hub-export-buttons"><button type="button" className="secondary-button" disabled={reportBusy} onClick={()=>exportReport("pdf")}><FileDown size={15}/> Download PDF</button><button type="button" className="primary-button" disabled={reportBusy} onClick={()=>exportReport("pptx")}><Download size={15}/> Download PPT</button></div>
     </div>
     <div className="ax-hub-results-wrap"><table className="ax-hub-results"><thead><tr><th>Record / module</th><th>Location</th><th>Value / exposure</th><th>SR rate</th><th>Market rate</th><th>Settlement value</th><th>Area</th><th>Primary / follow-up</th><th>Follow-up date / time</th></tr></thead><tbody>
       {filtered.map(record=>{
         const primary=labelNames(recordPrimaryIds(record,contacts)),follow=labelNames(recordFollowIds(record)),entries=parseFollowUps(record.moduleData),next=entries[0]||null;
         const sr=record.ratePerUnit||findMoney(record,moduleFields[record.module]||[],"sr");
-        return <tr key={record.id}><td><button type="button" className="ax-hub-record-link" onClick={()=>setSelectedRecord(record)}><strong>{record.title}</strong><small>{record.module} · {record.status||"Unspecified"}</small></button></td><td>{record.location||"—"}</td><td>{money(record.value||"")}</td><td>{money(sr)}</td><td>{money(findMoney(record,moduleFields[record.module]||[],"market"))}</td><td>{money(findMoney(record,moduleFields[record.module]||[],"settlement"))}</td><td>{record.areaValue?record.areaValue+" "+(record.areaUnit||"sq ft"):"—"}</td><td><button type="button" className="ax-hub-text-link" onClick={()=>setSelectedRecord(record)}>{primary?"P: "+primary:"Primary: —"}<br/>{follow?"F: "+follow:"Follow-up: —"}</button></td><td><button type="button" className="ax-hub-text-link" aria-haspopup="dialog" data-testid={"hub-date-open-"+record.id} onClick={()=>setSelectedRecord(record)}>{next?next.date+(next.time?" · "+next.time:""):(record.nextFollowUpDate||"No follow-up date")}</button></td></tr>;
+        return <tr key={record.id}><td data-label="Record / module"><button type="button" className="ax-hub-record-link" onClick={()=>setSelectedRecord(record)}><strong>{record.title}</strong><small>{record.module} · {record.status||"Unspecified"}</small></button></td><td data-label="Location">{record.location||"—"}</td><td data-label="Value / exposure">{money(record.value||"")}</td><td data-label="SR rate">{money(sr)}</td><td data-label="Market rate">{money(findMoney(record,moduleFields[record.module]||[],"market"))}</td><td data-label="Settlement value">{money(findMoney(record,moduleFields[record.module]||[],"settlement"))}</td><td data-label="Area">{record.areaValue?record.areaValue+" "+(record.areaUnit||"sq ft"):"—"}</td><td data-label="Primary / follow-up"><button type="button" className="ax-hub-text-link" onClick={()=>setSelectedRecord(record)}>{primary?"P: "+primary:"Primary: —"}<br/>{follow?"F: "+follow:"Follow-up: —"}</button></td><td data-label="Follow-up date / time"><button type="button" className="ax-hub-text-link" aria-haspopup="dialog" data-testid={"hub-date-open-"+record.id} onClick={()=>setSelectedRecord(record)}>{next?next.date+(next.time?" · "+next.time:""):(record.nextFollowUpDate||"No follow-up date")}</button></td></tr>;
       })}
       {filtered.length===0&&<tr><td colSpan={9}>No saved records match the selected filters.</td></tr>}
     </tbody></table></div>
     {activeSelectedRecord&&<div className="ax-hub-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSelectedRecord(null);}}><section className="ax-hub-record-modal" role="dialog" aria-modal="true" aria-label={"Record details: "+activeSelectedRecord.title}>
       <div className="ax-hub-record-modal__head"><div><span className="section-kicker">{activeSelectedRecord.module}</span><h2>{activeSelectedRecord.title}</h2><p>{activeSelectedRecord.location||"Location not entered"} · {activeSelectedRecord.status||"Unspecified"}</p></div><button type="button" aria-label="Close record details" onClick={()=>setSelectedRecord(null)}><X size={18}/></button></div>
       <div className="ax-hub-record-modal__grid">
-        {[["Record / module",activeSelectedRecord.module],["Status",activeSelectedRecord.status||"—"],["Location",activeSelectedRecord.location||"—"],["Value / exposure",money(activeSelectedRecord.value||"")],["SR / guidance rate",money(activeSelectedRecord.ratePerUnit||findMoney(activeSelectedRecord,moduleFields[activeSelectedRecord.module]||[],"sr"))],["Market rate",money(findMoney(activeSelectedRecord,moduleFields[activeSelectedRecord.module]||[],"market"))],["Settlement value",money(findMoney(activeSelectedRecord,moduleFields[activeSelectedRecord.module]||[],"settlement"))],["Area",activeSelectedRecord.areaValue?activeSelectedRecord.areaValue+" "+(activeSelectedRecord.areaUnit||"sq ft"):"—"],["Survey / property ID",activeSelectedRecord.surveyNumber||"—"],["Ownership / parties",activeSelectedRecord.ownershipDetails||"—"],["Primary contact",labelNames(recordPrimaryIds(activeSelectedRecord,contacts))||activeSelectedRecord.contact||"—"],["Follow-up contacts",labelNames(recordFollowIds(activeSelectedRecord))||"—"],["Primary groups",resolveGroupLabels(keysOf(activeSelectedRecord,"primary"),groups).join(", ")||"—"],["Follow-up groups",resolveGroupLabels(keysOf(activeSelectedRecord,"follow"),groups).join(", ")||"—"],["Target deadline",activeSelectedRecord.targetDeadline||"—"],["Next action",activeSelectedRecord.nextAction||"—"],["Notes / evidence",activeSelectedRecord.notes||"—"]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}
+        {[["Record / module",activeSelectedRecord.module],["Status",activeSelectedRecord.status||"—"],["Manual address",activeSelectedRecord.location||"—"],["GPS coordinates",[activeSelectedRecord.moduleData?.__gpsLatitude,activeSelectedRecord.moduleData?.__gpsLongitude].filter(Boolean).join(", ")||"—"],["GPS-detected address",activeSelectedRecord.moduleData?.__gpsResolvedAddress||"—"],["Value / exposure",money(activeSelectedRecord.value||"")],["SR / guidance rate",money(activeSelectedRecord.ratePerUnit||findMoney(activeSelectedRecord,moduleFields[activeSelectedRecord.module]||[],"sr"))],["Market rate",money(findMoney(activeSelectedRecord,moduleFields[activeSelectedRecord.module]||[],"market"))],["Settlement value",money(findMoney(activeSelectedRecord,moduleFields[activeSelectedRecord.module]||[],"settlement"))],["Area",activeSelectedRecord.areaValue?activeSelectedRecord.areaValue+" "+(activeSelectedRecord.areaUnit||"sq ft"):"—"],["Survey / property ID",activeSelectedRecord.surveyNumber||"—"],["Ownership / parties",activeSelectedRecord.ownershipDetails||"—"],["Primary contact",labelNames(recordPrimaryIds(activeSelectedRecord,contacts))||activeSelectedRecord.contact||"—"],["Follow-up contacts",labelNames(recordFollowIds(activeSelectedRecord))||"—"],["Primary groups",resolveGroupLabels(keysOf(activeSelectedRecord,"primary"),groups).join(", ")||"—"],["Follow-up groups",resolveGroupLabels(keysOf(activeSelectedRecord,"follow"),groups).join(", ")||"—"],["Target deadline",activeSelectedRecord.targetDeadline||"—"],["Next action",activeSelectedRecord.nextAction||"—"],["Notes / evidence",activeSelectedRecord.notes||"—"]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}
         {(moduleFields[activeSelectedRecord.module]||[]).filter(field=>String(activeSelectedRecord.moduleData?.[field.key]||"").trim()).map(field=><article key={field.key}><span>{field.label}</span><strong>{isIndianAmountLabel(field.label)?money(activeSelectedRecord.moduleData?.[field.key]||""):String(activeSelectedRecord.moduleData?.[field.key])}</strong></article>)}
       </div>
       {activeSelectedRecord.notes&&<div className="ax-hub-modal-followups"><h3>Notes / evidence</h3><p>{activeSelectedRecord.notes}</p></div>}

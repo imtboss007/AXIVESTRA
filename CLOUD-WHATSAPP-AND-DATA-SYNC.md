@@ -13,8 +13,8 @@ The Cloudflare account is on Workers Free / Pages Free. The Pages project `axive
 
 ## WhatsApp modes
 
-1. **Existing Windows linked-device mode:** keeps the existing QR-linked personal WhatsApp flow and group messaging. The Windows PC must remain on, awake, online and linked when a message is due.
-2. **Official cloud sender:** uses a Meta WhatsApp Business Platform number and can dispatch from the cloud while Windows and Android are off. It uses a business phone-number ID and server-side access token—not the personal WhatsApp QR login. This first version supports individual phone-number destinations only; group messaging and reading a personal WhatsApp address book remain on the existing linked-device path.
+1. **Optional Windows linked-device mode:** keeps the existing QR-linked personal WhatsApp flow, group messaging and chat/attachment intake. The Windows PC must remain on, awake, online and linked when a message is due. Android users can leave PC pairing disabled.
+2. **PC-free official cloud mode:** the AXIVESTRA WhatsApp screen exposes a transport selector for the Meta WhatsApp Business Platform route. It can dispatch from the cloud while Windows and Android are off after the Worker, Meta number, credentials and webhook are configured. It uses a business phone-number ID and server-side access token—not the personal WhatsApp QR login. This first version supports individual phone-number destinations only; it cannot read or sync personal WhatsApp address books, groups or chat history.
 
 Scheduled cloud messages must use a Meta-approved template because a future send may occur outside the 24-hour customer-service window. Immediate free-form text is only available when the recipient's service window permits it. Recipient opt-in/consent is required. Meta may charge for delivered business messages under its current pricing; no message will be sent as part of setup or testing without separate approval.
 

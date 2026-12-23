@@ -18,3 +18,8 @@ Physical Android/iOS tests remain required for keyboard resizing, touch targets,
 ## 9 December 2026 update
 
 The Experience Studio now includes a browser assertion that visible Studio buttons meet a 44×44 CSS-pixel minimum at the 390×844 mobile viewport, in addition to the horizontal-overflow check. This remains viewport automation, not physical Android certification. The result is pending the current PR #129 browser workflow.
+
+
+## Visual-systems lab — 13 December 2026
+
+The Backgrounds & surfaces lab is included in the current UI Experience Studio browser acceptance suite. It has a single-column tablet/mobile layout, wraps accent controls, preserves the 44px minimum target baseline and checks page horizontal overflow at 390 CSS pixels. This is Chromium viewport evidence only; physical Android/iOS and separate tablet hardware remain unverified. Exact-head Playwright/Windows/Android workflow status is tracked in GitHub Actions.

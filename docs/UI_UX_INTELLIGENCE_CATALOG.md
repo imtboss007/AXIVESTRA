@@ -1,7 +1,7 @@
 # AXIVESTRA — UI/UX, Motion, VFX and Creative Technique Intelligence Catalog
 
-**Source:** attached AXIVESTRA master prompt, sections 11–19.  
-**Extraction:** 267 bullet/numbered entries were found in these sections; case-insensitive exact textual deduplication yields **261 unique inventory terms**. The entries include methods, tools, design directions, quality controls, architecture modules, device targets and showcase categories. They are not 261 proven implementations. The master prompt says “400+”, but the uploaded text contains no 400-row source catalogue or separate screenshot/reference bundle. That gap remains open; no missing items are fabricated.
+**Source:** user-supplied AXIVESTRA creative-engineering prompts, including V7 (12 December 2026).  
+**Historical text extraction:** a prior prompt snapshot contained 267 bullet/numbered mentions and 261 exact-name unique inventory terms. These are mixed mentions of methods, tools, design directions, quality controls, architecture modules, devices and showcase categories—not 261 proven capabilities or shipped implementations. V7 clarifies that “400+” is an interest reference, not a minimum target. No artificial minimum or missing rows are required. The ten visual concepts supplied with V7 are catalogued separately in `CREATIVE_CONCEPTS_SOURCE_AUDIT.md`.
 
 ## Product-fit principle
 
@@ -129,3 +129,10 @@ Design presets; component library; micro-interactions; motion transitions; cinem
 Requested configurable dimensions: duration; easing; intensity; direction; trigger; speed; enable/disable.
 
 Every item needs a user benefit, specific product screen, implementation method, source/licence review, performance budget, responsive treatment, keyboard/touch alternative, reduced-motion fallback and focused test. Items without a real use case remain research candidates. No dependency is added to inflate the catalogue.
+
+
+## Expanded source-derived catalogue — 9 December 2026
+
+A consolidated catalogue is now available at [TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md](TECHNIQUE_REFERENCE_CATALOG_400_PLUS.md). It contains **462 case-insensitive exact-unique entries** extracted from the supplied AXIVESTRA creative-engineering prompt and the separately supplied shared creative-engineering technique prompt. It preserves techniques, interaction patterns, visual effects, styles, visualisation methods, technology references, and reusable architecture/showcase concepts as distinct mixed categories.
+
+This expands the earlier AXIVESTRA-only extraction of 261 unique mixed-category terms. The 462 count is a verified source-extraction/deduplication count, **not** a claim that 462 entries are production techniques, individually benchmarked, installed, or implemented. Each row carries a default product-fit/status decision and category-level implementation, licensing, performance, responsive and accessibility gates. Individual deep technical verification and implementation remain separate gates.
