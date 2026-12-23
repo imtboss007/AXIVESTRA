@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode, MouseEvent } from "react";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
-import { Geolocation } from "@capacitor/geolocation";
+
 import { BarcodeFormat, BarcodeScanner } from "@capacitor-mlkit/barcode-scanning";
 import QRCode from "qrcode";
 import {
