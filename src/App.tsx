@@ -2554,6 +2554,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const selectedActionMentions = [...selectedChatActions, ...selectedAttachmentActions];
     const allLocations = [...payload.analysis.locations, ...(attachmentAnalysis?.locations || [])];
     const allContactMentions = [...payload.analysis.contactMentions, ...(attachmentAnalysis?.contactMentions || [])];
+    const allLinks = [...payload.analysis.links, ...(attachmentAnalysis?.links || [])];
     const extractedFiles = payload.attachmentExtractions || [];
     const extractedFilesWithText = extractedFiles.filter(item => item.content.trim());
     const extractedOcrPages = extractedFiles.reduce((sum,item)=>sum+Number(item.ocrPages||0),0);
@@ -2639,7 +2640,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         __whatsappFinancialMentions: JSON.stringify(selectedFinancialMentions),
         __whatsappActionMentions: JSON.stringify(selectedActionMentions),
         __whatsappLocations: JSON.stringify(allLocations),
-        __whatsappLinks: JSON.stringify(payload.analysis.links),
+        __whatsappLinks: JSON.stringify(allLinks),
         __whatsappContactMentions: JSON.stringify(allContactMentions),
         __whatsappParticipantNames: JSON.stringify(participants),
         __assetUnits: serializeAssetUnits(selectedUnits)
@@ -2658,7 +2659,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       financialMentions: selectedFinancialMentions,
       actionMentions: selectedActionMentions,
       locations: allLocations,
-      links: payload.analysis.links,
+      links: allLinks,
       contactMentions: allContactMentions,
       attachmentPaths: payload.attachmentPaths,
       attachmentExtractions: extractedFiles.map(item=>({name:item.name,kind:item.kind,pages:item.pages,ocrPages:item.ocrPages,error:item.error||""})),
