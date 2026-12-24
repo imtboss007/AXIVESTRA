@@ -30,7 +30,7 @@ test("Phase 14: document register, version lineage and diligence request checkli
  await expect(dataRoom.locator(".ax-capital-record-list article").filter({hasText:"Certificate of Incorporation · v2.0"})).toContainText("Certificate of Incorporation · v2.0");
  await page.getByRole("button",{name:"Request Checklist"}).click();
  await page.getByLabel("Request title *").fill("Latest audited financial statements");
- await page.getByLabel("Due date").fill("2026-12-20");
+ await page.getByLabel("Due date").fill("2026-12-30");
  await page.getByRole("button",{name:"Add document request"}).click();
  await expect(page.getByText(/Document request added to the manual checklist/)).toBeVisible();
  const requestCard = dataRoom.locator(".ax-capital-record-list article").filter({hasText:"Latest audited financial statements"});
