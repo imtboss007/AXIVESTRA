@@ -21,6 +21,7 @@ import CustomModuleBuilder from "./CustomModuleBuilder";
 import { normalizeCustomModules, type CustomModuleDefinition, type CustomModuleFieldType } from "./lib/custom-modules";
 import UniversalInterface, { type UniversalEntity, type QuickAddAction } from "./UniversalInterface";
 import FollowUpRegistry from "./FollowUpRegistry";
+import WorkCommandCenter from "./WorkCommandCenter";
 import FollowUpForm, { type FollowUpDraft } from "./FollowUpForm";
 import { isFollowUpClosed, legacyRecordFollowUp, parseFollowUps, serializeFollowUps, type FollowUpEntry } from "./lib/follow-ups";
 import AxivestraOrbitalHub from "./AxivestraOrbitalHub";
@@ -138,6 +139,7 @@ const navigation = [
   { name: "UI Experience Studio", icon: Palette },
   { name: "All Properties", icon: LandPlot },
   { name: "Contacts", icon: Users },
+  { name: "Work Command Center", icon: ListTodo },
   { name: "Follow-up Registry", icon: ListTodo },
   { name: "Client & Deal Hub", icon: Handshake },
   { name: "Financials", icon: Calculator },
@@ -2821,6 +2823,18 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             onDeleteTask={deleteTask}
             onOpenModule={name=>go(name)}
             onWhatsApp={openWhatsAppFor}
+          />}
+          {active === "Work Command Center" && <WorkCommandCenter
+            tasks={tasks}
+            properties={properties.map(item=>({id:item.id,title:item.title,module:item.module}))}
+            contacts={contacts.map(item=>({id:item.id,name:item.name}))}
+            today={today}
+            readOnly={company?.role === "read_only"}
+            onAdd={()=>openTaskForm()}
+            onEdit={task=>openTaskForm(task as TaskRecord)}
+            onToggle={toggleTask}
+            onDelete={deleteTask}
+            onOpenModule={name=>go(name)}
           />}
           {active === "Schedule & Tasks" && <section className="data-panel"><div className="section-heading"><div><h2>One-time schedule</h2><p>Tasks and reminders saved on this device.</p></div><button className="primary-button" onClick={()=>openTaskForm()}><Plus size={16}/> Schedule task</button></div>
             <div className="notice notice-warn"><Clock3 size={17}/> These are stored reminders, not background alarms. For reliable notifications after closing the app, we must add a deployed server scheduler in the next stage.</div>
