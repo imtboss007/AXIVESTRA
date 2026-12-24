@@ -48,7 +48,7 @@ test("desktop: Work Command Center filters, search, links and completion use exi
   await expect(page.locator(".ax-work-card")).toContainText("Review title documents");
   await page.getByRole("button",{name:/Upcoming/}).click();
   await expect(page.locator(".ax-work-card")).toContainText("Prepare lender meeting pack");
-  await page.getByRole("button",{name:/All/}).click();
+  await page.locator(".ax-work-filters").getByRole("button",{name:/^All/}).click();
   await page.getByPlaceholder("Search tasks, records, contacts").fill("Asha Rao");
   await expect(page.locator(".ax-work-card")).toHaveCount(2);
   await page.getByPlaceholder("Search tasks, records, contacts").fill("no such task");
