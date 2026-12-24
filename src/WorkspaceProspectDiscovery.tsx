@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Building2, CheckCircle2, Clock3, Globe2, Radar, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { ArrowUpRight, Building2, CheckCircle2, Clock3, Radar, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type DiscoveryRecord = Record<string, unknown> & { id: string; kind: string };
@@ -173,7 +173,7 @@ export default function WorkspaceProspectDiscovery({
       onChange(Array.from(nextById.values()));
       setLastRefresh(refreshedAt);
       const warnings = Array.isArray(data.warnings) ? data.warnings.map((item: unknown) => clean(item, 200)).filter(Boolean) : [];
-      setMessage(total
+      setMessage(uniqueResults.size > 0
         ? "Refresh complete: " + leads.length + " lead results and " + customers.length + " customer-reference results. " + scrapedCount + " pages were scraped from approved sources; " + approvalCount + " are waiting for source-rights approval. " + uniqueResults.size + " records were saved or updated."
         : "The search provider responded but returned no matching results for " + selectedModule + ". Try a different region or workspace.");
       if (warnings.length) setMessage(current => current + " " + warnings.slice(0, 2).join(" "));
