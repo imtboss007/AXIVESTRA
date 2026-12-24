@@ -13,6 +13,7 @@ import VCOperations from "./VCOperations";
 import PortfolioExitIntelligence from "./PortfolioExitIntelligence";
 import EarlySignalPatentIntelligence from "./EarlySignalPatentIntelligence";
 import EventsAlertsIntelligence from "./EventsAlertsIntelligence";
+import WorkspaceProspectDiscovery from "./WorkspaceProspectDiscovery";
 import EntityNetworkIntelligence from "./EntityNetworkIntelligence";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import {
@@ -27,6 +28,7 @@ type Props = {
   onChange: (records: CapitalRecord[]) => void;
   companyRole?: string;
   companyId?: string;
+  moduleOptions?: string[];
 };
 type WebDiscoveryResult = { title: string; url: string; domain: string; snippet: string; engine?: string; publishedDate?: string };
 type SiteInspection = { url: string; title: string; description: string; headings: string[]; organisations: Array<{name:string;type:string;description:string}>; inspectedAt: string; robotsAllowed: boolean };
@@ -55,7 +57,7 @@ const money = (value: unknown, currency: unknown) => {
 };
 const label = (value: unknown) => String(value ?? "").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
 
-export default function CapitalIntelligence({ records, onChange, companyRole, companyId = "" }: Props) {
+export default function CapitalIntelligence({ records, onChange, companyRole, companyId = "", moduleOptions = [] }: Props) {
   const [tab, setTab] = useState<"overview"|"directory"|"relationships"|"ledger"|"discovery"|"startupTechnology"|"grantFunding"|"investorMatching"|"founderReadiness"|"fundraisingCrm"|"financialDueDiligence"|"capTableTermSheets"|"dataRoom"|"vcOperations"|"portfolioExit"|"earlySignals"|"eventsAlerts"|"entityNetwork">("overview");
   const [entityForm, setEntityForm] = useState<EntityForm>(emptyEntity);
   const [entityDuplicate, setEntityDuplicate] = useState<Array<{id:string;name:string;score:number;exact:boolean;reason?:string}>>([]);
@@ -63,6 +65,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
   const [relationshipForm, setRelationshipForm] = useState({ fromEntityId: "", toEntityId: "", relationshipType: "invests_in", verificationStatus: "unverified", evidenceRef: "", notes: "" });
   const [eventForm, setEventForm] = useState({ entityId: "", counterpartyEntityId: "", eventType: "commitment", amount: "", currency: "INR", occurredAt: dateToday(), status: "recorded", sourceRef: "", notes: "" });
   const [sourceForm, setSourceForm] = useState({ name: "", jurisdiction: "", url: "", accessMode: "manual", automatedAccess: false, internalUse: false, commercialUse: false, redistribution: false, termsUrl: "", notes: "" });
+  const [editingSourceId, setEditingSourceId] = useState("");
   const [candidateForm, setCandidateForm] = useState({ sourceId: "", name: "", entityType: "investor", jurisdiction: "", website: "", investorType: "", sectors: "", stages: "", ticketMin: "", ticketMax: "", ticketCurrency: "INR", evidenceRef: "", notes: "" });
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
@@ -161,22 +164,50 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
     setEventForm({ entityId: "", counterpartyEntityId: "", eventType: "commitment", amount: "", currency: "INR", occurredAt: dateToday(), status: "recorded", sourceRef: "", notes: "" });
     setNotice("Capital event saved. It is a recorded entry, not an independently verified bank or fund balance.");
   };
+  const resetSourceForm = () => {
+    setEditingSourceId("");
+    setSourceForm({ name: "", jurisdiction: "", url: "", accessMode: "manual", automatedAccess: false, internalUse: false, commercialUse: false, redistribution: false, termsUrl: "", notes: "" });
+  };
+  const editSource = (source: CapitalRecord) => {
+    const rights = source.rights || {};
+    setEditingSourceId(source.id);
+    setSourceForm({
+      name: String(source.name || ""),
+      jurisdiction: String(source.jurisdiction || ""),
+      url: String(source.url || ""),
+      accessMode: String(source.accessMode || "manual"),
+      automatedAccess: rights.automatedAccess === true,
+      internalUse: rights.internalUse === true,
+      commercialUse: rights.commercialUse === true,
+      redistribution: rights.redistribution === true,
+      termsUrl: String(source.termsUrl || ""),
+      notes: String(source.notes || "")
+    });
+    setNotice("Edit the source terms and rights. Saving keeps it pending until an authorised reviewer approves it.");
+  };
   const handleSourceSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!/^https:\/\//i.test(sourceForm.url.trim())) { setNotice("A source URL must use HTTPS."); return; }
     const now = new Date().toISOString();
-    append({
-      id: makeId(), kind: "source", name: sourceForm.name.trim(), jurisdiction: sourceForm.jurisdiction.trim(),
+    const values = {
+      name: sourceForm.name.trim(), jurisdiction: sourceForm.jurisdiction.trim(),
       url: sourceForm.url.trim(), accessMode: sourceForm.accessMode,
       rights: { automatedAccess: sourceForm.automatedAccess, internalUse: sourceForm.internalUse, commercialUse: sourceForm.commercialUse, redistribution: sourceForm.redistribution },
       termsUrl: sourceForm.termsUrl.trim(), notes: sourceForm.notes.trim(),
-      reviewStatus: "pending", createdAt: now, updatedAt: now
-    });
-    setSourceForm({ name: "", jurisdiction: "", url: "", accessMode: "manual", automatedAccess: false, internalUse: false, commercialUse: false, redistribution: false, termsUrl: "", notes: "" });
+      reviewStatus: "pending", updatedAt: now
+    };
+    if (editingSourceId) {
+      update(editingSourceId, { ...values, reviewedAt: null, reviewedBy: null });
+      resetSourceForm();
+      setNotice("Source details saved. It remains pending and cannot be scraped until an authorised reviewer approves the explicit rights.");
+      return;
+    }
+    append({ id: makeId(), kind: "source", ...values, createdAt: now });
+    resetSourceForm();
     setNotice("Source added to the review queue. It cannot be used until its rights are approved.");
   };
   const approveSource = (source: CapitalRecord) => {
-    if (!canReviewSources) { setNotice("Only a company owner or admin can approve source rights."); return; }
+    if (!canReviewSources) { setNotice("Only a company owner or admin can approve source rights. Personal workspace source approvals are handled by its owner."); return; }
     const issues = [
       ...(!source.name ? ["Source name is missing."] : []),
       ...(!/^https:\/\//i.test(String(source.url || "")) ? ["HTTPS source URL is required."] : []),
@@ -186,7 +217,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
     ];
     if (issues.length) { setNotice("Cannot approve source: " + issues.join(" ")); return; }
     update(source.id, { reviewStatus: "approved", reviewedAt: new Date().toISOString(), reviewedBy: "Authorised workspace reviewer" });
-    setNotice("Source rights recorded as approved for " + (source.accessMode === "automated" ? "automated use. The page inspector can run after the capital web-discovery function is deployed and robots.txt allows the requested page." : "manual research only.") );
+    setNotice("Source rights recorded as approved for " + (source.accessMode === "automated" ? "automated use. Module refresh can scrape this approved hostname when self-hosted AnyCrawl is configured and robots.txt allows the page." : "manual research only.") );
   };
   const handleCandidateSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -344,7 +375,8 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
   };
   const matchesByScore = matches.filter(item => item.score >= 30);
   const summaries = totals;
-  const discoveryQueueCount = candidates.length + webLeads.length;
+  const workspaceProspects = records.filter(item => item.kind === "workspace_prospect");
+  const discoveryQueueCount = candidates.length + webLeads.length + workspaceProspects.length;
   return <section className="ax-capital-page">
     <div className="institutional-banner ax-capital-banner">
       <div className="institutional-copy">
@@ -358,19 +390,19 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
         </div>
       </div>
       <div className="banner-aside">
-        <span>WEB DISCOVERY</span>
-        <strong>{discoveryAdapterStatus === "active" ? "1 active" : "Setup required"}</strong>
-        <small>{discoveryAdapterStatus === "active" ? "Search connector responded. Page inspection still requires source-specific approval." : "Self-hosted SearXNG must be configured on the AXIVESTRA server before public-web leads can be fetched."}</small>
+        <span>SELF-HOSTED WEB DISCOVERY</span>
+        <strong>AnyCrawl · per-workspace refresh</strong>
+        <small>Refresh checks both lead and customer-reference searches. The live AnyCrawl connection and approved-page scrape counts are reported in the discovery panel.</small>
         <div className="banner-divider"/>
         <div className="banner-aside-row"><span>Saved entities</span><strong>{entities.length}</strong></div>
-        <div className="banner-aside-row"><span>Unreviewed candidates</span><strong>{candidates.filter(item=>item.reviewStatus==="pending").length}</strong></div>
+        <div className="banner-aside-row"><span>Unreviewed prospects</span><strong>{workspaceProspects.filter(item=>item.reviewStatus!=="reviewed").length + candidates.filter(item=>item.reviewStatus==="pending").length}</strong></div>
       </div>
     </div>
     <div className="ax-capital-kpis">
       <article><span><Users size={16}/> INVESTORS & FUNDS</span><strong>{investors.length}</strong><small>Saved investor and fund profiles</small></article>
       <article><span><Building2 size={16}/> STARTUPS & COMPANIES</span><strong>{startups.length}</strong><small>Funding targets and counterparties</small></article>
       <article><span><Network size={16}/> EXPLICIT LINKS</span><strong>{relationships.length}</strong><small>Saved, typed relationships</small></article>
-      <article><span><Radar size={16}/> DISCOVERY QUEUE</span><strong>{discoveryQueueCount}</strong><small>{webLeads.length} web leads · {candidates.length} source-linked candidates</small></article>
+      <article><span><Radar size={16}/> DISCOVERY QUEUE</span><strong>{discoveryQueueCount}</strong><small>{workspaceProspects.filter(item=>item.prospectType==="lead").length} module leads · {workspaceProspects.filter(item=>item.prospectType==="customer_reference").length} customer references · {candidates.length} source-linked candidates</small></article>
     </div>
     <nav className="ax-capital-tabs" aria-label="Capital intelligence sections">
       {([["overview","Overview"],["directory","Investor & Fund Directory"],["startupTechnology","Startup & Technology Intelligence"],["grantFunding","Grant & Funding Discovery"],["investorMatching","Advanced Investor Matching"],["founderReadiness","Founder Fundraising Readiness"],["fundraisingCrm","Fundraising CRM"],["financialDueDiligence","Financial & Due Diligence Intelligence"],["capTableTermSheets","Cap Table & Term-Sheet Tools"],["dataRoom","Secure Data Room & Document Intelligence"],["vcOperations","LP/GP & VC Operations"],["portfolioExit","Portfolio & Exit Intelligence"],["earlySignals","Early Signals & Patents"],["eventsAlerts","Events & Alerts"],["relationships","Relationship Graph"],["entityNetwork","Entity Network Intelligence"],["ledger","Capital Ledger"],["discovery","Discovery & Matching"]] as const).map(([key,title])=>
@@ -378,6 +410,16 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
     </nav>
     {notice && <div className="notice"><Check size={16}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss notice">×</button></div>}
     {tab==="overview" && <>
+      <WorkspaceProspectDiscovery
+        moduleName="Capital Intelligence"
+        description="Investors, funds, startups, finance partners and customer references."
+        records={records}
+        onChange={onChange}
+        companyId={companyId}
+        companyRole={companyRole}
+        moduleOptions={moduleOptions}
+        onOpenSourceCatalogue={()=>setTab("discovery")}
+      />
       <div className="ax-capital-grid">
         <section className="data-panel ax-capital-panel">
           <div className="section-heading"><div><h2>Capital ledger by currency</h2><p>Separate recorded totals; no FX conversion or inferred NAV.</p></div><HandCoins size={20}/></div>
@@ -528,10 +570,13 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
               {([["automatedAccess","Automated access"],["internalUse","Internal use"],["commercialUse","Commercial use"],["redistribution","Redistribution"]] as const).map(([key,title])=><label key={key}><input type="checkbox" checked={sourceForm[key]} onChange={event=>setSourceForm({...sourceForm,[key]:event.target.checked})}/>{title}</label>)}
             </div>
             <label>Review notes<textarea rows={2} value={sourceForm.notes} onChange={event=>setSourceForm({...sourceForm,notes:event.target.value})} placeholder="Terms URL, date reviewed, access restrictions, permitted fields…"/></label>
-            <button className="primary-button" type="submit" disabled={readOnly}><Plus size={15}/> Add source for review</button>
+            <div className="ax-capital-row-actions">
+              <button className="primary-button" type="submit" disabled={readOnly}><Plus size={15}/> {editingSourceId ? "Save source changes" : "Add source for review"}</button>
+              {editingSourceId && <button className="secondary-button" type="button" onClick={resetSourceForm}>Cancel edit</button>}
+            </div>
           </form>
-          <div className="ax-capital-record-list">{sources.map(source=><article key={source.id}><div><strong>{String(source.name)}</strong><small>{String(source.jurisdiction||"Jurisdiction not set")} · {String(source.accessMode)} · {label(source.reviewStatus)}</small><small>Automated: {source.rights?.automatedAccess?"yes":"no"} · Internal: {source.rights?.internalUse?"yes":"no"} · Commercial: {source.rights?.commercialUse?"yes":"no"} · Redistribution: {source.rights?.redistribution?"yes":"no"}</small><small><a href={String(source.url)} target="_blank" rel="noreferrer">{String(source.url)}</a></small>{Boolean(source.termsUrl) && <small>Terms: <a href={String(source.termsUrl)} target="_blank" rel="noreferrer">{String(source.termsUrl)}</a></small>}{source.accessMode==="automated" && source.reviewStatus==="approved" && <small className="ax-capital-muted">Rights approved only. No provider adapter is connected or enabled.</small>}</div>
-              <div className="ax-capital-row-actions">{source.reviewStatus==="pending" && canReviewSources && !readOnly && <button type="button" className="secondary-button" onClick={()=>approveSource(source)}>Review rights</button>}{!readOnly && <button type="button" className="delete-button" onClick={()=>remove(source.id)} aria-label="Delete source"><Trash2 size={15}/></button>}</div>
+          <div className="ax-capital-record-list">{sources.map(source=><article key={source.id}><div><strong>{String(source.name)}</strong><small>{String(source.jurisdiction||"Jurisdiction not set")} · {String(source.accessMode)} · {label(source.reviewStatus)}</small><small>Automated: {source.rights?.automatedAccess?"yes":"no"} · Internal: {source.rights?.internalUse?"yes":"no"} · Commercial: {source.rights?.commercialUse?"yes":"no"} · Redistribution: {source.rights?.redistribution?"yes":"no"}</small><small><a href={String(source.url)} target="_blank" rel="noreferrer">{String(source.url)}</a></small>{Boolean(source.termsUrl) && <small>Terms: <a href={String(source.termsUrl)} target="_blank" rel="noreferrer">{String(source.termsUrl)}</a></small>}{source.accessMode==="automated" && source.reviewStatus==="approved" && <small className="ax-capital-muted">Rights approved. Module refresh uses self-hosted AnyCrawl when configured and still checks robots.txt before scraping.</small>}</div>
+              <div className="ax-capital-row-actions">{!readOnly && <button type="button" className="secondary-button" onClick={()=>editSource(source)}>Edit source</button>}{source.reviewStatus==="pending" && canReviewSources && !readOnly && <button type="button" className="secondary-button" onClick={()=>approveSource(source)}>Review rights</button>}{!readOnly && <button type="button" className="delete-button" onClick={()=>remove(source.id)} aria-label="Delete source"><Trash2 size={15}/></button>}</div>
             </article>)}
             {sources.length===0 && <p className="ax-capital-empty">No source has been approved. External fetching remains disabled.</p>}</div>
         </section>

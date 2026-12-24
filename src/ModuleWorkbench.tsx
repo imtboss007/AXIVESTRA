@@ -4,6 +4,7 @@ import { downloadIntelligencePdf, downloadIntelligencePptx, downloadExcelWorkboo
 import { parseFollowUps } from "./lib/follow-ups";
 import { assetUnitSummary, parseAssetUnits } from "./lib/asset-units.mjs";
 import AxivestraMagnet from "./AxivestraMagnet";
+import WorkspaceProspectDiscovery from "./WorkspaceProspectDiscovery";
 import { normalizeSearchText } from "./lib/normalize-search.mjs";
 import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
 
@@ -34,6 +35,10 @@ type Props = {
   risks: RelatedRisk[];
   approvals: RelatedApproval[];
   allProperties: ModuleRecord[];
+  discoveryRecords?: Array<Record<string, unknown> & { id: string; kind: string }>;
+  onDiscoveryRecordsChange?: (records: Array<Record<string, unknown> & { id: string; kind: string }>) => void;
+  companyId?: string;
+  companyRole?: string;
   onOpenSection?: (section:string)=>void;
   onEditModule?: () => void;
   onDeleteModule?: () => void;
@@ -99,7 +104,7 @@ function ModuleAnalyticsChart({ items, total, type, metric, onSelect }: {
   return <div className="ax-module-chart-line"><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Module records trend"><defs><linearGradient id="axModuleLineFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#20d9ef" stopOpacity=".22"/><stop offset="100%" stopColor="#20d9ef" stopOpacity="0"/></linearGradient></defs>{[0,1,2,3,4].map(n=><line key={n} x1={left} x2={width-right} y1={top+n*(height-top-bottom)/4} y2={top+n*(height-top-bottom)/4} stroke="#203e55" strokeDasharray="4 6"/>)}{points.length>1&&<polygon points={points.map(point=>point.x+","+point.y).join(" ")+" "+points[points.length-1].x+","+(height-bottom)+" "+points[0].x+","+(height-bottom)} fill="url(#axModuleLineFill)"/>}<polyline points={points.map(point=>point.x+","+point.y).join(" ")} fill="none" stroke="#20d9ef" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>{points.map(point=><g key={point.name} tabIndex={0} role="button" onClick={()=>onSelect(point.name)} className="ax-chart-point"><circle cx={point.x} cy={point.y} r="5" fill={point.color} stroke="#071827" strokeWidth="2"/><text x={point.x} y={point.y-13} textAnchor="middle" fill="#e7f8ff" fontSize="10">{metric==="value"?currency(point.value):point.value}</text><text x={point.x} y={height-15} textAnchor="middle" fill="#8aa9bf" fontSize="10">{point.name.length>12?point.name.slice(0,11)+"…":point.name}</text></g>)}</svg></div>;
 }
 
-export default function ModuleWorkbench({ moduleName, description, records, fields, contacts, groups, documents, tasks, financials, risks, approvals, allProperties, onOpenSection, onEditModule, onDeleteModule, onAdd, onEdit, onDelete, onSchedule, onWhatsApp, onUpdateFollowUpContacts, onAddFollowUp }: Props) {
+export default function ModuleWorkbench({ moduleName, description, records, fields, contacts, groups, documents, tasks, financials, risks, approvals, allProperties, discoveryRecords = [], onDiscoveryRecordsChange, companyId, companyRole, onOpenSection, onEditModule, onDeleteModule, onAdd, onEdit, onDelete, onSchedule, onWhatsApp, onUpdateFollowUpContacts, onAddFollowUp }: Props) {
   const [view, setView] = useState<"overview" | "table" | "pipeline" | "analytics" | "data" | "ownership">("overview");
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
@@ -385,6 +390,15 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       </div>
       <div className="ax-module-hero-mark" aria-hidden="true"><Activity size={76}/><span>AX//{String(records.length).padStart(2,"0")}</span></div>
     </div>
+    {onDiscoveryRecordsChange && <WorkspaceProspectDiscovery
+      moduleName={moduleName}
+      description={description}
+      records={discoveryRecords}
+      onChange={onDiscoveryRecordsChange}
+      companyId={companyId}
+      companyRole={companyRole}
+      onOpenSourceCatalogue={()=>onOpenSection?.("Capital Intelligence")}
+    />}
     <div className="ax-module-kpis">
       <div className="ax-module-kpi"><span>OPEN WORKSTREAMS</span><strong>{active}</strong><small><i className="ax-kpi-dot cyan"/> {records.length ? Math.round(active / records.length * 100) : 0}% of saved records</small></div>
       <div className="ax-module-kpi"><span>RECORDED VALUE / EXPOSURE</span><strong>{currency(totalValue)}</strong><small>Sum of values entered for this module</small></div>

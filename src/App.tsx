@@ -25,6 +25,7 @@ import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
 import CrossWorkspaceNetworkPanel from "./CrossWorkspaceNetworkPanel";
 import CapitalIntelligence from "./CapitalIntelligence";
 import ModuleWorkbench from "./ModuleWorkbench";
+import WorkspaceProspectDiscovery from "./WorkspaceProspectDiscovery";
 import SharingPropertyWorkspace from "./SharingPropertyWorkspace";
 import CustomModuleBuilder from "./CustomModuleBuilder";
 import { normalizeCustomModules, type CustomModuleDefinition, type CustomModuleFieldType } from "./lib/custom-modules";
@@ -3344,8 +3345,17 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             </details>
           </section>}
           
-{active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyId={company?.id || ""} companyRole={company?.role} />}
+{active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyId={company?.id || ""} companyRole={company?.role} moduleOptions={modules.map(item=>item.name)} />}
 
+          {active === "Sharing Property" && <WorkspaceProspectDiscovery
+            moduleName="Sharing Property"
+            description="Property co-ownership, transfer counterparties and shared-asset prospects."
+            records={capitalIntelligenceRecords}
+            onChange={setCapitalIntelligenceRecords}
+            companyId={company?.id || ""}
+            companyRole={company?.role}
+            onOpenSourceCatalogue={()=>go("Capital Intelligence")}
+          />}
           {active === "Sharing Property" && <SharingPropertyWorkspace
             records={filteredProperties.filter(record=>record.module==="Sharing Property")}
             contacts={contacts}
@@ -3376,6 +3386,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             risks={riskRecords}
             approvals={approvalRequests}
             allProperties={properties}
+            discoveryRecords={capitalIntelligenceRecords}
+            onDiscoveryRecordsChange={setCapitalIntelligenceRecords}
+            companyId={company?.id || ""}
+            companyRole={company?.role}
             onOpenSection={section=>go(section as Section)}
             onEditModule={customModules.find(item=>item.name===active) ? ()=>editCustomModule(customModules.find(item=>item.name===active)!) : undefined}
             onDeleteModule={customModules.find(item=>item.name===active) ? ()=>deleteCustomModule(customModules.find(item=>item.name===active)!) : undefined}
