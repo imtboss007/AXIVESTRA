@@ -3177,6 +3177,25 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             onEdit={task=>openTaskForm(task as TaskRecord)} onToggle={toggleTask}
             onDelete={deleteTask} readOnly={company?.role === "read_only"}
           />}
+          {active === "Work Assignment Directory" && <section className="data-panel ax-work-followup-register">
+            <div className="section-heading"><div><h2>Linked follow-ups</h2><p>Follow-up commitments from every module, shown here without creating duplicate work records.</p></div><button className="secondary-button" onClick={()=>openFollowUpRegistry("All")}>Open Follow-up Registry <ArrowUpRight size={14}/></button></div>
+            {activeRegistryItems.length ? <div className="ax-work-followup-register__list">
+              {activeRegistryItems.map(item => {
+                const taskId = item.entry.id.startsWith("task:") ? item.entry.id.slice(5) : "";
+                const linkedTask = taskId ? tasks.find(task => task.id === taskId) : undefined;
+                const linkedRecord = item.record as PropertyRecord | null;
+                const assignedPeople = contacts.filter(person => item.entry.contactIds.includes(person.id)).map(person => person.name);
+                return <article key={item.entry.id}>
+                  <div className="ax-work-followup-register__main"><strong>{item.entry.description || "Follow-up"}</strong><span>{item.module} · {item.recordTitle}{assignedPeople.length ? " · "+assignedPeople.join(", ") : ""}</span></div>
+                  <div className="ax-work-followup-register__due"><strong>{item.entry.date || "No date"}</strong><small>{item.entry.time || "Time not set"} · {item.entry.priority}</small></div>
+                  <div className="ax-work-followup-register__actions">
+                    <button type="button" onClick={()=>linkedTask ? openTaskForm(linkedTask) : linkedRecord ? openFollowUpEditor(linkedRecord,item.entry) : openFollowUpRegistry("All")}>Open</button>
+                    <button type="button" onClick={()=>linkedTask ? toggleTask(linkedTask.id) : linkedRecord ? updateFollowUpEntry(linkedRecord,{...item.entry,status:"Completed"}) : openFollowUpRegistry("All")} disabled={company?.role === "read_only"}>Done</button>
+                  </div>
+                </article>;
+              })}
+            </div> : <p className="ax-work-followup-register__empty">No open follow-ups across your modules.</p>}
+          </section>}
           {active === "Synopsis Creator" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">DOCUMENT INTELLIGENCE</span><h2>Synopsis Creator</h2><p>Select source documents, generate an evidence-linked synopsis, then download or print the result.</p></div><button className="secondary-button" onClick={()=>go("Documents")}>Open Document Vault</button></div>
             <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onCapture={captureDocumentSynopsis} onNotice={setNotice}/>
