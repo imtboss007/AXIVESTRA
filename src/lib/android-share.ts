@@ -36,7 +36,7 @@ function normalizePayload(value: Partial<IncomingSharePayload> | null | undefine
     mimeType: String(value.mimeType || ""),
     text: String(value.text || ""),
     subject: String(value.subject || ""),
-    files: Array.isArray(value.files) ? value.files.filter(file => file && file.filePath).map(file => ({
+    files: Array.isArray(value.files) ? value.files.filter(file => file && (file.filePath || file.error)).map(file => ({
       name: String(file.name || "shared-file"),
       mimeType: String(file.mimeType || "application/octet-stream"),
       filePath: String(file.filePath),
