@@ -24,6 +24,8 @@ assert(capture.includes("sharedContext") && capture.includes("onCreateFollowUp")
 assert(bridge.includes("syncSnapshot") && bridge.includes("requestNotificationPermission") && bridge.includes("getPendingWidgetAction"), "Native bridge must sync data, request notification permission and route widget actions.");
 assert(widget.includes("ax_followup_widget_counts") && widget.includes("quickAdd") && widget.includes("registry"), "The real Android widget must show counts and offer quick-add and registry entry points.");
 assert(reminder.includes("setAndAllowWhileIdle") && reminder.includes("Snooze 1 day"), "Local reminders must schedule without exact-alarm special access and offer snooze.");
+assert(reminder.includes("saveSnooze") && reminder.includes("activeSnoozes"), "A snooze override must survive a normal app snapshot refresh.");
+assert(reminder.includes("cancelRemoved") && reminder.includes("NotificationManagerCompat.from(context).cancel"), "Removed or completed follow-ups must clear any previously shown notification.");
 assert(boot.includes("BOOT_COMPLETED") && boot.includes("scheduleSnapshot"), "Local reminders must be restored after device reboot.");
 assert(activity.includes("registerPlugin(AxivestraFollowUpBridgePlugin.class)") && activity.includes("dispatchWidgetAction"), "MainActivity must register and route native widget actions.");
 assert(workflow.includes("AxivestraFollowUpWidgetProvider") && workflow.includes("axivestra_followup_widget_info") && workflow.includes("POST_NOTIFICATIONS"), "Android CI must package the widget resources, receiver and permission.");
