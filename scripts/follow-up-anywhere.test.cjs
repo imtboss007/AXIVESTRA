@@ -11,9 +11,13 @@ const widget = read("native/android/src/main/java/com/estateflow/propertymanagem
 const reminder = read("native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpReminderReceiver.java");
 const boot = read("native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpBootReceiver.java");
 const workflow = read(".github/workflows/axivestra-stacked-validation.yml");
+const registry = read("src/FollowUpRegistry.tsx");
 const activity = read("native/android/src/main/java/com/estateflow/propertymanagement/MainActivity.java");
 
 assert(app.includes("syncNativeFollowUps(nativeItems)"), "The Android snapshot must be derived from the shared follow-up registry.");
+assert(app.includes("nextFollowUpPrompt") && app.includes("startNextFollowUp(1)") && app.includes("startNextFollowUp(7)"), "Completing a follow-up must offer a fast next-date prompt.");
+assert(app.includes("recordsNeedingFollowUp") && app.includes("missing-followups"), "The Action Centre must count active records without a next follow-up.");
+assert(registry.includes("ax-followup-missing-panel") && registry.includes("onAddForRecord(record)"), "The Follow-up Registry must expose one-tap follow-up creation for records with no next action.");
 assert(app.includes("ax-work-followup-register") && app.includes("activeRegistryItems.map(item"), "The Work Assignment Directory must show linked follow-ups from the same registry without creating duplicate task records.");
 assert(app.includes("properties.flatMap(record") && app.includes("tasks.filter(task => String(task.type || \"\").toLowerCase().includes(\"follow\"))"), "Native reminders must include follow-ups linked to all module records and follow-up tasks.");
 assert(app.includes("requestNativeReminderPermission()"), "Android notification permission must be requested after a user creates a follow-up.");
