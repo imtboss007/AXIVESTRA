@@ -3597,6 +3597,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             onDeleteTask={deleteTask}
           />}
           {active === "Follow-up Registry" && <FollowUpRegistry
+            missingRecords={recordsNeedingFollowUp}
+            onAddForRecord={record=>{const source=properties.find(item=>item.id===record.id);if(source)openFollowUpForm(source);}}
             initialTab={followUpRegistryView}
             properties={properties}
             contacts={contacts}
