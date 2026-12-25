@@ -783,6 +783,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [followUpDefault, setFollowUpDefault] = useState<{ propertyId?: string; contactId?: string } | null>(null);
   const [followUpPrefillDescription, setFollowUpPrefillDescription] = useState("");
   const [followUpPrefillNotes, setFollowUpPrefillNotes] = useState("");
+  const [followUpPrefillDate, setFollowUpPrefillDate] = useState("");
+  const [nextFollowUpPrompt, setNextFollowUpPrompt] = useState<{ record: PropertyRecord; contactId?: string; description: string; notes: string } | null>(null);
   const [followUpRegistryView, setFollowUpRegistryView] = useState<"All"|"Today"|"Overdue"|"Upcoming"|"Completed">("All");
   const [editingProperty, setEditingProperty] = useState<PropertyRecord | null>(null);
   const [editingContact, setEditingContact] = useState<ContactRecord | null>(null);
@@ -2098,12 +2100,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const openWhatsAppFor = (contactId?: string, propertyId?: string, taskId?: string, taskTitle?: string) => { setWhatsAppPrefill({ contactId, propertyId, taskId, taskTitle }); setActive("WhatsApp Automation"); setMobileMenu(false); setNotice(""); };
   const openFinancialForm = (record: FinancialRecord | null = null) => { setEditingFinancial(record); setShowFinancialForm(true); };
   const closeFinancialForm = () => { setShowFinancialForm(false); setEditingFinancial(null); };
-  const closeFollowUpForm = () => { setShowFollowUpForm(false); setEditingFollowUp(null); setFollowUpDefault(null); setFollowUpPrefillDescription(""); setFollowUpPrefillNotes(""); };
+  const closeFollowUpForm = () => { setShowFollowUpForm(false); setEditingFollowUp(null); setFollowUpDefault(null); setFollowUpPrefillDescription(""); setFollowUpPrefillNotes(""); setFollowUpPrefillDate(""); };
   const openFollowUpRegistry = (view: "All"|"Today"|"Overdue"|"Upcoming"|"Completed" = "All") => {
     setFollowUpRegistryView(view);
     go("Follow-up Registry");
   };
-  const openFollowUpForm = (record: PropertyRecord | null = null, contact?: ContactRecord, description = "", notes = "") => {
+  const openFollowUpForm = (record: PropertyRecord | null = null, contact?: ContactRecord, description = "", notes = "", date = "") => {
     if (company?.role === "read_only") {
       setNotice("Read-only company access cannot add or change follow-ups.");
       return;
@@ -2112,7 +2114,22 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     setFollowUpDefault({ propertyId: record?.id, contactId: contact?.id });
     setFollowUpPrefillDescription(description);
     setFollowUpPrefillNotes(notes);
+    setFollowUpPrefillDate(date);
     setShowFollowUpForm(true);
+  };
+  const startNextFollowUp = (days: number | null) => {
+    const prompt = nextFollowUpPrompt;
+    if (!prompt) return;
+    setNextFollowUpPrompt(null);
+    let date = "";
+    if (days !== null) {
+      const next = new Date();
+      next.setHours(12, 0, 0, 0);
+      next.setDate(next.getDate() + days);
+      date = [next.getFullYear(), String(next.getMonth()+1).padStart(2,"0"), String(next.getDate()).padStart(2,"0")].join("-");
+    }
+    const contact = contacts.find(person => person.id === prompt.contactId);
+    openFollowUpForm(prompt.record, contact, prompt.description, prompt.notes, date);
   };
   const openFollowUpEditor = (record: PropertyRecord, entry: FollowUpEntry) => {
     if (company?.role === "read_only") {
@@ -2157,6 +2174,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       return;
     }
     const source = editingFollowUp?.record;
+    const suggestNextAfterSave = Boolean(editingFollowUp && editingFollowUp.entry.status !== "Completed" && entry.status === "Completed");
     const targetEntries = parseFollowUps(target.moduleData);
     const assignedPeopleKey = [...entry.contactIds].sort().join(",");
     const duplicate = targetEntries.find(item => item.id !== entry.id
@@ -2195,6 +2213,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       label: (editingFollowUp ? "Follow-up updated · " : "Follow-up created · ") + entry.description + " · " + target.title
     }, ...previous].slice(0, 500));
     closeFollowUpForm();
+    if (suggestNextAfterSave) setNextFollowUpPrompt({ record: target, contactId: entry.contactIds[0], description: "Follow up · " + target.title, notes: entry.nextAction ? "Next action: " + entry.nextAction : "" });
     if (!editingFollowUp && Capacitor.getPlatform() === "android") {
       void requestNativeReminderPermission().then(granted => {
         if (!granted) setNotice("Follow-up saved. Enable AXIVESTRA notifications in Android Settings to receive reminders; the home-screen widget and registry remain available.");
@@ -2210,7 +2229,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setNotice("Read-only company access cannot change follow-ups.");
       return;
     }
+    const previousEntry = parseFollowUps(record.moduleData).find(item => item.id === entry.id);
     const next = parseFollowUps(record.moduleData).map(item => item.id === entry.id ? entry : item);
+    if (entry.status === "Completed" && previousEntry && previousEntry.status !== "Completed") setNextFollowUpPrompt({ record, contactId: entry.contactIds[0], description: "Follow up · " + record.title, notes: entry.nextAction ? "Next action: " + entry.nextAction : "" });
     setProperties(previous => previous.map(item => item.id === record.id
       ? { ...item, moduleData: { ...item.moduleData, __followUps: serializeFollowUps(next) } }
       : item));
@@ -3031,6 +3052,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const task = tasks.find(item => item.id === id);
     if (!task) return;
     const isDone = !task.done;
+    if (isDone && String(task.type || "").toLocaleLowerCase().includes("follow")) {
+      const record = properties.find(item => item.id === task.propertyId);
+      if (record) setNextFollowUpPrompt({ record, contactId: task.contactId || task.followUpContactIds?.[0], description: "Follow up · " + record.title, notes: task.nextAction ? "Next action: " + task.nextAction : "" });
+    }
     setTasks(prev => prev.map(item => item.id === id ? { ...item, done: isDone } : item));
     remoteUpdateTask(id, { is_done: isDone });
   };
@@ -3733,7 +3758,14 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} availableModules={modules} customModules={customModules} properties={properties} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} locationPrefill={whatsAppLocationPrefill} onSave={value=>{saveProperty(value);setWhatsAppLocationPrefill(null);}} onCancel={()=>{setWhatsAppLocationPrefill(null);closePropertyForm();}}/></Modal>}
       {showContactForm && <Modal title={editingContact ? "Edit contact" : "Add contact"} onClose={()=>closeContactForm()}><ContactForm initial={editingContact} onSave={saveContact} onCancel={()=>closeContactForm()}/></Modal>}
       {showTaskForm && <Modal title={editingTask ? "Edit scheduled task" : "Schedule a one-time task"} onClose={()=>closeTaskForm()}><TaskForm properties={properties} contacts={contacts} modules={modules.map(item=>item.name)} requireAssignee={active === "Work Assignment Directory"} initial={editingTask} defaultValues={taskPrefill} onSave={saveTask} onCancel={()=>closeTaskForm()}/></Modal>}
-      {showFollowUpForm && <Modal title={editingFollowUp ? "Edit follow-up" : "Add follow-up"} onClose={closeFollowUpForm} className="ax-followup-modal"><FollowUpForm properties={properties} contacts={contacts} defaultPropertyId={editingFollowUp?.record.id || followUpDefault?.propertyId} defaultContactId={followUpDefault?.contactId} initial={editingFollowUp?.entry} initialDescription={followUpPrefillDescription} initialNotes={followUpPrefillNotes} onSave={saveFollowUp} onCancel={closeFollowUpForm}/></Modal>}
+
+      {nextFollowUpPrompt && <Modal title="Schedule the next follow-up?" onClose={()=>setNextFollowUpPrompt(null)} className="ax-next-followup-modal">
+        <div className="ax-next-followup-prompt"><p>Completed for <strong>{nextFollowUpPrompt.record.title}</strong>. Add the next step now?</p>
+          <div><button type="button" onClick={()=>startNextFollowUp(1)}>Tomorrow</button><button type="button" onClick={()=>startNextFollowUp(3)}>3 days</button><button type="button" onClick={()=>startNextFollowUp(7)}>1 week</button><button type="button" onClick={()=>startNextFollowUp(null)}>Choose date</button></div>
+          <button type="button" className="secondary-button" onClick={()=>setNextFollowUpPrompt(null)}>Not now</button>
+        </div>
+      </Modal>}
+      {showFollowUpForm && <Modal title={editingFollowUp ? "Edit follow-up" : "Add follow-up"} onClose={closeFollowUpForm} className="ax-followup-modal"><FollowUpForm properties={properties} contacts={contacts} defaultPropertyId={editingFollowUp?.record.id || followUpDefault?.propertyId} defaultContactId={followUpDefault?.contactId} initial={editingFollowUp?.entry} initialDescription={followUpPrefillDescription} initialNotes={followUpPrefillNotes} initialDate={followUpPrefillDate} onSave={saveFollowUp} onCancel={closeFollowUpForm}/></Modal>}
       {showFinancialForm && <Modal title={editingFinancial ? "Edit financial transaction" : "Add financial transaction"} onClose={()=>closeFinancialForm()}><FinancialForm properties={properties} contacts={contacts} initial={editingFinancial} onSave={saveFinancial} onCancel={()=>closeFinancialForm()}/></Modal>}
       {showRiskForm && <Modal title="Log a risk" onClose={()=>setShowRiskForm(false)}><RiskForm properties={properties} contacts={contacts} onSave={saveRisk} onCancel={()=>setShowRiskForm(false)}/></Modal>}
       {showApprovalForm && <Modal title="Request approval" onClose={()=>setShowApprovalForm(false)}><ApprovalForm properties={properties} contacts={contacts} onSave={saveApproval} onCancel={()=>setShowApprovalForm(false)}/></Modal>}
