@@ -6,9 +6,12 @@ test("Capture Inbox captures a synopsis, suggests destinations and saves it loca
   });
   await page.goto("/");
 
-  const openCapture = page.getByRole("button", { name: "Open Capture Inbox" });
-  await expect(openCapture).toBeVisible();
-  await openCapture.click();
+  if (testInfo.project.name === "mobile-chromium") {
+    await page.getByRole("button", { name: "Open menu" }).click();
+  }
+  const sidebarCapture = page.getByRole("button", { name: "Capture Inbox", exact: true });
+  await expect(sidebarCapture).toBeVisible();
+  await sidebarCapture.click();
 
   const dialog = page.getByRole("dialog", { name: "AXIVESTRA Capture Inbox" });
   await expect(dialog.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
