@@ -8959,3 +8959,30 @@ h2,h3{color:#e5f2fc}
 .ax-capture-share-banner strong{font-weight:700}
 .ax-capture-share-banner span{flex:1;color:var(--muted,#687486)}
 .ax-capture-share-banner button{border:1px solid var(--border,#d7dce5);border-radius:8px;background:var(--surface,#fff);padding:6px 9px;font-size:10px;font-weight:650;cursor:pointer}
+
+
+/* Capture Inbox must escape the sticky, backdrop-filtered mobile topbar. */
+.ax-capture-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important;
+  overflow: auto !important;
+  background: rgba(3, 12, 23, .76) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.ax-capture-panel {
+  position: relative;
+  z-index: 1;
+  width: min(780px, 100%);
+  max-height: min(88dvh, 900px);
+  margin: auto;
+}
+@media (max-width: 800px) {
+  .ax-capture-overlay { align-items: center !important; }
+  .ax-capture-panel { max-height: min(94dvh, 900px); }
+}
