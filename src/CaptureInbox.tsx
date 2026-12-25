@@ -6,10 +6,6 @@ import { persistCaptureSource } from "./lib/capture-pipeline";
 
 type Props = { onClose: () => void; scopeId: string; companyId?: string; onOpenWorkspace: (section: string) => void };
 
-function makeId(): string {
-  return globalThis.crypto?.randomUUID?.() || `capture-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
 function confidenceLabel(value: StoredCaptureItem["confidence"]): string {
   return value === "high" ? "High signal" : value === "medium" ? "Review suggested" : "Needs classification";
 }
