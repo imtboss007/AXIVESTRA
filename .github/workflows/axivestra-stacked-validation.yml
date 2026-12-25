@@ -207,7 +207,7 @@ jobs:
           for permission in ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED']:
               declaration = f'<uses-permission android:name="{permission}" />'
               if declaration not in content:
-                  content = content.replace('<application', declaration + '\\n    <application', 1)
+                  content = content.replace('<application', declaration + chr(10) + '    <application', 1)
           receivers = '''
               <receiver android:name=".AxivestraFollowUpWidgetProvider" android:exported="true">
                   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
@@ -219,7 +219,7 @@ jobs:
               </receiver>
           '''
           if 'AxivestraFollowUpWidgetProvider' not in content:
-              content = content.replace('</application>', receivers + '\\n</application>', 1)
+              content = content.replace('</application>', receivers + chr(10) + '</application>', 1)
           manifest.write_text(content, encoding='utf-8')
           PY
       - name: Reduce Gradle wrapper download and increase timeout
