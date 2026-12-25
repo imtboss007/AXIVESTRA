@@ -1,10 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, FileText, Inbox, MessageCircle, Save, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, FileText, Inbox, MessageCircle, Mic, MicOff, Save, Search, X } from "lucide-react";
 import { classifyCaptureText, type CaptureClassification } from "./lib/capture-intelligence";
 import { localDb, type StoredCaptureItem } from "./lib/local-db";
 import { persistCaptureSource } from "./lib/capture-pipeline";
 
 type Props = { onClose: () => void; scopeId: string; companyId?: string; onOpenWorkspace: (section: string) => void };
+
+type BrowserSpeechResult = { 0: { transcript: string }; isFinal: boolean };
+type BrowserSpeechEvent = { results: ArrayLike<BrowserSpeechResult> };
+type BrowserSpeechRecognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: BrowserSpeechEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => BrowserSpeechRecognition;
+  webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+};
 
 function confidenceLabel(value: StoredCaptureItem["confidence"]): string {
   return value === "high" ? "High signal" : value === "medium" ? "Review suggested" : "Needs classification";
@@ -35,6 +52,9 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [listening, setListening] = useState(false);
+  const [captureSource, setCaptureSource] = useState<"manual" | "voice">("manual");
+  const speechRef = useRef<BrowserSpeechRecognition | null>(null);
 
   const classification = useMemo(() => text.trim() ? classifyCaptureText(text) : null, [text]);
 
@@ -49,18 +69,69 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
 
   useEffect(() => { void refresh(); }, []);
 
+  const toggleVoiceCapture = () => {
+    if (speechRef.current) {
+      speechRef.current.stop();
+      speechRef.current = null;
+      setListening(false);
+      return;
+    }
+    const speechWindow = window as SpeechWindow;
+    const SpeechRecognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setError("Voice transcription is not available in this browser. You can still type or paste the note.");
+      return;
+    }
+    const baseText = text.trim();
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = event => {
+      const transcript = Array.from({ length: event.results.length }, (_, index) => event.results[index][0].transcript).join(" ").trim();
+      setText((baseText ? baseText + "\n" : "") + transcript);
+      setCaptureSource("voice");
+      setSaved(false);
+    };
+    recognition.onerror = () => {
+      setError("Voice transcription stopped. Check microphone permission and the speech service available on this device.");
+      setListening(false);
+      speechRef.current = null;
+    };
+    recognition.onend = () => {
+      setListening(false);
+      speechRef.current = null;
+    };
+    try {
+      setError("");
+      recognition.start();
+      speechRef.current = recognition;
+      setListening(true);
+      setCaptureSource("voice");
+    } catch {
+      setError("The microphone could not be started. Check browser permission and try again.");
+      speechRef.current = null;
+      setListening(false);
+    }
+  };
+
   const save = async () => {
     const originalText = text.trim();
     if (!originalText) return;
+    if (speechRef.current) {
+      speechRef.current.stop();
+      speechRef.current = null;
+      setListening(false);
+    }
     setError("");
     try {
       await persistCaptureSource({
-        source: "manual",
-        sourceLabel: "Captured inside AXIVESTRA",
+        source: captureSource,
+        sourceLabel: captureSource === "voice" ? "Voice note · captured inside AXIVESTRA" : "Captured inside AXIVESTRA",
         text: originalText,
         scopeId,
         companyId,
-        extractionMethod: "manual"
+        extractionMethod: captureSource === "voice" ? "voice-transcription" : "manual"
       });
       setText("");
       setSaved(true);
@@ -76,7 +147,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
     return items.filter(item => !term || [item.originalText, item.primaryCategory, item.documentType, ...item.secondaryCategories].join(" ").toLocaleLowerCase().includes(term));
   }, [items, search]);
 
-  return <div className="ax-universal-overlay ax-capture-overlay" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className="ax-universal-overlay ax-capture-overlay" onMouseDown={event => { if (event.target === event.currentTarget) { speechRef.current?.stop(); speechRef.current = null; onClose(); } }}>
     <section className="ax-capture-panel" role="dialog" aria-modal="true" aria-label="AXIVESTRA Capture Inbox">
       <header className="ax-capture-header">
         <div><span className="ax-capture-eyebrow">AXIVESTRA · UNIVERSAL INTAKE</span><h2>Capture Inbox</h2><p>Save the information now. Complete and connect it later.</p></div>
@@ -93,6 +164,10 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
       </div>}
       {tab === "capture" ? <div className="ax-capture-compose">
         <label htmlFor="ax-capture-text">Paste a message, meeting note or synopsis text</label>
+        <div className="ax-capture-voice-row">
+          <button type="button" className={listening ? "is-listening" : ""} aria-pressed={listening} onClick={toggleVoiceCapture}>{listening ? <><MicOff size={14}/> Stop voice note</> : <><Mic size={14}/> Record voice note</>}</button>
+          <span>Device speech service · internet may be required</span>
+        </div>
         <textarea id="ax-capture-text" value={text} onChange={event => { setText(event.target.value); setSaved(false); }} placeholder="Example: Received a project synopsis for 12 acres near Bengaluru. Project cost ₹85 crore, investor requirement ₹25 crore and landowner proposes a joint venture…"/>
         {classification && <ClassificationPreview result={classification}/>}
         {saved && <p className="ax-capture-saved">Saved to this device's AXIVESTRA Capture Inbox.</p>}
