@@ -32,7 +32,9 @@ public class AxivestraFollowUpReminderReceiver extends BroadcastReceiver {
         JSONObject item = findItem(context, id);
         if (item == null) return;
         if (ACTION_SNOOZE.equals(intent.getAction())) {
-            schedule(context, item, System.currentTimeMillis() + SNOOZE_MILLIS);
+            long snoozeUntil = System.currentTimeMillis() + SNOOZE_MILLIS;
+            saveSnooze(context, id, snoozeUntil);
+            schedule(context, item, snoozeUntil);
             return;
         }
         showNotification(context, item);
@@ -51,13 +53,65 @@ public class AxivestraFollowUpReminderReceiver extends BroadcastReceiver {
     static void scheduleSnapshot(Context context, String raw) {
         try {
             JSONArray items = new JSONArray(raw == null ? "[]" : raw);
+            org.json.JSONObject snoozes = readSnoozes(context);
+            org.json.JSONObject activeSnoozes = new org.json.JSONObject();
+            long now = System.currentTimeMillis();
             for (int i = 0; i < items.length(); i++) {
                 JSONObject item = items.optJSONObject(i);
                 if (item == null) continue;
-                long when = parseDateTime(item.optString("date", ""), item.optString("time", ""));
-                if (when > System.currentTimeMillis() + 30000L) schedule(context, item, when);
+                String id = item.optString("id", "");
+                long snoozedUntil = snoozes.optLong(id, 0L);
+                long when = snoozedUntil > now
+                    ? snoozedUntil
+                    : parseDateTime(item.optString("date", ""), item.optString("time", ""));
+                if (snoozedUntil > now && !id.isEmpty()) activeSnoozes.put(id, snoozedUntil);
+                if (when > now + 30000L) schedule(context, item, when);
+            }
+            context.getSharedPreferences(AxivestraFollowUpBridgePlugin.PREFS, Context.MODE_PRIVATE)
+                .edit().putString("snoozes", activeSnoozes.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    static void cancelRemoved(Context context, String previousRaw, String nextRaw) {
+        try {
+            JSONArray previous = new JSONArray(previousRaw == null ? "[]" : previousRaw);
+            JSONArray next = new JSONArray(nextRaw == null ? "[]" : nextRaw);
+            java.util.HashSet<String> active = new java.util.HashSet<>();
+            for (int i = 0; i < next.length(); i++) {
+                JSONObject item = next.optJSONObject(i);
+                if (item != null) active.add(item.optString("id", ""));
+            }
+            for (int i = 0; i < previous.length(); i++) {
+                JSONObject item = previous.optJSONObject(i);
+                if (item == null) continue;
+                String id = item.optString("id", "");
+                if (!id.isEmpty() && !active.contains(id)) {
+                    NotificationManagerCompat.from(context).cancel(requestCode(id));
+                    clearSnooze(context, id);
+                }
             }
         } catch (Exception ignored) { }
+    }
+
+    private static org.json.JSONObject readSnoozes(Context context) {
+        String raw = context.getSharedPreferences(AxivestraFollowUpBridgePlugin.PREFS, Context.MODE_PRIVATE)
+            .getString("snoozes", "{}");
+        try { return new org.json.JSONObject(raw == null ? "{}" : raw); }
+        catch (Exception ignored) { return new org.json.JSONObject(); }
+    }
+
+    private static void saveSnooze(Context context, String id, long until) {
+        org.json.JSONObject snoozes = readSnoozes(context);
+        try { snoozes.put(id, until); } catch (Exception ignored) { }
+        context.getSharedPreferences(AxivestraFollowUpBridgePlugin.PREFS, Context.MODE_PRIVATE)
+            .edit().putString("snoozes", snoozes.toString()).apply();
+    }
+
+    private static void clearSnooze(Context context, String id) {
+        org.json.JSONObject snoozes = readSnoozes(context);
+        snoozes.remove(id);
+        context.getSharedPreferences(AxivestraFollowUpBridgePlugin.PREFS, Context.MODE_PRIVATE)
+            .edit().putString("snoozes", snoozes.toString()).apply();
     }
 
     static void schedule(Context context, JSONObject item, long when) {
