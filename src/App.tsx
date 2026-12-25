@@ -1545,7 +1545,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const entries = parseFollowUps(record.moduleData);
     const hasOpenEntry = entries.some(entry => !isFollowUpClosed(entry.status));
     const legacy = legacyRecordFollowUp(record);
-    const hasLegacyDate = Boolean(record.nextFollowUpDate || (legacy && !isFollowUpClosed(legacy.status)));
+    const hasLegacyDate = Boolean(legacy && !isFollowUpClosed(legacy.status));
     return !hasOpenEntry && !hasLegacyDate;
   });
   const followUpsDueToday = activeRegistryItems.filter(item => item.entry.date === today).length;
