@@ -28,6 +28,8 @@ type Props = {
   notifications: UniversalNotice[];
   onNavigate: (section: string, query?: string) => void;
   onQuickAdd: (action: QuickAddAction) => void;
+  captureScopeId: string;
+  companyId?: string;
 };
 
 const quickActions: Array<{ id: QuickAddAction; label: string; description: string }> = [
@@ -40,7 +42,7 @@ const quickActions: Array<{ id: QuickAddAction; label: string; description: stri
   { id: "approval", label: "Request approval", description: "Submit a decision for review" }
 ];
 
-export default function UniversalInterface({ activeSection, sections, entities, notifications, onNavigate, onQuickAdd }: Props) {
+export default function UniversalInterface({ activeSection, sections, entities, notifications, onNavigate, onQuickAdd, captureScopeId, companyId }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -144,7 +146,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
       </section>
     </div>}
 
-    {captureOpen && <CaptureInbox onClose={() => setCaptureOpen(false)}/>}
+    {captureOpen && <CaptureInbox onClose={() => setCaptureOpen(false)} scopeId={captureScopeId} companyId={companyId} onOpenWorkspace={section => { onNavigate(section); setCaptureOpen(false); }}/>}
     <button type="button" className={"ax-universal-pin"+(isPinned?" active":"")} onClick={togglePin} aria-label={isPinned ? "Unpin current workspace" : "Pin current workspace"} title={isPinned ? "Unpin this workspace" : "Pin this workspace"}><Star size={17} fill={isPinned ? "currentColor" : "none"}/></button>
   </div>;
 }
