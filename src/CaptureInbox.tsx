@@ -67,7 +67,20 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
     }
   };
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    void refresh();
+    return () => {
+      speechRef.current?.stop();
+      speechRef.current = null;
+    };
+  }, [scopeId]);
+
+  const closeCapture = () => {
+    speechRef.current?.stop();
+    speechRef.current = null;
+    setListening(false);
+    onClose();
+  };
 
   const toggleVoiceCapture = () => {
     if (speechRef.current) {
@@ -147,11 +160,11 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
     return items.filter(item => !term || [item.originalText, item.primaryCategory, item.documentType, ...item.secondaryCategories].join(" ").toLocaleLowerCase().includes(term));
   }, [items, search]);
 
-  return <div className="ax-universal-overlay ax-capture-overlay" onMouseDown={event => { if (event.target === event.currentTarget) { speechRef.current?.stop(); speechRef.current = null; onClose(); } }}>
+  return <div className="ax-universal-overlay ax-capture-overlay" onMouseDown={event => { if (event.target === event.currentTarget) closeCapture(); }}>
     <section className="ax-capture-panel" role="dialog" aria-modal="true" aria-label="AXIVESTRA Capture Inbox">
       <header className="ax-capture-header">
         <div><span className="ax-capture-eyebrow">AXIVESTRA · UNIVERSAL INTAKE</span><h2>Capture Inbox</h2><p>Save the information now. Complete and connect it later.</p></div>
-        <button type="button" aria-label="Close capture inbox" onClick={onClose}><X size={19}/></button>
+        <button type="button" aria-label="Close capture inbox" onClick={closeCapture}><X size={19}/></button>
       </header>
       <nav className="ax-capture-tabs" aria-label="Capture views">
         <button type="button" className={tab === "capture" ? "active" : ""} onClick={() => setTab("capture")}> <Save size={14}/> Capture</button>
@@ -184,7 +197,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
           {(item.linkedDocumentIds?.length || item.sourceRef) ? <small className="ax-capture-evidence">Source evidence linked · {item.linkedDocumentIds?.length || 1} vault item(s){item.truncated ? " · preview shortened" : ""}</small> : null}
         </article>)}</div> : <div className="ax-capture-empty">No captures yet. Save a message or synopsis and it will appear here.</div>}
       </div>}
-      <footer className="ax-capture-bottom"><span><strong>Important:</strong> classification is a suggestion, not verification or a business-record update.</span><button type="button" onClick={onClose}>Done</button></footer>
+      <footer className="ax-capture-bottom"><span><strong>Important:</strong> classification is a suggestion, not verification or a business-record update.</span><button type="button" onClick={closeCapture}>Done</button></footer>
     </section>
   </div>;
 }
