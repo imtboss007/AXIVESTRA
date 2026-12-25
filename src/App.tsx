@@ -1537,6 +1537,15 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   }, [properties, tasks]);
 
   const activeRegistryItems = registryDashboardItems.filter(item => !isFollowUpClosed(item.entry.status));
+  const recordsNeedingFollowUp = properties.filter(record => {
+    const status = String(record.status || "").trim().toLocaleLowerCase();
+    if (["completed","closed","settled","rejected","cancelled","inactive","archived"].includes(status)) return false;
+    const entries = parseFollowUps(record.moduleData);
+    const hasOpenEntry = entries.some(entry => !isFollowUpClosed(entry.status));
+    const legacy = legacyRecordFollowUp(record);
+    const hasLegacyDate = Boolean(record.nextFollowUpDate || (legacy && !isFollowUpClosed(legacy.status)));
+    return !hasOpenEntry && !hasLegacyDate;
+  });
   const followUpsDueToday = activeRegistryItems.filter(item => item.entry.date === today).length;
   const overdueFollowUps = activeRegistryItems.filter(item => item.entry.date && item.entry.date < today).length;
   const upcomingFollowUps = activeRegistryItems.filter(item => item.entry.date && item.entry.date > today).length;
@@ -1573,7 +1582,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   ];
   const universalNotifications = [
     { id:"followups", title:"Follow-ups due or overdue", description:"Review today's and overdue commitments", count:followUpNavCount, section:"Follow-up Registry" },
-    { id:"tasks", title:"Open scheduled tasks", description:"Review your outstanding work items", count:upcomingTasks.length, section:"Schedule & Tasks" }
+    { id:"tasks", title:"Open scheduled tasks", description:"Review your outstanding work items", count:upcomingTasks.length, section:"Schedule & Tasks" },
+    { id:"missing-followups", title:"Open records without a next follow-up", description:"Close the gaps by adding the next action to active records", count:recordsNeedingFollowUp.length, section:"Follow-up Registry" }
   ];
   const inflowTypes = ["Sale", "Advance", "Loan Disbursal", "Receipt"];
   const outflowTypes = ["Purchase", "Loan Repayment", "Interest", "Instalment", "Brokerage", "Expense", "Settlement"];
