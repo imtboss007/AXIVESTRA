@@ -144,7 +144,7 @@ jobs:
           import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text(encoding="utf-8")
-          pattern = re.compile(r'(<activity\\b(?=[^>]*android:name="\\.MainActivity")[^>]*>)(.*?)(</activity>)', re.DOTALL)
+          pattern = re.compile(r'(<activity\b(?=[^>]*android:name="\.MainActivity")[^>]*>)(.*?)(</activity>)', re.DOTALL)
           match = pattern.search(content)
           if not match:
               raise SystemExit("Could not locate the generated AXIVESTRA MainActivity in AndroidManifest.xml")
