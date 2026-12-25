@@ -1542,11 +1542,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const recordsNeedingFollowUp = properties.filter(record => {
     const status = String(record.status || "").trim().toLocaleLowerCase();
     if (["completed","closed","settled","rejected","cancelled","inactive","archived"].includes(status)) return false;
-    const entries = parseFollowUps(record.moduleData);
-    const hasOpenEntry = entries.some(entry => !isFollowUpClosed(entry.status));
-    const legacy = legacyRecordFollowUp(record);
-    const hasLegacyDate = Boolean(legacy && !isFollowUpClosed(legacy.status));
-    return !hasOpenEntry && !hasLegacyDate;
+    const hasOpenEntry = registryDashboardItems.some(item => item.record?.id === record.id && !isFollowUpClosed(item.entry.status));
+    return !hasOpenEntry;
   });
   const followUpsDueToday = activeRegistryItems.filter(item => item.entry.date === today).length;
   const overdueFollowUps = activeRegistryItems.filter(item => item.entry.date && item.entry.date < today).length;
