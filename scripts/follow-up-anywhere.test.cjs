@@ -1,0 +1,30 @@
+const fs = require("fs");
+const assert = require("assert");
+const read = path => fs.readFileSync(path, "utf8");
+
+const app = read("src/App.tsx");
+const form = read("src/FollowUpForm.tsx");
+const universal = read("src/UniversalInterface.tsx");
+const capture = read("src/CaptureInbox.tsx");
+const bridge = read("native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpBridgePlugin.java");
+const widget = read("native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpWidgetProvider.java");
+const reminder = read("native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpReminderReceiver.java");
+const boot = read("native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpBootReceiver.java");
+const workflow = read(".github/workflows/axivestra-stacked-validation.yml");
+const activity = read("native/android/src/main/java/com/estateflow/propertymanagement/MainActivity.java");
+
+assert(app.includes("syncNativeFollowUps(nativeItems)"), "The Android snapshot must be derived from the shared follow-up registry.");
+assert(app.includes("properties.flatMap(record") && app.includes("tasks.filter(task => String(task.type || \"\").toLowerCase().includes(\"follow\"))"), "Native reminders must include follow-ups linked to all module records and follow-up tasks.");
+assert(app.includes("requestNativeReminderPermission()"), "Android notification permission must be requested after a user creates a follow-up.");
+assert(app.includes("onCreateFollowUp={(description,notes)=>openFollowUpForm"), "Capture must open the existing linked follow-up form.");
+assert(form.includes("ax-followup-quick-dates") && form.includes("Tomorrow") && form.includes("1 week"), "Follow-up form must expose one-tap date choices.");
+assert(form.includes("initialDescription") && form.includes("initialNotes"), "Shared capture context must prefill the linked follow-up.");
+assert(universal.includes("ax-universal-remind") && universal.includes("listenForWidgetActions"), "The app must expose Remind me and handle Android widget actions.");
+assert(capture.includes("sharedContext") && capture.includes("onCreateFollowUp"), "Shared Android content must be convertible into a follow-up.");
+assert(bridge.includes("syncSnapshot") && bridge.includes("requestNotificationPermission") && bridge.includes("getPendingWidgetAction"), "Native bridge must sync data, request notification permission and route widget actions.");
+assert(widget.includes("ax_followup_widget_counts") && widget.includes("quickAdd") && widget.includes("registry"), "The real Android widget must show counts and offer quick-add and registry entry points.");
+assert(reminder.includes("setAndAllowWhileIdle") && reminder.includes("Snooze 1 day"), "Local reminders must schedule without exact-alarm special access and offer snooze.");
+assert(boot.includes("BOOT_COMPLETED") && boot.includes("scheduleSnapshot"), "Local reminders must be restored after device reboot.");
+assert(activity.includes("registerPlugin(AxivestraFollowUpBridgePlugin.class)") && activity.includes("dispatchWidgetAction"), "MainActivity must register and route native widget actions.");
+assert(workflow.includes("AxivestraFollowUpWidgetProvider") && workflow.includes("axivestra_followup_widget_info") && workflow.includes("POST_NOTIFICATIONS"), "Android CI must package the widget resources, receiver and permission.");
+console.log("AXIVESTRA Follow-up Anywhere regression checks passed.");
