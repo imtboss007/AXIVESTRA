@@ -27,7 +27,8 @@ assert(widget.includes("ax_followup_widget_counts") && widget.includes("quickAdd
 assert(reminder.includes("setAndAllowWhileIdle") && reminder.includes("Snooze 1 day"), "Local reminders must schedule without exact-alarm special access and offer snooze.");
 assert(reminder.includes("saveSnooze") && reminder.includes("activeSnoozes"), "A snooze override must survive a normal app snapshot refresh.");
 assert(reminder.includes("cancelRemoved") && reminder.includes("NotificationManagerCompat.from(context).cancel"), "Removed or completed follow-ups must clear any previously shown notification.");
-assert(boot.includes("BOOT_COMPLETED") && boot.includes("scheduleSnapshot"), "Local reminders must be restored after device reboot.");
+assert(boot.includes("BOOT_COMPLETED") && boot.includes("TIMEZONE_CHANGED") && boot.includes("TIME_CHANGED") && boot.includes("scheduleSnapshot"), "Local reminders must be restored after reboot, clock changes and timezone changes.");
+assert(read("native/android/src/main/res/xml/axivestra_followup_widget_info.xml").includes("1800000"), "The home-screen widget must refresh counts periodically.");
 assert(activity.includes("registerPlugin(AxivestraFollowUpBridgePlugin.class)") && activity.includes("dispatchWidgetAction"), "MainActivity must register and route native widget actions.");
 assert(workflow.includes("AxivestraFollowUpWidgetProvider") && workflow.includes("axivestra_followup_widget_info") && workflow.includes("POST_NOTIFICATIONS"), "Android CI must package the widget resources, receiver and permission.");
 console.log("AXIVESTRA Follow-up Anywhere regression checks passed.");
