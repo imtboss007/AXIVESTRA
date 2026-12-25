@@ -8986,3 +8986,16 @@ h2,h3{color:#e5f2fc}
   .ax-capture-overlay { align-items: center !important; }
   .ax-capture-panel { max-height: min(94dvh, 900px); }
 }
+
+
+/* AXIVESTRA Follow-up Anywhere */
+.ax-universal-remind{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #cbdfe7;border-radius:9px;background:#eef6f8;color:#174c65;padding:0 10px;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s}
+.ax-universal-remind:hover{background:#e1f0f4;border-color:#89b8c8}
+.ax-followup-quick-dates{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-3px 0 5px}
+.ax-followup-quick-dates>span{font-size:10px;color:#728697;font-weight:700;margin-right:3px}
+.ax-followup-quick-dates button{border:1px solid #d9e5ec;border-radius:8px;background:#f7fafc;color:#31566d;padding:7px 11px;font-size:10px;font-weight:800;cursor:pointer}
+.ax-followup-quick-dates button:hover{border-color:#8cb8c6;background:#edf6f8}
+.ax-capture-compose-footer>div{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.ax-capture-compose-footer>div button{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:800px){.ax-universal-remind{width:36px;padding:0}.ax-universal-remind span{display:none}}
+@media(max-width:520px){.ax-followup-quick-dates{gap:5px}.ax-followup-quick-dates button{padding:8px 10px}}
