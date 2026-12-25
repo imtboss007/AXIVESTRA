@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @CapacitorPlugin(name = "AxivestraShareReceiver")
 public class AxivestraShareReceiverPlugin extends Plugin {
@@ -30,6 +32,7 @@ public class AxivestraShareReceiverPlugin extends Plugin {
     private static final String PENDING_KEY = "pending_share";
     private static final long MAX_FILE_BYTES = 250L * 1024L * 1024L;
     private static volatile AxivestraShareReceiverPlugin activePlugin;
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     @Override
     public void load() {
@@ -48,7 +51,11 @@ public class AxivestraShareReceiverPlugin extends Plugin {
         if (intent == null) return;
         String action = intent.getAction();
         if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
+        ioExecutor.execute(() -> processIncomingIntent(intent));
+    }
 
+    private void processIncomingIntent(Intent intent) {
+        if (intent == null) return;
         JSObject payload = new JSObject();
         payload.put("id", UUID.randomUUID().toString());
         payload.put("sharedAt", System.currentTimeMillis());
@@ -99,8 +106,12 @@ public class AxivestraShareReceiverPlugin extends Plugin {
         payload.put("files", files);
 
         if (payload.optString("text").trim().isEmpty() && files.length() == 0) return;
-        getContext().getSharedPreferences(PREFS, 0).edit().putString(PENDING_KEY, payload.toString()).apply();
-        notifyListeners("sharedContent", payload, true);
+        if (getActivity() == null) return;
+        getActivity().runOnUiThread(() -> {
+            if (getContext() == null) return;
+            getContext().getSharedPreferences(PREFS, 0).edit().putString(PENDING_KEY, payload.toString()).apply();
+            notifyListeners("sharedContent", payload, true);
+        });
     }
 
     private JSObject copySharedUri(Uri uri) throws Exception {
