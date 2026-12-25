@@ -2,8 +2,8 @@
 
 **Audit date:** 25 December 2026  
 **Repository:** `https://github.com/imtboss007/AXIVESTRA`  
-**Working branch:** `fix/axivestra-android-ocr-work-directory`  
-**Pull request:** [#136](https://github.com/imtboss007/AXIVESTRA/pull/136) — open, draft, stacked on PR #135.  
+**Working branch:** `feat/axivestra-followup-anywhere` (current Follow-up Anywhere execution)  
+**Pull request:** [#143](https://github.com/imtboss007/AXIVESTRA/pull/143) — open, draft, stacked on `feat/axivestra-final1-next-capture`.  
 **Last application head reviewed before this register commit:** `1b1ffc6c385b2f2b95cd0b1afcaa1fc4d6cc5e12`. The register commit itself requires fresh exact-head CI.  
 **Production boundary:** `main` is not changed by this register; no merge, release, deployment or production migration is authorised.
 
