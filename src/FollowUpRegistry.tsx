@@ -314,11 +314,10 @@ export default function FollowUpRegistry({
 
     {missingRecords.length > 0 && <section className="data-panel ax-followup-missing-panel">
       <div className="section-heading"><div><h2>Open records without a next follow-up</h2><p>{missingRecords.length.toLocaleString("en-IN")} active module record(s) have no open follow-up or next date.</p></div><span className="ax-followup-missing-count">{missingRecords.length.toLocaleString("en-IN")} need review</span></div>
-      <div className="ax-followup-missing-list">{missingRecords.slice(0,8).map(record=><article key={record.id}>
+      <div className="ax-followup-missing-list">{missingRecords.map(record=><article key={record.id}>
         <div><strong>{record.title || "Untitled record"}</strong><small>{record.module || "Module"}{record.contact ? " · "+record.contact : ""}</small></div>
         <button type="button" className="secondary-button" onClick={()=>onAddForRecord(record)}><Plus size={14}/> Remind me</button>
       </article>)}</div>
-      {missingRecords.length > 8 && <p className="ax-followup-missing-more">Showing 8 of {missingRecords.length.toLocaleString("en-IN")} records. Open the relevant module directory to review the rest.</p>}
     </section>}
 
     <div className="ax-followup-kpis">
