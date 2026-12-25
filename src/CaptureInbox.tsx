@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { ArrowUpRight, FileText, Inbox, MessageCircle, Mic, MicOff, Save, Search, X } from "lucide-react";
 import { classifyCaptureText, type CaptureClassification } from "./lib/capture-intelligence";
@@ -254,7 +255,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
     return items.filter(item => !term || [item.originalText, item.primaryCategory, item.documentType, ...item.secondaryCategories].join(" ").toLocaleLowerCase().includes(term));
   }, [items, search]);
 
-  return <div className="ax-universal-overlay ax-capture-overlay" onMouseDown={event => { if (event.target === event.currentTarget) closeCapture(); }}>
+  return createPortal(<div className="ax-universal-overlay ax-capture-overlay" onMouseDown={event => { if (event.target === event.currentTarget) closeCapture(); }}>
     <section className="ax-capture-panel" role="dialog" aria-modal="true" aria-label="AXIVESTRA Capture Inbox">
       <header className="ax-capture-header">
         <div><span className="ax-capture-eyebrow">AXIVESTRA · UNIVERSAL INTAKE</span><h2>Capture Inbox</h2><p>Save the information now. Complete and connect it later.</p></div>
@@ -298,5 +299,5 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
       </div>}
       <footer className="ax-capture-bottom"><span><strong>Important:</strong> classification is a suggestion, not verification or a business-record update.</span><button type="button" onClick={closeCapture}>Done</button></footer>
     </section>
-  </div>;
+  </div>, document.body);
 }
