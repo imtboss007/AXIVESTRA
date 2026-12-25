@@ -15,6 +15,12 @@ test("Capture Inbox captures a synopsis, suggests destinations and saves it loca
 
   const dialog = page.getByRole("dialog", { name: "AXIVESTRA Capture Inbox" });
   await expect(dialog.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
+  const captureOverlay = page.locator(".ax-capture-overlay");
+  await expect(captureOverlay).toHaveCSS("position", "fixed");
+  await expect(captureOverlay).toHaveCSS("z-index", "100000");
+  const overlayBox = await captureOverlay.boundingBox();
+  const viewport = page.viewportSize();
+  expect(overlayBox && viewport && overlayBox.width >= viewport.width - 1 && overlayBox.height >= viewport.height - 1).toBeTruthy();
   await expect(dialog.getByRole("button", { name: /Import WhatsApp export/ })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /Analyze documents \/ create synopsis/ })).toBeVisible();
 
