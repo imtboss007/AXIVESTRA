@@ -21,8 +21,15 @@ export type StoredDocument = {
 export type StoredCaptureItem = {
   id: string;
   companyId?: string;
+  scopeId?: string;
   source: "manual" | "voice" | "whatsapp" | "email" | "document" | "camera" | "other";
   sourceLabel?: string;
+  sourceKey?: string;
+  sourceRef?: string;
+  linkedRecordId?: string;
+  linkedDocumentIds?: string[];
+  extractionMethod?: "manual" | "whatsapp-transcript" | "document-ocr" | "document-synopsis" | "document-ai-review" | "voice-transcription" | "other";
+  truncated?: boolean;
   originalText: string;
   primaryCategory: string;
   secondaryCategories: string[];
@@ -74,6 +81,12 @@ class AxivestraLocalDatabase extends Dexie {
     this.version(5).stores({
       documents: "&id,createdAt,companyId,propertyId,contactId,category,name",
       captureItems: "&id,createdAt,companyId,primaryCategory,status,source",
+      syncBaselines: "&id,companyId,updatedAt",
+      syncState: "&id,companyId,updatedAt"
+    });
+    this.version(6).stores({
+      documents: "&id,createdAt,companyId,propertyId,contactId,category,name",
+      captureItems: "&id,createdAt,companyId,scopeId,primaryCategory,status,source,sourceKey,linkedRecordId",
       syncBaselines: "&id,companyId,updatedAt",
       syncState: "&id,companyId,updatedAt"
     });
