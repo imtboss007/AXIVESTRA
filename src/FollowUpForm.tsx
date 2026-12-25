@@ -13,13 +13,14 @@ type Props = {
   initial?:FollowUpEntry|null;
   initialDescription?:string;
   initialNotes?:string;
+  initialDate?:string;
   onSave:(draft:FollowUpDraft)=>void;
   onCancel:()=>void;
 };
 
 const localDateInputValue = () => { const date=new Date(); return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-"); };
 
-export default function FollowUpForm({properties,contacts,defaultPropertyId,defaultContactId,initial,initialDescription,initialNotes,onSave,onCancel}:Props) {
+export default function FollowUpForm({properties,contacts,defaultPropertyId,defaultContactId,initial,initialDescription,initialNotes,initialDate,onSave,onCancel}:Props) {
   const [amountError,setAmountError]=useState("");
   const [form,setForm]=useState(()=>{
     const property=properties.find(item=>item.id===defaultPropertyId);
@@ -28,7 +29,7 @@ export default function FollowUpForm({properties,contacts,defaultPropertyId,defa
       contactIds:initial?.contactIds ?? (defaultContactId ? [defaultContactId] : []),
       description:initial?.description ?? initialDescription ?? (property ? "Follow up · "+property.title : ""),
       amount:initial?.amount ? (formatIndianCompactAmount(initial.amount) || initial.amount) : (property?.value ? formatIndianCompactAmount(property.value) : ""),
-      date:initial?.date ?? localDateInputValue(),
+      date:initial?.date ?? initialDate ?? localDateInputValue(),
       time:initial?.time ?? "10:00",
       priority:initial?.priority ?? "Normal" as FollowUpPriority,
       status:initial?.status ?? "Open" as FollowUpStatus,
