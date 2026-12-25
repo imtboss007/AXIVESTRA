@@ -8,4 +8,4 @@
     android:initialLayout="@layout/axivestra_followup_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
-    android:description="@string/axivestra_followup_widget_description" />
+    android:description="@string/app_name" />
