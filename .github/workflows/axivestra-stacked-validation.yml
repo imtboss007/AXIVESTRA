@@ -1,6 +1,17 @@
 name: AXIVESTRA stacked branch validation
 
 on:
+  push:
+    branches:
+      - "feat/axivestra-final1-next-capture"
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/browser/**"
+      - "package.json"
+      - "playwright.config.ts"
+      - "index.html"
+      - ".github/workflows/axivestra-stacked-validation.yml"
   pull_request:
     branches:
       - "feat/axivestra-*"
