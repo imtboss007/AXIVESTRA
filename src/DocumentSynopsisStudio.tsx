@@ -11,7 +11,21 @@ type DocumentItem = {
   id: string; name: string; category: string; sizeBytes: number; mimeType: string;
   property?: string; createdAt: string; notes?: string;
 };
-type Props = { documents: DocumentItem[]; companyId: string; companionHost?: string; companionToken?: string; pairingBusy?: boolean; onPairWithWindows?: () => Promise<void> | void; onNotice: (message: string) => void };
+type Props = {
+  documents: DocumentItem[];
+  companyId: string;
+  companionHost?: string;
+  companionToken?: string;
+  pairingBusy?: boolean;
+  onPairWithWindows?: () => Promise<void> | void;
+  onCapture?: (capture: {
+    text: string;
+    sourceLabel: string;
+    sourceRefs: string[];
+    extractionMethod: "document-synopsis" | "document-ai-review";
+  }) => Promise<void> | void;
+  onNotice: (message: string) => void;
+};
 type VisualPage = { page: number; imageBase64: string; ocrText: string };
 type ExtractedSource = { name: string; content: string; pages: number; kind: string; vaultCategory?: string; ocrPages?: number; visualPages?: VisualPage[] };
 export type WhatsAppAttachmentExtraction = { name: string; content: string; kind: string; pages: number; ocrPages: number; error?: string };
@@ -513,7 +527,7 @@ export async function extractWhatsAppAttachmentFiles(
   return results;
 }
 
-export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", pairingBusy = false, onPairWithWindows, onNotice }: Props) {
+export default function DocumentSynopsisStudio({ documents, companyId, companionHost = "", companionToken = "", pairingBusy = false, onPairWithWindows, onCapture, onNotice }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [agents, setAgents] = useState<AiAgent[]>(loadAgentSettings);
   const [ocrLanguages, setOcrLanguages] = useState(() => {
@@ -535,6 +549,17 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
 
   const allSelected = documents.length > 0 && documents.every(document => selectedIds.includes(document.id));
   const selectedDocuments = useMemo(() => documents.filter(document => selectedIds.includes(document.id)), [documents, selectedIds]);
+
+  const saveSynopsisToInbox = (text: string, extractionMethod: "document-synopsis" | "document-ai-review") => {
+    if (!onCapture || !text.trim()) return;
+    const sourceNames = selectedDocuments.map(item => item.name);
+    void Promise.resolve(onCapture({
+      text,
+      sourceLabel: (extractionMethod === "document-ai-review" ? "Document AI review · " : "Document synopsis · ") + sourceNames.join(", "),
+      sourceRefs: selectedDocuments.map(item => item.id),
+      extractionMethod
+    })).catch(() => onNotice("Document analysis completed, but its Capture Inbox entry could not be saved. The original vault files remain available."));
+  };
   const androidVisionPairingRequired = useMemo(() => {
     if (Capacitor.getPlatform() !== "android" || (companionHost.trim() && companionToken.trim())) return false;
     return agents.some(agent => {
@@ -622,6 +647,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       const pageCount = extracted.reduce((sum, source) => sum + (Number(source.pages) || 0), 0);
       const ocrCount = extracted.reduce((sum, source) => sum + (Number(source.ocrPages) || 0), 0);
       setResult(report);
+      saveSynopsisToInbox(report, "document-synopsis");
       setSourceReport(
         "Local synopsis completed in " + elapsedSeconds.toFixed(1) + " seconds · "
         + extracted.length + " file(s) · " + pageCount + " page(s)/sheet(s) · "
@@ -633,7 +659,9 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
       onNotice("Professional local synopsis created. You can run the slower AI review separately.");
     } catch (error) {
       setAgentError(error instanceof Error ? error.message : String(error));
-      setResult(extracted.length ? buildProfessionalSynopsis(extracted, failures) : "");
+      const fallbackSynopsis = extracted.length ? buildProfessionalSynopsis(extracted, failures) : "";
+      setResult(fallbackSynopsis);
+      if (fallbackSynopsis) saveSynopsisToInbox(fallbackSynopsis, "document-synopsis");
       setSourceReport("Local extraction did not complete. " + failures.join(" | "));
       onNotice("The quick synopsis could not read every selected source.");
     } finally {
@@ -904,7 +932,9 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
           + ((agentFailures.get(key) || 0) ? ", " + agentFailures.get(key) + " run(s) unavailable" : "")
       ).join("\n");
       setAgentSummary(summary || "No AI model responded. The local source synopsis remains available.");
-      setResult((aiReport ? aiReport + "\n\n---\n\n" : "") + offlineIndex);
+      const combinedResult = (aiReport ? aiReport + "\n\n---\n\n" : "") + offlineIndex;
+      setResult(combinedResult);
+      saveSynopsisToInbox(combinedResult, "document-ai-review");
       const totalOcrPages = extracted.reduce((sum, source) => sum + (source.ocrPages || 0), 0);
       const totalVisualPages = extracted.reduce((sum, source) => sum + (source.visualPages || []).length, 0);
       setSourceReport(
@@ -933,6 +963,7 @@ export default function DocumentSynopsisStudio({ documents, companyId, companion
         catch { return "# Professional synopsis unavailable\n\n" + message; }
       })();
       setResult(offline);
+      if (extractedForFallback.length) saveSynopsisToInbox(offline, "document-synopsis");
       setSourceReport(extractedForFallback.length
         ? "Offline evidence indexed from " + extractedForFallback.length + " selected source file(s)."
         : "No source text could be extracted.");
