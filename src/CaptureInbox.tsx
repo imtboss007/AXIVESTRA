@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { ArrowUpRight, FileText, Inbox, MessageCircle, Mic, MicOff, Save, Search, X } from "lucide-react";
 import { classifyCaptureText, type CaptureClassification } from "./lib/capture-intelligence";
-import { localDb, type StoredCaptureItem } from "./lib/local-db";
+import { localDb, type StoredCaptureItem, type StoredDocument } from "./lib/local-db";
 import { persistCaptureSource } from "./lib/capture-pipeline";
+import type { IncomingSharePayload } from "./lib/android-share";
 
-type Props = { onClose: () => void; scopeId: string; companyId?: string; onOpenWorkspace: (section: string) => void };
+type Props = {
+  onClose: () => void;
+  scopeId: string;
+  companyId?: string;
+  onOpenWorkspace: (section: string) => void;
+  incomingShare: IncomingSharePayload | null;
+  onShareHandled: (shareId: string) => void;
+  onSharedDocumentsSaved: (documents: Array<Omit<StoredDocument, "file" | "companyId">>) => void;
+};
 
 type BrowserSpeechResult = { 0: { transcript: string }; isFinal: boolean };
 type BrowserSpeechEvent = { results: ArrayLike<BrowserSpeechResult> };
@@ -45,7 +55,7 @@ function ClassificationPreview({ result }: { result: CaptureClassification }) {
   </div>;
 }
 
-export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorkspace }: Props) {
+export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorkspace, incomingShare, onShareHandled, onSharedDocumentsSaved }: Props) {
   const [tab, setTab] = useState<"capture" | "inbox">("capture");
   const [text, setText] = useState("");
   const [items, setItems] = useState<StoredCaptureItem[]>([]);
@@ -55,6 +65,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
   const [listening, setListening] = useState(false);
   const [captureSource, setCaptureSource] = useState<"manual" | "voice">("manual");
   const speechRef = useRef<BrowserSpeechRecognition | null>(null);
+  const [shareProcessing, setShareProcessing] = useState(false);
 
   const classification = useMemo(() => text.trim() ? classifyCaptureText(text) : null, [text]);
 
@@ -75,11 +86,94 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
     };
   }, [scopeId]);
 
+  useEffect(() => {
+    if (incomingShare?.id) void processIncomingShare(incomingShare);
+  }, [incomingShare?.id]);
+
   const closeCapture = () => {
     speechRef.current?.stop();
     speechRef.current = null;
     setListening(false);
     onClose();
+  };
+
+  const processIncomingShare = async (payload: IncomingSharePayload) => {
+    if (shareProcessing || !payload.id) return;
+    setShareProcessing(true);
+    setError("");
+    try {
+      const now = new Date().toISOString();
+      const shareFiles = payload.files || [];
+      const stored: StoredDocument[] = [];
+      const fileErrors: string[] = [];
+      for (let index = 0; index < shareFiles.length; index += 1) {
+        const sharedFile = shareFiles[index];
+        if (!sharedFile.filePath) {
+          fileErrors.push(sharedFile.name + ": " + (sharedFile.error || "The shared file was not copied by Android."));
+          continue;
+        }
+        try {
+          const fileUrl = Capacitor.convertFileSrc(sharedFile.filePath);
+          const response = await fetch(fileUrl);
+          if (!response.ok) throw new Error("Android could not reopen this shared file (" + response.status + ").");
+          const blob = await response.blob();
+          if (!blob.size && sharedFile.sizeBytes > 0) throw new Error("The shared file was empty after transfer.");
+          const id = "android-share-" + payload.id + "-" + index;
+          stored.push({
+            id,
+            companyId: companyId || undefined,
+            propertyId: "",
+            property: "",
+            contactId: "",
+            name: sharedFile.name,
+            category: "Android shared attachment",
+            storagePath: "local-vault:" + id,
+            mimeType: sharedFile.mimeType || blob.type || "application/octet-stream",
+            sizeBytes: blob.size,
+            expiresOn: "",
+            notes: "User-selected Android Share to AXIVESTRA import. " + (payload.subject ? "Shared subject: " + payload.subject + ". " : "") + "Original file retained in the local document vault.",
+            createdAt: now,
+            file: blob
+          });
+        } catch (fileError) {
+          fileErrors.push(sharedFile.name + ": " + (fileError instanceof Error ? fileError.message : String(fileError)));
+        }
+      }
+
+      if (stored.length) await localDb.documents.bulkPut(stored);
+      if (stored.length) {
+        onSharedDocumentsSaved(stored.map(({ file: _file, companyId: _companyId, ...record }) => record));
+      }
+
+      const sourceText = [
+        payload.subject,
+        payload.text,
+        stored.length ? "Attachments saved to AXIVESTRA Document Vault: " + stored.map(item => item.name).join(", ") : "",
+        fileErrors.length ? "Attachments requiring review: " + fileErrors.join(" | ") : ""
+      ].filter(Boolean).join("\n\n");
+      if (!sourceText.trim()) throw new Error("The shared item contained no readable text or files. " + fileErrors.join(" | "));
+      await persistCaptureSource({
+        source: "other",
+        sourceLabel: "Android Share · " + (stored.length ? stored.length + " attachment(s)" : "text item"),
+        text: sourceText,
+        scopeId,
+        companyId,
+        sourceKey: "android-share:" + payload.id,
+        sourceRef: stored[0]?.storagePath,
+        linkedDocumentIds: stored.map(item => item.id),
+        extractionMethod: "other"
+      });
+      setTab("inbox");
+      setSaved(true);
+      setText(sourceText);
+      onShareHandled(payload.id);
+      await refresh();
+      if (fileErrors.length) setError("Shared content was captured, but some attachments need review: " + fileErrors.join(" | "));
+    } catch (shareError) {
+      setError("The Android share could not be fully imported. " + (shareError instanceof Error ? shareError.message : String(shareError)) + " The pending share has been retained; retry it below.");
+    } finally {
+      setShareProcessing(false);
+    }
   };
 
   const toggleVoiceCapture = () => {
@@ -166,6 +260,11 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
         <div><span className="ax-capture-eyebrow">AXIVESTRA · UNIVERSAL INTAKE</span><h2>Capture Inbox</h2><p>Save the information now. Complete and connect it later.</p></div>
         <button type="button" aria-label="Close capture inbox" onClick={closeCapture}><X size={19}/></button>
       </header>
+      {incomingShare && <div className="ax-capture-share-banner" role="status">
+        <strong>{shareProcessing ? "Importing shared item…" : "Received from Android Share"}</strong>
+        <span>{incomingShare.text ? "Text received" : ""}{incomingShare.files?.length ? (incomingShare.text ? " · " : "") + incomingShare.files.length + " attachment(s)" : ""}</span>
+        {!shareProcessing && error && <button type="button" onClick={() => void processIncomingShare(incomingShare)}>Retry import</button>}
+      </div>}
       <nav className="ax-capture-tabs" aria-label="Capture views">
         <button type="button" className={tab === "capture" ? "active" : ""} onClick={() => setTab("capture")}> <Save size={14}/> Capture</button>
         <button type="button" className={tab === "inbox" ? "active" : ""} onClick={() => { setTab("inbox"); void refresh(); }}><Inbox size={14}/> Inbox <span>{items.length}</span></button>
