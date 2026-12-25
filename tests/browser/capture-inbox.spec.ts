@@ -12,6 +12,8 @@ test("Capture Inbox captures a synopsis, suggests destinations and saves it loca
 
   const dialog = page.getByRole("dialog", { name: "AXIVESTRA Capture Inbox" });
   await expect(dialog.getByRole("heading", { name: "Capture Inbox" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Import WhatsApp export/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Analyze documents \/ create synopsis/ })).toBeVisible();
 
   const message = "Received a property synopsis for 12 acres near Bengaluru. The landowner proposes a joint venture. Project cost ₹85 crore and investor requirement ₹25 crore.";
   await dialog.getByLabel("Paste a message, meeting note or synopsis text").fill(message);
@@ -23,6 +25,31 @@ test("Capture Inbox captures a synopsis, suggests destinations and saves it loca
   await expect(item).toBeVisible();
   await expect(item).toContainText("Property & Land");
   await expect(item).toContainText("₹85 crore");
+
+  const stored = await page.evaluate(() => new Promise<{ count: number; source?: string; scopeId?: string; originalText?: string }>((resolve, reject) => {
+    const request = indexedDB.open("axivestra-local-vault");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("captureItems")) {
+        db.close();
+        reject(new Error("Capture Inbox object store was not created."));
+        return;
+      }
+      const transaction = db.transaction("captureItems", "readonly");
+      const getAll = transaction.objectStore("captureItems").getAll();
+      getAll.onsuccess = () => {
+        const rows = getAll.result as Array<{ source?: string; scopeId?: string; originalText?: string }>;
+        db.close();
+        resolve({ count: rows.length, source: rows[0]?.source, scopeId: rows[0]?.scopeId, originalText: rows[0]?.originalText });
+      };
+      getAll.onerror = () => { db.close(); reject(getAll.error); };
+    };
+  }));
+  expect(stored.count).toBe(1);
+  expect(stored.source).toBe("manual");
+  expect(stored.scopeId).toBe("local-device");
+  expect(stored.originalText).toContain("₹85 crore");
 
   if (testInfo.project.name === "mobile-chromium") {
     const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
