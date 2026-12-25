@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { FileText, Inbox, Save, Search, X } from "lucide-react";
+import { ArrowUpRight, FileText, Inbox, MessageCircle, Save, Search, X } from "lucide-react";
 import { classifyCaptureText, type CaptureClassification } from "./lib/capture-intelligence";
 import { localDb, type StoredCaptureItem } from "./lib/local-db";
+import { persistCaptureSource } from "./lib/capture-pipeline";
 
-type Props = { onClose: () => void };
+type Props = { onClose: () => void; scopeId: string; companyId?: string; onOpenWorkspace: (section: string) => void };
 
 function makeId(): string {
   return globalThis.crypto?.randomUUID?.() || `capture-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -31,7 +32,7 @@ function ClassificationPreview({ result }: { result: CaptureClassification }) {
   </div>;
 }
 
-export default function CaptureInbox({ onClose }: Props) {
+export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorkspace }: Props) {
   const [tab, setTab] = useState<"capture" | "inbox">("capture");
   const [text, setText] = useState("");
   const [items, setItems] = useState<StoredCaptureItem[]>([]);
@@ -43,8 +44,8 @@ export default function CaptureInbox({ onClose }: Props) {
 
   const refresh = async () => {
     try {
-      const records = await localDb.captureItems.orderBy("createdAt").reverse().limit(100).toArray();
-      setItems(records);
+      const records = await localDb.captureItems.where("scopeId").equals(scopeId).toArray();
+      setItems(records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100));
     } catch {
       setError("Could not read the local Capture Inbox. Please close and reopen it, then try again.");
     }
@@ -55,25 +56,16 @@ export default function CaptureInbox({ onClose }: Props) {
   const save = async () => {
     const originalText = text.trim();
     if (!originalText) return;
-    const result = classifyCaptureText(originalText);
-    const now = new Date().toISOString();
-    const item: StoredCaptureItem = {
-      id: makeId(),
-      source: "manual",
-      sourceLabel: "Captured inside AXIVESTRA",
-      originalText,
-      primaryCategory: result.primary.label,
-      secondaryCategories: result.related.map(route => route.label),
-      documentType: result.documentType,
-      confidence: result.confidence,
-      facts: result.facts,
-      status: result.confidence === "high" && result.related.length === 0 ? "captured" : "needs-review",
-      createdAt: now,
-      updatedAt: now
-    };
     setError("");
     try {
-      await localDb.captureItems.add(item);
+      await persistCaptureSource({
+        source: "manual",
+        sourceLabel: "Captured inside AXIVESTRA",
+        text: originalText,
+        scopeId,
+        companyId,
+        extractionMethod: "manual"
+      });
       setText("");
       setSaved(true);
       setTab("inbox");
@@ -98,6 +90,11 @@ export default function CaptureInbox({ onClose }: Props) {
         <button type="button" className={tab === "capture" ? "active" : ""} onClick={() => setTab("capture")}> <Save size={14}/> Capture</button>
         <button type="button" className={tab === "inbox" ? "active" : ""} onClick={() => { setTab("inbox"); void refresh(); }}><Inbox size={14}/> Inbox <span>{items.length}</span></button>
       </nav>
+      {tab === "capture" && <div className="ax-capture-source-actions">
+        <button type="button" onClick={() => { onClose(); onOpenWorkspace("WhatsApp Automation"); }}><MessageCircle size={15}/> Import WhatsApp export <ArrowUpRight size={13}/></button>
+        <button type="button" onClick={() => { onClose(); onOpenWorkspace("Documents"); }}><FileText size={15}/> Analyze documents / create synopsis <ArrowUpRight size={13}/></button>
+        <span>Completed imports and generated synopses are added to this Inbox with links to their source evidence.</span>
+      </div>}
       {tab === "capture" ? <div className="ax-capture-compose">
         <label htmlFor="ax-capture-text">Paste a message, meeting note or synopsis text</label>
         <textarea id="ax-capture-text" value={text} onChange={event => { setText(event.target.value); setSaved(false); }} placeholder="Example: Received a project synopsis for 12 acres near Bengaluru. Project cost ₹85 crore, investor requirement ₹25 crore and landowner proposes a joint venture…"/>
@@ -113,6 +110,7 @@ export default function CaptureInbox({ onClose }: Props) {
           {item.secondaryCategories.length > 0 && <div className="ax-capture-tags">{item.secondaryCategories.map(label => <span key={label}>{label}</span>)}</div>}
           <p>{item.originalText}</p>
           <footer><span>{new Date(item.createdAt).toLocaleString()}</span><span>{item.sourceLabel || item.source}</span></footer>
+          {(item.linkedDocumentIds?.length || item.sourceRef) ? <small className="ax-capture-evidence">Source evidence linked · {item.linkedDocumentIds?.length || 1} vault item(s){item.truncated ? " · preview shortened" : ""}</small> : null}
         </article>)}</div> : <div className="ax-capture-empty">No captures yet. Save a message or synopsis and it will appear here.</div>}
       </div>}
       <footer className="ax-capture-bottom"><span><strong>Important:</strong> classification is a suggestion, not verification or a business-record update.</span><button type="button" onClick={onClose}>Done</button></footer>
