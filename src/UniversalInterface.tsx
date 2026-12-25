@@ -62,6 +62,18 @@ export default function UniversalInterface({ activeSection, sections, entities, 
   });
 
   useEffect(() => {
+    const openCaptureInbox = () => {
+      setCaptureOpen(true);
+      setPaletteOpen(false);
+      setActionOpen(false);
+      setNotificationOpen(false);
+      setSelected(null);
+    };
+    window.addEventListener("axivestra:open-capture-inbox", openCaptureInbox);
+    return () => window.removeEventListener("axivestra:open-capture-inbox", openCaptureInbox);
+  }, []);
+
+  useEffect(() => {
     try { localStorage.setItem("axivestra.pinned-workspaces.v1", JSON.stringify(pinned)); } catch { /* private mode */ }
   }, [pinned]);
 
