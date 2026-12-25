@@ -23,7 +23,7 @@ const bridge = registerPlugin<FollowUpBridge>("AxivestraFollowUpBridge");
 export async function syncNativeFollowUps(items: NativeFollowUpItem[]): Promise<void> {
   if (Capacitor.getPlatform() !== "android") return;
   const clean = items.filter(item => item && item.id && item.date && item.status !== "Completed" && item.status !== "Cancelled")
-    .slice(0, 100);
+    .slice();
   await bridge.syncSnapshot({ items: clean });
 }
 
