@@ -1,6 +1,17 @@
 name: AXIVESTRA stacked branch validation
 
 on:
+  push:
+    branches:
+      - "feat/axivestra-final1-next-capture"
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/browser/**"
+      - "package.json"
+      - "playwright.config.ts"
+      - "index.html"
+      - ".github/workflows/axivestra-stacked-validation.yml"
   pull_request:
     branches:
       - "feat/axivestra-*"
@@ -123,6 +134,60 @@ jobs:
         run: npm run build
       - name: Create Android project
         run: npx cap add android
+      - name: Make a side-by-side Capture Check APK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path("android/app/build.gradle")
+          content = gradle.read_text(encoding="utf-8")
+          if "applicationIdSuffix" not in content:
+              config_start = content.find("defaultConfig")
+              app_id_start = content.find("applicationId", config_start)
+              if config_start < 0 or app_id_start < 0:
+                  raise SystemExit("Could not locate Android defaultConfig applicationId.")
+              line_end = content.find("\n", app_id_start)
+              if line_end < 0:
+                  line_end = len(content)
+              content = content[:line_end] + '\n        applicationIdSuffix ".capturecheck"' + content[line_end:]
+          gradle.write_text(content, encoding="utf-8")
+          strings = Path("android/app/src/main/res/values/strings.xml")
+          if strings.exists():
+              value = strings.read_text(encoding="utf-8")
+              value = re.sub(r'(<string name="app_name">).*?(</string>)', r'\1AXIVESTRA Capture Check\2', value, count=1)
+              strings.write_text(value, encoding="utf-8")
+          PY
+      - name: Install AXIVESTRA incoming share receiver
+        run: |
+          mkdir -p android/app/src/main/java/com/estateflow/propertymanagement
+          cp native/android/src/main/java/com/estateflow/propertymanagement/MainActivity.java android/app/src/main/java/com/estateflow/propertymanagement/MainActivity.java
+          cp native/android/src/main/java/com/estateflow/propertymanagement/AxivestraShareReceiverPlugin.java android/app/src/main/java/com/estateflow/propertymanagement/AxivestraShareReceiverPlugin.java
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+          pattern = re.compile(r'(<activity\b(?=[^>]*android:name="\.MainActivity")[^>]*>)(.*?)(</activity>)', re.DOTALL)
+          match = pattern.search(content)
+          if not match:
+              raise SystemExit("Could not locate the generated AXIVESTRA MainActivity in AndroidManifest.xml")
+          opening, body, closing = match.groups()
+          if "android:launchMode=" not in opening:
+              opening = opening[:-1] + ' android:launchMode="singleTask">'
+          if "android:exported=" not in opening:
+              opening = opening[:-1] + ' android:exported="true">'
+          if "android.intent.action.SEND" not in body:
+              body += '''
+                  <intent-filter>
+                      <action android:name="android.intent.action.SEND" />
+                      <action android:name="android.intent.action.SEND_MULTIPLE" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <data android:mimeType="*/*" />
+                  </intent-filter>
+              '''
+          content = content[:match.start()] + opening + body + closing + content[match.end():]
+          manifest.write_text(content, encoding="utf-8")
+          PY
       - name: Reduce Gradle wrapper download and increase timeout
         run: |
           python3 - <<'PY'

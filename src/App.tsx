@@ -30,6 +30,7 @@ import SharingPropertyWorkspace from "./SharingPropertyWorkspace";
 import CustomModuleBuilder from "./CustomModuleBuilder";
 import { normalizeCustomModules, type CustomModuleDefinition, type CustomModuleFieldType } from "./lib/custom-modules";
 import UniversalInterface, { type UniversalEntity, type QuickAddAction } from "./UniversalInterface";
+import { persistCaptureSource } from "./lib/capture-pipeline";
 import FollowUpRegistry from "./FollowUpRegistry";
 import FollowUpForm, { type FollowUpDraft } from "./FollowUpForm";
 import { isFollowUpClosed, legacyRecordFollowUp, parseFollowUps, serializeFollowUps, type FollowUpEntry } from "./lib/follow-ups";
@@ -46,7 +47,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2, Inbox
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
@@ -160,6 +161,7 @@ const standardModules = [
 ];
 const navigation = [
   { name: "Overview", label: "Asset Intelligence", icon: LayoutDashboard },
+  { name: "Capture Inbox", icon: Inbox },
   { name: "Work Assignment Directory", icon: ListTodo },
   { name: "Capital Intelligence", icon: Network },
   { name: "AXIVESTRA Shift", icon: Workflow },
@@ -2567,6 +2569,27 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     closeTaskForm();
     setNotice("Task saved on this device. Background notifications still require a scheduler.");
   };
+  const captureScopeId = company?.id || (personalUserId ? "personal:" + personalUserId : "local-device");
+  const captureDocumentSynopsis = async (capture: { text: string; sourceLabel: string; sourceRefs: string[]; extractionMethod: "document-synopsis" | "document-ai-review" }) => {
+    try {
+      const sourceRefs = [...capture.sourceRefs].sort();
+      await persistCaptureSource({
+        source: "document",
+        sourceLabel: capture.sourceLabel,
+        text: capture.text,
+        scopeId: captureScopeId,
+        companyId: company?.id || undefined,
+        sourceKey: "document-review:" + capture.extractionMethod + ":" + sourceRefs.join("|") + ":" + capture.text.length + ":" + capture.text.slice(0, 80),
+        sourceRef: sourceRefs.join(","),
+        linkedDocumentIds: sourceRefs,
+        extractionMethod: capture.extractionMethod
+      });
+      setNotice("Document synopsis saved to Capture Inbox with links to the selected source files.");
+    } catch {
+      setNotice("Document analysis completed, but its Capture Inbox entry could not be saved. The original vault files remain available.");
+    }
+  };
+
   const handleWhatsAppExportImport = async (payload: WhatsAppExportImportPayload) => {
     if (company?.role === "read_only") throw new Error("Read-only company access cannot import WhatsApp exports.");
     if (!payload.archiveFile || !payload.transcriptFile) throw new Error("The original ZIP and transcript are required.");
@@ -2772,6 +2795,57 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       throw new Error("AXIVESTRA could not save the ZIP and extracted files into this device's local vault. Check available storage and try a smaller export. " + (error instanceof Error ? error.message : String(error)));
     }
 
+    let inboxCapturesSaved = 0;
+    let inboxCaptureWarning = false;
+    try {
+      const transcriptDocument = vaultDocs.find(item => item.category === "WhatsApp chat transcript");
+      const transcriptText = await payload.transcriptFile.text();
+      const chatText = title + "\nConversation type: " + payload.chatKind
+        + "\nMessages: " + payload.analysis.messageCount
+        + "\nParticipants: " + participants.join(", ")
+        + "\nOriginal transcript: " + (transcriptDocument?.name || payload.transcriptPath)
+        + "\n\n" + transcriptText;
+      const chatResult = await persistCaptureSource({
+        source: "whatsapp",
+        sourceLabel: "WhatsApp · " + payload.chatTitle,
+        text: chatText,
+        scopeId: captureScopeId,
+        companyId: company?.id || undefined,
+        sourceKey: "whatsapp-chat:" + payload.archiveFile.name + ":" + payload.archiveFile.size + ":" + payload.archiveFile.lastModified + ":" + payload.transcriptPath + ":" + payload.analysis.messageCount,
+        sourceRef: transcriptDocument?.storagePath,
+        linkedRecordId: recordId,
+        linkedDocumentIds: vaultDocs.map(item => item.id),
+        extractionMethod: "whatsapp-transcript"
+      });
+      if (!chatResult.duplicate) inboxCapturesSaved += 1;
+
+      for (let index = 0; index < extractedFilesWithText.length; index += 1) {
+        const extraction = extractedFilesWithText[index];
+        const extractedFile = extractedTextFiles[index]?.file;
+        const extractedDocument = extractedFile
+          ? vaultDocs.find(item => item.name === extractedFile.name && item.category === "WhatsApp extracted attachment text")
+          : undefined;
+        const originalAttachment = payload.attachments.find((file, attachmentIndex) =>
+          (payload.attachmentPaths[attachmentIndex] || file.name).split("/").pop() === extraction.name
+        );
+        const attachmentResult = await persistCaptureSource({
+          source: "whatsapp",
+          sourceLabel: "WhatsApp attachment OCR · " + extraction.name,
+          text: extraction.content,
+          scopeId: captureScopeId,
+          companyId: company?.id || undefined,
+          sourceKey: "whatsapp-attachment:" + payload.archiveFile.name + ":" + payload.archiveFile.size + ":" + payload.archiveFile.lastModified + ":" + extraction.name + ":" + extraction.content.length,
+          sourceRef: extractedDocument?.storagePath || undefined,
+          linkedRecordId: recordId,
+          linkedDocumentIds: [extractedDocument?.id, ...(originalAttachment ? vaultDocs.filter(item => item.name === originalAttachment.name).map(item => item.id) : [])].filter(Boolean) as string[],
+          extractionMethod: "document-ocr"
+        });
+        if (!attachmentResult.duplicate) inboxCapturesSaved += 1;
+      }
+    } catch {
+      inboxCaptureWarning = true;
+    }
+
     setProperties(previous => [record, ...previous]);
     remoteUpsert("property_records", {
       id: record.id, title: record.title, module: record.module, location: record.location, value: null,
@@ -2829,7 +2903,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       recordId, label: "Imported WhatsApp " + payload.chatKind + " export · " + payload.analysis.messageCount + " messages · " + extractedTextFiles.length + " attachment text extractions"
     }, ...previous].slice(0,500));
     go("WhatsApp Import Register");
-    setNotice("WhatsApp export organised. Saved the original ZIP, transcript, all " + payload.attachments.length + " source attachments, structured indexes and " + extractedTextFiles.length + " searchable extracted-text files (" + extractedOcrPages + " OCR pages). " + createdContacts.length + " participant contacts added; " + suggestions.length + " action suggestions remain unassigned until reviewed. " + (extractionFailures ? extractionFailures + " file(s) need manual review." : ""));
+    setNotice("WhatsApp export organised. Saved the original ZIP, transcript, all " + payload.attachments.length + " source attachments, structured indexes and " + extractedTextFiles.length + " searchable extracted-text files (" + extractedOcrPages + " OCR pages). " + createdContacts.length + " participant contacts added; " + suggestions.length + " action suggestions remain unassigned until reviewed. " + inboxCapturesSaved + " source-linked Capture Inbox item(s) added. " + (inboxCaptureWarning ? "Capture Inbox indexing needs review; the original files remain in the vault. " : "") + (extractionFailures ? extractionFailures + " file(s) need manual review." : ""));
   };
 
   const deleteProperty = (id: string) => { const record = properties.find(item => item.id === id); if (!window.confirm(`Delete ${record?.title || "this record"}? This removes it from your AXIVESTRA workspace.`)) return; setProperties(prev => prev.filter(p => p.id !== id)); remoteDelete("property_records", id); };
@@ -2976,7 +3050,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         <div className="brand"><div className="brand-mark ax-brand-mark"><img src="./axivestra-mark.svg" alt="" /></div><div><strong>AXIVESTRA</strong><span>ASSET INTELLIGENCE</span></div>
           <button type="button" className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={19} /></button></div>
         <div className="workspace-label">WORKSPACE</div>
-        <nav className="nav-list" aria-label="Primary workspace navigation">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} aria-current={active === name ? "page" : undefined} onClick={() => go(name)}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
+        <nav className="nav-list" aria-label="Primary workspace navigation">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} aria-current={active === name ? "page" : undefined} onClick={() => { if (name === "Capture Inbox") { setMobileMenu(false); window.dispatchEvent(new Event("axivestra:open-capture-inbox")); } else go(name); }}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
         <details className="ax-sidebar-modules" open={modules.some(item=>item.name===active)}><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
         <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Clock3 size={18} /></span><strong>Stay ahead</strong><p>Keep every deal and deadline in one place.</p></div>
           <button type="button" className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
@@ -2992,7 +3066,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       <section className="main-panel">
         <header className={"topbar" + (topbarCompact ? " is-compact" : "")}><button ref={mobileMenuToggleRef} type="button" className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu" aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu}><Menu size={21} /></button>
           <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : active === "Sharing Property" ? "Property Sharing" : active}</strong></div>
-          <div className="top-actions"><label className="search-box"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),"Workspaces","Insights",...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Workspaces" ? "Workspace Explorer" : section === "Insights" ? "Intelligence Hub" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
+          <div className="top-actions"><label className="search-box"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),"Workspaces","Insights",...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} captureScopeId={captureScopeId} companyId={company?.id || undefined} onSharedDocumentsSaved={sharedDocuments => setDocuments(previous => [...sharedDocuments, ...previous.filter(document => !sharedDocuments.some(shared => shared.id === document.id))])} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Workspaces" ? "Workspace Explorer" : section === "Insights" ? "Intelligence Hub" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
         </header>
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE" : active === "Workspace Explorer" ? "WORKSPACE BROWSER" : active === "Intelligence Hub" ? "INSIGHTS & REPORTS" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Workspace Explorer" ? "Your workspaces, one clear view." : active === "Intelligence Hub" ? "Find answers across your records." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A focused starting point for every asset, deal, loan, investor and legal matter." : active === "Workspace Explorer" ? "Search, filter and open a workspace. No orbit controls or hidden interactions." : active === "Intelligence Hub" ? "Search saved records first. Open advanced filters only when you need them." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
@@ -3081,7 +3155,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           />}
           {active === "Synopsis Creator" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">DOCUMENT INTELLIGENCE</span><h2>Synopsis Creator</h2><p>Select source documents, generate an evidence-linked synopsis, then download or print the result.</p></div><button className="secondary-button" onClick={()=>go("Documents")}>Open Document Vault</button></div>
-            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onNotice={setNotice}/>
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onCapture={captureDocumentSynopsis} onNotice={setNotice}/>
           </section>}
 
 
@@ -3540,7 +3614,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               </div>
               <label className="upload-picker">Select multiple documents (PDF, JPG/PNG/WebP/BMP, DOC/DOCX, PPTX, XLS/XLSX, TXT, CSV · max 250 MB each · 500 MB per batch)<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.doc,.docx,.pptx,.xls,.xlsx,.txt,.csv,.md" disabled={uploadingDocument} onChange={event=>{const files=Array.from(event.currentTarget.files || []);if(files.length)void uploadDocuments(files);event.currentTarget.value="";}}/><span>{uploadingDocument ? "Saving selected files…" : "Choose multiple files · save all to this device"}</span></label>
             </div>
-            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onNotice={setNotice}/>
+            <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onCapture={captureDocumentSynopsis} onNotice={setNotice}/>
              {documents.length ? <div className="record-list document-list">{documents.map(record=><article className="record-card" key={record.id}><div className="record-symbol"><FileText size={20}/></div><div className="record-main"><h3>{record.name}</h3><p>{record.category}{record.property ? <><span>•</span>{record.property}</> : null}</p>{record.expiresOn&&<small>Expiry / renewal: {record.expiresOn}</small>}{record.notes&&<small>{record.notes}</small>}<small>{(record.sizeBytes/1024/1024).toFixed(2)} MB · Saved locally</small></div><div className="record-side"><button className="edit-button" onClick={()=>void downloadDocument(record)} aria-label={"Download " + record.name}><Download size={15}/></button><button className="delete-button" onClick={()=>void deleteDocument(record)} aria-label={"Delete " + record.name}><Trash2 size={15}/></button></div></article>)}</div> : <Empty icon={<FileText size={22}/>} title="No documents uploaded yet" text="Select one or more files above to store them in the local vault." action="Back to overview" onClick={()=>go("Overview")}/>}
           </section>}
           {active === "WhatsApp Automation" && <WhatsAppScheduler key={waCompanionRevision} companyId={company?.id || ""} pcCompanionConnected={Boolean(syncHost && syncToken)} canPairWithWindows={Capacitor.getPlatform()==="android"} onPairWithWindows={pairWhatsAppPhoneWithPc} onOpenHostedHubSettings={()=>go("Settings")} contacts={contacts.map(contact => ({ id: contact.id, name: contact.name, phone: contact.phone, role: contact.role, whatsappName: contact.whatsappName, whatsappJid: contact.whatsappJid }))} properties={properties.map(property => ({ id: property.id, title: property.title }))} savedGroups={savedWhatsAppGroups} onImportContacts={importWhatsAppContacts} onImportGroups={importWhatsAppGroups} onImportWhatsAppDocuments={(files,sourceChat)=>{go("Documents");void uploadDocuments(files,{category:"Other",notes:"Imported from "+sourceChat});}} onImportWhatsAppExport={handleWhatsAppExportImport} onImportWhatsAppLocation={(location)=>{setWhatsAppLocationPrefill(location);setEditingProperty(null);setShowPropertyForm(true);setNotice("WhatsApp-shared location added to a new module record. Choose the module and save the record.");}} initialContactId={whatsAppPrefill?.contactId} initialPropertyId={whatsAppPrefill?.propertyId} initialTaskId={whatsAppPrefill?.taskId} initialTaskTitle={whatsAppPrefill?.taskTitle} onNotice={setNotice} />}

@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, Command, Plus, Search, Star, X } from "lucide-react";
+import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, Command, Inbox, Plus, Search, Star, X } from "lucide-react";
+import CaptureInbox from "./CaptureInbox";
+import {
+  clearPendingAndroidShare, getPendingAndroidShare, listenForAndroidShares,
+  type IncomingSharePayload
+} from "./lib/android-share";
+import type { StoredDocument } from "./lib/local-db";
 
 export type UniversalEntity = {
   id: string;
@@ -27,6 +33,9 @@ type Props = {
   notifications: UniversalNotice[];
   onNavigate: (section: string, query?: string) => void;
   onQuickAdd: (action: QuickAddAction) => void;
+  captureScopeId: string;
+  companyId?: string;
+  onSharedDocumentsSaved: (documents: Array<Omit<StoredDocument, "file" | "companyId">>) => void;
 };
 
 const quickActions: Array<{ id: QuickAddAction; label: string; description: string }> = [
@@ -39,10 +48,12 @@ const quickActions: Array<{ id: QuickAddAction; label: string; description: stri
   { id: "approval", label: "Request approval", description: "Submit a decision for review" }
 ];
 
-export default function UniversalInterface({ activeSection, sections, entities, notifications, onNavigate, onQuickAdd }: Props) {
+export default function UniversalInterface({ activeSection, sections, entities, notifications, onNavigate, onQuickAdd, captureScopeId, companyId, onSharedDocumentsSaved }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [incomingShare, setIncomingShare] = useState<IncomingSharePayload | null>(null);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<UniversalEntity | null>(null);
   const [pinned, setPinned] = useState<string[]>(() => {
@@ -51,8 +62,44 @@ export default function UniversalInterface({ activeSection, sections, entities, 
   });
 
   useEffect(() => {
+    const openCaptureInbox = () => {
+      setCaptureOpen(true);
+      setPaletteOpen(false);
+      setActionOpen(false);
+      setNotificationOpen(false);
+      setSelected(null);
+    };
+    window.addEventListener("axivestra:open-capture-inbox", openCaptureInbox);
+    return () => window.removeEventListener("axivestra:open-capture-inbox", openCaptureInbox);
+  }, []);
+
+  useEffect(() => {
     try { localStorage.setItem("axivestra.pinned-workspaces.v1", JSON.stringify(pinned)); } catch { /* private mode */ }
   }, [pinned]);
+
+  useEffect(() => {
+    let disposed = false;
+    let listener: { remove: () => Promise<void> | void } | null = null;
+    const openSharedCapture = (payload: IncomingSharePayload) => {
+      setIncomingShare(payload);
+      setCaptureOpen(true);
+      setPaletteOpen(false);
+      setActionOpen(false);
+      setNotificationOpen(false);
+      setSelected(null);
+    };
+    void getPendingAndroidShare().then(payload => {
+      if (!disposed && payload) openSharedCapture(payload);
+    });
+    void listenForAndroidShares(openSharedCapture).then(handle => {
+      if (disposed) void handle?.remove();
+      else listener = handle;
+    });
+    return () => {
+      disposed = true;
+      void listener?.remove();
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -61,6 +108,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
         setPaletteOpen(true);
         setActionOpen(false);
         setNotificationOpen(false);
+        setCaptureOpen(false);
         setSelected(null);
         setQuery("");
       }
@@ -68,6 +116,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
         setPaletteOpen(false);
         setActionOpen(false);
         setNotificationOpen(false);
+        setCaptureOpen(false);
         setSelected(null);
       }
     };
@@ -102,6 +151,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
     <button type="button" className="ax-universal-command" onClick={() => { setPaletteOpen(true); setActionOpen(false); setNotificationOpen(false); setQuery(""); setSelected(null); }} aria-label="Open universal search and command palette">
       <Command size={15}/><span>Command</span><kbd>Ctrl K</kbd>
     </button>
+    <button type="button" className="ax-universal-capture" onClick={() => { setCaptureOpen(true); setPaletteOpen(false); setActionOpen(false); setNotificationOpen(false); }} aria-label="Open Capture Inbox"><Inbox size={15}/><span>Capture</span></button>
     {pinned.length > 0 && <div className="ax-universal-pinned" aria-label="Pinned workspaces">
       {pinned.map(section => <button type="button" key={section} onClick={() => navigate(section)} title={"Open pinned workspace: "+section}>{section}</button>)}
     </div>}
@@ -139,6 +189,15 @@ export default function UniversalInterface({ activeSection, sections, entities, 
       </section>
     </div>}
 
+    {captureOpen && <CaptureInbox
+      onClose={() => setCaptureOpen(false)}
+      scopeId={captureScopeId}
+      companyId={companyId}
+      onOpenWorkspace={section => { onNavigate(section); setCaptureOpen(false); }}
+      incomingShare={incomingShare}
+      onShareHandled={() => { void clearPendingAndroidShare(); setIncomingShare(null); }}
+      onSharedDocumentsSaved={onSharedDocumentsSaved}
+    />}
     <button type="button" className={"ax-universal-pin"+(isPinned?" active":"")} onClick={togglePin} aria-label={isPinned ? "Unpin current workspace" : "Pin current workspace"} title={isPinned ? "Unpin this workspace" : "Pin this workspace"}><Star size={17} fill={isPinned ? "currentColor" : "none"}/></button>
   </div>;
 }
