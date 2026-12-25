@@ -1,6 +1,6 @@
 # AXIVESTRA — Universal Master Prompt V11 Requirement Register
 
-**Audit date:** 23 December 2026  
+**Audit date:** 25 December 2026  
 **Repository:** `https://github.com/imtboss007/AXIVESTRA`  
 **Working branch:** `fix/axivestra-android-ocr-work-directory`  
 **Pull request:** [#136](https://github.com/imtboss007/AXIVESTRA/pull/136) — open, draft, stacked on PR #135.  
@@ -229,3 +229,23 @@ The following acceptance items are tracked from the Android screenshots and user
 | ANDROID-WA-03 | Preserve PC-free/official and PC-linked personal routes without falsely claiming identical features. | Meta Business Cloud remains official and individual-number only. Baileys Hosted Hub is personal-account and supports contacts/groups/scheduling, but not live chat history or media download. The Windows linked-device route retains its existing chat/media workflow. | Physical Android verification, connected account test number and explicit consent checks remain open. Baileys is unofficial; account logout/restriction risk must be accepted by the operator. |
 
 **Hub separation:** Hosted WhatsApp credentials are stored in the phone's separate `estateflow.whatsapp.hubHost` and `estateflow.whatsapp.hubToken` keys. They do not replace the existing Windows companion keys or AXIVESTRA's own company-data sync connection. Removing the Hub configuration does not clear personal/company records or the Windows pairing.
+
+
+## 3. Release-scoped feature execution — Follow-up Anywhere
+
+The user's current instruction narrows implementation to the AXIVESTRA Follow-up Anywhere feature. It does not authorise implementing the entire V11 technology and creative catalogue.
+
+| Feature ID | Requirement | Current state on this branch | Final acceptance still required |
+|---|---|---|---|
+| FA-01 | Reuse existing follow-up records and registry | Preserved; native snapshot derives from existing registry items across module records and follow-up tasks | Exact-head web and Android CI |
+| FA-02 | Global in-app Remind me action | Implemented in UniversalInterface | Browser acceptance |
+| FA-03 | Contextual quick dates and linked-record defaults | Implemented in FollowUpForm | Browser acceptance |
+| FA-04 | Convert user-shared Android / WhatsApp content into follow-up context | Implemented using existing Android Share + Capture Inbox; source content is prefilled into follow-up notes | Cold-start/warm-start Android share test |
+| FA-05 | Android home-screen widget | Native AppWidgetProvider, RemoteViews and widget metadata added | APK build and physical-device widget placement test |
+| FA-06 | Offline local notifications | AlarmManager receiver, notification permission request, one-day snooze and boot restoration added | APK build and physical-device notification/reboot test |
+| FA-07 | No duplicate registry or silent WhatsApp scraping | Existing moduleData follow-up store retained; only explicit share/export input is used | Regression tests and device test |
+| FA-08 | Protect Final 1 baseline | All changes confined to `feat/axivestra-followup-anywhere`; no merge/release authorised | Confirm PR and branch ancestry |
+
+**Implementation boundary:** no unrelated source catalogue, AI agent framework, visual effects engine, SaaS directory, commercial service or new backend has been added for this release.
+
+**Validation status:** source changes are committed to the feature branch. A green exact-head CI run and physical Android device acceptance are not yet established. Do not call the feature fully validated until both are recorded.
