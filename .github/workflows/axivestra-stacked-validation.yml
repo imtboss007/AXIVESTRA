@@ -142,16 +142,19 @@ jobs:
           gradle = Path("android/app/build.gradle")
           content = gradle.read_text(encoding="utf-8")
           if "applicationIdSuffix" not in content:
-              pattern = re.compile(r'(defaultConfig\\s*\\{[\\s\\S]*?applicationId\\s+["\\'][^"\\']+["\\'])')
-              match = pattern.search(content)
-              if not match:
+              config_start = content.find("defaultConfig")
+              app_id_start = content.find("applicationId", config_start)
+              if config_start < 0 or app_id_start < 0:
                   raise SystemExit("Could not locate Android defaultConfig applicationId.")
-              content = content[:match.end()] + '\\n        applicationIdSuffix ".capturecheck"' + content[match.end():]
+              line_end = content.find("\n", app_id_start)
+              if line_end < 0:
+                  line_end = len(content)
+              content = content[:line_end] + '\n        applicationIdSuffix ".capturecheck"' + content[line_end:]
           gradle.write_text(content, encoding="utf-8")
           strings = Path("android/app/src/main/res/values/strings.xml")
           if strings.exists():
               value = strings.read_text(encoding="utf-8")
-              value = re.sub(r'(<string name="app_name">).*?(</string>)', r'\\1AXIVESTRA Capture Check\\2', value, count=1)
+              value = re.sub(r'(<string name="app_name">).*?(</string>)', r'\1AXIVESTRA Capture Check\2', value, count=1)
               strings.write_text(value, encoding="utf-8")
           PY
       - name: Install AXIVESTRA incoming share receiver
