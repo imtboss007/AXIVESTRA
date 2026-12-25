@@ -245,7 +245,9 @@ The user's current instruction narrows implementation to the AXIVESTRA Follow-up
 | FA-06 | Offline local notifications | AlarmManager receiver, notification permission request, one-day snooze and boot restoration added | APK build and physical-device notification/reboot test |
 | FA-07 | No duplicate registry or silent WhatsApp scraping | Existing moduleData follow-up store retained; only explicit share/export input is used | Regression tests and device test |
 | FA-08 | Protect Final 1 baseline | All changes confined to `feat/axivestra-followup-anywhere`; no merge/release authorised | Confirm PR and branch ancestry |
+| FA-09 | Identify open module records with no active next follow-up | Action Centre counts gaps; central Follow-up Registry lists every matching record and provides one-tap Remind me linked to that record | Root tests and browser acceptance |
+| FA-10 | Suggest a next follow-up after completion | Completing a record follow-up or follow-up task opens Tomorrow / 3 days / 1 week / Choose date choices and reuses the same linked record | Root tests and browser acceptance |
 
 **Implementation boundary:** no unrelated source catalogue, AI agent framework, visual effects engine, SaaS directory, commercial service or new backend has been added for this release.
 
-**Validation status:** source changes are committed to the feature branch. A green exact-head CI run and physical Android device acceptance are not yet established. Do not call the feature fully validated until both are recorded.
+**Validation status:** source changes are committed to the feature branch. The latest exact-head CI run must pass before APK delivery. Physical Android device acceptance is required to verify widget placement, notification delivery, reboot/time-change restoration and share-intent handling. Do not call the feature fully validated until both are recorded.
