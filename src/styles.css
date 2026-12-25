@@ -9016,3 +9016,22 @@ h2,h3{color:#e5f2fc}
 .ax-work-followup-register__actions button:disabled{opacity:.45;cursor:not-allowed}
 .ax-work-followup-register__empty{padding:14px;color:#718596;font-size:12px}
 @media(max-width:640px){.ax-work-followup-register__list article{grid-template-columns:minmax(0,1fr) auto;gap:8px}.ax-work-followup-register__main{grid-column:1/-1}.ax-work-followup-register__due{text-align:left}.ax-work-followup-register__actions{justify-content:flex-end}}
+
+
+/* No-follow-up-left-behind and next-action prompt */
+.ax-followup-missing-panel{margin:14px 0 18px;border-color:#e4eaf0}
+.ax-followup-missing-count{font-size:10px;font-weight:800;color:#8c5c20;background:#fff7e9;border:1px solid #f1dfbd;border-radius:8px;padding:7px 9px;white-space:nowrap}
+.ax-followup-missing-list{display:grid;gap:6px}
+.ax-followup-missing-list article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid #e6edf1;border-radius:9px;background:#fbfdfe}
+.ax-followup-missing-list article>div{display:grid;gap:3px;min-width:0}
+.ax-followup-missing-list strong{font-size:11px;color:#26485e;overflow-wrap:anywhere}
+.ax-followup-missing-list small{font-size:10px;color:#7890a0}
+.ax-followup-missing-list button{flex:none;min-height:34px}
+.ax-followup-missing-more{margin:9px 0 0;font-size:10px;color:#748897}
+.ax-next-followup-prompt{display:grid;gap:15px;padding:4px}
+.ax-next-followup-prompt p{font-size:13px;color:#486277;line-height:1.5}
+.ax-next-followup-prompt p strong{color:#1d4057}
+.ax-next-followup-prompt>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ax-next-followup-prompt>div button{min-height:42px;border:1px solid #d6e4eb;border-radius:9px;background:#f5fafc;color:#27536b;font-size:12px;font-weight:800;cursor:pointer}
+.ax-next-followup-prompt>div button:hover{background:#eaf5f8;border-color:#9dc2cf}
+@media(max-width:520px){.ax-followup-missing-list article{align-items:flex-start}.ax-followup-missing-list button{padding:6px 8px}.ax-followup-missing-count{font-size:9px}}
