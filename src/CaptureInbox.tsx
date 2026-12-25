@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useState } from "react";
+import { FileText, Inbox, Save, Search, X } from "lucide-react";
+import { classifyCaptureText, type CaptureClassification } from "./lib/capture-intelligence";
+import { localDb, type StoredCaptureItem } from "./lib/local-db";
+
+type Props = { onClose: () => void };
+
+function makeId(): string {
+  return globalThis.crypto?.randomUUID?.() || `capture-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function confidenceLabel(value: StoredCaptureItem["confidence"]): string {
+  return value === "high" ? "High signal" : value === "medium" ? "Review suggested" : "Needs classification";
+}
+
+function ClassificationPreview({ result }: { result: CaptureClassification }) {
+  return <div className="ax-capture-classification">
+    <div className="ax-capture-classification-head"><span>Suggested destination</span><strong>{result.primary.label}</strong></div>
+    {result.related.length > 0 && <div className="ax-capture-tags">{result.related.map(route => <span key={route.key}>{route.label}</span>)}</div>}
+    <div className="ax-capture-meta">
+      <span>{result.documentType}</span>
+      <span>{result.confidence} confidence</span>
+    </div>
+    {(result.facts.amounts.length > 0 || result.facts.areas.length > 0 || result.facts.phones.length > 0 || result.facts.emails.length > 0) && <div className="ax-capture-facts">
+      {result.facts.areas.map(value => <span key={value}>{value}</span>)}
+      {result.facts.amounts.map(value => <span key={value}>{value}</span>)}
+      {result.facts.phones.map(value => <span key={value}>{value}</span>)}
+      {result.facts.emails.map(value => <span key={value}>{value}</span>)}
+    </div>}
+    <p>Suggested routing only. AXIVESTRA will not create or overwrite a business record until the relevant matching and review step is connected.</p>
+  </div>;
+}
+
+export default function CaptureInbox({ onClose }: Props) {
+  const [tab, setTab] = useState<"capture" | "inbox">("capture");
+  const [text, setText] = useState("");
+  const [items, setItems] = useState<StoredCaptureItem[]>([]);
+  const [search, setSearch] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const classification = useMemo(() => text.trim() ? classifyCaptureText(text) : null, [text]);
+
+  const refresh = async () => {
+    const records = await localDb.captureItems.orderBy("createdAt").reverse().limit(100).toArray();
+    setItems(records);
+  };
+
+  useEffect(() => { void refresh(); }, []);
+
+  const save = async () => {
+    const originalText = text.trim();
+    if (!originalText) return;
+    const result = classifyCaptureText(originalText);
+    const now = new Date().toISOString();
+    const item: StoredCaptureItem = {
+      id: makeId(),
+      source: "manual",
+      sourceLabel: "Captured inside AXIVESTRA",
+      originalText,
+      primaryCategory: result.primary.label,
+      secondaryCategories: result.related.map(route => route.label),
+      documentType: result.documentType,
+      confidence: result.confidence,
+      facts: result.facts,
+      status: result.confidence === "high" && result.related.length === 0 ? "captured" : "needs-review",
+      createdAt: now,
+      updatedAt: now
+    };
+    await localDb.captureItems.add(item);
+    setText("");
+    setSaved(true);
+    setTab("inbox");
+    await refresh();
+  };
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return items.filter(item => !term || [item.originalText, item.primaryCategory, item.documentType, ...item.secondaryCategories].join(" ").toLocaleLowerCase().includes(term));
+  }, [items, search]);
+
+  return <div className="ax-universal-overlay ax-capture-overlay" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="ax-capture-panel" role="dialog" aria-modal="true" aria-label="AXIVESTRA Capture Inbox">
+      <header className="ax-capture-header">
+        <div><span className="ax-capture-eyebrow">AXIVESTRA · UNIVERSAL INTAKE</span><h2>Capture Inbox</h2><p>Save the information now. Complete and connect it later.</p></div>
+        <button type="button" aria-label="Close capture inbox" onClick={onClose}><X size={19}/></button>
+      </header>
+      <nav className="ax-capture-tabs" aria-label="Capture views">
+        <button type="button" className={tab === "capture" ? "active" : ""} onClick={() => setTab("capture")}> <Save size={14}/> Capture</button>
+        <button type="button" className={tab === "inbox" ? "active" : ""} onClick={() => { setTab("inbox"); void refresh(); }}><Inbox size={14}/> Inbox <span>{items.length}</span></button>
+      </nav>
+      {tab === "capture" ? <div className="ax-capture-compose">
+        <label htmlFor="ax-capture-text">Paste a message, meeting note or synopsis text</label>
+        <textarea id="ax-capture-text" value={text} onChange={event => { setText(event.target.value); setSaved(false); }} placeholder="Example: Received a project synopsis for 12 acres near Bengaluru. Project cost ₹85 crore, investor requirement ₹25 crore and landowner proposes a joint venture…"/>
+        {classification && <ClassificationPreview result={classification}/>}
+        {saved && <p className="ax-capture-saved">Saved to this device's AXIVESTRA Capture Inbox.</p>}
+        <div className="ax-capture-compose-footer"><span>Stored locally on this device. No automatic cloud upload.</span><button type="button" disabled={!text.trim()} onClick={() => void save()}><Save size={15}/> Save capture</button></div>
+      </div> : <div className="ax-capture-inbox">
+        <div className="ax-capture-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search captured information…"/></div>
+        {filtered.length ? <div className="ax-capture-list">{filtered.map(item => <article className="ax-capture-item" key={item.id}>
+          <div className="ax-capture-item-top"><span><FileText size={14}/> {item.documentType}</span><strong className={`confidence-${item.confidence}`}>{confidenceLabel(item.confidence)}</strong></div>
+          <h3>{item.primaryCategory}</h3>
+          {item.secondaryCategories.length > 0 && <div className="ax-capture-tags">{item.secondaryCategories.map(label => <span key={label}>{label}</span>)}</div>}
+          <p>{item.originalText}</p>
+          <footer><span>{new Date(item.createdAt).toLocaleString()}</span><span>{item.sourceLabel || item.source}</span></footer>
+        </article>)}</div> : <div className="ax-capture-empty">No captures yet. Save a message or synopsis and it will appear here.</div>}
+      </div>}
+      <footer className="ax-capture-bottom"><span><strong>Important:</strong> classification is a suggestion, not verification or a business-record update.</span><button type="button" onClick={onClose}>Done</button></footer>
+    </section>
+  </div>;
+}
