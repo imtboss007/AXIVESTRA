@@ -2185,7 +2185,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       label: (editingFollowUp ? "Follow-up updated · " : "Follow-up created · ") + entry.description + " · " + target.title
     }, ...previous].slice(0, 500));
     closeFollowUpForm();
-    if (!editingFollowUp && Capacitor.getPlatform() === "android") void requestNativeReminderPermission().catch(() => false);
+    if (!editingFollowUp && Capacitor.getPlatform() === "android") {
+      void requestNativeReminderPermission().then(granted => {
+        if (!granted) setNotice("Follow-up saved. Enable AXIVESTRA notifications in Android Settings to receive reminders; the home-screen widget and registry remain available.");
+      }).catch(() => {
+        setNotice("Follow-up saved locally. Android notification permission could not be checked; you can still use the Follow-up Registry and widget.");
+      });
+    }
     setNotice(editingFollowUp ? "Follow-up updated on the linked module record." : "Follow-up saved and linked to the source module record.");
   };
 
