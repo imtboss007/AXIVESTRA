@@ -31,3 +31,13 @@ This integration is stacked on the preserved Final 1 publishing line:
 - Capture work is isolated in `feat/axivestra-final1-next-capture`; the published release branch, tag, APK and EXE are not modified.
 
 A browser acceptance test verifies in-app text capture, suggested routing, local Inbox persistence and mobile horizontal-overflow behavior. This does not claim WhatsApp, OCR, voice, entity matching or cloud sync are already connected.
+## Connected Capture Inbox integrations
+
+The next-release branch now connects the Inbox to existing Final 1 systems rather than duplicating them:
+- Successful WhatsApp ZIP imports create a chat-level capture entry linked to the original ZIP, transcript, structured index and extracted files.
+- Extracted text/OCR from WhatsApp attachments is indexed as separate capture entries linked to their vault copies.
+- Local document synopses and multi-specialist document reviews are added to the Inbox with the selected source document IDs.
+- A user-selected Android Share import is copied into the app's local Document Vault and indexed in the same Inbox. The Android bridge accepts text and shared files up to 250 MB each; it does not read WhatsApp private history or silently monitor notifications.
+- Voice note input uses the speech-recognition service available to the browser/device when supported; it may require network access. Typed/pasted capture remains available as fallback.
+
+Capture items are scoped to the active local/company workspace. Captured summaries and OCR previews are limited in size; the original source files remain in the local vault. The Inbox currently retains pointers to local document IDs and does not claim cross-device/cloud synchronization of those new capture records.
