@@ -9021,7 +9021,7 @@ h2,h3{color:#e5f2fc}
 /* No-follow-up-left-behind and next-action prompt */
 .ax-followup-missing-panel{margin:14px 0 18px;border-color:#e4eaf0}
 .ax-followup-missing-count{font-size:10px;font-weight:800;color:#8c5c20;background:#fff7e9;border:1px solid #f1dfbd;border-radius:8px;padding:7px 9px;white-space:nowrap}
-.ax-followup-missing-list{display:grid;gap:6px}
+.ax-followup-missing-list{display:grid;gap:6px;max-height:360px;overflow:auto;padding-right:3px}
 .ax-followup-missing-list article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid #e6edf1;border-radius:9px;background:#fbfdfe}
 .ax-followup-missing-list article>div{display:grid;gap:3px;min-width:0}
 .ax-followup-missing-list strong{font-size:11px;color:#26485e;overflow-wrap:anywhere}
