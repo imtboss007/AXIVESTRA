@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, Command, Plus, Search, Star, X } from "lucide-react";
+import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, Command, Inbox, Plus, Search, Star, X } from "lucide-react";
+import CaptureInbox from "./CaptureInbox";
 
 export type UniversalEntity = {
   id: string;
@@ -43,6 +44,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<UniversalEntity | null>(null);
   const [pinned, setPinned] = useState<string[]>(() => {
@@ -61,6 +63,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
         setPaletteOpen(true);
         setActionOpen(false);
         setNotificationOpen(false);
+        setCaptureOpen(false);
         setSelected(null);
         setQuery("");
       }
@@ -68,6 +71,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
         setPaletteOpen(false);
         setActionOpen(false);
         setNotificationOpen(false);
+        setCaptureOpen(false);
         setSelected(null);
       }
     };
@@ -102,6 +106,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
     <button type="button" className="ax-universal-command" onClick={() => { setPaletteOpen(true); setActionOpen(false); setNotificationOpen(false); setQuery(""); setSelected(null); }} aria-label="Open universal search and command palette">
       <Command size={15}/><span>Command</span><kbd>Ctrl K</kbd>
     </button>
+    <button type="button" className="ax-universal-capture" onClick={() => { setCaptureOpen(true); setPaletteOpen(false); setActionOpen(false); setNotificationOpen(false); }} aria-label="Open Capture Inbox"><Inbox size={15}/><span>Capture</span></button>
     {pinned.length > 0 && <div className="ax-universal-pinned" aria-label="Pinned workspaces">
       {pinned.map(section => <button type="button" key={section} onClick={() => navigate(section)} title={"Open pinned workspace: "+section}>{section}</button>)}
     </div>}
@@ -139,6 +144,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
       </section>
     </div>}
 
+    {captureOpen && <CaptureInbox onClose={() => setCaptureOpen(false)}/>}
     <button type="button" className={"ax-universal-pin"+(isPinned?" active":"")} onClick={togglePin} aria-label={isPinned ? "Unpin current workspace" : "Pin current workspace"} title={isPinned ? "Unpin this workspace" : "Pin this workspace"}><Star size={17} fill={isPinned ? "currentColor" : "none"}/></button>
   </div>;
 }
