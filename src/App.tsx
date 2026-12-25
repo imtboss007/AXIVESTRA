@@ -47,7 +47,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2, Inbox
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
@@ -161,6 +161,7 @@ const standardModules = [
 ];
 const navigation = [
   { name: "Overview", label: "Asset Intelligence", icon: LayoutDashboard },
+  { name: "Capture Inbox", icon: Inbox },
   { name: "Work Assignment Directory", icon: ListTodo },
   { name: "Capital Intelligence", icon: Network },
   { name: "AXIVESTRA Shift", icon: Workflow },
@@ -3049,7 +3050,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         <div className="brand"><div className="brand-mark ax-brand-mark"><img src="./axivestra-mark.svg" alt="" /></div><div><strong>AXIVESTRA</strong><span>ASSET INTELLIGENCE</span></div>
           <button type="button" className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={19} /></button></div>
         <div className="workspace-label">WORKSPACE</div>
-        <nav className="nav-list" aria-label="Primary workspace navigation">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} aria-current={active === name ? "page" : undefined} onClick={() => go(name)}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
+        <nav className="nav-list" aria-label="Primary workspace navigation">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} aria-current={active === name ? "page" : undefined} onClick={() => { if (name === "Capture Inbox") { setMobileMenu(false); window.dispatchEvent(new Event("axivestra:open-capture-inbox")); } else go(name); }}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
         <details className="ax-sidebar-modules" open={modules.some(item=>item.name===active)}><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
         <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Clock3 size={18} /></span><strong>Stay ahead</strong><p>Keep every deal and deadline in one place.</p></div>
           <button type="button" className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
