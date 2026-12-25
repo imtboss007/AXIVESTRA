@@ -14,6 +14,7 @@ const workflow = read(".github/workflows/axivestra-stacked-validation.yml");
 const activity = read("native/android/src/main/java/com/estateflow/propertymanagement/MainActivity.java");
 
 assert(app.includes("syncNativeFollowUps(nativeItems)"), "The Android snapshot must be derived from the shared follow-up registry.");
+assert(app.includes("ax-work-followup-register") && app.includes("activeRegistryItems.map(item"), "The Work Assignment Directory must show linked follow-ups from the same registry without creating duplicate task records.");
 assert(app.includes("properties.flatMap(record") && app.includes("tasks.filter(task => String(task.type || \"\").toLowerCase().includes(\"follow\"))"), "Native reminders must include follow-ups linked to all module records and follow-up tasks.");
 assert(app.includes("requestNativeReminderPermission()"), "Android notification permission must be requested after a user creates a follow-up.");
 assert(app.includes("onCreateFollowUp={(description,notes)=>openFollowUpForm"), "Capture must open the existing linked follow-up form.");
