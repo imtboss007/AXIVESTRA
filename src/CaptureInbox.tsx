@@ -95,7 +95,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
         incomingShare.subject ? "Subject: " + incomingShare.subject : "",
         incomingShare.text || "",
         ...(incomingShare.files || []).map(file => "Attachment: " + file.name + (file.mimeType ? " (" + file.mimeType + ")" : ""))
-      ].filter(Boolean).join("\\n");
+      ].filter(Boolean).join("\n");
       setSharedContext(context);
       if (incomingShare.text?.trim()) setText(current => current.trim() ? current : incomingShare.text);
       void processIncomingShare(incomingShare);
@@ -297,7 +297,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
         {classification && <ClassificationPreview result={classification}/>}
         {saved && <p className="ax-capture-saved">Saved to this device's AXIVESTRA Capture Inbox.</p>}
         {error && <p className="ax-capture-error" role="alert">{error}</p>}
-        <div className="ax-capture-compose-footer"><span>Stored locally on this device. No automatic cloud upload.</span><div><button type="button" disabled={!text.trim()} onClick={() => void save()}><Save size={15}/> Save capture</button>{onCreateFollowUp && (text.trim() || sharedContext) && <button type="button" onClick={() => onCreateFollowUp(text.trim() ? text.trim().slice(0,100) : "Follow up · shared item", sharedContext || "Captured in AXIVESTRA Capture Inbox:\\n" + text.trim())}>Remind me</button>}</div></div>
+        <div className="ax-capture-compose-footer"><span>Stored locally on this device. No automatic cloud upload.</span><div><button type="button" disabled={!text.trim()} onClick={() => void save()}><Save size={15}/> Save capture</button>{onCreateFollowUp && (text.trim() || sharedContext) && <button type="button" onClick={() => onCreateFollowUp(text.trim() ? text.trim().slice(0,100) : "Follow up · shared item", sharedContext || "Captured in AXIVESTRA Capture Inbox:\n" + text.trim())}>Remind me</button>}</div></div>
       </div> : <div className="ax-capture-inbox">
         <div className="ax-capture-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search captured information…"/></div>
         {filtered.length ? <div className="ax-capture-list">{filtered.map(item => <article className="ax-capture-item" key={item.id}>
