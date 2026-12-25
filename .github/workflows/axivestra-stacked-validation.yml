@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - "feat/axivestra-final1-next-capture"
+      - "feat/axivestra-followup-anywhere"
     paths:
       - "src/**"
+      - "native/android/**"
       - "scripts/**"
       - "tests/browser/**"
       - "package.json"
@@ -19,6 +21,7 @@ on:
       - "fix/axivestra-*"
     paths:
       - "src/**"
+      - "native/android/**"
       - "scripts/**"
       - "tests/browser/**"
       - "package.json"
@@ -187,6 +190,37 @@ jobs:
               '''
           content = content[:match.start()] + opening + body + closing + content[match.end():]
           manifest.write_text(content, encoding="utf-8")
+          PY
+      - name: Install AXIVESTRA follow-up widget and local reminder bridge
+        run: |
+          mkdir -p android/app/src/main/java/com/estateflow/propertymanagement
+          cp native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpBridgePlugin.java android/app/src/main/java/com/estateflow/propertymanagement/
+          cp native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpWidgetProvider.java android/app/src/main/java/com/estateflow/propertymanagement/
+          cp native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpReminderReceiver.java android/app/src/main/java/com/estateflow/propertymanagement/
+          cp native/android/src/main/java/com/estateflow/propertymanagement/AxivestraFollowUpBootReceiver.java android/app/src/main/java/com/estateflow/propertymanagement/
+          mkdir -p android/app/src/main/res
+          cp -R native/android/src/main/res/. android/app/src/main/res/
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          content = manifest.read_text(encoding='utf-8')
+          for permission in ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED']:
+              declaration = f'<uses-permission android:name="{permission}" />'
+              if declaration not in content:
+                  content = content.replace('<application', declaration + '\\n    <application', 1)
+          receivers = '''
+              <receiver android:name=".AxivestraFollowUpWidgetProvider" android:exported="true">
+                  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/axivestra_followup_widget_info" />
+              </receiver>
+              <receiver android:name=".AxivestraFollowUpReminderReceiver" android:exported="false" />
+              <receiver android:name=".AxivestraFollowUpBootReceiver" android:enabled="true" android:exported="false">
+                  <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+              </receiver>
+          '''
+          if 'AxivestraFollowUpWidgetProvider' not in content:
+              content = content.replace('</application>', receivers + '\\n</application>', 1)
+          manifest.write_text(content, encoding='utf-8')
           PY
       - name: Reduce Gradle wrapper download and increase timeout
         run: |
