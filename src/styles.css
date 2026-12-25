@@ -8999,3 +8999,20 @@ h2,h3{color:#e5f2fc}
 .ax-capture-compose-footer>div button{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:800px){.ax-universal-remind{width:36px;padding:0}.ax-universal-remind span{display:none}}
 @media(max-width:520px){.ax-followup-quick-dates{gap:5px}.ax-followup-quick-dates button{padding:8px 10px}}
+
+
+/* Follow-up Anywhere inside the existing work register */
+.ax-work-followup-register{margin-top:16px}
+.ax-work-followup-register__list{display:grid;gap:7px}
+.ax-work-followup-register__list article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 13px;border:1px solid #e1e9ee;border-radius:10px;background:#fbfdfe}
+.ax-work-followup-register__main{display:grid;gap:4px;min-width:0}
+.ax-work-followup-register__main strong{font-size:12px;color:#1c3d53}
+.ax-work-followup-register__main span,.ax-work-followup-register__due small{font-size:10px;color:#728899;overflow-wrap:anywhere}
+.ax-work-followup-register__due{display:grid;gap:3px;text-align:right;white-space:nowrap}
+.ax-work-followup-register__due strong{font-size:11px;color:#355b72}
+.ax-work-followup-register__actions{display:flex;gap:5px}
+.ax-work-followup-register__actions button{min-height:32px;padding:6px 10px;border:1px solid #dce6eb;border-radius:7px;background:#fff;color:#31576d;font-size:10px;font-weight:800;cursor:pointer}
+.ax-work-followup-register__actions button:last-child{background:#eef6f8;border-color:#c9dfe6;color:#15526a}
+.ax-work-followup-register__actions button:disabled{opacity:.45;cursor:not-allowed}
+.ax-work-followup-register__empty{padding:14px;color:#718596;font-size:12px}
+@media(max-width:640px){.ax-work-followup-register__list article{grid-template-columns:minmax(0,1fr) auto;gap:8px}.ax-work-followup-register__main{grid-column:1/-1}.ax-work-followup-register__due{text-align:left}.ax-work-followup-register__actions{justify-content:flex-end}}
