@@ -18,6 +18,22 @@ export type StoredDocument = {
   file: Blob;
 };
 
+export type StoredCaptureItem = {
+  id: string;
+  companyId?: string;
+  source: "manual" | "voice" | "whatsapp" | "email" | "document" | "camera" | "other";
+  sourceLabel?: string;
+  originalText: string;
+  primaryCategory: string;
+  secondaryCategories: string[];
+  documentType: string;
+  confidence: "high" | "medium" | "low";
+  facts: { amounts: string[]; areas: string[]; phones: string[]; emails: string[] };
+  status: "captured" | "needs-review";
+  createdAt: string;
+  updatedAt: string;
+};
+
 type StoredDeviceSyncBaseline = {
   id: string;
   companyId: string;
@@ -34,6 +50,7 @@ type StoredCompanySyncBaseline = {
 
 class AxivestraLocalDatabase extends Dexie {
   documents!: Table<StoredDocument, string>;
+  captureItems!: Table<StoredCaptureItem, string>;
   syncBaselines!: Table<StoredDeviceSyncBaseline, string>;
   syncState!: Table<StoredCompanySyncBaseline, string>;
 
@@ -51,6 +68,12 @@ class AxivestraLocalDatabase extends Dexie {
     });
     this.version(4).stores({
       documents: "&id,createdAt,companyId,propertyId,contactId,category,name",
+      syncBaselines: "&id,companyId,updatedAt",
+      syncState: "&id,companyId,updatedAt"
+    });
+    this.version(5).stores({
+      documents: "&id,createdAt,companyId,propertyId,contactId,category,name",
+      captureItems: "&id,createdAt,companyId,primaryCategory,status,source",
       syncBaselines: "&id,companyId,updatedAt",
       syncState: "&id,companyId,updatedAt"
     });
