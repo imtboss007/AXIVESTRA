@@ -37,12 +37,17 @@ export default function CaptureInbox({ onClose }: Props) {
   const [items, setItems] = useState<StoredCaptureItem[]>([]);
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
 
   const classification = useMemo(() => text.trim() ? classifyCaptureText(text) : null, [text]);
 
   const refresh = async () => {
-    const records = await localDb.captureItems.orderBy("createdAt").reverse().limit(100).toArray();
-    setItems(records);
+    try {
+      const records = await localDb.captureItems.orderBy("createdAt").reverse().limit(100).toArray();
+      setItems(records);
+    } catch {
+      setError("Could not read the local Capture Inbox. Please close and reopen it, then try again.");
+    }
   };
 
   useEffect(() => { void refresh(); }, []);
@@ -66,11 +71,16 @@ export default function CaptureInbox({ onClose }: Props) {
       createdAt: now,
       updatedAt: now
     };
-    await localDb.captureItems.add(item);
-    setText("");
-    setSaved(true);
-    setTab("inbox");
-    await refresh();
+    setError("");
+    try {
+      await localDb.captureItems.add(item);
+      setText("");
+      setSaved(true);
+      setTab("inbox");
+      await refresh();
+    } catch {
+      setError("Capture could not be saved on this device. Check available storage and try again.");
+    }
   };
 
   const filtered = useMemo(() => {
@@ -93,6 +103,7 @@ export default function CaptureInbox({ onClose }: Props) {
         <textarea id="ax-capture-text" value={text} onChange={event => { setText(event.target.value); setSaved(false); }} placeholder="Example: Received a project synopsis for 12 acres near Bengaluru. Project cost ₹85 crore, investor requirement ₹25 crore and landowner proposes a joint venture…"/>
         {classification && <ClassificationPreview result={classification}/>}
         {saved && <p className="ax-capture-saved">Saved to this device's AXIVESTRA Capture Inbox.</p>}
+        {error && <p className="ax-capture-error" role="alert">{error}</p>}
         <div className="ax-capture-compose-footer"><span>Stored locally on this device. No automatic cloud upload.</span><button type="button" disabled={!text.trim()} onClick={() => void save()}><Save size={15}/> Save capture</button></div>
       </div> : <div className="ax-capture-inbox">
         <div className="ax-capture-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search captured information…"/></div>
