@@ -8946,3 +8946,4 @@ h2,h3{color:#e5f2fc}
 .ax-capture-bottom>span{color:#8696a1;font-size:9px;line-height:1.5}.ax-capture-bottom>span strong{color:#526f82}
 .ax-capture-bottom>button{padding:8px 14px}
 @media(max-width:800px){.ax-universal-capture{width:36px;padding:0;gap:0}.ax-universal-capture span{display:none}.ax-capture-overlay{padding:8px}.ax-capture-panel{max-height:96vh;border-radius:13px}.ax-capture-header{padding:16px}.ax-capture-compose,.ax-capture-inbox{padding:14px}.ax-capture-bottom{padding:10px 13px}}
+.ax-capture-error{margin:10px 0 0;border:1px solid #eccfcf;border-radius:9px;background:#fff8f8;color:#9a4545;padding:9px 11px;font-size:10px;line-height:1.5}
