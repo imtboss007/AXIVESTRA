@@ -62,6 +62,7 @@ public class AxivestraFollowUpBridgePlugin extends Plugin {
         if (items == null) items = new JSONArray();
         Context context = getContext();
         String previous = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(SNAPSHOT_KEY, "[]");
+        AxivestraFollowUpReminderReceiver.cancelRemoved(context, previous, items.toString());
         AxivestraFollowUpReminderReceiver.cancelSnapshot(context, previous);
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(SNAPSHOT_KEY, items.toString()).apply();
         AxivestraFollowUpReminderReceiver.scheduleSnapshot(context, items.toString());
