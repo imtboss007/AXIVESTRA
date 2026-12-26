@@ -10170,3 +10170,30 @@ h2,h3{color:#e5f2fc}
     animation-iteration-count:1!important;
   }
 }
+
+
+/* Hub report controls: keep export actions clear of the optional settings grid. */
+.ax-modern-shell .ax-hub-export-summary{order:0}
+.ax-modern-shell .ax-hub-export-buttons{order:1}
+.ax-modern-shell .ax-hub-report-options{order:2}
+@media(max-width:720px){
+  .ax-modern-shell .ax-hub-export-options{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .ax-modern-shell .ax-hub-export-options>label:first-child{
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    min-width:0;
+  }
+  .ax-modern-shell .ax-hub-export-options>label:first-child select{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  .ax-modern-shell .ax-hub-export-options>label:not(:first-child){
+    grid-column:span 1;
+    min-width:0;
+  }
+}
