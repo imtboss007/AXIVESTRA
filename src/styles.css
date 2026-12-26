@@ -9035,3 +9035,71 @@ h2,h3{color:#e5f2fc}
 .ax-next-followup-prompt>div button{min-height:42px;border:1px solid #d6e4eb;border-radius:9px;background:#f5fafc;color:#27536b;font-size:12px;font-weight:800;cursor:pointer}
 .ax-next-followup-prompt>div button:hover{background:#eaf5f8;border-color:#9dc2cf}
 @media(max-width:520px){.ax-followup-missing-list article{align-items:flex-start}.ax-followup-missing-list button{padding:6px 8px}.ax-followup-missing-count{font-size:9px}}
+
+
+/* Mobile acceptance: keep module workspaces inside the viewport and make
+   primary Hub actions reliably tappable above the compact sticky toolbar. */
+.ax-modern-shell .ax-module-workbench>.ax-module-hero::after{
+  display:none!important;
+}
+@media(max-width:720px){
+  .ax-modern-shell .ax-module-workbench,
+  .ax-modern-shell .ax-module-workbench>.ax-module-hero,
+  .ax-modern-shell .ax-module-workbench .ax-module-hero-copy,
+  .ax-modern-shell .ax-module-workbench .ax-module-export-tools{
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  .ax-modern-shell .ax-module-export-tools{
+    width:100%;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .ax-modern-shell .ax-module-export-tools label{
+    min-width:0;
+    max-width:100%;
+    overflow-wrap:anywhere;
+  }
+  .ax-modern-shell .ax-module-export-tools select{
+    min-width:0;
+    max-width:100%;
+    width:100%;
+  }
+
+  .ax-modern-shell .ax-hub-export-panel{
+    min-width:0;
+    position:relative;
+  }
+  .ax-modern-shell .ax-hub-export-buttons{
+    position:relative;
+    z-index:25;
+  }
+  .ax-modern-shell .ax-hub-export-buttons>button{
+    position:relative;
+    z-index:26;
+    min-width:0;
+    min-height:48px;
+    touch-action:manipulation;
+  }
+  .ax-modern-shell .ax-hub-results-wrap{
+    min-width:0;
+    position:relative;
+  }
+  .ax-modern-shell .ax-hub-results td{
+    position:relative;
+    min-width:0;
+  }
+  .ax-modern-shell .ax-hub-results td::before{
+    pointer-events:none;
+  }
+  .ax-modern-shell .ax-hub-results td[data-label="Follow-up date / time"]>.ax-hub-text-link{
+    position:relative;
+    z-index:26;
+    display:inline-flex;
+    align-items:center;
+    width:100%;
+    min-width:0;
+    min-height:48px;
+    touch-action:manipulation;
+  }
+}
