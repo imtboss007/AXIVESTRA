@@ -24,6 +24,8 @@ type Item = {
 
 type Props = {
   initialTab?: "All"|"Today"|"Overdue"|"Upcoming"|"Completed";
+  missingRecords: FollowUpRecordLike[];
+  onAddForRecord: (record: FollowUpRecordLike) => void;
   properties: FollowUpRecordLike[];
   contacts: Contact[];
   groups: Group[];
@@ -55,7 +57,7 @@ function RegistryCheckList({title,items,selected,onChange}:{title:string;items:{
 const AREA_FACTORS:Record<string,number>={"sq ft":1,"sq yd":9,"sq m":10.7639104167,acre:43560,gunta:1089,hectare:107639.104167,cent:435.6};
 
 export default function FollowUpRegistry({
-  initialTab="All", properties, contacts, groups, moduleFields, tasks, today, onAdd, onEditEntry, onUpdateEntry,
+  initialTab="All", missingRecords, onAddForRecord, properties, contacts, groups, moduleFields, tasks, today, onAdd, onEditEntry, onUpdateEntry,
   onDeleteEntry, onEditRecord, onEditTask, onToggleTask, onDeleteTask, onOpenModule, onWhatsApp
 }: Props) {
   const [tab, setTab] = useState<"All"|"Today"|"Overdue"|"Upcoming"|"Completed">(initialTab);
@@ -309,6 +311,14 @@ export default function FollowUpRegistry({
       </div>
       <div className="banner-aside"><span>FOLLOW-UP ASSIGNMENTS</span><strong>{counts.all.toLocaleString("en-IN")}</strong><small>{counts.multiple} entries assigned to more than one person</small></div>
     </div>
+
+    {missingRecords.length > 0 && <section className="data-panel ax-followup-missing-panel">
+      <div className="section-heading"><div><h2>Open records without a next follow-up</h2><p>{missingRecords.length.toLocaleString("en-IN")} active module record(s) have no open follow-up or next date.</p></div><span className="ax-followup-missing-count">{missingRecords.length.toLocaleString("en-IN")} need review</span></div>
+      <div className="ax-followup-missing-list">{missingRecords.map(record=><article key={record.id}>
+        <div><strong>{record.title || "Untitled record"}</strong><small>{record.module || "Module"}{record.contact ? " · "+record.contact : ""}</small></div>
+        <button type="button" className="secondary-button" onClick={()=>onAddForRecord(record)}><Plus size={14}/> Remind me</button>
+      </article>)}</div>
+    </section>}
 
     <div className="ax-followup-kpis">
       <button className={tab==="Overdue"?"active":""} onClick={()=>setTab("Overdue")}><span>OVERDUE</span><strong>{counts.overdue}</strong><small>Open past-due items</small></button>
