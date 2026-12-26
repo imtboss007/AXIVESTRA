@@ -10197,3 +10197,17 @@ h2,h3{color:#e5f2fc}
     min-width:0;
   }
 }
+
+
+/* Keep workspace pinning directly reachable on mobile; only duplicate search
+   and actions already available from navigation/quick-create are collapsed. */
+@media(max-width:720px){
+  .ax-modern-shell .topbar .ax-universal-pin{
+    display:inline-flex!important;
+    flex:0 0 36px;
+    width:36px;
+    min-width:36px;
+    height:38px;
+    padding:0;
+  }
+}
