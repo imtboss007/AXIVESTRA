@@ -2005,9 +2005,9 @@
   --ax-pds-bg: var(--ax-ui-bg, #f0efe9);
   --ax-pds-surface: var(--ax-ui-surface, #faf9f5);
   --ax-pds-text: var(--ax-ui-text, #202923);
-  --ax-pds-muted: var(--ax-ui-muted, #77796f);
+  --ax-pds-muted: var(--ax-ui-muted, #62665e);
   --ax-pds-line: var(--ax-ui-border, #d9d5ca);
-  --ax-pds-accent: var(--ax-ui-accent, #9b7748);
+  --ax-pds-accent: var(--ax-ui-accent, #80633d);
   --ax-pds-accent-soft: var(--ax-ui-accentSoft, #eee6d8);
   --ax-pds-sidebar: var(--ax-ui-sidebar, #171e1a);
   --ax-pds-sidebar-text: var(--ax-ui-sidebarText, #e4e0d6);
