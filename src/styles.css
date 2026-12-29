@@ -10665,3 +10665,9 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-universal-popover,
   .ax-modern-shell .ax-universal-palette{animation:none!important}
 }
+
+
+/* Final explicit accessibility floor — keep the selector contract and touch size. */
+.ax-modern-shell .nav-item {
+  min-height: 44px;
+}
