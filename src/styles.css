@@ -12154,3 +12154,25 @@ h2,h3{color:#e5f2fc}
   .ax-modern-shell .ax-sidebar-module,
   .ax-modern-shell .nav-item{animation:none!important;transition:none!important}
 }
+
+
+/* Accessibility contract remains authoritative after the editorial overrides. */
+.ax-modern-shell .nav-item {
+  min-height: 44px;
+}
+.ax-modern-shell .ax-sidebar-module {
+  min-height: 44px;
+}
+.ax-modern-shell .ax-sidebar-modules > summary {
+  min-height: 44px;
+}
+.ax-modern-shell .ax-sidebar-add-custom-module {
+  min-height: 44px;
+}
+.ax-modern-shell .menu-toggle,
+.ax-modern-shell .topbar .menu-toggle {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
