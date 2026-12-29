@@ -3117,7 +3117,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         <details className="ax-sidebar-modules" open={modules.some(item=>item.name===active)}><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} data-module-order={index+1} className={`ax-sidebar-module ${active===name?"active":""}`} aria-posinset={index+1} aria-setsize={modules.length} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
         <div className="sidebar-bottom">
           <button type="button" className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
-          <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div><span className="online-dot" /></div></div>
+          <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div></div></div>
       </aside>
       {mobileMenu && <button type="button" className="scrim" onClick={() => setMobileMenu(false)} aria-label="Close menu" />}
       <nav className="ax-mobile-dock" aria-label="Mobile quick navigation">
@@ -3174,7 +3174,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                       <strong>{formatRangePrice(property)}</strong>
                       <small>{property.areaValue && Number(property.areaValue) > 0 ? property.areaValue + " " + (property.areaUnit || "") : "Area not entered"}</small>
                     </span>
-                    <ArrowUpRight size={17} aria-hidden="true"/>
+                    
                   </button>)}
                 </div>
               : <div className="ax-property-range-results__empty">
@@ -3196,12 +3196,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               {workspaceExplorerFilteredModules.map((module,index)=>{
                 const Icon=module.icon;
                 const count=moduleRecordCount(module.name);
-                return <button type="button" key={module.name} className="ax-workspace-browser__card" data-accent={String(module.color||"mint").toLowerCase()} data-testid={"workspace-browser-"+module.name} onClick={()=>go(module.name)}>
-                  <span className="ax-workspace-browser__card-top"><span className="ax-workspace-browser__icon"><Icon size={21}/></span><small>{String(index+1).padStart(2,"0")}</small></span>
+                return <button type="button" key={module.name} className="ax-workspace-browser__card" data-accent={String(module.color||"mint").toLowerCase()} data-testid={"workspace-browser-"+module.name} aria-posinset={index+1} aria-setsize={workspaceExplorerFilteredModules.length} onClick={()=>go(module.name)}>
+                  <span className="ax-workspace-browser__card-top"><span className="ax-workspace-browser__icon"><Icon size={21}/></span></span>
                   <span className="ax-workspace-browser__group">{module.group||"Workspace"}</span>
                   <strong>{module.name}</strong>
                   <span className="ax-workspace-browser__description">{module.description}</span>
-                  <span className="ax-workspace-browser__card-foot"><b>{count} {count===1?"record":"records"}</b><span>Open workspace <ArrowUpRight size={14}/></span></span>
+                  <span className="ax-workspace-browser__card-foot"><b>{count} {count===1?"record":"records"}</b><span>Open workspace</span></span>
                 </button>;
               })}
             </div>
@@ -3259,7 +3259,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             {recentWorkspaceNames.length > 0 && <section className="ax-recent-workspaces" aria-labelledby="ax-recent-workspaces-title">
               <div className="ax-recent-workspaces__heading"><div><span className="section-kicker">CONTINUE WORKING</span><h2 id="ax-recent-workspaces-title">Recently viewed</h2></div><small>Recent workspaces on this device</small></div>
               <nav className="ax-recent-workspaces__list" aria-label="Recently viewed workspaces">
-                {recentWorkspaceNames.map(name => <button type="button" key={name} data-testid={"recent-workspace-" + name} onClick={() => go(name)}><Clock3 size={14} aria-hidden="true"/><span>{name}</span><ArrowUpRight size={13} aria-hidden="true"/></button>)}
+                {recentWorkspaceNames.map(name => <button type="button" key={name} data-testid={"recent-workspace-" + name} onClick={() => go(name)}><Clock3 size={14} aria-hidden="true"/><span>{name}</span></button>)}
               </nav>
             </section>}
             <div className="stats-grid institutional-stats">
@@ -3309,15 +3309,15 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                     const Icon=module.icon;
                     const count=moduleRecordCount(module.name);
                     const index=modules.findIndex(item=>item.name===module.name)+1;
-                    return <button type="button" data-testid={"dashboard-module-"+module.name} aria-label={module.name + ", " + count + " records. Open workspace"} className="ax-module-directory-card" data-accent={String(module.color||"mint").toLowerCase()} key={module.name} onClick={()=>go(module.name)}>
-                      <span className="ax-module-directory-card__index">{String(index).padStart(2,"0")}</span>
+                    return <button type="button" data-testid={"dashboard-module-"+module.name} aria-label={module.name + ", " + count + " records. Open workspace"} className="ax-module-directory-card" data-accent={String(module.color||"mint").toLowerCase()} aria-posinset={index} aria-setsize={modules.length} key={module.name} onClick={()=>go(module.name)}>
+                      
                       <span className="ax-module-directory-card__icon" aria-hidden="true"><Icon size={21} strokeWidth={1.7}/></span>
                       <span className="ax-module-directory-card__domain">{module.group || "Other"}</span>
                       <strong className="ax-module-directory-card__title">{module.name}</strong>
                       <span className="ax-module-directory-card__description">{module.description}</span>
                       <span className="ax-module-directory-card__footer">
                         <span className={count>0?"has-records":""}>{count>0 ? count+" saved "+(count===1?"record":"records") : "Ready for your first record"}</span>
-                        <span className="ax-module-directory-card__open">Open <ArrowUpRight size={14}/></span>
+                        <span className="ax-module-directory-card__open">Open</span>
                       </span>
                     </button>;
                   })}
@@ -3336,10 +3336,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
               <div className="ax-dashboard-portfolio__heading">
                 <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
-                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Insights <ArrowUpRight size={14}/></button>
+                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Insights</button>
               </div>
               <details className="ax-overview-advanced">
-              <summary><span><strong>More portfolio insights & controls</strong><small>Analytics, risks, approvals, schedules and reporting</small></span><ArrowUpRight size={16}/></summary>
+              <summary><span><strong>More portfolio insights & controls</strong><small>Analytics, risks, approvals, schedules and reporting</small></span><ChevronDown size={16}/></summary>
               <div className="ax-overview-advanced__body">
                 <PortfolioAnalytics
                 properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
@@ -3365,18 +3365,18 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <p>Jump straight to records and day-to-day work.</p>
               </div>
               <nav className="ax-dashboard-shortcuts" aria-label="Quick access">
-                <button type="button" onClick={()=>go("All Properties")}><span className="ax-dashboard-shortcut-icon"><LandPlot size={16} aria-hidden="true"/></span><span>All records</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Contacts")}><span className="ax-dashboard-shortcut-icon"><Users size={16} aria-hidden="true"/></span><span>Contacts</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Schedule & Tasks")}><span className="ax-dashboard-shortcut-icon"><CalendarClock size={16} aria-hidden="true"/></span><span>Tasks & schedule</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Financials")}><span className="ax-dashboard-shortcut-icon"><Calculator size={16} aria-hidden="true"/></span><span>Financials</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Documents")}><span className="ax-dashboard-shortcut-icon"><FileText size={16} aria-hidden="true"/></span><span>Documents</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Sharing & Access")}><span className="ax-dashboard-shortcut-icon"><Share2 size={16} aria-hidden="true"/></span><span>Sharing & access</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("All Properties")}><span className="ax-dashboard-shortcut-icon"><LandPlot size={16} aria-hidden="true"/></span><span>All records</span></button>
+                <button type="button" onClick={()=>go("Contacts")}><span className="ax-dashboard-shortcut-icon"><Users size={16} aria-hidden="true"/></span><span>Contacts</span></button>
+                <button type="button" onClick={()=>go("Schedule & Tasks")}><span className="ax-dashboard-shortcut-icon"><CalendarClock size={16} aria-hidden="true"/></span><span>Tasks & schedule</span></button>
+                <button type="button" onClick={()=>go("Financials")}><span className="ax-dashboard-shortcut-icon"><Calculator size={16} aria-hidden="true"/></span><span>Financials</span></button>
+                <button type="button" onClick={()=>go("Documents")}><span className="ax-dashboard-shortcut-icon"><FileText size={16} aria-hidden="true"/></span><span>Documents</span></button>
+                <button type="button" onClick={()=>go("Sharing & Access")}><span className="ax-dashboard-shortcut-icon"><Share2 size={16} aria-hidden="true"/></span><span>Sharing & access</span></button>
               </nav>
             </section>
 
 
             <details className="ax-overview-advanced ax-overview-advanced--operations">
-              <summary><span><strong>More work management & controls</strong><small>Upcoming schedule, approvals and operational dashboards</small></span><ArrowUpRight size={16}/></summary>
+              <summary><span><strong>More work management & controls</strong><small>Upcoming schedule, approvals and operational dashboards</small></span><ChevronDown size={16}/></summary>
               <div className="ax-overview-advanced__body">
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
@@ -3407,7 +3407,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               onEditFollowUp={(record,entry)=>openFollowUpEditor(record as PropertyRecord,entry)}
             />
             <details className="ax-intelligence-advanced-tools">
-              <summary><span><strong>Advanced intelligence tools</strong><small>Relationship networks, portfolio analytics, follow-ups and operating signals</small></span><ArrowUpRight size={16}/></summary>
+              <summary><span><strong>Advanced intelligence tools</strong><small>Relationship networks, portfolio analytics, follow-ups and operating signals</small></span><ChevronDown size={16}/></summary>
               <div className="ax-intelligence-advanced-tools__body">
                 <IntentCanvas
               properties={properties}
