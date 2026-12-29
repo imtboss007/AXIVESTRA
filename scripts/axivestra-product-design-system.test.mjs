@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const app = read("../src/App.tsx");
 const workbench = read("../src/ModuleWorkbench.tsx");
+const sharing = read("../src/SharingPropertyWorkspace.tsx");
 const css = read("../src/axivestra-product-system.css");
 const ui = read("../src/lib/ui-experience.mjs");
 const studio = read("../src/UIExperienceStudio.tsx");
@@ -11,6 +12,7 @@ const studio = read("../src/UIExperienceStudio.tsx");
 assert.match(app, /axivestra-product-system\.css/, "The product system must load in the real application.");
 assert.doesNotMatch(app, /<AxivestraGlare|<AxivestraSpotlight|AxivestraMagnet/, "The live app must not use decorative glare, spotlight or magnetic wrappers.");
 assert.doesNotMatch(workbench, /<AxivestraMagnet/, "Module CTAs must use normal, predictable pointer behaviour.");
+assert.doesNotMatch(sharing, /<AxivestraMagnet/, "Sharing actions must use normal, predictable pointer behaviour.");
 
 assert.match(ui, /mk\("night-marine","AXIVESTRA Signature","Signature"/, "The shipped default needs a named product identity.");
 assert.match(ui, /"#f4f3ee","#fffefb","#1e2922","#66736b","#dfe4dc","#315d45"/, "Signature palette must use the warm paper and forest colour system.");
