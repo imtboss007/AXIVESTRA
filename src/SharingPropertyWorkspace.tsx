@@ -132,7 +132,7 @@ export default function SharingPropertyWorkspace(props:Props){
       <div className="ax-sharing-stage-row">
         {stages.map((stage,index)=>{
           const count=records.filter(record=>transferStatus(record)===stage).length;
-          return count>0?<button type="button" key={stage} className={status===stage?"active":""} onClick={()=>setStatus(status===stage?"All statuses":stage)}><span className="ax-sharing-stage-number">{String(index+1).padStart(2,"0")}</span><strong>{stage}</strong><b>{count}</b></button>:null;
+          return count>0?<button type="button" key={stage} className={status===stage?"active":""} aria-pressed={status===stage} aria-posinset={index+1} aria-setsize={stages.length} onClick={()=>setStatus(status===stage?"All statuses":stage)}><strong>{stage}</strong><b>{count}</b></button>:null;
         })}
       </div>
     </section>
