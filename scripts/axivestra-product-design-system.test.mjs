@@ -14,8 +14,8 @@ assert.doesNotMatch(app, /<AxivestraGlare|<AxivestraSpotlight|AxivestraMagnet/, 
 assert.doesNotMatch(workbench, /<AxivestraMagnet/, "Module CTAs must use normal, predictable pointer behaviour.");
 assert.doesNotMatch(sharing, /<AxivestraMagnet/, "Sharing actions must use normal, predictable pointer behaviour.");
 
-assert.match(ui, /mk\("night-marine","AXIVESTRA Signature","Signature"/, "The shipped default needs a named product identity.");
-assert.match(ui, /"#f4f3ee","#fffefb","#1e2922","#66736b","#dfe4dc","#315d45"/, "Signature palette must use the warm paper and forest colour system.");
+assert.match(ui, /mk\("night-marine","AXIVESTRA House","Signature"/, "The shipped default needs a named product identity.");
+assert.match(ui, /"#f0efe9","#faf9f5","#202923","#77796f","#d9d5ca","#9b7748"/, "Signature palette must use the warm paper and forest colour system.");
 assert.match(ui, /motionIntensity:12,motionSpeed:100,vfxQuality:"low"/, "Default motion and VFX must be restrained.");
 assert.match(studio, /motionIntensity:12,motionSpeed:100,vfxQuality:"low"/, "Studio reset must restore production-safe motion defaults.");
 
@@ -31,3 +31,9 @@ assert.match(css, /prefers-reduced-motion: reduce/, "The product motion system m
 assert.match(css, /:root\[data-ax-theme\]/, "The design system must work with the selected theme tokens.");
 
 console.log("AXIVESTRA production design-system contract passed.");
+
+assert.match(css, /grid-template-columns: minmax\(0, 1fr\)/, "Workspace directory and record register must no longer ship as a wall of cards.");
+assert.match(css, /grid-template-areas:[\s\S]*?"name value progress actions"/, "Records must follow the structured register hierarchy.");
+assert.match(css, /ax-house-drawer-in/, "Record inspection must use the contextual side-panel transition.");
+assert.match(workbench, /className="ax-record-title-open" onClick=\{\(\)=>setInspectedRecord\(record\)\}/, "Record titles must open the contextual inspector.");
+assert.match(css, /AXIVESTRA HOUSE — structural product design/, "The production visual system must include the structural AXIVESTRA House layer.");
