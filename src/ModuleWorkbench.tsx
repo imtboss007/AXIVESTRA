@@ -6,7 +6,7 @@ import { assetUnitSummary, parseAssetUnits } from "./lib/asset-units.mjs";
 import AxivestraMagnet from "./AxivestraMagnet";
 import WorkspaceProspectDiscovery from "./WorkspaceProspectDiscovery";
 import { normalizeSearchText } from "./lib/normalize-search.mjs";
-import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
+import { Activity, ArrowDownRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
 
 type ModuleRecord = {
   id: string; title: string; module: string; location: string; value: string; status: string;
