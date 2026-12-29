@@ -2945,3 +2945,316 @@
     animation: none !important;
   }
 }
+
+
+/* AXIVESTRA HOUSE — directory card identity and fully theme-reactive mobile dock. */
+.ax-modern-shell .ax-module-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px 0 4px;
+  border: 0;
+}
+.ax-modern-shell .ax-module-directory-card {
+  --module-accent: var(--ax-pds-accent);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  min-height: 190px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  padding: 18px !important;
+  border: 1px solid color-mix(in srgb, var(--ax-pds-line) 76%, var(--module-accent) 24%) !important;
+  border-radius: 7px !important;
+  color: var(--ax-pds-text) !important;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--ax-pds-surface) 94%, var(--module-accent) 6%),
+    var(--ax-pds-surface) 72%
+  ) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent), 0 2px 8px rgba(20,28,22,.035) !important;
+  transform: none;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(.2,.75,.25,1) !important;
+  text-align: left;
+  cursor: pointer;
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="mint"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 76%, #438b7d 24%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="blue"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #527ca3 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="violet"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #786b9b 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="amber"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #98703f 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="green"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #4d805c 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="rose"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #9a6370 28%);
+}
+.ax-modern-shell .ax-module-directory-card::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: -1;
+  top: -66px;
+  right: -42px;
+  width: 150px;
+  height: 150px;
+  border: 1px solid color-mix(in srgb, var(--module-accent) 30%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 16px color-mix(in srgb, var(--module-accent) 5%, transparent),
+    0 0 0 34px color-mix(in srgb, var(--module-accent) 4%, transparent);
+  opacity: .78;
+  transform: rotate(-14deg);
+  transition: transform 480ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease;
+  pointer-events: none;
+}
+.ax-modern-shell .ax-module-directory-card::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 2;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(90deg, transparent, var(--module-accent) 22%, var(--module-accent) 78%, transparent);
+  opacity: .78;
+  transform: scaleX(.28);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease;
+  pointer-events: none;
+}
+.ax-modern-shell .ax-module-directory-card:hover {
+  border-color: color-mix(in srgb, var(--module-accent) 54%, var(--ax-pds-line)) !important;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--ax-pds-surface) 90%, var(--module-accent) 10%),
+    var(--ax-pds-surface) 76%
+  ) !important;
+  box-shadow: 0 12px 26px rgba(20,28,22,.09), inset 0 1px 0 color-mix(in srgb, white 45%, transparent) !important;
+  transform: translateY(-2px) !important;
+}
+.ax-modern-shell .ax-module-directory-card:hover::before {
+  opacity: 1;
+  transform: rotate(0deg) scale(1.06);
+}
+.ax-modern-shell .ax-module-directory-card:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+  animation: ax-house-card-line-draw 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+.ax-modern-shell .ax-module-directory-card:focus-visible {
+  outline: 2px solid var(--module-accent) !important;
+  outline-offset: 3px;
+}
+.ax-modern-shell .ax-module-directory-card__icon {
+  position: relative;
+  z-index: 1;
+  display: grid !important;
+  flex: 0 0 auto;
+  width: 44px !important;
+  height: 44px !important;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--module-accent) 42%, var(--ax-pds-line)) !important;
+  border-radius: 7px !important;
+  color: var(--module-accent) !important;
+  background: color-mix(in srgb, var(--ax-pds-accent-soft) 55%, var(--ax-pds-surface)) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 220ms cubic-bezier(.2,.75,.25,1);
+}
+.ax-modern-shell .ax-module-directory-card__icon svg {
+  display: block !important;
+  width: 21px !important;
+  height: 21px !important;
+  color: currentColor !important;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ax-modern-shell .ax-module-directory-card:hover .ax-module-directory-card__icon {
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-accent-soft) !important;
+  border-color: var(--module-accent) !important;
+  transform: translateY(-2px);
+}
+.ax-modern-shell .ax-module-directory-card__domain {
+  position: absolute;
+  top: 22px;
+  left: 74px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--module-accent) !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  letter-spacing: .11em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.ax-modern-shell .ax-module-directory-card__domain::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 1px;
+  background: currentColor;
+  opacity: .8;
+}
+.ax-modern-shell .ax-module-directory-card__title {
+  position: relative;
+  z-index: 1;
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  color: var(--ax-pds-text) !important;
+  font: 650 15px/1.28 "Manrope", sans-serif !important;
+  letter-spacing: -.025em;
+}
+.ax-modern-shell .ax-module-directory-card__description {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
+  min-height: 34px;
+  overflow: hidden;
+  color: var(--ax-pds-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ax-modern-shell .ax-module-directory-card__footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--module-accent) 24%, var(--ax-pds-line)) !important;
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px !important;
+}
+.ax-modern-shell .ax-module-directory-card__footer .has-records {
+  color: var(--ax-pds-text) !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-module-directory-card__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--module-accent) !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+}
+.ax-modern-shell .ax-module-directory-card__open::after {
+  content: "↗";
+  font-size: 12px;
+  transition: transform 160ms ease;
+}
+.ax-modern-shell .ax-module-directory-card:hover .ax-module-directory-card__open::after {
+  transform: translate(2px,-2px);
+}
+@keyframes ax-house-card-line-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* The mobile dock has five destinations. Every colour is bound to the chosen theme. */
+.ax-modern-shell .ax-mobile-dock {
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--ax-pds-surface) 94%, var(--ax-pds-bg)) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ax-pds-text) 16%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  color: var(--ax-pds-text) !important;
+}
+.ax-modern-shell .ax-mobile-dock__button {
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.ax-modern-shell .ax-mobile-dock__button svg {
+  color: currentColor !important;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.ax-modern-shell .ax-mobile-dock__button[aria-current="page"],
+.ax-modern-shell .ax-mobile-dock__button.active {
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 34%, var(--ax-pds-line)) !important;
+  color: color-mix(in srgb, var(--ax-pds-accent) 72%, var(--ax-pds-text)) !important;
+  background: color-mix(in srgb, var(--ax-pds-accent-soft) 82%, var(--ax-pds-surface)) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 28%, transparent) !important;
+}
+.ax-modern-shell .ax-mobile-dock__button[aria-current="page"] svg,
+.ax-modern-shell .ax-mobile-dock__button.active svg {
+  color: currentColor !important;
+  animation: none !important;
+}
+@media (max-width: 1050px) {
+  .ax-modern-shell .ax-module-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ax-modern-shell .ax-module-directory-card {
+    min-height: 174px;
+  }
+  .ax-modern-shell .ax-mobile-dock {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-auto-flow: column;
+    min-height: 68px;
+    gap: 3px;
+    padding: 5px;
+    border-radius: 8px !important;
+  }
+  .ax-modern-shell .ax-mobile-dock__button {
+    min-height: 54px;
+    padding: 3px 1px;
+    gap: 4px;
+    font-size: 8.5px;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-module-directory-card,
+  .ax-modern-shell .ax-module-directory-card::before,
+  .ax-modern-shell .ax-module-directory-card::after,
+  .ax-modern-shell .ax-module-directory-card__icon,
+  .ax-modern-shell .ax-mobile-dock__button {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ax-modern-shell .ax-module-directory-card:hover {
+    transform: none !important;
+  }
+}
