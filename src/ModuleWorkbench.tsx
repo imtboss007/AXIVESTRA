@@ -400,10 +400,10 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       onOpenSourceCatalogue={()=>onOpenSection?.("Capital Intelligence")}
     />}
     <div className="ax-module-kpis">
-      <div className="ax-module-kpi"><span>OPEN WORKSTREAMS</span><strong>{active}</strong><small><i className="ax-kpi-dot cyan"/> {records.length ? Math.round(active / records.length * 100) : 0}% of saved records</small></div>
-      <div className="ax-module-kpi"><span>RECORDED VALUE / EXPOSURE</span><strong>{currency(totalValue)}</strong><small>Sum of values entered for this module</small></div>
-      <div className="ax-module-kpi"><span>FOLLOW-UP COVERAGE</span><strong>{records.length ? Math.round(followups / records.length * 100) : 0}%</strong><small>{followups} records have a follow-up date</small></div>
-      <div className={"ax-module-kpi " + (missingData ? "attention" : "healthy")}><span>DATA QUALITY QUEUE</span><strong>{missingData}</strong><small>{missingData ? "Records need review" : "No obvious missing fields"}</small></div>
+      <div className="ax-module-kpi"><span>Open workstreams</span><strong>{active}</strong><small>{records.length ? Math.round(active / records.length * 100) : 0}% of saved records</small></div>
+      <div className="ax-module-kpi"><span>Recorded value / exposure</span><strong>{currency(totalValue)}</strong><small>Sum of values entered for this module</small></div>
+      <div className="ax-module-kpi"><span>Follow-up coverage</span><strong>{records.length ? Math.round(followups / records.length * 100) : 0}%</strong><small>{followups} records have a follow-up date</small></div>
+      <div className={"ax-module-kpi " + (missingData ? "attention" : "healthy")}><span>Data quality items</span><strong>{missingData}</strong><small>{missingData ? "Records need review" : "No obvious missing fields"}</small></div>
     </div>
     <div className="ax-module-controlbar">
       <div className="ax-module-view-switch" role="tablist" aria-label="Module view">
@@ -531,7 +531,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       const linkedAssets=relatedPropertyIds.map(id=>allProperties.find(item=>item.id===id)).filter((item): item is ModuleRecord => Boolean(item));
       return <article className="ax-module-record-card ax-module-record-row" key={record.id} data-record-id={record.id}
         >
-        <div className="ax-record-topline"><span className="ax-record-type">{moduleName}</span><span className={"ax-status-chip "+(CLOSED.has(String(record.status).toLowerCase())?"closed":"open")}>{record.status}</span></div>
+        <div className="ax-record-topline"><span className={"ax-status-chip "+(CLOSED.has(String(record.status).toLowerCase())?"closed":"open")}>{record.status}</span></div>
         <h3>{record.title}</h3><p className="ax-record-location">{record.location || "Location / collateral not entered"}</p>
         <strong className="ax-record-value">{currency(numericINR(record.value))}</strong>
         {record.module==="Sharing Property" && <div className="ax-card-ownership-preview"><span>OWNERSHIP</span>{shareAllocationsFor(record).length ? shareAllocationsFor(record).slice(0,3).map(row=><span className="ax-card-ownership-owner" key={row.contactId}>{contactsById.get(row.contactId)?.name || "Unresolved contact"} <b>{row.sharePercent}%</b></span>) : <small>Share split not recorded</small>}</div>}
@@ -559,12 +559,12 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
             {!followUpPeople.length && <small className="ax-followup-contact-empty">No follow-up person linked</small>}
           </div>
         </div>
-        <button type="button" className="ax-record-add-followup" onClick={()=>onAddFollowUp(record,followUpPeople[0]||linked[0])}><Plus size={15}/> Add follow-up</button>
+        
         {expandedRow&&<div className="ax-record-expanded">{fieldsShown.map(field=><p key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(record,field.key))}</strong></p>)}{record.module==="Sharing Property"&&shareAllocationsFor(record).length>0&&<div className="ax-share-allocation-readout"><span>OWNERSHIP ALLOCATION</span>{shareAllocationsFor(record).map(row=><p key={row.contactId}><strong>{contactsById.get(row.contactId)?.name||"Unresolved contact"}</strong><b>{row.sharePercent}%</b></p>)}</div>}{record.notes&&<p><span>Notes / evidence</span><strong>{record.notes}</strong></p>}<div className="ax-linked-people">{linked.length ? linked.map(contact=><span key={contact.id}><Users size={12}/>{contact.name} · {contact.role}</span>) : <span>No named stakeholder linked</span>}</div></div>}
         <div className="ax-record-actions"><button onClick={()=>toggleExpanded(record.id)}><Eye size={14}/>{expandedRow?"Hide details":"Inspect details"}</button><button onClick={()=>onEdit(record)}><Pencil size={14}/>Edit</button><button className="danger" onClick={()=>onDelete(record.id)}><Trash2 size={14}/>Delete</button></div>
-        <div className="ax-record-quick-actions"><button onClick={()=>onSchedule(record,followUpPeople[0]||linked[0])}><CalendarClock size={13}/>Follow-up</button>{linked.length ? linked.map(contact=><button key={contact.id} onClick={()=>onWhatsApp(contact.id,record.id)}><MessageCircle size={13}/>Message {contact.name.split(" ")[0]}</button>) : <button onClick={()=>onWhatsApp(undefined,record.id)}><MessageCircle size={13}/>WhatsApp</button>}<button onClick={()=>toggleExpanded(record.id)}><ArrowUpRight size={13}/> {expandedRow?"Collapse":"Open record"}</button></div>
+        <div className="ax-record-quick-actions"><button onClick={()=>onSchedule(record,followUpPeople[0]||linked[0])}><CalendarClock size={13}/>Add follow-up</button>{linked.length ? linked.map(contact=><button key={contact.id} onClick={()=>onWhatsApp(contact.id,record.id)}><MessageCircle size={13}/>Message {contact.name.split(" ")[0]}</button>) : <button onClick={()=>onWhatsApp(undefined,record.id)}><MessageCircle size={13}/>WhatsApp</button>}</div>
       </article>;
     })}</div>}
-    <div className="ax-module-footer"><span><CheckCircle2 size={14}/> Live module view · {filtered.length} shown of {records.length} saved records</span><AxivestraMagnet className="ax-module-magnet-cta"><button onClick={onAdd}><Plus size={15}/> Add another {moduleName.toLowerCase()} record</button></AxivestraMagnet></div>
+    <div className="ax-module-footer"><span>{filtered.length} of {records.length} records</span><AxivestraMagnet className="ax-module-magnet-cta"><button onClick={onAdd}><Plus size={15}/> Add {moduleName.toLowerCase()} record</button></AxivestraMagnet></div>
   </section>;
 }
