@@ -15,7 +15,7 @@ assert.doesNotMatch(workbench, /<AxivestraMagnet/, "Module CTAs must use normal,
 assert.doesNotMatch(sharing, /<AxivestraMagnet/, "Sharing actions must use normal, predictable pointer behaviour.");
 
 assert.match(ui, /mk\("night-marine","AXIVESTRA House","Signature"/, "The shipped default needs a named product identity.");
-assert.match(ui, /"#f0efe9","#faf9f5","#202923","#77796f","#d9d5ca","#9b7748"/, "Signature palette must use the warm paper and forest colour system.");
+assert.match(ui, /"#f0efe9","#faf9f5","#202923","#62665e","#d9d5ca","#80633d"/, "Signature palette must use the warm paper and forest colour system.");
 assert.match(ui, /motionIntensity:12,motionSpeed:100,vfxQuality:"low"/, "Default motion and VFX must be restrained.");
 assert.match(studio, /motionIntensity:12,motionSpeed:100,vfxQuality:"low"/, "Studio reset must restore production-safe motion defaults.");
 
