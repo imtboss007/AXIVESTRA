@@ -37,3 +37,13 @@ assert.match(css, /grid-template-areas:[\s\S]*?"name value progress actions"/, "
 assert.match(css, /ax-house-drawer-in/, "Record inspection must use the contextual side-panel transition.");
 assert.match(workbench, /className="ax-record-title-open" onClick=\{\(\)=>setInspectedRecord\(record\)\}/, "Record titles must open the contextual inspector.");
 assert.match(css, /AXIVESTRA HOUSE — structural product design/, "The production visual system must include the structural AXIVESTRA House layer.");
+
+
+assert.match(css, /AXIVESTRA HOUSE — directory card identity and fully theme-reactive mobile dock/, "The module directory must retain its branded card treatment.");
+assert.match(css, /\.ax-modern-shell \.ax-module-card-grid\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/s, "The desktop asset directory must return to its responsive module-card grid.");
+assert.match(css, /\.ax-modern-shell \.ax-module-directory-card::before\s*\{[^}]*content: ""/s, "Module cards must restore their etched line geometry.");
+assert.match(css, /ax-house-card-line-draw/, "Module card hover must draw its accent line.");
+assert.match(css, /\.ax-modern-shell \.ax-module-directory-card__icon\s*\{[^}]*display: grid !important/s, "Each Asset Intelligence module must visibly render its icon tile.");
+assert.match(css, /\.ax-modern-shell \.ax-mobile-dock\s*\{[^}]*background: color-mix\(in srgb, var\(--ax-pds-surface\)/s, "The bottom dock background must follow the selected theme surface.");
+assert.match(css, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\) !important/, "The five mobile destinations must fit on one dock row.");
+assert.match(css, /\.ax-modern-shell \.ax-mobile-dock__button\[aria-current="page"\][\s\S]*?var\(--ax-pds-accent-soft\)/, "The selected dock destination must use the theme accent surface.");
