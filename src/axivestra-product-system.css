@@ -491,6 +491,8 @@
 .ax-modern-shell button {
   letter-spacing: 0;
   text-shadow: none !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .ax-modern-shell button:disabled {
   cursor: not-allowed;
@@ -1853,12 +1855,16 @@
   .ax-modern-shell .ax-followup-contact__remove {
     min-height: 44px !important;
   }
-  .ax-modern-shell .ax-record-related-activity button {
+  .ax-modern-shell .ax-record-related-activity button,
+  .ax-modern-shell .ax-sharing-stage-row button,
+  .ax-modern-shell .ax-stage-strip button {
+    min-height: 44px !important;
     padding-inline: 9px;
   }
   .ax-modern-shell .ax-followup-contact__remove {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
   }
   .ax-modern-shell .content {
     padding: 15px 14px calc(98px + env(safe-area-inset-bottom, 0px));
