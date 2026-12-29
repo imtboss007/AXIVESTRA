@@ -276,7 +276,7 @@
 .ax-modern-shell .ax-sidebar-modules > summary {
   display: flex;
   align-items: center;
-  min-height: 42px !important;
+  min-height: 44px !important;
   padding: 8px 10px;
   border: 0;
   border-radius: 6px;
@@ -308,7 +308,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 40px !important;
+  min-height: 44px !important;
   padding: 7px 10px;
   border: 1px solid transparent !important;
   border-radius: 5px !important;
@@ -347,7 +347,7 @@
   justify-content: flex-start;
   gap: 8px;
   width: calc(100% - 18px);
-  min-height: 42px !important;
+  min-height: 44px !important;
   margin: 8px 9px 0;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 20%, transparent) !important;
@@ -1344,7 +1344,7 @@
 .ax-modern-shell .ax-record-related-activity button {
   display: inline-flex;
   align-items: center;
-  min-height: 28px !important;
+  min-height: 36px !important;
   padding: 4px 7px;
   border: 1px solid var(--ax-pds-line) !important;
   border-radius: 4px !important;
@@ -1442,7 +1442,7 @@
   border-top: 1px solid var(--ax-pds-line);
 }
 .ax-modern-shell .ax-record-actions button {
-  min-height: 32px !important;
+  min-height: 36px !important;
   padding: 5px 8px;
   border: 1px solid var(--ax-pds-line) !important;
   border-radius: 5px !important;
@@ -1839,6 +1839,27 @@
   }
 }
 @media (max-width: 720px) {
+  .ax-modern-shell .ax-sidebar-module,
+  .ax-modern-shell .ax-sidebar-modules > summary,
+  .ax-modern-shell .ax-sidebar-add-custom-module,
+  .ax-modern-shell .menu-toggle,
+  .ax-modern-shell .topbar .menu-toggle {
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-record-related-activity button,
+  .ax-modern-shell .ax-record-actions button,
+  .ax-modern-shell .ax-record-quick-actions button,
+  .ax-modern-shell .ax-work-directory__actions button,
+  .ax-modern-shell .ax-followup-contact__remove {
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-record-related-activity button {
+    padding-inline: 9px;
+  }
+  .ax-modern-shell .ax-followup-contact__remove {
+    width: 36px;
+    height: 36px;
+  }
   .ax-modern-shell .content {
     padding: 15px 14px calc(98px + env(safe-area-inset-bottom, 0px));
   }
@@ -1891,7 +1912,7 @@
   }
   .ax-modern-shell .ax-module-view-switch button {
     flex: 0 0 auto;
-    min-height: 38px !important;
+    min-height: 44px !important;
   }
   .ax-modern-shell .ax-module-workbench-tools {
     align-items: flex-start;
@@ -1905,6 +1926,7 @@
   }
   .ax-modern-shell .ax-module-quick-filters button {
     flex: 0 0 auto;
+    min-height: 44px !important;
   }
   .ax-modern-shell .ax-module-result-tools {
     width: 100%;
