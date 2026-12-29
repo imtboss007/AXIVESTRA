@@ -10671,3 +10671,59 @@ h2,h3{color:#e5f2fc}
 .ax-modern-shell .nav-item {
   min-height: 44px;
 }
+
+
+/* The expanding search/drawer affordances are mobile patterns.
+   Desktop keeps a full search field and the established wide navigation. */
+@media(min-width:721px){
+  .ax-modern-shell .topbar .menu-toggle{
+    display:none;
+  }
+  .ax-modern-shell .topbar .search-box{
+    display:flex!important;
+    flex:0 1 220px;
+    width:220px;
+    min-width:160px;
+    height:38px;
+    min-height:38px;
+    padding:7px 10px;
+    gap:8px;
+    overflow:visible;
+  }
+  .ax-modern-shell .topbar .search-box input{
+    display:block;
+    flex:1 1 auto;
+    width:auto;
+    min-width:0;
+    height:24px;
+    padding:0;
+    opacity:1;
+  }
+  .ax-modern-shell .topbar .search-box kbd{display:inline-flex}
+}
+@media(max-width:720px){
+  .ax-modern-shell .topbar .menu-toggle{display:grid}
+  .ax-modern-shell .topbar .search-box{
+    flex:0 0 40px;
+    width:40px;
+    min-width:40px;
+  }
+  .ax-modern-shell .topbar .search-box input{
+    flex:0 0 0;
+    width:0;
+    min-width:0;
+    opacity:0;
+  }
+  .ax-modern-shell .topbar .search-box:focus-within{
+    flex:0 1 min(230px,42vw);
+    width:min(230px,42vw);
+    min-width:150px;
+    gap:8px;
+  }
+  .ax-modern-shell .topbar .search-box:focus-within input{
+    flex:1 1 auto;
+    width:auto;
+    min-width:0;
+    opacity:1;
+  }
+}
