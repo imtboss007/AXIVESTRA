@@ -601,8 +601,19 @@
   color: #9b4b42 !important;
 }
 .ax-modern-shell button:active:not(:disabled) {
-  transform: scale(.985) !important;
+  transform: none !important;
+  filter: brightness(.94);
   transition-duration: 65ms !important;
+}
+.ax-modern-shell button > svg,
+.ax-modern-shell a > svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 .ax-modern-shell button:focus-visible,
 .ax-modern-shell a:focus-visible,
