@@ -1,6 +1,6 @@
 const mk=(id,name,category,description,bg,surface,text,muted,border,accent,accentSoft,sidebar,sidebarText,radius,font)=>Object.freeze({id,name,category,description,tokens:Object.freeze({bg,surface,text,muted,border,accent,accentSoft,sidebar,sidebarText,radius,font})});
 export const UI_THEME_PRESETS=Object.freeze([
-mk("night-marine","AXIVESTRA House","Signature","A private-office visual language: mineral stone, deep ink and restrained antique bronze.","#f0efe9","#faf9f5","#202923","#77796f","#d9d5ca","#9b7748","#eee6d8","#171e1a","#e4e0d6","6px","Manrope"),
+mk("night-marine","AXIVESTRA House","Signature","A private-office visual language: mineral stone, deep ink and restrained antique bronze.","#f0efe9","#faf9f5","#202923","#62665e","#d9d5ca","#80633d","#eee6d8","#171e1a","#e4e0d6","6px","Manrope"),
 mk("minimal-premium","Minimalist premium","Premium","Quiet surfaces and restrained accents.","#f7f7f2","#fff","#202c26","#818a82","#e9ebe4","#173c2c","#e8f0e8","#17382a","#c0d0c3","14px","Manrope"),
 mk("swiss-editorial","Swiss / editorial","Editorial","Typographic hierarchy and paper surfaces.","#f2f0e9","#fffdf7","#171717","#66645f","#d8d4ca","#c43b2f","#f7e7e1","#171717","#f2eee4","3px","Arial"),
 mk("enterprise-saas","Modern enterprise SaaS","Enterprise","Neutral operational surfaces and clear focus states.","#f4f6f9","#fff","#172235","#637086","#dbe1ea","#315e9c","#e7eef9","#17263b","#c8d3e4","10px","DM Sans"),
