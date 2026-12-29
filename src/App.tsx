@@ -3196,7 +3196,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               {workspaceExplorerFilteredModules.map((module,index)=>{
                 const Icon=module.icon;
                 const count=moduleRecordCount(module.name);
-                return <button type="button" key={module.name} className="ax-workspace-browser__card" data-accent={String(module.color||"mint").toLowerCase()} data-testid={"workspace-browser-"+module.name} aria-posinset={index+1} aria-setsize={workspaceExplorerFilteredModules.length} onClick={()=>go(module.name)}>
+                return <button type="button" key={module.name} className="ax-workspace-browser__card" aria-label={module.name + ", " + count + " records. Open workspace"} data-accent={String(module.color||"mint").toLowerCase()} data-testid={"workspace-browser-"+module.name} aria-posinset={index+1} aria-setsize={workspaceExplorerFilteredModules.length} onClick={()=>go(module.name)}>
                   <span className="ax-workspace-browser__card-top"><span className="ax-workspace-browser__icon"><Icon size={21}/></span></span>
                   <span className="ax-workspace-browser__group">{module.group||"Workspace"}</span>
                   <strong>{module.name}</strong>
