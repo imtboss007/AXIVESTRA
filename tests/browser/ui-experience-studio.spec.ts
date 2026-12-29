@@ -569,6 +569,7 @@ test("mobile: bottom quick-navigation bar follows the selected theme",async({pag
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).borderTopColor)).not.toBe(originalBorder);
   const columns=await dock.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(5);
+  await dock.getByRole("button",{name:"Home"}).click();
   const active=dock.locator('button[aria-current="page"]');
   await expect(active).toBeVisible();
   const activeBackground=await active.evaluate(el=>getComputedStyle(el).backgroundColor);
