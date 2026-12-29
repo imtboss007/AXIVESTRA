@@ -10727,3 +10727,15 @@ h2,h3{color:#e5f2fc}
     opacity:1;
   }
 }
+
+
+/* Final, explicit touch-target contract for the sidebar module controls. */
+.ax-modern-shell .ax-sidebar-module {
+  min-height: 44px;
+}
+.ax-modern-shell .ax-sidebar-modules > summary {
+  min-height: 44px;
+}
+.ax-modern-shell .ax-sidebar-add-custom-module {
+  min-height: 44px;
+}
