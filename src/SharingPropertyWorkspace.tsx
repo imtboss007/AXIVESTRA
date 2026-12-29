@@ -5,7 +5,6 @@ import {
   Pencil, Plus, Search, ShieldCheck, Trash2, Users, Wallet
 } from "lucide-react";
 import { formatIndianCompactAmount, parseIndianAmount } from "./lib/indian-amount.mjs";
-import AxivestraMagnet from "./AxivestraMagnet";
 
 type PropertyRecord = {
   id:string; title:string; module:string; location:string; value:string; status:string;
@@ -117,7 +116,7 @@ export default function SharingPropertyWorkspace(props:Props){
         <p>Manage co-ownership, share transfers, gifts, partition, release, family settlement, deeds, mortgages and owner-level records in one dedicated workspace.</p>
         <div className="ax-sharing-hero-tags"><span><Users size={13}/> {uniqueOwners} linked owners / recipients</span><span><FileCheck2 size={13}/> {records.length} property records</span><span><ShieldCheck size={13}/> Allocation checks</span></div>
       </div>
-      <AxivestraMagnet className="ax-sharing-hero-action"><button type="button" className="ax-sharing-primary" onClick={props.onAdd}><Plus size={16}/> Add shared property</button></AxivestraMagnet>
+      <button type="button" className="ax-sharing-primary" onClick={props.onAdd}><Plus size={16}/> Add shared property</button>
     </header>
 
     <div className="ax-sharing-kpis">
