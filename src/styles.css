@@ -10739,3 +10739,39 @@ h2,h3{color:#e5f2fc}
 .ax-modern-shell .ax-sidebar-add-custom-module {
   min-height: 44px;
 }
+
+
+/* Final anti-template pass: no fake status, counters or repeated arrow chrome. */
+.ax-modern-shell .online-dot,
+.ax-modern-shell .ax-module-directory-card__index,
+.ax-modern-shell .ax-workspace-browser__card-top>small{
+  display:none!important;
+}
+.ax-modern-shell .ax-module-directory-card__open svg,
+.ax-modern-shell .ax-workspace-browser__card-foot svg,
+.ax-modern-shell .ax-recent-workspaces__list button svg:last-child,
+.ax-modern-shell .ax-dashboard-shortcuts button>svg:last-child,
+.ax-modern-shell .ax-property-range-result>svg:last-child{
+  display:none!important;
+}
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__light,
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__grain,
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__border,
+.ax-modern-shell .ax-dashboard-summary-effect .spotlight-card__edge{
+  display:none!important;
+}
+.ax-modern-shell .ax-overview-advanced>summary>svg,
+.ax-modern-shell .ax-intelligence-advanced-tools>summary>svg{
+  flex:0 0 auto;
+  color:#91aaae;
+  transition:transform .2s ease,color .2s ease;
+}
+.ax-modern-shell .ax-overview-advanced[open]>summary>svg,
+.ax-modern-shell .ax-intelligence-advanced-tools[open]>summary>svg{
+  color:#a8c8b8;
+  transform:rotate(180deg);
+}
+.ax-modern-shell .ax-overview-advanced>summary:hover>svg,
+.ax-modern-shell .ax-intelligence-advanced-tools>summary:hover>svg{
+  color:#d4e8e0;
+}
