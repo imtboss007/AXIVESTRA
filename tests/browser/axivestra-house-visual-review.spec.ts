@@ -35,7 +35,7 @@ test("AXIVESTRA House: capture the desktop and mobile product surfaces and verif
   const moduleGrid = page.locator(".ax-module-card-grid");
   await expect(moduleGrid).toBeVisible();
   const moduleCards = moduleGrid.locator(".ax-module-directory-card");
-  await expect(moduleCards).toHaveCount(await moduleCards.count());
+  expect(await moduleCards.count()).toBeGreaterThan(0);
   expect(await moduleGrid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(mobile ? 1 : 3);
   const firstModuleCard = moduleCards.first();
   await expect(firstModuleCard.locator(".ax-module-directory-card__icon svg")).toBeVisible();
