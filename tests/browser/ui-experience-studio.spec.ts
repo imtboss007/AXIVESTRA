@@ -551,3 +551,26 @@ test("mobile: UX toolkit principles, practical patterns and preloaders are inter
   const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+
+test("mobile: bottom quick-navigation bar follows the selected theme",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile dock theme contract.");
+  await page.setViewportSize({width:390,height:844});
+  await openStudio(page);
+  const dock=page.locator(".ax-mobile-dock");
+  await expect(dock).toBeVisible();
+  await expect(dock.locator("button")).toHaveCount(5);
+  const originalBackground=await dock.evaluate(el=>getComputedStyle(el).backgroundColor);
+  const originalBorder=await dock.evaluate(el=>getComputedStyle(el).borderTopColor);
+  await page.getByRole("button",{name:/Explore all 26 styles/}).click();
+  await page.getByRole("button",{name:/Cyberpunk/}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
+  await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(originalBackground);
+  await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).borderTopColor)).not.toBe(originalBorder);
+  const columns=await dock.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(columns).toBe(5);
+  const active=dock.locator('button[aria-current="page"]');
+  await expect(active).toBeVisible();
+  const activeBackground=await active.evaluate(el=>getComputedStyle(el).backgroundColor);
+  expect(activeBackground).not.toBe("rgba(0, 0, 0, 0)");
+});
