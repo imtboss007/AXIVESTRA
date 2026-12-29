@@ -1230,14 +1230,46 @@
   background: color-mix(in srgb, var(--ax-pds-line) 60%, var(--ax-pds-surface)) !important;
   font-size: 9px;
 }
-.ax-modern-shell .ax-stage-dot,
-.ax-modern-shell .ax-stage-2,
-.ax-modern-shell .ax-stage-3,
-.ax-modern-shell .ax-stage-4,
-.ax-modern-shell .ax-stage-5,
-.ax-modern-shell .ax-stage-6 {
-  background: var(--ax-pds-accent) !important;
+.ax-modern-shell .ax-stage-dot {
   box-shadow: none !important;
+}
+.ax-modern-shell .ax-stage-1 { background: #8b9690 !important; }
+.ax-modern-shell .ax-stage-2 { background: #7188a1 !important; }
+.ax-modern-shell .ax-stage-3 { background: #8c80a7 !important; }
+.ax-modern-shell .ax-stage-4 { background: #5f9275 !important; }
+.ax-modern-shell .ax-stage-5 { background: #ae8952 !important; }
+.ax-modern-shell .ax-stage-6 { background: #a96b65 !important; }
+.ax-modern-shell .ax-status-chip.open {
+  color: #356b50 !important;
+  border-color: #d2e2d5 !important;
+  background: #eff6f0 !important;
+}
+.ax-modern-shell .ax-status-chip.closed {
+  color: #68756d !important;
+  border-color: var(--ax-pds-line) !important;
+  background: var(--ax-pds-bg) !important;
+}
+.ax-modern-shell .ax-module-kpi.attention > strong {
+  color: #986f32 !important;
+}
+.ax-modern-shell .ax-module-kpi.healthy > strong {
+  color: #356b50 !important;
+}
+.ax-modern-shell .ax-sharing-state.complete,
+.ax-modern-shell .ax-share-register-state.complete {
+  color: #356b50 !important;
+  background: #eff6f0 !important;
+  border-color: #d2e2d5 !important;
+}
+.ax-modern-shell .ax-sharing-state.needs-review,
+.ax-modern-shell .ax-share-register-state.incomplete {
+  color: #91672b !important;
+  background: #faf3e6 !important;
+  border-color: #ead9b7 !important;
+}
+.ax-modern-shell .danger,
+.ax-modern-shell button.danger {
+  color: #a24d46 !important;
 }
 
 /* Record cards use content hierarchy, not decorative activity containers. */
