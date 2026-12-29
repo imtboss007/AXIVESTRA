@@ -32,6 +32,15 @@ test("AXIVESTRA House: capture the desktop and mobile product surfaces and verif
   }, sampleRecord);
   await page.goto("/");
   await expect(page.locator(".app-shell.ax-modern-shell")).toBeVisible();
+  const moduleGrid = page.locator(".ax-module-card-grid");
+  await expect(moduleGrid).toBeVisible();
+  const moduleCards = moduleGrid.locator(".ax-module-directory-card");
+  await expect(moduleCards).toHaveCount(await moduleCards.count());
+  expect(await moduleGrid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(mobile ? 1 : 3);
+  const firstModuleCard = moduleCards.first();
+  await expect(firstModuleCard.locator(".ax-module-directory-card__icon svg")).toBeVisible();
+  await firstModuleCard.hover();
+  await expect.poll(() => firstModuleCard.evaluate(el => getComputedStyle(el, "::after").animationName)).toBe("ax-house-card-line-draw");
   await page.screenshot({ path: testInfo.outputPath("axivestra-house-home.png"), fullPage: true });
 
   if (mobile) {
