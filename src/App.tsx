@@ -52,10 +52,9 @@ import {
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
-import AxivestraSpotlight from "./AxivestraSpotlight";
-import AxivestraGlare from "./AxivestraGlare";
 import SharingCenter from "./SharingCenter";
 import { loadUIExperienceSettings, normalizeUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
+import "./axivestra-product-system.css";
 
 function jumpToSettingsSection(event: MouseEvent<HTMLAnchorElement>) {
   const href = event.currentTarget.getAttribute("href") || "";
@@ -3134,9 +3133,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
         </header>
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE" : active === "Workspace Explorer" ? "WORKSPACE BROWSER" : active === "Intelligence Hub" ? "INSIGHTS & REPORTS" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Workspace Explorer" ? "Your workspaces, one clear view." : active === "Intelligence Hub" ? "Find answers across your records." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A focused starting point for every asset, deal, loan, investor and legal matter." : active === "Workspace Explorer" ? "Search, filter and open a workspace. No orbit controls or hidden interactions." : active === "Intelligence Hub" ? "Search saved records first. Open advanced filters only when you need them." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
-            <AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare">
+            
             <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? openPropertyForm() : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" || active === "Work Assignment Directory" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "New record" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Work Assignment Directory" ? "New assignment" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button>
-            </AxivestraGlare></div>
+            </div>
           {["Overview","Workspace Explorer","Intelligence Hub"].includes(String(active)) && <nav className="ax-asset-intelligence-tabs" aria-label="Asset Intelligence views" role="tablist">
             <button type="button" role="tab" aria-selected={active==="Overview"} className={active==="Overview"?"active":""} onClick={()=>go("Overview")}><LayoutDashboard size={15}/> Overview</button>
             <button type="button" role="tab" aria-selected={active==="Workspace Explorer"} className={active==="Workspace Explorer"?"active":""} onClick={()=>go("Workspace Explorer")}><Orbit size={15}/> Workspaces</button>
@@ -3243,7 +3242,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
 
           {active === "Overview" && !rangeSearch && <>
-            <AxivestraSpotlight enabled={!experienceSettings.reducedMotion} className="ax-dashboard-summary-effect">
+            
               <section className="ax-dashboard-summary" aria-label="Portfolio summary">
                 <div className="ax-dashboard-summary__main">
                   <span className="section-kicker">PORTFOLIO VALUE / EXPOSURE</span>
@@ -3255,7 +3254,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                   <span><b>As of</b>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
                 </div>
               </section>
-            </AxivestraSpotlight>
+            
             {recentWorkspaceNames.length > 0 && <section className="ax-recent-workspaces" aria-labelledby="ax-recent-workspaces-title">
               <div className="ax-recent-workspaces__heading"><div><span className="section-kicker">CONTINUE WORKING</span><h2 id="ax-recent-workspaces-title">Recently viewed</h2></div><small>Recent workspaces on this device</small></div>
               <nav className="ax-recent-workspaces__list" aria-label="Recently viewed workspaces">
@@ -3626,7 +3625,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <span className="institutional-label"><span className="live-dot"/> AXIVESTRA SHIFT · DAILY OPERATIONS</span>
                 <h2>Start with what needs attention today.</h2>
                 <p>A live handover view of overdue work, today’s tasks, pending contacts and next actions. All items are linked to your existing records.</p>
-                <div className="banner-actions"><AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare"><button className="hero-button" onClick={()=>openTaskForm()}><Plus size={15}/> Add shift action</button></AxivestraGlare><button className="banner-ghost" onClick={()=>go("Schedule & Tasks")}>Open full schedule <ArrowUpRight size={14}/></button></div>
+                <div className="banner-actions"><button className="hero-button" onClick={()=>openTaskForm()}><Plus size={15}/> Add shift action</button><button className="banner-ghost" onClick={()=>go("Schedule & Tasks")}>Open full schedule <ArrowUpRight size={14}/></button></div>
               </div>
               <div className="banner-aside">
                 <span>SHIFT DATE</span>
