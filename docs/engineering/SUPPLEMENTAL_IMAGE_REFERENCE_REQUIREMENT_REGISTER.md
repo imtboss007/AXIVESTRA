@@ -5,7 +5,7 @@
 **Repository:** https://github.com/imtboss007/AXIVESTRA  
 **Branch at authoring:** feat/axivestra-followup-anywhere  
 **Baseline reviewed:** `51dc631590e236fa57d9538910d4f4ab0fae4525`  
-**Supplemental implementation head:** record the exact Git commit that adds this file in the parent V11 register.  
+**Initial register creation commit:** `73130ef0837fc54750df817d9a9623253d0c405d`. **Latest licence-table corrections before this continuation:** `c2f49b29673d76ac00c87e9a0e669515f1ba74cb`. The current card-flow implementation is tracked separately in `src/axivestra-product-system.css` and the visual regression tests.  
 **Raw catalogue size:** 124 item entries across nine collections. Duplicated anti-slop observations remain separately indexed for traceability; implementation work is deduplicated.  
 **Dependency policy:** no library is added solely because it appears in a reference image. Existing project code and browser-native capabilities are preferred where they already meet the need.
 
