@@ -31,7 +31,7 @@ assert.match(coreCss, /\.ax-module-directory-card::after\s*\{[^}]*transform:scal
 assert.match(coreCss, /transition:transform 250ms cubic-bezier/, "Card linework must have a measured transition.");
 assert.match(coreCss, /--ax-pds-accent:var\(--ax-ui-accent,#1e7185\)/, "Accent colours must follow the active theme.");
 assert.match(coreCss, /\.ax-mobile-dock\s*\{[^}]*background:color-mix\(in srgb,var\(--ax-pds-surface\)/s, "The bottom dock must follow the active theme.");
-assert.match(coreCss, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/, "The mobile dock must allocate five destinations.");
+assert.match(coreCss, /grid-template-columns:\\s*repeat\\(5,\\s*minmax\\(0,\\s*1fr\\)\\)\\s*!important/, "The mobile dock must allocate five destinations.");
 assert.match(coreCss, /var\(--ax-pds-accent-soft\)/, "Selected dock states must use the theme's accent surface.");
 assert.match(coreCss, /scale\(\.95\)/, "Popovers must start at 95% scale.");
 assert.match(coreCss, /prefers-reduced-motion:reduce/, "Reduced motion must be respected.");
