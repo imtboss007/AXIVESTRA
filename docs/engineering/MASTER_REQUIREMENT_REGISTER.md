@@ -1,10 +1,10 @@
 # AXIVESTRA — Universal Master Prompt V11 Requirement Register
 
-**Audit date:** 25 December 2026  
+**Audit date:** 30 December 2026  
 **Repository:** `https://github.com/imtboss007/AXIVESTRA`  
 **Working branch:** `feat/axivestra-followup-anywhere` (current Follow-up Anywhere execution)  
 **Pull request:** [#143](https://github.com/imtboss007/AXIVESTRA/pull/143) — open, draft, stacked on `feat/axivestra-final1-next-capture`.  
-**Last application head reviewed before this register commit:** `1b1ffc6c385b2f2b95cd0b1afcaa1fc4d6cc5e12`. The register commit itself requires fresh exact-head CI.  
+**Last application head reviewed before this register commit:** `1b1ffc6c385b2f2b95cd0b1afcaa1fc4d6cc5e12`. The current follow-up and supplemental visual fixes are reviewed through `a97bf72566225409e348730f6cd8b23579f05463`; the supplemental register commit itself requires fresh exact-head CI.  
 **Production boundary:** `main` is not changed by this register; no merge, release, deployment or production migration is authorised.
 
 ## 1. How to read this register
@@ -251,3 +251,31 @@ The user's current instruction narrows implementation to the AXIVESTRA Follow-up
 **Implementation boundary:** no unrelated source catalogue, AI agent framework, visual effects engine, SaaS directory, commercial service or new backend has been added for this release.
 
 **Validation status:** source changes are committed to the feature branch. The latest exact-head CI run must pass before APK delivery. Physical Android device acceptance is required to verify widget placement, notification delivery, reboot/time-change restoration and share-intent handling. Do not call the feature fully validated until both are recorded.
+
+
+
+## 10. Scope update — nine supplemental image-reference collections (30 December 2026)
+
+The user has explicitly added nine image collections to the Universal Master Prompt V11 continuation. These requirements are **additive** and must remain in force alongside all 72 original sections. They do not replace the V11 register and do not require installing every named technique or tool.
+
+Canonical item-level crosswalk: [`SUPPLEMENTAL_IMAGE_REFERENCE_REQUIREMENT_REGISTER.md`](./SUPPLEMENTAL_IMAGE_REFERENCE_REQUIREMENT_REGISTER.md).
+
+| Supplemental group | Requirement count | Assessment result |
+|---|---:|---|
+| Image 1 — 20 signs a design is AI slop | 20 | PARTIALLY IMPLEMENTED — preserve all warning signs as contextual design checks. |
+| Image 2 — 10 design tips for better UI/UX | 10 | PARTIALLY IMPLEMENTED — stagger, 250 ms popover entry, shorter exit token, 0.95 popover start and restrained everyday motion exist in bounded form; several principles remain lab-only or need route-level proof. |
+| Image 3 — performance problems and solutions | 10 | PARTIALLY IMPLEMENTED — local/bulk writes, 250-row cloud batches, SPA navigation and Cloudflare compression capability exist; deployed headers and bottleneck traces remain acceptance tasks. |
+| Image 4 — Apple-style micro-details | 10 | PARTIALLY IMPLEMENTED — segmented controls, field nudge and a translucent dock exist; other labels remain informal references or are not suitable for core operations. |
+| Image 5 — AI/ML knowledge list | 19 | ASSESSED — “BIX sampling” is unverified as a standard LLM sampler; Lasagne is a real but legacy Theano neural-network library. This is a glossary/research list, not a feature installation list. |
+| Image 6 — 10 high-craft transitions | 10 | PARTIALLY IMPLEMENTED — existing navigation/motion lab demonstrations are separate from production; destructive and decorative transitions are deferred unless the workflow needs them. |
+| Image 7 — 20 signs AI built your website | 20 | PARTIALLY IMPLEMENTED — overlaps with Image 1 are retained as separate traceability entries; no duplicate implementation work is created. |
+| Image 8 — $500 vs $20,000 craft patterns | 5 | PARTIALLY IMPLEMENTED — navigation lab, accent edge, grouped dashboard and persistent mobile actions exist in bounded forms; stacking panels remain unproven. |
+| Image 9 — 20 website tools | 20 | ASSESSED — source identities/licences and product fit are cross-referenced; no bulk dependency installation is authorised. |
+
+**Coverage:** 9/9 groups indexed; 124/124 raw item entries retained. Duplicated anti-slop entries remain traceable by their source IDs. Item-level status and evidence are in the linked supplement.
+
+**Scope correction:** the earlier Follow-up Anywhere release scope did not add unrelated source libraries or creative engines. This user follow-up now explicitly requires the nine image collections to be assessed for AXIVESTRA. That expands the audit/selection scope, but it does not authorise indiscriminate adoption. Only selected, product-relevant changes are implemented.
+
+**Current code changes from this continuation:** mobile module cards now group domain/title/description into a dedicated body stack with a separate full-width footer; the mobile preset test scrolls the selected theme out from under the fixed dock and uses a normal touch action. These code changes are committed, but they are not declared tested and passed until fresh exact-head GitHub Actions completes successfully.
+
+**Dependency decision:** no new animation, 3D, shader, smooth-scroll or commercial design-editor dependency was added from Image 9. Existing AXIVESTRA CSS/SVG/Canvas motion and theme systems remain the implementation baseline; alternatives are listed with licence/compatibility caveats in the supplemental register.
