@@ -56,7 +56,7 @@ test("mobile: primary and module navigation expose landmarks, active route and 4
 test("desktop: Asset Intelligence directory is compact, searchable and domain-filtered", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "Desktop Asset Intelligence directory acceptance.");
   await openWorkspace(page, false);
-  const directory = page.getByRole("region", { name: "Find the right workspace." });
+  const directory = page.getByRole("region", { name: "Workspaces" });
   await expect(directory).toBeVisible();
   await expect(directory.getByTestId("dashboard-module-Property Sale")).toBeVisible();
   await expect(directory.locator(".ax-module-directory-card")).toHaveCount(6);
@@ -83,7 +83,7 @@ test("mobile: Asset Intelligence shows a short card set and touch-friendly domai
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Understand assets, capital and exposure/i })).toBeVisible();
-  const directory = page.getByRole("region", { name: "Find the right workspace." });
+  const directory = page.getByRole("region", { name: "Workspaces" });
   await expect(directory.locator(".ax-module-directory-card")).toHaveCount(6);
   await expect(directory.getByTestId("module-category-Real Assets")).toBeVisible();
   await directory.getByTestId("module-category-Real Assets").tap();
