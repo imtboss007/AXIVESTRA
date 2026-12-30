@@ -3622,7 +3622,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           {active === "AXIVESTRA Shift" && <section className="ax-shift-page">
             <div className="institutional-banner ax-shift-banner">
               <div className="institutional-copy">
-                <span className="institutional-label"><span className="live-dot"/> AXIVESTRA SHIFT · DAILY OPERATIONS</span>
+                <span className="institutional-label">AXIVESTRA SHIFT · DAILY OPERATIONS</span>
                 <h2>Start with what needs attention today.</h2>
                 <p>A live handover view of overdue work, today’s tasks, pending contacts and next actions. All items are linked to your existing records.</p>
                 <div className="banner-actions"><button className="hero-button" onClick={()=>openTaskForm()}><Plus size={15}/> Add shift action</button><button className="banner-ghost" onClick={()=>go("Schedule & Tasks")}>Open full schedule <ArrowUpRight size={14}/></button></div>
