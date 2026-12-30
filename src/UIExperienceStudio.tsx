@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
-import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Sparkles,Waves} from "lucide-react";
+import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Waves} from "lucide-react";
 import {UI_THEME_PRESETS,type UIExperienceSettings} from "./lib/ui-experience.mjs";
 import UXPrinciplesLab from "./UXPrinciplesLab";
 import UXToolkitLab from "./UXToolkitLab";
@@ -163,7 +163,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <button type="button" className={tab==="presets"?"active":""} aria-pressed={tab==="presets"} onClick={()=>setTab("presets")}><Palette size={15}/> Presets</button>
    <button type="button" className={tab==="motion"?"active":""} aria-pressed={tab==="motion"} onClick={()=>setTab("motion")}><Activity size={15}/> Motion</button>
    <button type="button" className={tab==="principles"?"active":""} aria-pressed={tab==="principles"} onClick={()=>setTab("principles")}><Activity size={15}/> 19 Principles</button>
-    <button type="button" className={tab==="ux-toolkit"?"active":""} aria-pressed={tab==="ux-toolkit"} onClick={()=>setTab("ux-toolkit")}><Sparkles size={15}/> UX toolkit</button>
+    <button type="button" className={tab==="ux-toolkit"?"active":""} aria-pressed={tab==="ux-toolkit"} onClick={()=>setTab("ux-toolkit")}><Activity size={15}/> UX toolkit</button>
    <button type="button" className={tab==="vfx"?"active":""} aria-pressed={tab==="vfx"} onClick={()=>setTab("vfx")}><Aperture size={15}/> VFX</button>
    <button type="button" className={tab==="techniques"?"active":""} aria-pressed={tab==="techniques"} onClick={()=>setTab("techniques")}><Layers3 size={15}/> Reference Register</button>
    <button type="button" className={tab==="concepts"?"active":""} aria-pressed={tab==="concepts"} onClick={()=>setTab("concepts")}><Aperture size={15}/> Visual concepts</button>
@@ -172,7 +172,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
   </nav>
   {tab==="presets"&&<div className="ax-studio-layout">
    <section className="ax-studio-controls">
-    <div className="ax-studio-title"><div><strong>Signature visual direction</strong><small>AXIVESTRA House is the production direction: editorial hierarchy, ink navigation and restrained bronze. Experimental presets remain optional.</small></div><span>{UI_THEME_PRESETS.length} styles</span></div>
+    <div className="ax-studio-title"><div><strong>Signature visual direction</strong><small>AXIVESTRA Core is the production direction: clear hierarchy, graphite navigation and a controlled petrol accent. Experimental presets remain optional.</small></div><span>{UI_THEME_PRESETS.length} styles</span></div>
     <div className="ax-theme-grid">{displayedThemes.map(t=><button type="button" key={t.id} className={"ax-theme-choice "+(settings.themeId===t.id?"selected":"")} aria-pressed={settings.themeId===t.id} onClick={()=>update({themeId:t.id})}>
      <span className="ax-theme-swatches" style={{background:t.tokens.bg}}><i style={{background:t.tokens.sidebar}}/><i style={{background:t.tokens.accent}}/><i style={{background:t.tokens.surface}}/><i style={{background:t.id==="night-marine"?"#b99a68":t.tokens.text}}/></span>
      <strong>{t.name}</strong><small>{t.category}</small>{settings.themeId===t.id&&<Check size={14}/>}
@@ -290,7 +290,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <article><Palette/><strong>Design token engine</strong><p>26 local theme presets and global CSS semantic tokens.</p><b>Implemented</b></article>
    <article><Activity/><strong>Motion preferences</strong><p>Intensity, speed, configurable preview duration, easing, direction and trigger.</p><b>Implemented</b></article>
    <article><Waves/><strong>Canvas2D particles</strong><p>Quality tiers, resize cleanup and reduced-motion pause.</p><b>Implemented</b></article>
-   <article><Sparkles/><strong>Device quality tiers</strong><p>Manual profile selection; automatic GPU benchmarking is not enabled.</p><b className="partial">Manual profile</b></article>
+   <article><Activity/><strong>Device quality tiers</strong><p>Manual profile selection; automatic GPU benchmarking is not enabled.</p><b className="partial">Manual profile</b></article>
    <article><Layers3/><strong>WebGL / WebGPU / 3D</strong><p>No new renderer was added; model viewer and shader pipeline require a separate validated slice.</p><b className="planned">Not implemented</b></article>
    <article><Aperture/><strong>Audio / WebXR / cinematic VFX</strong><p>No microphone capture, WebXR session or heavy post-processing is activated.</p><b className="planned">Not implemented</b></article>
   </div>}
