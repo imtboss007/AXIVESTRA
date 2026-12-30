@@ -3522,6 +3522,13 @@
   justify-content: center;
   gap: 4px;
 }
+/* Earlier workspace-card styles absolutely positioned the domain label.
+   Reset it inside the new body stack so it participates in normal flow. */
+.ax-modern-shell .ax-module-directory-card__body > .ax-module-directory-card__domain {
+  position: static !important;
+  inset: auto !important;
+  display: block !important;
+}
 .ax-modern-shell .ax-module-directory-card__domain,
 .ax-modern-shell .ax-module-directory-card__title,
 .ax-modern-shell .ax-module-directory-card__description {
