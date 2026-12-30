@@ -53,16 +53,20 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
         const r = node.getBoundingClientRect();
         return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
       };
+      const domain = el.querySelector(".ax-module-directory-card__domain");
+      if (!domain) throw new Error("Missing card child: domain");
       return {
         icon: box(".ax-module-directory-card__icon"),
         body: box(".ax-module-directory-card__body"),
         domain: box(".ax-module-directory-card__domain"),
+        domainPosition: getComputedStyle(domain).position,
         title: box(".ax-module-directory-card__title"),
         description: box(".ax-module-directory-card__description"),
         footer: box(".ax-module-directory-card__footer")
       };
     });
     expect(layout.body.x).toBeGreaterThan(layout.icon.right);
+    expect(layout.domainPosition).toBe("static");
     expect(layout.domain.y).toBeGreaterThanOrEqual(layout.body.y);
     expect(layout.title.y).toBeGreaterThanOrEqual(layout.domain.bottom);
     expect(layout.description.y).toBeGreaterThanOrEqual(layout.title.bottom);
