@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {UI_THEME_PRESETS,DEFAULT_UI_EXPERIENCE_SETTINGS,normalizeUIExperienceSettings,loadUIExperienceSettings,applyUIExperienceSettings} from "../src/lib/ui-experience.mjs";
 assert.equal(UI_THEME_PRESETS.length,26);assert.equal(new Set(UI_THEME_PRESETS.map(x=>x.id)).size,26);
 assert.equal(UI_THEME_PRESETS.find(x=>x.id==="night-marine").name,"AXIVESTRA Core");
-assert.equal(UI_THEME_PRESETS.find(x=>x.id==="night-marine").tokens.accent,"#80633d");
+assert.equal(UI_THEME_PRESETS.find(x=>x.id==="night-marine").tokens.accent,"#1e7185");
 assert.equal(DEFAULT_UI_EXPERIENCE_SETTINGS.themeId,"night-marine");
 assert.equal(DEFAULT_UI_EXPERIENCE_SETTINGS.motionIntensity,12);
 assert.equal(DEFAULT_UI_EXPERIENCE_SETTINGS.vfxQuality,"low");
