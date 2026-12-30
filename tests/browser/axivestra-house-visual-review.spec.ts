@@ -39,7 +39,34 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
   expect(await moduleGrid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length)).toBe(mobile ? 1 : 2);
   const firstModuleCard = moduleCards.first();
   await expect(firstModuleCard.locator(".ax-module-directory-card__icon svg")).toBeVisible();
-  if (!mobile) {
+  const cornerDecoration = await firstModuleCard.evaluate(el => {
+    const style = getComputedStyle(el, "::before");
+    return { borderRadius: style.borderRadius, boxShadow: style.boxShadow };
+  });
+  expect(cornerDecoration.borderRadius).toBe("0px");
+  expect(cornerDecoration.boxShadow).toBe("none");
+  if (mobile) {
+    const layout = await firstModuleCard.evaluate(el => {
+      const box = (selector: string) => {
+        const node = el.querySelector(selector);
+        if (!node) throw new Error(`Missing card child: ${selector}`);
+        const r = node.getBoundingClientRect();
+        return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+      };
+      return {
+        icon: box(".ax-module-directory-card__icon"),
+        domain: box(".ax-module-directory-card__domain"),
+        title: box(".ax-module-directory-card__title"),
+        description: box(".ax-module-directory-card__description"),
+        footer: box(".ax-module-directory-card__footer")
+      };
+    });
+    expect(layout.domain.x).toBeGreaterThan(layout.icon.right);
+    expect(layout.title.y).toBeGreaterThanOrEqual(layout.domain.bottom);
+    expect(layout.description.y).toBeGreaterThanOrEqual(layout.title.bottom);
+    expect(layout.footer.y).toBeGreaterThanOrEqual(layout.description.bottom);
+    expect(layout.footer.width).toBeGreaterThan(layout.title.width);
+  } else {
     const lineBefore=await firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform);
     await firstModuleCard.hover();
     await expect.poll(()=>firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform)).not.toBe(lineBefore);
