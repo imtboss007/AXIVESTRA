@@ -55,17 +55,19 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
       };
       return {
         icon: box(".ax-module-directory-card__icon"),
+        body: box(".ax-module-directory-card__body"),
         domain: box(".ax-module-directory-card__domain"),
         title: box(".ax-module-directory-card__title"),
         description: box(".ax-module-directory-card__description"),
         footer: box(".ax-module-directory-card__footer")
       };
     });
-    expect(layout.domain.x).toBeGreaterThan(layout.icon.right);
+    expect(layout.body.x).toBeGreaterThan(layout.icon.right);
+    expect(layout.domain.y).toBeGreaterThanOrEqual(layout.body.y);
     expect(layout.title.y).toBeGreaterThanOrEqual(layout.domain.bottom);
     expect(layout.description.y).toBeGreaterThanOrEqual(layout.title.bottom);
-    expect(layout.footer.y).toBeGreaterThanOrEqual(layout.description.bottom);
-    expect(layout.footer.width).toBeGreaterThan(layout.title.width);
+    expect(layout.footer.y).toBeGreaterThanOrEqual(layout.body.bottom);
+    expect(layout.footer.width).toBeGreaterThan(layout.body.width);
   } else {
     const lineBefore=await firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform);
     await firstModuleCard.hover();
