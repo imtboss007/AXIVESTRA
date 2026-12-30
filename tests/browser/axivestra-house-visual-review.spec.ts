@@ -91,16 +91,45 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
   const title = page.getByRole("button", { name: "Bengaluru commercial asset", exact: true });
   await expect(title).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("axivestra-house-property-register.png"), fullPage: true });
+  if (mobile) {
+    const showIntelligence = page.getByRole("button", { name: "View intelligence details" });
+    await expect(showIntelligence).toBeVisible();
+    await expect(page.getByPlaceholder("India / Global / Singapore")).toHaveCount(0);
+    await showIntelligence.click();
+    await expect(page.getByPlaceholder("India / Global / Singapore")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide intelligence details" })).toBeVisible();
+    await page.getByRole("button", { name: "Hide intelligence details" }).click();
+  }
   await title.click();
 
   const drawer = page.getByRole("dialog", { name: "Record details: Bengaluru commercial asset" });
   await expect(drawer).toBeVisible();
   await expect(drawer).toContainText("Bengaluru, Karnataka");
+  const dialogHeader = drawer.locator(".ax-hub-record-modal__head");
+  const dialogTitle = drawer.locator("#ax-module-detail-title");
+  const closeButton = drawer.getByRole("button", { name: "Close record details" });
+  await expect(dialogHeader).toBeInViewport();
+  await expect(dialogTitle).toBeInViewport();
+  await expect(closeButton).toBeInViewport();
+  await expect(dialogTitle).toBeFocused();
   const bounds = await drawer.boundingBox();
   expect(bounds).not.toBeNull();
   if (bounds) {
     expect(bounds.x).toBeGreaterThanOrEqual(mobile ? 0 : 700);
-    expect(bounds.width).toBeGreaterThan(mobile ? 360 : 600);
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.y).toBeLessThanOrEqual(1);
+    expect(bounds.width).toBeGreaterThan(mobile ? 380 : 600);
+    expect(bounds.height).toBeGreaterThan(mobile ? 820 : 980);
   }
+  const scrollTop = await drawer.evaluate(element => element.scrollTop);
+  expect(scrollTop).toBe(0);
+  const editButton = drawer.getByRole("button", { name: "Edit record" });
+  await editButton.scrollIntoViewIfNeeded();
+  await expect(editButton).toBeInViewport();
+  await drawer.evaluate(element => { element.scrollTop = 0; });
+  await expect(dialogHeader).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath("axivestra-house-record-drawer.png"), fullPage: false });
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(title).toBeFocused();
 });
