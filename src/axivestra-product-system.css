@@ -3484,8 +3484,8 @@
 }
 
 
-/* AXIVESTRA Core: remove inherited legacy card-orbit decoration.
-   Keep the deliberate top-right corner and the animated lower accent line. */
+/* AXIVESTRA Core — intentional module-card structure.
+   No inherited circular ornament; one crisp corner frame and one animated accent. */
 .ax-modern-shell .ax-module-directory-card::before {
   border: 0 !important;
   border-top: 1px solid color-mix(in srgb, var(--module-accent) 48%, transparent) !important;
@@ -3499,47 +3499,96 @@
   transform: scaleX(1);
 }
 
-/* Phone cards get their own composition instead of retaining the desktop
-   three-column grid. The identity reads top-to-bottom; actions span the card. */
+/* The icon, content stack and action footer are separate grid regions.
+   Domain, title and description are a real vertical stack, not competing cells. */
+.ax-modern-shell .ax-module-directory-card {
+  grid-template-columns: 44px minmax(0, 1fr) minmax(90px, 130px) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: "icon body footer" !important;
+  align-items: center;
+  column-gap: 13px;
+}
+.ax-modern-shell .ax-module-directory-card__icon {
+  grid-area: icon !important;
+  align-self: center;
+}
+.ax-modern-shell .ax-module-directory-card__body {
+  grid-area: body !important;
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+}
+.ax-modern-shell .ax-module-directory-card__domain,
+.ax-modern-shell .ax-module-directory-card__title,
+.ax-modern-shell .ax-module-directory-card__description {
+  grid-area: auto !important;
+  align-self: auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.ax-modern-shell .ax-module-directory-card__domain {
+  font-size: 10px !important;
+  line-height: 1.25;
+}
+.ax-modern-shell .ax-module-directory-card__title {
+  font-size: 14px !important;
+  line-height: 1.25 !important;
+}
+.ax-modern-shell .ax-module-directory-card__description {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  -webkit-line-clamp: 2;
+}
+.ax-modern-shell .ax-module-directory-card__footer {
+  grid-area: footer !important;
+  min-width: 0;
+}
+
+/* Phones: keep the identity readable and put record state/actions on their own row. */
 @media (max-width: 720px) {
   .ax-modern-shell .ax-module-directory-card {
     grid-template-columns: 42px minmax(0, 1fr) !important;
-    grid-template-rows: min-content min-content minmax(30px, auto) auto !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
     grid-template-areas:
-      "icon domain"
-      "icon title"
-      "icon description"
+      "icon body"
       "footer footer" !important;
     column-gap: 12px;
-    row-gap: 3px;
+    row-gap: 8px;
     min-height: 142px !important;
     padding: 13px !important;
   }
   .ax-modern-shell .ax-module-directory-card__icon {
+    align-self: start;
     width: 38px !important;
     height: 38px !important;
   }
+  .ax-modern-shell .ax-module-directory-card__body {
+    align-self: start;
+    gap: 4px;
+  }
   .ax-modern-shell .ax-module-directory-card__domain {
     font-size: 10.5px !important;
-    line-height: 1.25;
   }
   .ax-modern-shell .ax-module-directory-card__title {
-    min-width: 0;
     font-size: 14px !important;
-    line-height: 1.25 !important;
   }
   .ax-modern-shell .ax-module-directory-card__description {
     font-size: 11.5px !important;
     line-height: 1.35 !important;
-    -webkit-line-clamp: 2;
   }
   .ax-modern-shell .ax-module-directory-card__footer {
+    display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: space-between !important;
     gap: 12px;
     width: 100%;
-    margin-top: 6px;
+    margin: 0;
     padding: 9px 0 0 !important;
     border-top: 1px solid var(--ax-pds-line) !important;
     text-align: left !important;
