@@ -380,7 +380,7 @@ export default function CapitalIntelligence({ records, onChange, companyRole, co
   return <section className="ax-capital-page">
     <div className="institutional-banner ax-capital-banner">
       <div className="institutional-copy">
-        <span className="institutional-label"><span className="live-dot"/> CAPITAL · ENTITY · INVESTOR INTELLIGENCE</span>
+        <span className="institutional-label">CAPITAL · ENTITY · INVESTOR INTELLIGENCE</span>
         <h2>Connect investors, funds, opportunities and capital movement.</h2>
         <p>Structured records, explicit relationships, source provenance and explainable mandate matching—kept separate from the existing 16 workspaces.</p>
         <div className="banner-actions">
