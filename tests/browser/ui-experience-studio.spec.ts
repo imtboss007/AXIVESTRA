@@ -569,10 +569,24 @@ test("mobile: bottom quick-navigation bar follows the selected theme",async({pag
   const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
   await cyberpunk.evaluate(element=>{
     const grid=element.closest(".ax-theme-grid");
-    if(grid) grid.scrollTop=Math.max(0,element.offsetTop-grid.clientHeight/2);
+    if(grid){
+      const gridRect=grid.getBoundingClientRect();
+      const itemRect=element.getBoundingClientRect();
+      const itemCenter=grid.scrollTop+itemRect.top-gridRect.top+itemRect.height/2;
+      grid.scrollTo({top:Math.max(0,itemCenter-grid.clientHeight/2),behavior:"instant"});
+    }
     element.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+    const header=document.querySelector(".topbar");
+    const dock=document.querySelector(".ax-mobile-dock");
+    const headerBottom=header?.getBoundingClientRect().bottom??0;
+    const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:window.innerHeight;
+    const safeTop=Math.max(12,headerBottom+12);
+    const safeBottom=Math.max(safeTop+80,Math.min(window.innerHeight-12,dockTop-12));
+    const safeCenter=(safeTop+safeBottom)/2;
+    const rect=element.getBoundingClientRect();
+    window.scrollTo({top:window.scrollY+rect.top+rect.height/2-safeCenter,behavior:"instant"});
   });
-  await cyberpunk.tap({force:true});
+  await cyberpunk.tap();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(originalBackground);
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).borderTopColor)).not.toBe(originalBorder);
