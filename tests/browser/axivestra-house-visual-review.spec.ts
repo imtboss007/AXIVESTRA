@@ -23,7 +23,7 @@ const sampleRecord = {
   moduleData: {}
 };
 
-test("AXIVESTRA House: capture the desktop and mobile product surfaces and verify record drawer", async ({ page }, testInfo) => {
+test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify record drawer", async ({ page }, testInfo) => {
   const mobile = testInfo.project.name === "mobile-chromium";
   test.skip(!mobile && testInfo.project.name !== "desktop-chromium", "Visual review uses desktop and mobile Chromium only.");
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
@@ -39,8 +39,9 @@ test("AXIVESTRA House: capture the desktop and mobile product surfaces and verif
   expect(await moduleGrid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length)).toBe(mobile ? 1 : 2);
   const firstModuleCard = moduleCards.first();
   await expect(firstModuleCard.locator(".ax-module-directory-card__icon svg")).toBeVisible();
+  const lineBefore=await firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform);
   await firstModuleCard.hover();
-  await expect.poll(() => firstModuleCard.evaluate(el => getComputedStyle(el, "::after").animationName)).toBe("ax-house-card-line-draw");
+  await expect.poll(()=>firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform)).not.toBe(lineBefore);
   await page.screenshot({ path: testInfo.outputPath("axivestra-house-home.png"), fullPage: true });
 
   if (mobile) {
