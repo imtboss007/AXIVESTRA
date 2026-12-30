@@ -3455,3 +3455,19 @@
     grid-auto-flow: column;
   }
 }
+
+/* AXIVESTRA Core motion details: arrival is staggered, feedback is reversible. */
+.ax-modern-shell .ax-module-record-row {
+  animation: ax-core-row-arrive 230ms cubic-bezier(.2,.72,.25,1) both;
+}
+.ax-modern-shell .ax-module-record-row:nth-child(2) { animation-delay: 28ms; }
+.ax-modern-shell .ax-module-record-row:nth-child(3) { animation-delay: 56ms; }
+.ax-modern-shell .ax-module-record-row:nth-child(4) { animation-delay: 84ms; }
+.ax-modern-shell .ax-module-record-row:nth-child(5) { animation-delay: 112ms; }
+@keyframes ax-core-row-arrive {
+  from { transform: translateY(6px); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-module-record-row { animation: none !important; }
+}
