@@ -74,6 +74,17 @@ export default function WorkspaceProspectDiscovery({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [lastRefresh, setLastRefresh] = useState("");
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
+  );
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)");
+    const updateViewport = () => setIsMobileViewport(media.matches);
+    updateViewport();
+    media.addEventListener?.("change", updateViewport);
+    return () => media.removeEventListener?.("change", updateViewport);
+  }, []);
   const hasAutoRefreshed = useRef(new Set<string>());
   const readOnly = companyRole === "read_only";
   const availableModules = useMemo(() => Array.from(new Set(moduleOptions.filter(Boolean))), [moduleOptions]);
@@ -224,10 +235,12 @@ export default function WorkspaceProspectDiscovery({
         <h3>Leads & customer references</h3>
         <p>Refreshes both searches together and keeps source-linked, unverified records in this workspace. Approved domains are scraped on each refresh.</p>
       </div>
+      {isMobileViewport && <button type="button" className="ax-workspace-discovery__compact-toggle" aria-expanded={mobileExpanded} onClick={()=>setMobileExpanded(value=>!value)}>{mobileExpanded ? "Hide intelligence details" : "View intelligence details"}</button>}
       <button type="button" className="ax-action-primary" disabled={busy || readOnly || !isSupabaseConfigured || !supabase} onClick={()=>void refresh()}>
         <RefreshCw size={15} className={busy ? "ax-discovery-spin" : ""}/>{busy ? "Refreshing both lists…" : "Refresh leads + customers"}
       </button>
     </div>
+    {(!isMobileViewport || mobileExpanded) && <>
     <div className="ax-workspace-discovery__controls">
       {availableModules.length > 0 && <label>Workspace<select value={selectedModule} onChange={event=>setSelectedModule(event.target.value)}>{availableModules.map(name=><option key={name} value={name}>{name}</option>)}</select></label>}
       <label>Country / region<input value={region} onChange={event=>setRegion(event.target.value)} placeholder="India / Global / Singapore"/></label>
@@ -276,5 +289,7 @@ export default function WorkspaceProspectDiscovery({
       {workspaceRecords.length > 16 && <p className="ax-workspace-discovery__more">Showing 16 of {workspaceRecords.length} saved records. Search and export remain available from Capital Intelligence.</p>}
     </div> : <p className="ax-workspace-discovery__empty">No leads or customer references saved for this workspace yet. Refresh both lists to collect current public-web results.</p>}
     <p className="ax-workspace-discovery__footnote">AXIVESTRA never treats a search result as a verified customer, investor or contact. It does not scrape personal social profiles or collect personal contact details. Source approval and robots.txt permission are required before website scraping.</p>
+    </>}
+    {isMobileViewport && !mobileExpanded && <p className="ax-workspace-discovery__compact-summary">{leadRecords.length} leads · {customerRecords.length} customer references · {workspaceRecords.length} saved records</p>}
   </section>;
 }
