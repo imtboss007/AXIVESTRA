@@ -3612,3 +3612,305 @@
     white-space: nowrap;
   }
 }
+
+
+/* AXIVESTRA corrective pass — portal-backed record drawer and phone readability.
+   The drawer is portalled outside the clipped workspace scroller; the portal wrapper
+   keeps the existing theme-scoped component rules active without inheriting page clipping. */
+.ax-modern-shell.ax-module-detail-portal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10050 !important;
+  display: block !important;
+  width: 100vw !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  isolation: isolate;
+  background: transparent !important;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: flex-end !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  pointer-events: auto !important;
+  background: rgba(17, 26, 21, .42) !important;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  flex: 0 0 min(680px, 100vw) !important;
+  flex-direction: column !important;
+  align-self: stretch !important;
+  width: min(680px, 100vw) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: min(680px, 100vw) !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background: var(--ax-pds-surface, #fff) !important;
+  color: var(--ax-pds-text, #202c26) !important;
+  scroll-behavior: auto;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__head {
+  flex: 0 0 auto;
+  min-width: 0;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 3 !important;
+  background: var(--ax-pds-surface, #fff) !important;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__head h2 {
+  overflow-wrap: anywhere;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__grid {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-modal-actions {
+  flex: 0 0 auto;
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 3 !important;
+  margin-top: auto !important;
+  background: var(--ax-pds-surface, #fff) !important;
+}
+@media (max-width: 720px) {
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal {
+    flex-basis: 100vw !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    border: 0 !important;
+  }
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__head {
+    padding: max(16px, env(safe-area-inset-top, 0px)) 18px 14px !important;
+  }
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 14px 18px !important;
+  }
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-modal-actions {
+    padding: 12px 18px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Phone workbench: readable primary data, horizontal activity rail, compact empty states. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-record-row {
+    grid-auto-rows: min-content !important;
+    grid-template-rows: none !important;
+    align-content: start !important;
+    row-gap: 10px !important;
+    padding: 15px 13px !important;
+  }
+  .ax-modern-shell .ax-module-record-row h3,
+  .ax-modern-shell .ax-module-record-row h3 .ax-record-title-open {
+    font-size: 17px !important;
+    line-height: 1.32 !important;
+    font-weight: 700 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-location {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-value {
+    font-size: 23px !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-progress {
+    align-items: center;
+    gap: 9px;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-progress span {
+    font-size: 12px !important;
+    line-height: 1.35;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-next {
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 !important;
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-related-activity {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 6px !important;
+    max-width: 100%;
+    margin: 0 -2px !important;
+    padding: 2px 2px 7px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-related-activity button {
+    flex: 0 0 auto !important;
+    min-width: max-content;
+    min-height: 44px !important;
+    padding: 0 11px !important;
+    border: 1px solid var(--ax-pds-line) !important;
+    border-radius: 6px !important;
+    background: var(--ax-pds-surface) !important;
+    color: var(--ax-pds-text) !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-followup-people {
+    display: grid;
+    gap: 7px;
+    margin: 0 !important;
+    padding: 10px 0 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-followup-people__heading span {
+    font-size: 11px !important;
+    letter-spacing: .035em !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-followup-contact-empty {
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-followup-contact-add {
+    min-height: 44px !important;
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-followup-contact-add select {
+    min-height: 42px !important;
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-actions,
+  .ax-modern-shell .ax-module-record-row .ax-record-quick-actions {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px !important;
+    margin: 0 !important;
+    padding: 9px 0 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-actions {
+    border-top: 1px solid var(--ax-pds-line);
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-actions button,
+  .ax-modern-shell .ax-module-record-row .ax-record-quick-actions button {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 44px !important;
+    padding: 0 11px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-kpis {
+    row-gap: 12px !important;
+  }
+  .ax-modern-shell .ax-module-kpi {
+    padding: 10px !important;
+  }
+  .ax-modern-shell .ax-module-kpi > span {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    letter-spacing: 0 !important;
+  }
+  .ax-modern-shell .ax-module-kpi > strong {
+    font-size: 21px !important;
+  }
+  .ax-modern-shell .ax-module-kpi > small {
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+  }
+  .ax-modern-shell .ax-module-quick-filters {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .ax-modern-shell .ax-module-quick-filters button {
+    min-height: 42px;
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-sort select,
+  .ax-modern-shell .ax-module-search input {
+    min-height: 44px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* The web-discovery feature stays available, but no longer pushes the actual register
+   below the fold on a phone. Users can expand it intentionally. */
+.ax-modern-shell .ax-workspace-discovery__compact-toggle,
+.ax-modern-shell .ax-workspace-discovery__compact-summary {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ax-modern-shell .ax-workspace-discovery {
+    gap: 9px !important;
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head {
+    gap: 8px !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head h3 {
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__compact-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--ax-pds-line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ax-pds-text);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head .ax-action-primary {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .ax-modern-shell .ax-workspace-discovery__compact-summary {
+    display: block;
+    margin: 0;
+    padding-top: 2px;
+    color: var(--ax-pds-muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
