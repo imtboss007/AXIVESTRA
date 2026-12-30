@@ -3328,8 +3328,8 @@
 .ax-modern-shell .ax-module-directory-card[data-accent="amber"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#98703f)}
 .ax-modern-shell .ax-module-directory-card[data-accent="green"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#4d805c)}
 .ax-modern-shell .ax-module-directory-card[data-accent="rose"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#9a6370)}
-.ax-modern-shell .ax-module-directory-card::before {content:"";position:absolute;z-index:0;top:0;right:0;width:52px;height:35px;border-top:1px solid color-mix(in srgb,var(--module-accent) 48%,transparent);border-right:1px solid color-mix(in srgb,var(--module-accent) 48%,transparent);opacity:.8;pointer-events:none}
-.ax-modern-shell .ax-module-directory-card::after {content:"";position:absolute;z-index:2;left:15px;right:15px;bottom:0;height:2px;background:var(--module-accent);transform:scaleX(0);transform-origin:left center;transition:transform 250ms cubic-bezier(.2,.72,.25,1);pointer-events:none}
+.ax-modern-shell .ax-module-directory-card::before {content:""!important;display:block!important;position:absolute;z-index:0;top:0;right:0;width:52px;height:35px;border-top:1px solid color-mix(in srgb,var(--module-accent) 48%,transparent);border-right:1px solid color-mix(in srgb,var(--module-accent) 48%,transparent);opacity:.8;pointer-events:none}
+.ax-modern-shell .ax-module-directory-card::after {content:""!important;display:block!important;position:absolute;z-index:2;left:15px;right:15px;bottom:0;height:2px;background:var(--module-accent);transform:scaleX(0);transform-origin:left center;transition:transform 250ms cubic-bezier(.2,.72,.25,1);pointer-events:none}
 .ax-modern-shell .ax-module-directory-card:hover {border-color:color-mix(in srgb,var(--module-accent) 50%,var(--ax-pds-line))!important;background:color-mix(in srgb,var(--ax-pds-surface) 96%,var(--module-accent) 4%)!important;box-shadow:none!important;transform:translateY(-1px)!important}
 .ax-modern-shell .ax-module-directory-card:hover::after {transform:scaleX(1)}
 .ax-modern-shell .ax-module-directory-card:active {transform:scale(.985)!important}
