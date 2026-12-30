@@ -565,12 +565,20 @@ test("mobile: bottom quick-navigation bar follows the selected theme",async({pag
   const originalBackground=await dock.evaluate(el=>getComputedStyle(el).backgroundColor);
   const originalBorder=await dock.evaluate(el=>getComputedStyle(el).borderTopColor);
   await page.getByRole("button",{name:/Explore all 26 styles/}).click();
-  await page.getByRole("button",{name:/Cyberpunk/}).click();
+  const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
+  await cyberpunk.evaluate(element=>{
+    element.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    const rect=element.getBoundingClientRect();
+    const dock=document.querySelector(".ax-mobile-dock");
+    const dockTop=dock?.getBoundingClientRect().top ?? window.innerHeight;
+    if(rect.bottom>dockTop-8) window.scrollBy({top:rect.bottom-dockTop+24,behavior:"instant"});
+  });
+  await cyberpunk.click();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(originalBackground);
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).borderTopColor)).not.toBe(originalBorder);
-  const columns=await dock.evaluate(el=>el.querySelectorAll(":scope > button").length);
-  expect(columns).toBe(5);
+  const dockColumns=await dock.evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+  expect(dockColumns.split(/\\s+(?![^()]*\\))/).filter(Boolean)).toHaveLength(5);
   await dock.getByRole("button",{name:"Home"}).click();
   const active=dock.locator('button[aria-current="page"]');
   await expect(active).toBeVisible();
