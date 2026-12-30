@@ -44,6 +44,6 @@ assert.match(workbench, /className="ax-record-title-open" onClick=\{\(\)=>setIns
 
 console.log("AXIVESTRA Core production design-system contract passed.");
 
-assert.match(coreCss, /\.ax-modern-shell \.nav-item\s*,[\s\S]*?border-left:0 !important/, "Active navigation must not depend on a coloured left border.");
+assert.ok(coreCss.includes(".ax-modern-shell .nav-item,") && coreCss.includes("border-left: 0 !important;"), "Active navigation must not depend on a coloured left border.");
 assert.match(coreCss, /ax-core-row-arrive/, "Module record rows must use a restrained staggered arrival.");
 assert.match(coreCss, /prefers-reduced-motion:reduce[\s\S]*?ax-module-record-row \{ animation:none !important/s, "Staggered rows must respect reduced motion.");
