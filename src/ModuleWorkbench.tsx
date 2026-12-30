@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatIndianCompactAmount, isIndianAmountLabel, parseIndianAmount } from "./lib/indian-amount.mjs";
 import { downloadIntelligencePdf, downloadIntelligencePptx, downloadExcelWorkbook } from "./lib/report-export.mjs";
 import { parseFollowUps } from "./lib/follow-ups";
@@ -111,6 +112,56 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [expanded, setExpanded] = useState<string[]>([]);
   const [inspectedRecord,setInspectedRecord] = useState<ModuleRecord|null>(null);
+  const inspectedRecordDialogRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!inspectedRecord) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
+    const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const appRoot = document.getElementById("root");
+    const previousInert = appRoot?.inert ?? false;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    if (appRoot) appRoot.inert = true;
+
+    const focusFrame = window.requestAnimationFrame(() => {
+      const dialog = inspectedRecordDialogRef.current;
+      if (dialog) dialog.scrollTop = 0;
+      document.getElementById("ax-module-detail-title")?.focus({ preventScroll: true });
+    });
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setInspectedRecord(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = inspectedRecordDialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(element => element.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
+      if (appRoot) appRoot.inert = previousInert;
+      returnFocus?.focus({ preventScroll: true });
+    };
+  }, [inspectedRecord]);
   const [showAllFields, setShowAllFields] = useState(false);
   const [moduleChartType, setModuleChartType] = useState<"donut" | "bar" | "line">("donut");
   const [moduleMetric, setModuleMetric] = useState<"status" | "value" | "followup">("status");
@@ -541,8 +592,8 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       </article>;
     })}</div>}
     <div className="ax-module-footer"><span>{filtered.length} of {records.length} records</span><button onClick={onAdd}><Plus size={15}/> Add {moduleName.toLowerCase()} record</button></div>
-    {inspectedRecord&&<div className="ax-hub-modal-backdrop ax-module-detail-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setInspectedRecord(null);}}><section className="ax-hub-record-modal ax-module-detail-modal" role="dialog" aria-modal="true" aria-label={"Record details: "+inspectedRecord.title}>
-      <div className="ax-hub-record-modal__head"><div><span className="section-kicker">{inspectedRecord.module}</span><h2>{inspectedRecord.title}</h2><p>{inspectedRecord.location||"Location not entered"} · {inspectedRecord.status}</p></div><button type="button" aria-label="Close record details" onClick={()=>setInspectedRecord(null)}>×</button></div>
+    {inspectedRecord&&createPortal(<div className="ax-modern-shell ax-module-detail-portal"><div className="ax-hub-modal-backdrop ax-module-detail-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setInspectedRecord(null);}}><section ref={inspectedRecordDialogRef} className="ax-hub-record-modal ax-module-detail-modal" role="dialog" aria-modal="true" aria-label={"Record details: "+inspectedRecord.title}>
+      <div className="ax-hub-record-modal__head"><div><span className="section-kicker">{inspectedRecord.module}</span><h2 id="ax-module-detail-title" tabIndex={-1}>{inspectedRecord.title}</h2><p>{inspectedRecord.location||"Location not entered"} · {inspectedRecord.status}</p></div><button type="button" aria-label="Close record details" onClick={()=>setInspectedRecord(null)}>×</button></div>
       <div className="ax-hub-record-modal__grid">{[["Value / exposure",currency(inspectedRecord.value)],["SR / guidance rate",currency(srRateFor(inspectedRecord))],["Market rate",currency(marketRateFor(inspectedRecord))],["Settlement value",currency(settlementValueFor(inspectedRecord))],["Area",inspectedRecord.areaValue?inspectedRecord.areaValue+" "+(inspectedRecord.areaUnit||"sq ft"):"—"],["Primary contact",linkedContacts(inspectedRecord).find(person=>person.id===inspectedRecord.primaryContactId)?.name||inspectedRecord.contact||"—"],["Follow-up contacts",followUpContactIds(inspectedRecord).map(id=>contactsById.get(id)?.name||"").filter(Boolean).join(", ")||"—"],["Primary groups",linkedGroups(inspectedRecord,"primary").join(", ")||"—"],["Follow-up groups",linkedGroups(inspectedRecord,"follow").join(", ")||"—"],["Survey / property ID",inspectedRecord.surveyNumber||"—"],["Ownership / parties",inspectedRecord.ownershipDetails||"—"],["Target deadline",inspectedRecord.targetDeadline||"—"],["Next follow-up",inspectedRecord.nextFollowUpDate?dateLabel(inspectedRecord.nextFollowUpDate):"—"],["Next action",inspectedRecord.nextAction||"—"]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}
       {dataFields.filter(field=>getFieldValue(inspectedRecord,field.key).trim()).map(field=><article key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(inspectedRecord,field.key))}</strong></article>)}</div>
       {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length>0&&<section className="ax-module-detail-assets">
@@ -563,6 +614,6 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       {parseFollowUps(inspectedRecord.moduleData).length>0&&<div className="ax-module-detail-notes"><strong>Follow-up history</strong>{parseFollowUps(inspectedRecord.moduleData).map(entry=><p key={entry.id}>{entry.date}{entry.time?" · "+entry.time:""} · {entry.description} · {entry.status} · {entry.priority}{entry.nextAction?" · Next: "+entry.nextAction:""}</p>)}</div>}
       {inspectedRecord.notes&&<div className="ax-module-detail-notes"><strong>Notes / evidence</strong><p>{inspectedRecord.notes}</p></div>}
       <div className="ax-hub-modal-actions"><button type="button" className="secondary-button" onClick={()=>setInspectedRecord(null)}>Close</button><button type="button" className="primary-button" onClick={()=>{const record=inspectedRecord;if(record){setInspectedRecord(null);onEdit(record);}}}>Edit record</button></div>
-    </section></div>}
+    </section></div></div>, document.body)}
   </section>;
 }
