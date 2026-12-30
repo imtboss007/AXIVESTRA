@@ -14,8 +14,8 @@ assert.doesNotMatch(app, /<AxivestraGlare|<AxivestraSpotlight|AxivestraMagnet/, 
 assert.doesNotMatch(workbench, /<AxivestraMagnet/, "Module CTAs must use normal, predictable pointer behaviour.");
 assert.doesNotMatch(sharing, /<AxivestraMagnet/, "Sharing actions must use normal, predictable pointer behaviour.");
 
-assert.match(ui, /mk\("night-marine","AXIVESTRA House","Signature"/, "The shipped default needs a named product identity.");
-assert.match(ui, /"#f0efe9","#faf9f5","#202923","#62665e","#d9d5ca","#80633d"/, "Signature palette must use the warm paper and forest colour system.");
+assert.match(ui, /mk\("night-marine","AXIVESTRA Core","Signature"/, "The shipped default needs a named product identity.");
+assert.match(ui, /"#edf2f5","#ffffff","#172633","#5b6b78","#d7e1e7","#1e7185"/, "Signature palette must use the warm paper and forest colour system.");
 assert.match(ui, /motionIntensity:12,motionSpeed:100,vfxQuality:"low"/, "Default motion and VFX must be restrained.");
 assert.match(studio, /motionIntensity:12,motionSpeed:100,vfxQuality:"low"/, "Studio reset must restore production-safe motion defaults.");
 
@@ -47,3 +47,11 @@ assert.match(houseCardCss, /\.ax-modern-shell \.ax-module-directory-card__icon\s
 assert.match(houseCardCss, /\.ax-modern-shell \.ax-mobile-dock\s*\{[^}]*background: color-mix\(in srgb, var\(--ax-pds-surface\)/s, "The bottom dock background must follow the selected theme surface.");
 assert.match(houseCardCss, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\) !important/, "The five mobile destinations must fit on one dock row.");
 assert.match(houseCardCss, /\.ax-modern-shell \.ax-mobile-dock__button\[aria-current="page"\][\s\S]*?var\(--ax-pds-accent-soft\)/, "The selected dock destination must use the theme accent surface.");
+
+const mainSource = read("../src/main.tsx");
+assert.match(mainSource, /import "\.\/styles\.css";\\nimport AuthGate/, "Base CSS must load before App imports the product system.");
+assert.doesNotMatch(app, /className="eyebrow"/, "The live page title must not use an eyebrow label.");
+assert.doesNotMatch(workbench, /Sparkles|MODULE INTELLIGENCE ·|AX\/\//, "Module titles must not use sparkle or numbered hero decoration.");
+assert.match(css, /AXIVESTRA CORE — anti-slop design contract/, "The final AXIVESTRA Core rules must be present.");
+assert.match(css, /repeat\(2,minmax\(0,1fr\)\)/, "Module destinations must avoid three icon cards in a row.");
+assert.match(css, /--ax-pds-bg: var\(--ax-ui-bg, #edf2f5\)/, "The base theme must use cool neutral surfaces.");
