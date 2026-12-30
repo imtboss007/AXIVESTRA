@@ -29,6 +29,9 @@ assert.match(coreCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Desk
 assert.match(coreCss, /\.ax-module-directory-card__icon\s*\{[^}]*display:grid!important/s, "Module icons must remain visible.");
 assert.match(coreCss, /\.ax-module-directory-card::after\s*\{[^}]*transform:scaleX\(0\)/s, "Module cards must keep the fine accent-line treatment.");
 assert.match(coreCss, /\.ax-module-directory-card::before\s*\{[^}]*border:\s*0\s*!important[^}]*border-radius:\s*0\s*!important[^}]*box-shadow:\s*none\s*!important/s, "Module-card corner accents must not inherit the old orbit ring or shadow.");
+assert.match(app, /className="ax-module-directory-card__body"/, "Module card identity content must be grouped into a dedicated body region.");
+assert.match(coreCss, /\.ax-module-directory-card__body\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column/s, "Module card labels must use a real vertical content stack.");
+assert.match(coreCss, /grid-template-areas:[\s\S]*?"icon body"[\s\S]*?"footer footer"/s, "Phone module cards must keep the icon/body and full-width footer in separate rows.");
 assert.match(coreCss, /@media\s*\(max-width:\s*720px\)[\s\S]*?grid-template-areas:[\s\S]*?"footer footer"/s, "Phone module cards must use a stacked identity layout and full-width footer.");
 assert.match(coreCss, /\.ax-module-directory-card:focus-visible::after\s*\{[^}]*scaleX\(1\)/s, "Keyboard focus must reveal the same accent-line cue as hover.");
 assert.match(coreCss, /transition:transform 250ms cubic-bezier/, "Card linework must have a measured transition.");
