@@ -77,6 +77,18 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
     await firstModuleCard.hover();
     await expect.poll(()=>firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform)).not.toBe(lineBefore);
   }
+  if (mobile) {
+    const categoryRail = page.getByRole("group", { name: "Filter workspaces by domain" });
+    const railMetrics = await categoryRail.evaluate(element => ({
+      overflowX: getComputedStyle(element).overflowX,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      buttonCount: element.querySelectorAll("button").length
+    }));
+    expect(railMetrics.overflowX).toBe("auto");
+    expect(railMetrics.scrollWidth).toBeGreaterThan(railMetrics.clientWidth);
+    expect(railMetrics.buttonCount).toBeGreaterThan(4);
+  }
   await page.screenshot({ path: testInfo.outputPath("axivestra-house-home.png"), fullPage: true });
 
   if (mobile) {
@@ -90,7 +102,25 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
   await expect(page.getByRole("heading", { name: "Property Sale", level: 1 })).toBeVisible();
   const title = page.getByRole("button", { name: "Bengaluru commercial asset", exact: true });
   await expect(title).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("axivestra-house-property-register.png"), fullPage: true });
+  if (mobile) {
+    const recordGeometry = await page.locator(".ax-module-record-row").first().evaluate(element => {
+      const heading = element.querySelector("h3");
+      const location = element.querySelector(".ax-record-location");
+      const value = element.querySelector(".ax-record-value");
+      if (!heading || !location || !value) throw new Error("Missing record heading, location or value");
+      return {
+        headingY: heading.getBoundingClientRect().y,
+        locationY: location.getBoundingClientRect().y,
+        valueY: value.getBoundingClientRect().y,
+        valueWhiteSpace: getComputedStyle(value).whiteSpace,
+        valueHeight: value.getBoundingClientRect().height
+      };
+    });
+    expect(recordGeometry.headingY).toBeLessThan(recordGeometry.locationY);
+    expect(recordGeometry.locationY).toBeLessThan(recordGeometry.valueY);
+    expect(recordGeometry.valueWhiteSpace).toBe("nowrap");
+    expect(recordGeometry.valueHeight).toBeLessThan(36);
+  }
   if (mobile) {
     const showIntelligence = page.getByRole("button", { name: "View intelligence details" });
     await expect(showIntelligence).toBeVisible();
@@ -100,11 +130,15 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
     await expect(page.getByRole("button", { name: "Hide intelligence details" })).toBeVisible();
     await page.getByRole("button", { name: "Hide intelligence details" }).click();
   }
+  await page.screenshot({ path: testInfo.outputPath("axivestra-house-property-register.png"), fullPage: true });
   await title.click();
 
   const drawer = page.getByRole("dialog", { name: "Record details: Bengaluru commercial asset" });
   await expect(drawer).toBeVisible();
   await expect(drawer).toContainText("Bengaluru, Karnataka");
+  for (const label of ["Value / exposure", "Next follow-up", "Next action", "Ownership / parties", "Survey / property ID", "Area", "Notes / evidence"]) {
+    await expect(drawer.getByText(label, { exact: true })).toHaveCount(1);
+  }
   const dialogHeader = drawer.locator(".ax-hub-record-modal__head");
   const dialogTitle = drawer.locator("#ax-module-detail-title");
   const closeButton = drawer.getByRole("button", { name: "Close record details" });
