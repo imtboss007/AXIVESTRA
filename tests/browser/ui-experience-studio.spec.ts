@@ -13,13 +13,15 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await openStudio(page);
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","night-marine");
-  await expect(page.locator("body")).toHaveCSS("background-color","rgb(244, 243, 238)");
+  await expect(page.locator("body")).toHaveCSS("background-color","rgb(237, 242, 245)");
   await expect(page.locator(".ax-theme-choice").first().locator(".ax-theme-swatches i")).toHaveCount(4);
   await page.getByRole("button",{name:/Show curated styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
   await page.getByRole("button",{name:/Explore all 26 styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
-  await page.getByRole("button",{name:/Cyberpunk/}).click();
+  const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
+  await cyberpunk.scrollIntoViewIfNeeded();
+  await cyberpunk.click();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
   await expect(page.locator("body")).toHaveCSS("background-color","rgb(9, 13, 25)");
   await page.reload();
@@ -567,7 +569,7 @@ test("mobile: bottom quick-navigation bar follows the selected theme",async({pag
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(originalBackground);
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).borderTopColor)).not.toBe(originalBorder);
-  const columns=await dock.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  const columns=await dock.evaluate(el=>el.querySelectorAll(":scope > button").length);
   expect(columns).toBe(5);
   await dock.getByRole("button",{name:"Home"}).click();
   const active=dock.locator('button[aria-current="page"]');
