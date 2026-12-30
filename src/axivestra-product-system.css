@@ -3447,3 +3447,11 @@
  .ax-modern-shell .ax-module-directory-card,.ax-modern-shell .ax-module-directory-card::before,.ax-modern-shell .ax-module-directory-card::after,.ax-modern-shell .ax-module-directory-card__icon,.ax-modern-shell .ax-mobile-dock__button,.ax-modern-shell .ax-module-detail-modal,.ax-modern-shell .ax-universal-popover,.ax-modern-shell :is(input,textarea,select)[aria-invalid="true"]{animation:none!important;transition:none!important}
  .ax-modern-shell button:active:not(:disabled){transform:none!important}
 }
+
+/* Five named destinations are laid out as five actual grid tracks on phones. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-mobile-dock {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-auto-flow: column;
+  }
+}
