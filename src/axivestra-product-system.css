@@ -3471,3 +3471,14 @@
 @media (prefers-reduced-motion: reduce) {
   .ax-modern-shell .ax-module-record-row { animation: none !important; }
 }
+
+/* Active navigation is identified by surface and contrast, not a coloured left rail. */
+.ax-modern-shell .nav-item,
+.ax-modern-shell .ax-sidebar-module {
+  border-left: 0 !important;
+}
+.ax-modern-shell .nav-item.active,
+.ax-modern-shell .ax-sidebar-module.active {
+  border-left-color: transparent !important;
+  background: color-mix(in srgb, var(--ax-pds-accent) 18%, var(--ax-pds-sidebar)) !important;
+}
