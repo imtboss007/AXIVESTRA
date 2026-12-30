@@ -304,7 +304,7 @@ export default function FollowUpRegistry({
   return <section className="ax-followup-registry">
     <div className="institutional-banner ax-followup-banner">
       <div className="institutional-copy">
-        <span className="institutional-label"><span className="live-dot"/> AXIVESTRA · FOLLOW-UP REGISTRY</span>
+        <span className="institutional-label">AXIVESTRA · FOLLOW-UP REGISTRY</span>
         <h2>Every commitment. Every person. One register.</h2>
         <p>Consolidated follow-ups from all operating modules, linked to the original records and assigned people.</p>
         <div className="banner-actions"><button className="hero-button" onClick={onAdd}><Plus size={15}/> Add follow-up</button><button className="banner-ghost" onClick={()=>setView("calendar")}>Open calendar</button></div>
