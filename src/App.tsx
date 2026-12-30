@@ -3311,9 +3311,11 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                     return <button type="button" data-testid={"dashboard-module-"+module.name} aria-label={module.name + ", " + count + " records. Open workspace"} className="ax-module-directory-card" data-accent={String(module.color||"mint").toLowerCase()} aria-posinset={index} aria-setsize={modules.length} key={module.name} onClick={()=>go(module.name)}>
                       
                       <span className="ax-module-directory-card__icon" aria-hidden="true"><Icon size={21} strokeWidth={1.7}/></span>
-                      <span className="ax-module-directory-card__domain">{module.group || "Other"}</span>
-                      <strong className="ax-module-directory-card__title">{module.name}</strong>
-                      <span className="ax-module-directory-card__description">{module.description}</span>
+                      <span className="ax-module-directory-card__body">
+                        <span className="ax-module-directory-card__domain">{module.group || "Other"}</span>
+                        <strong className="ax-module-directory-card__title">{module.name}</strong>
+                        <span className="ax-module-directory-card__description">{module.description}</span>
+                      </span>
                       <span className="ax-module-directory-card__footer">
                         <span className={count>0?"has-records":""}>{count>0 ? count+" saved "+(count===1?"record":"records") : "Ready for your first record"}</span>
                         <span className="ax-module-directory-card__open">Open workspace</span>
