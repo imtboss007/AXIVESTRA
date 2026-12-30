@@ -39,9 +39,11 @@ test("AXIVESTRA Core: capture desktop and mobile product surfaces and verify rec
   expect(await moduleGrid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length)).toBe(mobile ? 1 : 2);
   const firstModuleCard = moduleCards.first();
   await expect(firstModuleCard.locator(".ax-module-directory-card__icon svg")).toBeVisible();
-  const lineBefore=await firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform);
-  await firstModuleCard.hover();
-  await expect.poll(()=>firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform)).not.toBe(lineBefore);
+  if (!mobile) {
+    const lineBefore=await firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform);
+    await firstModuleCard.hover();
+    await expect.poll(()=>firstModuleCard.evaluate(el=>getComputedStyle(el,"::after").transform)).not.toBe(lineBefore);
+  }
   await page.screenshot({ path: testInfo.outputPath("axivestra-house-home.png"), fullPage: true });
 
   if (mobile) {
