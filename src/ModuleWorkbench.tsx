@@ -5,7 +5,7 @@ import { parseFollowUps } from "./lib/follow-ups";
 import { assetUnitSummary, parseAssetUnits } from "./lib/asset-units.mjs";
 import WorkspaceProspectDiscovery from "./WorkspaceProspectDiscovery";
 import { normalizeSearchText } from "./lib/normalize-search.mjs";
-import { Activity, ArrowDownRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Sparkles, Table2, TrendingUp, Trash2, Users } from "lucide-react";
+import { Activity, ArrowDownRight, BarChart3, CalendarClock, CheckCircle2, ClipboardList, Download, Eye, FileDown, LayoutGrid, ListFilter, MessageCircle, Pencil, PieChart, Plus, Search, ShieldCheck, Table2, TrendingUp, Trash2, Users } from "lucide-react";
 
 type ModuleRecord = {
   id: string; title: string; module: string; location: string; value: string; status: string;
@@ -368,7 +368,6 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
     <div className="ax-module-hero">
       <div className="ax-module-hero-grid"/>
       <div className="ax-module-hero-copy">
-        <span className="ax-kicker"><Sparkles size={13}/> MODULE INTELLIGENCE · {String(records.length).padStart(2,"0")} RECORDS</span>
         <h2>{moduleName}</h2><p>{description}</p>
         <div className="ax-module-hero-actions">
           <button className="ax-action-primary" onClick={onAdd}><Plus size={15}/> Create record</button>
@@ -387,7 +386,6 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
           <button type="button" className="ax-action-ghost" onClick={exportModuleExcel}><Table2 size={14}/> Excel</button>
         </div>
       </div>
-      <div className="ax-module-hero-mark" aria-hidden="true"><Activity size={76}/><span>AX//{String(records.length).padStart(2,"0")}</span></div>
     </div>
     {onDiscoveryRecordsChange && <WorkspaceProspectDiscovery
       moduleName={moduleName}
@@ -485,29 +483,7 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
     </div>
     : view==="table" ? <>
     <div className="ax-record-table-wrap"><table className="ax-record-table"><thead><tr><th>Record / opportunity</th><th>Status</th><th>Location / collateral</th><th>Value / exposure</th><th>SR rate</th><th>Market rate</th><th>Settlement value</th><th>Next action</th><th>Completeness</th><th>Actions</th></tr></thead><tbody>{filtered.map(record=><tr key={record.id}><td><strong>{record.title}</strong><small>{record.module}</small></td><td><span className={"ax-status-chip " + (CLOSED.has(String(record.status).toLowerCase())?"closed":"open")}>{record.status}</span></td><td>{record.location || "Not entered"}</td><td>{currency(numericINR(record.value))}</td><td>{currency(srRateFor(record))}</td><td>{currency(marketRateFor(record))}</td><td>{currency(settlementValueFor(record))}</td><td>{record.nextAction || (record.nextFollowUpDate ? "Follow-up due " + dateLabel(record.nextFollowUpDate) : "Not scheduled")}</td><td><span className="ax-completeness">{presentFields(record)}/{dataFields.length}</span></td><td><div className="ax-row-actions"><button onClick={()=>onAddFollowUp(record,linkedContacts(record)[0])} title="Add follow-up" aria-label={"Add follow-up for "+record.title}><Plus size={14}/></button><button type="button" onClick={()=>setInspectedRecord(record)} title="View record details" aria-label={"View details for "+record.title}><Eye size={14}/></button><button onClick={()=>onEdit(record)} title="Edit record" aria-label="Edit record"><Pencil size={14}/></button><button className="danger" onClick={()=>onDelete(record.id)} title="Delete record" aria-label={"Delete "+record.title}><Trash2 size={14}/></button></div></td></tr>)}</tbody></table></div>
-    {inspectedRecord&&<div className="ax-hub-modal-backdrop ax-module-detail-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setInspectedRecord(null);}}><section className="ax-hub-record-modal ax-module-detail-modal" role="dialog" aria-modal="true" aria-label={"Record details: "+inspectedRecord.title}>
-      <div className="ax-hub-record-modal__head"><div><span className="section-kicker">{inspectedRecord.module}</span><h2>{inspectedRecord.title}</h2><p>{inspectedRecord.location||"Location not entered"} · {inspectedRecord.status}</p></div><button type="button" aria-label="Close record details" onClick={()=>setInspectedRecord(null)}>×</button></div>
-      <div className="ax-hub-record-modal__grid">{[["Value / exposure",currency(inspectedRecord.value)],["SR / guidance rate",currency(srRateFor(inspectedRecord))],["Market rate",currency(marketRateFor(inspectedRecord))],["Settlement value",currency(settlementValueFor(inspectedRecord))],["Area",inspectedRecord.areaValue?inspectedRecord.areaValue+" "+(inspectedRecord.areaUnit||"sq ft"):"—"],["Primary contact",linkedContacts(inspectedRecord).find(person=>person.id===inspectedRecord.primaryContactId)?.name||inspectedRecord.contact||"—"],["Follow-up contacts",followUpContactIds(inspectedRecord).map(id=>contactsById.get(id)?.name||"").filter(Boolean).join(", ")||"—"],["Primary groups",linkedGroups(inspectedRecord,"primary").join(", ")||"—"],["Follow-up groups",linkedGroups(inspectedRecord,"follow").join(", ")||"—"],["Survey / property ID",inspectedRecord.surveyNumber||"—"],["Ownership / parties",inspectedRecord.ownershipDetails||"—"],["Target deadline",inspectedRecord.targetDeadline||"—"],["Next follow-up",inspectedRecord.nextFollowUpDate?dateLabel(inspectedRecord.nextFollowUpDate):"—"],["Next action",inspectedRecord.nextAction||"—"]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}
-      {dataFields.filter(field=>getFieldValue(inspectedRecord,field.key).trim()).map(field=><article key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(inspectedRecord,field.key))}</strong></article>)}</div>
-      {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length>0&&<section className="ax-module-detail-assets">
-        <div className="ax-module-detail-assets__head"><div><strong>Properties & individual units</strong><small>{parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length} separately valued property / unit records</small></div><span>Saved per unit</span></div>
-        {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").map((unit,index)=><article key={unit.id} className="ax-module-detail-asset">
-          <div><span>{String(index+1).padStart(2,"0")}</span><strong>{unit.name||unit.unitNumber||unit.category}</strong><small>{unit.category}{unit.configuration?" · "+unit.configuration:""}{unit.tower?" · "+unit.tower:""}{unit.floor?" · "+unit.floor:""}</small></div>
-          <dl>
-            <dt>Size</dt><dd>{unit.areaValue?unit.areaValue+" "+unit.areaUnit:"—"}{unit.carpetArea?" · Carpet "+unit.carpetArea+" sq ft":""}{unit.plotArea?" · Plot "+unit.plotArea+" "+unit.plotAreaUnit:""}</dd>
-            <dt>Unit address</dt><dd>{unit.address||"—"}</dd>
-            <dt>Unit GPS</dt><dd>{unit.latitude&&unit.longitude?unit.latitude+", "+unit.longitude+(unit.gpsAccuracyMeters?" · ±"+unit.gpsAccuracyMeters+" m":""):"—"}</dd>
-            <dt>SR value</dt><dd>{unit.srValue||"—"}{unit.srRate?" · Rate "+unit.srRate:""}</dd>
-            <dt>Market value</dt><dd>{unit.marketValue||"—"}{unit.marketRate?" · Rate "+unit.marketRate:""}</dd>
-            <dt>Settlement</dt><dd>{unit.settlementValue||"—"}{unit.settlementRate?" · Rate "+unit.settlementRate:""}</dd>
-          </dl>
-          {unit.notes&&<p>{unit.notes}</p>}
-        </article>)}
-      </section>}
-      {parseFollowUps(inspectedRecord.moduleData).length>0&&<div className="ax-module-detail-notes"><strong>Follow-up history</strong>{parseFollowUps(inspectedRecord.moduleData).map(entry=><p key={entry.id}>{entry.date}{entry.time?" · "+entry.time:""} · {entry.description} · {entry.status} · {entry.priority}{entry.nextAction?" · Next: "+entry.nextAction:""}</p>)}</div>}
-      {inspectedRecord.notes&&<div className="ax-module-detail-notes"><strong>Notes / evidence</strong><p>{inspectedRecord.notes}</p></div>}
-      <div className="ax-hub-modal-actions"><button type="button" className="secondary-button" onClick={()=>setInspectedRecord(null)}>Close</button><button type="button" className="primary-button" onClick={()=>{const record=inspectedRecord;if(record){setInspectedRecord(null);onEdit(record);}}}>Edit record</button></div>
-    </section></div>}</>
+</>
     : view==="pipeline" ? <div className="ax-kanban">
       {stageCounts.filter(stage=>filter==="All"||stage.status===filter).map(stage=><div className="ax-kanban-column" key={stage.status}><header><span>{stage.status}</span><strong>{filtered.filter(record=>record.status===stage.status).length}</strong></header>{filtered.filter(record=>record.status===stage.status).map(record=><article className="ax-kanban-card" key={record.id}><small>{record.location || "Location to be captured"}</small><h3>{record.title}</h3><strong>{currency(numericINR(record.value))}</strong><p>{record.nextAction || "No next action recorded"}</p><div><button onClick={()=>onAddFollowUp(record,linkedContacts(record)[0])}><Plus size={13}/> Follow-up</button><button onClick={()=>onEdit(record)}><Pencil size={13}/> Edit</button><button onClick={()=>toggleExpanded(record.id)}><Eye size={13}/> Details</button></div>{expandedHas(record.id)&&<section className="ax-kanban-details">{dataFields.filter(field=>getFieldValue(record,field.key).trim()).map(field=><p key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(record,field.key))}</strong></p>)}</section>}</article>)}</div>)}
     </div>
@@ -565,5 +541,28 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
       </article>;
     })}</div>}
     <div className="ax-module-footer"><span>{filtered.length} of {records.length} records</span><button onClick={onAdd}><Plus size={15}/> Add {moduleName.toLowerCase()} record</button></div>
+    {inspectedRecord&&<div className="ax-hub-modal-backdrop ax-module-detail-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setInspectedRecord(null);}}><section className="ax-hub-record-modal ax-module-detail-modal" role="dialog" aria-modal="true" aria-label={"Record details: "+inspectedRecord.title}>
+      <div className="ax-hub-record-modal__head"><div><span className="section-kicker">{inspectedRecord.module}</span><h2>{inspectedRecord.title}</h2><p>{inspectedRecord.location||"Location not entered"} · {inspectedRecord.status}</p></div><button type="button" aria-label="Close record details" onClick={()=>setInspectedRecord(null)}>×</button></div>
+      <div className="ax-hub-record-modal__grid">{[["Value / exposure",currency(inspectedRecord.value)],["SR / guidance rate",currency(srRateFor(inspectedRecord))],["Market rate",currency(marketRateFor(inspectedRecord))],["Settlement value",currency(settlementValueFor(inspectedRecord))],["Area",inspectedRecord.areaValue?inspectedRecord.areaValue+" "+(inspectedRecord.areaUnit||"sq ft"):"—"],["Primary contact",linkedContacts(inspectedRecord).find(person=>person.id===inspectedRecord.primaryContactId)?.name||inspectedRecord.contact||"—"],["Follow-up contacts",followUpContactIds(inspectedRecord).map(id=>contactsById.get(id)?.name||"").filter(Boolean).join(", ")||"—"],["Primary groups",linkedGroups(inspectedRecord,"primary").join(", ")||"—"],["Follow-up groups",linkedGroups(inspectedRecord,"follow").join(", ")||"—"],["Survey / property ID",inspectedRecord.surveyNumber||"—"],["Ownership / parties",inspectedRecord.ownershipDetails||"—"],["Target deadline",inspectedRecord.targetDeadline||"—"],["Next follow-up",inspectedRecord.nextFollowUpDate?dateLabel(inspectedRecord.nextFollowUpDate):"—"],["Next action",inspectedRecord.nextAction||"—"]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}
+      {dataFields.filter(field=>getFieldValue(inspectedRecord,field.key).trim()).map(field=><article key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(inspectedRecord,field.key))}</strong></article>)}</div>
+      {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length>0&&<section className="ax-module-detail-assets">
+        <div className="ax-module-detail-assets__head"><div><strong>Properties & individual units</strong><small>{parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length} separately valued property / unit records</small></div><span>Saved per unit</span></div>
+        {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").map((unit,index)=><article key={unit.id} className="ax-module-detail-asset">
+          <div><span>{String(index+1).padStart(2,"0")}</span><strong>{unit.name||unit.unitNumber||unit.category}</strong><small>{unit.category}{unit.configuration?" · "+unit.configuration:""}{unit.tower?" · "+unit.tower:""}{unit.floor?" · "+unit.floor:""}</small></div>
+          <dl>
+            <dt>Size</dt><dd>{unit.areaValue?unit.areaValue+" "+unit.areaUnit:"—"}{unit.carpetArea?" · Carpet "+unit.carpetArea+" sq ft":""}{unit.plotArea?" · Plot "+unit.plotArea+" "+unit.plotAreaUnit:""}</dd>
+            <dt>Unit address</dt><dd>{unit.address||"—"}</dd>
+            <dt>Unit GPS</dt><dd>{unit.latitude&&unit.longitude?unit.latitude+", "+unit.longitude+(unit.gpsAccuracyMeters?" · ±"+unit.gpsAccuracyMeters+" m":""):"—"}</dd>
+            <dt>SR value</dt><dd>{unit.srValue||"—"}{unit.srRate?" · Rate "+unit.srRate:""}</dd>
+            <dt>Market value</dt><dd>{unit.marketValue||"—"}{unit.marketRate?" · Rate "+unit.marketRate:""}</dd>
+            <dt>Settlement</dt><dd>{unit.settlementValue||"—"}{unit.settlementRate?" · Rate "+unit.settlementRate:""}</dd>
+          </dl>
+          {unit.notes&&<p>{unit.notes}</p>}
+        </article>)}
+      </section>}
+      {parseFollowUps(inspectedRecord.moduleData).length>0&&<div className="ax-module-detail-notes"><strong>Follow-up history</strong>{parseFollowUps(inspectedRecord.moduleData).map(entry=><p key={entry.id}>{entry.date}{entry.time?" · "+entry.time:""} · {entry.description} · {entry.status} · {entry.priority}{entry.nextAction?" · Next: "+entry.nextAction:""}</p>)}</div>}
+      {inspectedRecord.notes&&<div className="ax-module-detail-notes"><strong>Notes / evidence</strong><p>{inspectedRecord.notes}</p></div>}
+      <div className="ax-hub-modal-actions"><button type="button" className="secondary-button" onClick={()=>setInspectedRecord(null)}>Close</button><button type="button" className="primary-button" onClick={()=>{const record=inspectedRecord;if(record){setInspectedRecord(null);onEdit(record);}}}>Edit record</button></div>
+    </section></div>}
   </section>;
 }
