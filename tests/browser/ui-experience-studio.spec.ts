@@ -17,6 +17,8 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await expect(page.locator(".ax-theme-choice").first().locator(".ax-theme-swatches i")).toHaveCount(4);
   await page.getByRole("button",{name:/Show curated styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
+  await expect(page.getByRole("button",{name:/Explore all 26 styles/})).toHaveAttribute("aria-expanded","false");
+  await page.getByRole("button",{name:/Explore all 26 styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
   const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
   await cyberpunk.scrollIntoViewIfNeeded();
@@ -563,7 +565,7 @@ test("mobile: bottom quick-navigation bar follows the selected theme",async({pag
   await expect(dock.locator("button")).toHaveCount(5);
   const originalBackground=await dock.evaluate(el=>getComputedStyle(el).backgroundColor);
   const originalBorder=await dock.evaluate(el=>getComputedStyle(el).borderTopColor);
-  await page.getByRole("button",{name:/Explore all 26 styles/}).click();
+  await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
   const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
   await cyberpunk.evaluate(element=>{
     const grid=element.closest(".ax-theme-grid");
