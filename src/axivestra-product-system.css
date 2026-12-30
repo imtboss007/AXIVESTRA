@@ -3914,3 +3914,127 @@
     line-height: 1.4;
   }
 }
+
+
+/* Mobile corrective pass: align actual record children to named grid tracks.
+   The previous mobile template used "name" while the row heading resolved to "title",
+   which created an implicit final row and pushed the heading to the bottom. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-record-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "name status"
+      "location location"
+      "value value"
+      "progress progress"
+      "next next"
+      "activity activity"
+      "people people"
+      "assets assets"
+      "details details"
+      "actions actions"
+      "quick quick" !important;
+  }
+  .ax-modern-shell .ax-module-record-row > .ax-record-topline {
+    grid-area: status !important;
+    align-self: center;
+  }
+  .ax-modern-shell .ax-module-record-row > h3 {
+    grid-area: name !important;
+    min-width: 0;
+    align-self: center;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row > h3 .ax-record-title-open {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .ax-modern-shell .ax-module-record-row > .ax-record-location { grid-area: location !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-value {
+    grid-area: value !important;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    text-align: left !important;
+    font-size: 23px !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .ax-modern-shell .ax-module-record-row > .ax-record-progress { grid-area: progress !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-next { grid-area: next !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-related-activity { grid-area: activity !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-followup-people { grid-area: people !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-associated-assets { grid-area: assets !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-expanded { grid-area: details !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-actions { grid-area: actions !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-quick-actions { grid-area: quick !important; }
+}
+
+/* The domain rail remains one readable, swipeable row on phones.
+   All categories stay available; none are removed or truncated into extra rows. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-category-rail {
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 7px !important;
+    max-width: 100%;
+    padding: 8px 0 12px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ax-modern-shell .ax-module-category-rail button {
+    flex: 0 0 auto !important;
+    min-height: 42px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-category-rail button span {
+    font-size: 11px !important;
+  }
+  .ax-modern-shell .ax-module-directory-search {
+    width: 100%;
+    max-width: none !important;
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-module-directory-search input {
+    min-height: 44px !important;
+    font-size: 13px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card {
+    min-height: 122px !important;
+    padding: 15px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__domain {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__title {
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__description {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__footer {
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__open {
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-command-center__summary strong {
+    font-size: 17px !important;
+  }
+  .ax-modern-shell .ax-module-command-center__summary small {
+    font-size: 11px !important;
+    letter-spacing: 0 !important;
+  }
+}
