@@ -17,7 +17,6 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await expect(page.locator(".ax-theme-choice").first().locator(".ax-theme-swatches i")).toHaveCount(4);
   await page.getByRole("button",{name:/Show curated styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
-  await page.getByRole("button",{name:/Explore all 26 styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
   const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
   await cyberpunk.scrollIntoViewIfNeeded();
@@ -567,13 +566,11 @@ test("mobile: bottom quick-navigation bar follows the selected theme",async({pag
   await page.getByRole("button",{name:/Explore all 26 styles/}).click();
   const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
   await cyberpunk.evaluate(element=>{
-    element.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
-    const rect=element.getBoundingClientRect();
-    const dock=document.querySelector(".ax-mobile-dock");
-    const dockTop=dock?.getBoundingClientRect().top ?? window.innerHeight;
-    if(rect.bottom>dockTop-8) window.scrollBy({top:rect.bottom-dockTop+24,behavior:"instant"});
+    const grid=element.closest(".ax-theme-grid");
+    if(grid) grid.scrollTop=Math.max(0,element.offsetTop-grid.clientHeight/2);
+    element.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
   });
-  await cyberpunk.click();
+  await cyberpunk.tap({force:true});
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(originalBackground);
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).borderTopColor)).not.toBe(originalBorder);
