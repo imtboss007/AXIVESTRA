@@ -3482,3 +3482,77 @@
   border-left-color: transparent !important;
   background: color-mix(in srgb, var(--ax-pds-accent) 18%, var(--ax-pds-sidebar)) !important;
 }
+
+
+/* AXIVESTRA Core: remove inherited legacy card-orbit decoration.
+   Keep the deliberate top-right corner and the animated lower accent line. */
+.ax-modern-shell .ax-module-directory-card::before {
+  border: 0 !important;
+  border-top: 1px solid color-mix(in srgb, var(--module-accent) 48%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--module-accent) 48%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+.ax-modern-shell .ax-module-directory-card:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Phone cards get their own composition instead of retaining the desktop
+   three-column grid. The identity reads top-to-bottom; actions span the card. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-directory-card {
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    grid-template-rows: min-content min-content minmax(30px, auto) auto !important;
+    grid-template-areas:
+      "icon domain"
+      "icon title"
+      "icon description"
+      "footer footer" !important;
+    column-gap: 12px;
+    row-gap: 3px;
+    min-height: 142px !important;
+    padding: 13px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__icon {
+    width: 38px !important;
+    height: 38px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__domain {
+    font-size: 10.5px !important;
+    line-height: 1.25;
+  }
+  .ax-modern-shell .ax-module-directory-card__title {
+    min-width: 0;
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__description {
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+    -webkit-line-clamp: 2;
+  }
+  .ax-modern-shell .ax-module-directory-card__footer {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px;
+    width: 100%;
+    margin-top: 6px;
+    padding: 9px 0 0 !important;
+    border-top: 1px solid var(--ax-pds-line) !important;
+    text-align: left !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__footer > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-directory-card__open {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
