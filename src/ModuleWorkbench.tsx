@@ -214,6 +214,19 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
     { key: "notes", label: "Notes / evidence", placeholder: "" }
   ];
   const dataFields = [...coreDataFields, ...fields.filter(field => !coreDataFields.some(core => core.key === field.key))];
+  const inspectorSummaryFieldKeys = new Set([
+    "location", "value", "targetDeadline", "nextFollowUpDate", "nextAction",
+    "ownershipDetails", "notes", "surveyNumber", "areaValue", "areaUnit",
+    "contact", "primaryContactId", "srRate", "marketRate", "settlementValue",
+    "assetUnitsSummary"
+  ]);
+  const inspectorSummaryFieldLabels = new Set([
+    "manual address / jurisdiction", "value / exposure", "sr / guidance rate",
+    "market rate", "settlement value", "area", "primary contact", "follow-up contacts",
+    "primary groups", "follow-up groups", "survey / property id", "ownership / parties",
+    "target deadline", "next follow-up", "next action", "notes / evidence",
+    "property / unit schedule"
+  ]);
   const getFieldValue = (record: ModuleRecord, key: string) => {
     const coreValue = key === "gpsCoordinates"
       ? [record.moduleData?.__gpsLatitude,record.moduleData?.__gpsLongitude].filter(Boolean).join(", ")
@@ -595,7 +608,12 @@ export default function ModuleWorkbench({ moduleName, description, records, fiel
     {inspectedRecord&&createPortal(<div className="ax-modern-shell ax-module-detail-portal"><div className="ax-hub-modal-backdrop ax-module-detail-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setInspectedRecord(null);}}><section ref={inspectedRecordDialogRef} className="ax-hub-record-modal ax-module-detail-modal" role="dialog" aria-modal="true" aria-label={"Record details: "+inspectedRecord.title}>
       <div className="ax-hub-record-modal__head"><div><span className="section-kicker">{inspectedRecord.module}</span><h2 id="ax-module-detail-title" tabIndex={-1}>{inspectedRecord.title}</h2><p>{inspectedRecord.location||"Location not entered"} · {inspectedRecord.status}</p></div><button type="button" aria-label="Close record details" onClick={()=>setInspectedRecord(null)}>×</button></div>
       <div className="ax-hub-record-modal__grid">{[["Value / exposure",currency(inspectedRecord.value)],["SR / guidance rate",currency(srRateFor(inspectedRecord))],["Market rate",currency(marketRateFor(inspectedRecord))],["Settlement value",currency(settlementValueFor(inspectedRecord))],["Area",inspectedRecord.areaValue?inspectedRecord.areaValue+" "+(inspectedRecord.areaUnit||"sq ft"):"—"],["Primary contact",linkedContacts(inspectedRecord).find(person=>person.id===inspectedRecord.primaryContactId)?.name||inspectedRecord.contact||"—"],["Follow-up contacts",followUpContactIds(inspectedRecord).map(id=>contactsById.get(id)?.name||"").filter(Boolean).join(", ")||"—"],["Primary groups",linkedGroups(inspectedRecord,"primary").join(", ")||"—"],["Follow-up groups",linkedGroups(inspectedRecord,"follow").join(", ")||"—"],["Survey / property ID",inspectedRecord.surveyNumber||"—"],["Ownership / parties",inspectedRecord.ownershipDetails||"—"],["Target deadline",inspectedRecord.targetDeadline||"—"],["Next follow-up",inspectedRecord.nextFollowUpDate?dateLabel(inspectedRecord.nextFollowUpDate):"—"],["Next action",inspectedRecord.nextAction||"—"]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}
-      {dataFields.filter(field=>getFieldValue(inspectedRecord,field.key).trim()).map(field=><article key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(inspectedRecord,field.key))}</strong></article>)}</div>
+      {dataFields.filter(field=>{
+        const normalizedLabel=field.label.trim().replace(/\\s+/g," ").toLowerCase();
+        return !inspectorSummaryFieldKeys.has(field.key)
+          && !inspectorSummaryFieldLabels.has(normalizedLabel)
+          && Boolean(getFieldValue(inspectedRecord,field.key).trim());
+      }).map(field=><article key={field.key}><span>{field.label}</span><strong>{formatField(field,getFieldValue(inspectedRecord,field.key))}</strong></article>)}</div>
       {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length>0&&<section className="ax-module-detail-assets">
         <div className="ax-module-detail-assets__head"><div><strong>Properties & individual units</strong><small>{parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").length} separately valued property / unit records</small></div><span>Saved per unit</span></div>
         {parseAssetUnits(inspectedRecord.moduleData?.__assetUnits || "").map((unit,index)=><article key={unit.id} className="ax-module-detail-asset">
