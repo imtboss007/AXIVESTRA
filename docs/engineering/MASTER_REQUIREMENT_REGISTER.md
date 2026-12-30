@@ -276,6 +276,9 @@ Canonical item-level crosswalk: [`SUPPLEMENTAL_IMAGE_REFERENCE_REQUIREMENT_REGIS
 
 **Scope correction:** the earlier Follow-up Anywhere release scope did not add unrelated source libraries or creative engines. This user follow-up now explicitly requires the nine image collections to be assessed for AXIVESTRA. That expands the audit/selection scope, but it does not authorise indiscriminate adoption. Only selected, product-relevant changes are implemented.
 
-**Current code changes from this continuation:** mobile module cards now group domain/title/description into a dedicated body stack with a separate full-width footer; the mobile preset test scrolls the selected theme out from under the fixed dock and uses a normal touch action. These code changes are committed, but they are not declared tested and passed until fresh exact-head GitHub Actions completes successfully.
+**Current code changes from this continuation:** mobile module cards now group domain/title/description into a dedicated body stack with a separate full-width footer; the mobile preset test scrolls the selected theme out from under the fixed dock and uses a normal touch action. A CI-discovered legacy `position:absolute` rule on the domain label has now been reset to `position:static` inside the body stack, with browser and source-contract assertions. Relevant code commit: `c79f51e6f2e41447d6c6b6819e2b496a2a761279`. The latest exact-head Actions run must pass before this is marked fully verified.
 
 **Dependency decision:** no new animation, 3D, shader, smooth-scroll or commercial design-editor dependency was added from Image 9. Existing AXIVESTRA CSS/SVG/Canvas motion and theme systems remain the implementation baseline; alternatives are listed with licence/compatibility caveats in the supplemental register.
+
+
+**Supplemental register traceability:** the nine-image collection register was first created in commit `73130ef0837fc54750df817d9a9623253d0c405d`; its last source/licence row correction before the current visual-fix continuation is `c2f49b29673d76ac00c87e9a0e669515f1ba74cb`.
