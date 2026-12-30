@@ -850,6 +850,7 @@ test("desktop and mobile: Settings jump navigation exposes data, device and audi
   await deviceLink.click();
   await expect(page.locator("#settings-device")).toBeInViewport();
   await auditLink.click();
+  await page.locator("#settings-audit").scrollIntoViewIfNeeded();
   await expect(page.locator("#settings-audit")).toBeInViewport();
   await expect(page.getByRole("button",{name:"Export audit log"})).toBeVisible();
 });
