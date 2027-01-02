@@ -260,7 +260,7 @@ export default function IndianJurisdictionLookup({ onAttach }: Props) {
         <small>LGD administrative reference data · no API key required · read-only</small>
       </div>
       {!indexLoaded ? <div className="ax-lgd-lookup__empty">
-        <button type="button" className="secondary-button" onClick={()=>void loadDirectoryIndex()} disabled={busy}>{busy ? "Connecting…" : "Connect to jurisdiction directory"}</button>
+        {busy ? <p>Connecting to the public jurisdiction directory…</p> : <button type="button" className="secondary-button" onClick={()=>void loadDirectoryIndex()}>Retry connection</button>}
       </div> : <>
         <div className="ax-lgd-lookup__cascade">
           <label>State / union territory
