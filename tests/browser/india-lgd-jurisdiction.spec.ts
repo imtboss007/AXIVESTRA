@@ -103,9 +103,7 @@ test("AXIVESTRA attaches LGD jurisdiction without changing the typed address or 
   const showLookup = page.getByRole("button", { name: "Find by village / PIN" });
   await expect(showLookup).toBeVisible();
   await showLookup.click();
-  await expect(page.getByRole("button", { name: "Connect to jurisdiction directory" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Connect to jurisdiction directory" }).click();
+  await expect(page.getByLabel("State / union territory")).toBeVisible();
   await page.getByLabel("State / union territory").selectOption("karnataka");
   await page.getByLabel("District", { exact: true }).selectOption("572");
   await page.getByLabel("Taluk / sub-district").selectOption("582");
