@@ -325,3 +325,28 @@ This section adds **17 independently verified GitHub repository candidates** tha
 - The exact 17 original source names remain an open identification gap; this register does not invent them or claim exact-source recovery.
 - Root licence metadata is not a complete review of nested packages, copied assets, fonts, models, datasets, SaaS terms or redistribution rights. React Virtuoso is **NOASSERTION** and is not approved for reuse until its authoritative licence is confirmed.
 - No third-party code was copied and no package was added to `package.json`. Prefer the existing React, CSS, SVG, Canvas2D, browser APIs and Playwright unless a measured workflow gap justifies a particular library.
+
+
+## Supplemental skill references from user images — 3 January 2027
+
+The image-referenced skills are now fully catalogued in [AGENT_SKILLS_STUDIO.md](integrations/AGENT_SKILLS_STUDIO.md). The original entries for Anthropic Skills, Impeccable and HyperFrames above are retained; this additive section records the complete 15-item shortlist and the current adoption boundary.
+
+| Reference image label | Canonical repository | Review status | AXIVESTRA decision |
+|---|---|---|---|
+| Anthropic Skills | [anthropics/skills](https://github.com/anthropics/skills) | Per-skill licensing; document skills Apache-2.0 | Adopt document-workflow patterns selectively; verify each folder licence |
+| Impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | Adopt critique/audit method for product design reviews |
+| HyperFrames | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Apache-2.0 | Optional separate video toolchain; no core runtime addition |
+| Last 30 Days | [mvanhorn/last30days-skill](https://github.com/mvanhorn/last30days-skill) | MIT | Research-only; some data providers need keys/browser sessions |
+| Humanizer | [blader/humanizer](https://github.com/blader/humanizer) | MIT | Adopt editorial clarity checks with strict factual preservation |
+| Marketing Skills | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | MIT; partner and optional account-tool disclosures | Optional product-marketing workflow |
+| Knowledge Work Plugins | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | Role-workflow reference; external connectors not connected |
+| Claude SEO | [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) | MIT; optional paid live-data integration disclosed | Public website audit only; no paid API enabled |
+| Frontend Slides | [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) | MIT; review optional template pack separately | Adopt presentation workflow and style-discovery method |
+| Paid Ads | [AgriciDaniel/claude-ads](https://github.com/AgriciDaniel/claude-ads) | MIT; account modifications are permission-gated by upstream | Research-only; no ad account or budget action |
+| Antialgorithm | [mankidev/antialgorithm](https://github.com/mankidev/antialgorithm) | MIT | Adopt divergent ideation method with feasibility checks |
+| Scrolltide | [scrolltide/ai-studio-skill](https://github.com/scrolltide/ai-studio-skill) | Mixed: skill MIT; example builds/assets have separate restrictions | Optional marketing-site inspiration; do not redistribute reserved assets |
+| Visualize | [careerhackeralex/visualize](https://github.com/careerhackeralex/visualize) | MIT | Adopt representation-selection method; prefer existing local SVG/HTML |
+| Shorts Studio | [bloxy-studios/shorts-studio](https://github.com/bloxy-studios/shorts-studio) | MIT; heavy optional local media prerequisites | Optional separate local media workflow |
+| Sprite Stacking | [danielwh2/sprite-stacking](https://github.com/danielwh2/sprite-stacking) | Licence not verified in this review | Research-only; do not vendor or redistribute code/assets pending licence review |
+
+**Important:** “Free to download” does not mean every data source, connected account, model, asset pack, hosted MCP service or optional API is free. AXIVESTRA's in-app Skills Studio is a catalogue and task-brief launcher; it does not claim these external skills are installed or executing inside the app.

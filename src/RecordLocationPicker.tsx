@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Check, LocateFixed, Search } from "lucide-react";
+import IndianJurisdictionLookup, { type SelectedIndianJurisdiction } from "./IndianJurisdictionLookup";
 import { captureReliableDeviceLocation, inferRecordAddressContext, reverseGeocodeRecordLocation, searchRecordAddresses, type AddressMatch } from "./lib/record-location";
 
 export type SelectedRecordLocation = {
@@ -18,12 +19,13 @@ type Props = {
   initialLongitude?: string;
   initialAddress?: string;
   onSelect: (location: SelectedRecordLocation) => void;
+  onSelectJurisdiction?: (jurisdiction: SelectedIndianJurisdiction) => void;
   onClose: () => void;
 };
 
 const FALLBACK_CENTER: L.LatLngExpression = [20.5937,78.9629];
 
-export default function RecordLocationPicker({initialLatitude,initialLongitude,initialAddress,onSelect,onClose}:Props) {
+export default function RecordLocationPicker({initialLatitude,initialLongitude,initialAddress,onSelect,onSelectJurisdiction,onClose}:Props) {
   const mapElement=useRef<HTMLDivElement|null>(null);
   const mapRef=useRef<L.Map|null>(null);
   const markerRef=useRef<L.CircleMarker|null>(null);
@@ -155,6 +157,7 @@ export default function RecordLocationPicker({initialLatitude,initialLongitude,i
         {selected?.latitude===match.latitude&&selected?.longitude===match.longitude&&<Check size={15}/>}
       </button>)}
     </div>}
+    {onSelectJurisdiction && <IndianJurisdictionLookup onAttach={onSelectJurisdiction}/>}
     <div ref={mapElement} className="ax-record-map" role="application" aria-label="Choose a record GPS point by tapping the map"/>
     {selected&&<div className="ax-map-selected-point">
       <div><strong>{selected.source==="device"?"Device GPS":selected.source==="address"?"Selected address":"Selected map point"}</strong><small>{selected.latitude}, {selected.longitude}{selected.accuracyMeters!==undefined?" · ±"+selected.accuracyMeters+" m":""}</small>{selected.address&&<small>{selected.address}</small>}</div>

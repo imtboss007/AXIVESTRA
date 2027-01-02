@@ -15,6 +15,7 @@ type Props = {
   incomingShare: IncomingSharePayload | null;
   onShareHandled: (shareId: string) => void;
   onSharedDocumentsSaved: (documents: Array<Omit<StoredDocument, "file" | "companyId">>) => void;
+  onCreateFollowUp?: (description: string, notes: string) => void;
 };
 
 type BrowserSpeechResult = { 0: { transcript: string }; isFinal: boolean };
@@ -56,7 +57,7 @@ function ClassificationPreview({ result }: { result: CaptureClassification }) {
   </div>;
 }
 
-export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorkspace, incomingShare, onShareHandled, onSharedDocumentsSaved }: Props) {
+export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorkspace, incomingShare, onShareHandled, onSharedDocumentsSaved, onCreateFollowUp }: Props) {
   const [tab, setTab] = useState<"capture" | "inbox">("capture");
   const [text, setText] = useState("");
   const [items, setItems] = useState<StoredCaptureItem[]>([]);
@@ -67,6 +68,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
   const [captureSource, setCaptureSource] = useState<"manual" | "voice">("manual");
   const speechRef = useRef<BrowserSpeechRecognition | null>(null);
   const [shareProcessing, setShareProcessing] = useState(false);
+  const [sharedContext, setSharedContext] = useState("");
 
   const classification = useMemo(() => text.trim() ? classifyCaptureText(text) : null, [text]);
 
@@ -88,7 +90,16 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
   }, [scopeId]);
 
   useEffect(() => {
-    if (incomingShare?.id) void processIncomingShare(incomingShare);
+    if (incomingShare?.id) {
+      const context = [
+        incomingShare.subject ? "Subject: " + incomingShare.subject : "",
+        incomingShare.text || "",
+        ...(incomingShare.files || []).map(file => "Attachment: " + file.name + (file.mimeType ? " (" + file.mimeType + ")" : ""))
+      ].filter(Boolean).join("\n");
+      setSharedContext(context);
+      if (incomingShare.text?.trim()) setText(current => current.trim() ? current : incomingShare.text);
+      void processIncomingShare(incomingShare);
+    }
   }, [incomingShare?.id]);
 
   const closeCapture = () => {
@@ -265,6 +276,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
         <strong>{shareProcessing ? "Importing shared item…" : "Received from Android Share"}</strong>
         <span>{incomingShare.text ? "Text received" : ""}{incomingShare.files?.length ? (incomingShare.text ? " · " : "") + incomingShare.files.length + " attachment(s)" : ""}</span>
         {!shareProcessing && error && <button type="button" onClick={() => void processIncomingShare(incomingShare)}>Retry import</button>}
+        {!shareProcessing && onCreateFollowUp && <button type="button" onClick={() => onCreateFollowUp("Follow up · shared item", sharedContext || incomingShare.text || "Shared from Android into AXIVESTRA Capture Inbox.")}>Create follow-up</button>}
       </div>}
       <nav className="ax-capture-tabs" aria-label="Capture views">
         <button type="button" className={tab === "capture" ? "active" : ""} onClick={() => setTab("capture")}> <Save size={14}/> Capture</button>
@@ -285,7 +297,7 @@ export default function CaptureInbox({ onClose, scopeId, companyId, onOpenWorksp
         {classification && <ClassificationPreview result={classification}/>}
         {saved && <p className="ax-capture-saved">Saved to this device's AXIVESTRA Capture Inbox.</p>}
         {error && <p className="ax-capture-error" role="alert">{error}</p>}
-        <div className="ax-capture-compose-footer"><span>Stored locally on this device. No automatic cloud upload.</span><button type="button" disabled={!text.trim()} onClick={() => void save()}><Save size={15}/> Save capture</button></div>
+        <div className="ax-capture-compose-footer"><span>Stored locally on this device. No automatic cloud upload.</span><div><button type="button" disabled={!text.trim()} onClick={() => void save()}><Save size={15}/> Save capture</button>{onCreateFollowUp && (text.trim() || sharedContext) && <button type="button" onClick={() => onCreateFollowUp(text.trim() ? text.trim().slice(0,100) : "Follow up · shared item", sharedContext || "Captured in AXIVESTRA Capture Inbox:\n" + text.trim())}>Remind me</button>}</div></div>
       </div> : <div className="ax-capture-inbox">
         <div className="ax-capture-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search captured information…"/></div>
         {filtered.length ? <div className="ax-capture-list">{filtered.map(item => <article className="ax-capture-item" key={item.id}>

@@ -1,0 +1,4691 @@
+/*
+ * AXIVESTRA Product Design System
+ * Production interface rules. Experimental VFX remain in UI Experience Studio only.
+ * Palette: warm mineral paper, deep forest navigation, measured pine accent.
+ */
+
+:root[data-ax-theme] {
+  color-scheme: light;
+  --ax-pds-bg: var(--ax-ui-bg, #f4f3ee);
+  --ax-pds-surface: var(--ax-ui-surface, #fffefb);
+  --ax-pds-text: var(--ax-ui-text, #1e2922);
+  --ax-pds-muted: var(--ax-ui-muted, #66736b);
+  --ax-pds-line: var(--ax-ui-border, #dfe4dc);
+  --ax-pds-accent: var(--ax-ui-accent, #315d45);
+  --ax-pds-accent-soft: var(--ax-ui-accentSoft, #e9f1e9);
+  --ax-pds-sidebar: var(--ax-ui-sidebar, #15231b);
+  --ax-pds-sidebar-text: var(--ax-ui-sidebarText, #e1e9e1);
+  --ax-pds-radius-xs: 4px;
+  --ax-pds-radius-sm: 6px;
+  --ax-pds-radius-md: 8px;
+  --ax-pds-radius-lg: 10px;
+  --ax-pds-fast: 110ms;
+  --ax-pds-standard: 150ms;
+  --ax-pds-enter: 180ms;
+  --ax-pds-ease: cubic-bezier(.2,.75,.25,1);
+}
+
+:root[data-ax-theme="night-marine"] {
+  color-scheme: light;
+}
+
+:root[data-ax-theme="minimal-premium"] {
+  color-scheme: light;
+}
+
+.ax-modern-shell {
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-bg) !important;
+  color-scheme: light;
+  font-family: "DM Sans", Inter, system-ui, sans-serif !important;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.ax-modern-shell,
+.ax-modern-shell * {
+  box-sizing: border-box;
+}
+.ax-modern-shell::before,
+.ax-modern-shell::after {
+  content: none !important;
+  display: none !important;
+}
+:root[data-ax-theme] body,
+:root[data-ax-theme] .app-shell {
+  color: var(--ax-pds-text);
+  background: var(--ax-pds-bg);
+}
+.ax-modern-shell .main-panel,
+.ax-modern-shell .content {
+  color: var(--ax-pds-text);
+  background: transparent !important;
+}
+.ax-modern-shell .content {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 24px clamp(18px, 2.15vw, 34px) 36px;
+}
+
+/* Type is restrained and consistent: headings lead, labels support, data aligns. */
+.ax-modern-shell h1,
+.ax-modern-shell h2,
+.ax-modern-shell h3,
+.ax-modern-shell h4 {
+  color: var(--ax-pds-text);
+  font-family: "Manrope", "DM Sans", sans-serif;
+  text-shadow: none !important;
+  letter-spacing: -.025em;
+}
+.ax-modern-shell h1 {
+  font-size: clamp(24px, 2.25vw, 32px);
+  line-height: 1.18;
+  font-weight: 650;
+}
+.ax-modern-shell h2 {
+  font-size: clamp(18px, 1.45vw, 21px);
+  line-height: 1.28;
+  font-weight: 650;
+}
+.ax-modern-shell h3 {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.ax-modern-shell h4 {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.ax-modern-shell p {
+  color: inherit;
+  line-height: 1.55;
+}
+.ax-modern-shell .welcome-row {
+  align-items: flex-end;
+  gap: 18px;
+  margin: 0 0 20px;
+}
+.ax-modern-shell .welcome-row .eyebrow,
+.ax-modern-shell .section-kicker,
+.ax-modern-shell .ax-kicker,
+.ax-modern-shell .institutional-label,
+.ax-modern-shell .ax-work-directory__eyebrow,
+.ax-modern-shell .ax-sharing-kicker {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px !important;
+  line-height: 1.35;
+  font-weight: 650 !important;
+  letter-spacing: .045em !important;
+  text-transform: uppercase;
+  text-shadow: none !important;
+}
+.ax-modern-shell .welcome-row .subtitle,
+.ax-modern-shell .section-heading p,
+.ax-modern-shell .panel-heading p,
+.ax-modern-shell .ax-module-hero-copy > p,
+.ax-modern-shell .ax-sharing-hero p,
+.ax-modern-shell .ax-work-directory__hero p {
+  color: var(--ax-pds-muted) !important;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ax-modern-shell .section-heading,
+.ax-modern-shell .panel-heading {
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ax-modern-shell .section-heading h2,
+.ax-modern-shell .panel-heading h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.ax-modern-shell small {
+  color: var(--ax-pds-muted);
+}
+
+/* App chrome: navigation stays quiet so the active workspace owns attention. */
+.ax-modern-shell .sidebar {
+  width: 252px;
+  min-height: 100vh;
+  padding: 0 12px 14px;
+  background: var(--ax-pds-sidebar) !important;
+  border: 0 !important;
+  border-right: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 12%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .brand {
+  min-height: 78px;
+  padding: 17px 9px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 13%, transparent);
+}
+.ax-modern-shell .brand-mark.ax-brand-mark {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 18%, transparent);
+  border-radius: 8px;
+  background: #f4f4ed !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-brand-mark img {
+  padding: 1px;
+  filter: none !important;
+}
+.ax-modern-shell .brand strong {
+  color: var(--ax-pds-sidebar-text) !important;
+  font-family: "Manrope", sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: .11em;
+  text-shadow: none !important;
+}
+.ax-modern-shell .brand span {
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 68%, transparent) !important;
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+.ax-modern-shell .workspace-label {
+  padding: 17px 10px 8px;
+  margin: 0;
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 55%, transparent) !important;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+.ax-modern-shell .nav-list {
+  display: grid;
+  gap: 3px;
+  padding: 0 2px;
+}
+.ax-modern-shell .nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 44px !important;
+  padding: 8px 11px;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 72%, transparent) !important;
+  background: transparent !important;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-align: left;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color var(--ax-pds-standard) ease, color var(--ax-pds-standard) ease, border-color var(--ax-pds-standard) ease !important;
+}
+.ax-modern-shell .nav-item::before,
+.ax-modern-shell .nav-item::after {
+  content: none !important;
+  display: none !important;
+}
+.ax-modern-shell .nav-item > svg {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px;
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 60%, transparent) !important;
+  stroke-width: 1.8 !important;
+  filter: none !important;
+}
+.ax-modern-shell .nav-item:hover:not(.active) {
+  color: var(--ax-pds-sidebar-text) !important;
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 8%, transparent) !important;
+  border-color: transparent !important;
+  transform: none !important;
+}
+.ax-modern-shell .nav-item.active {
+  color: var(--ax-pds-sidebar-text) !important;
+  border-color: color-mix(in srgb, var(--ax-pds-sidebar-text) 15%, transparent) !important;
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 11%, transparent) !important;
+  box-shadow: inset 2px 0 0 var(--ax-pds-accent), none !important;
+  font-weight: 650;
+}
+.ax-modern-shell .nav-item.active > svg {
+  color: var(--ax-pds-sidebar-text) !important;
+  filter: none !important;
+}
+.ax-modern-shell .nav-count {
+  min-width: 19px;
+  height: 19px;
+  margin-left: auto;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  color: var(--ax-pds-sidebar-text) !important;
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 14%, transparent) !important;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-sidebar-modules {
+  margin: 13px 2px 8px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 13%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 13%, transparent);
+}
+.ax-modern-shell .ax-sidebar-modules > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px !important;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 68%, transparent);
+  background: transparent;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: none;
+}
+.ax-modern-shell .ax-sidebar-modules > summary:hover {
+  color: var(--ax-pds-sidebar-text);
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 7%, transparent);
+}
+.ax-modern-shell .ax-sidebar-modules > summary svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+  transition: transform 140ms ease;
+}
+.ax-modern-shell .ax-sidebar-module-list {
+  display: grid;
+  gap: 2px;
+  max-height: 48vh;
+  overflow: auto;
+  padding: 4px 0 0;
+}
+.ax-modern-shell .ax-sidebar-module {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px !important;
+  padding: 7px 10px;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 68%, transparent) !important;
+  background: transparent !important;
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color var(--ax-pds-standard) ease, color var(--ax-pds-standard) ease !important;
+}
+.ax-modern-shell .ax-sidebar-module > svg {
+  width: 15px !important;
+  height: 15px !important;
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 58%, transparent) !important;
+  stroke-width: 1.8 !important;
+}
+.ax-modern-shell .ax-sidebar-module > small,
+.ax-modern-shell .ax-sidebar-module::after {
+  display: none !important;
+  content: none !important;
+}
+.ax-modern-shell .ax-sidebar-module.active,
+.ax-modern-shell .ax-sidebar-module:hover {
+  color: var(--ax-pds-sidebar-text) !important;
+  border-color: color-mix(in srgb, var(--ax-pds-sidebar-text) 12%, transparent) !important;
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 8%, transparent) !important;
+}
+.ax-modern-shell .ax-sidebar-module.active > svg {
+  color: var(--ax-pds-sidebar-text) !important;
+  filter: none !important;
+}
+.ax-modern-shell .ax-sidebar-add-custom-module {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: calc(100% - 18px);
+  min-height: 44px !important;
+  margin: 8px 9px 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 20%, transparent) !important;
+  border-radius: 6px !important;
+  color: var(--ax-pds-sidebar-text) !important;
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 7%, transparent) !important;
+  font-size: 11px;
+  font-weight: 550;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.ax-modern-shell .ax-sidebar-add-custom-module:hover {
+  border-color: color-mix(in srgb, var(--ax-pds-sidebar-text) 34%, transparent) !important;
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 11%, transparent) !important;
+}
+.ax-modern-shell .sidebar-bottom {
+  margin-top: auto;
+  padding: 12px 2px 2px;
+}
+.ax-modern-shell .sidebar-bottom .profile {
+  margin-top: 12px;
+  padding: 12px 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 13%, transparent);
+}
+.ax-modern-shell .profile-text strong {
+  color: var(--ax-pds-sidebar-text) !important;
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+.ax-modern-shell .profile-text span {
+  color: color-mix(in srgb, var(--ax-pds-sidebar-text) 58%, transparent) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .avatar.ax-avatar {
+  border: 1px solid color-mix(in srgb, var(--ax-pds-sidebar-text) 23%, transparent);
+  border-radius: 6px;
+  color: var(--ax-pds-sidebar-text);
+  background: color-mix(in srgb, var(--ax-pds-sidebar-text) 13%, transparent);
+  box-shadow: none !important;
+}
+
+/* The top bar is one quiet utility row, not a second dashboard. */
+.ax-modern-shell .topbar,
+.ax-modern-shell .topbar.is-compact {
+  position: sticky;
+  top: 0;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 62px !important;
+  height: 62px !important;
+  padding: 0 22px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  color: var(--ax-pds-text);
+  background: color-mix(in srgb, var(--ax-pds-surface) 96%, transparent) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(12px);
+  transition: none !important;
+}
+.ax-modern-shell .breadcrumb {
+  color: var(--ax-pds-muted) !important;
+  font-size: 11px;
+  font-weight: 500;
+}
+.ax-modern-shell .breadcrumb span {
+  margin-inline: 7px;
+  color: color-mix(in srgb, var(--ax-pds-muted) 60%, transparent);
+}
+.ax-modern-shell .breadcrumb strong {
+  color: var(--ax-pds-text) !important;
+  font-weight: 650;
+}
+.ax-modern-shell .top-actions {
+  gap: 8px;
+}
+.ax-modern-shell .topbar .search-box,
+.ax-modern-shell .topbar .search-box:focus-within {
+  min-height: 38px;
+  padding: 5px 10px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 6px !important;
+  background: var(--ax-pds-bg) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .topbar .search-box input {
+  min-height: 28px;
+  color: var(--ax-pds-text) !important;
+  font-size: 12px;
+}
+.ax-modern-shell .topbar .search-box input::placeholder {
+  color: var(--ax-pds-muted) !important;
+}
+.ax-modern-shell .topbar kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 4px;
+  color: var(--ax-pds-muted);
+  background: var(--ax-pds-surface);
+  font-size: 9px;
+  box-shadow: none;
+}
+.ax-modern-shell .company-session {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 0 12px;
+  border: 0;
+  border-left: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent;
+}
+.ax-modern-shell .company-session-name {
+  color: var(--ax-pds-text);
+  font-size: 11px;
+  font-weight: 650;
+}
+.ax-modern-shell .company-session-role {
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+}
+.ax-modern-shell .company-session button {
+  min-height: 36px !important;
+  padding: 5px 8px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  color: var(--ax-pds-text);
+  background: var(--ax-pds-surface);
+  font-size: 10px;
+}
+
+/* A deliberately small control vocabulary. No magnetic pull, glare sweep or hover lift. */
+.ax-modern-shell button,
+.ax-modern-shell input,
+.ax-modern-shell select,
+.ax-modern-shell textarea {
+  font-family: "DM Sans", Inter, system-ui, sans-serif;
+}
+.ax-modern-shell button {
+  letter-spacing: 0;
+  text-shadow: none !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ax-modern-shell button:disabled {
+  cursor: not-allowed;
+}
+.ax-modern-shell button > svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke-width: 1.8;
+  filter: none !important;
+}
+.ax-modern-shell .nav-item > svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+.ax-modern-shell .icon-button > svg,
+.ax-modern-shell .menu-toggle > svg {
+  width: 17px;
+  height: 17px;
+}
+.ax-modern-shell .primary-button,
+.ax-modern-shell .ax-action-primary,
+.ax-modern-shell .hero-button,
+.ax-modern-shell .ax-sharing-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px !important;
+  padding: 9px 14px;
+  border: 1px solid var(--ax-pds-accent) !important;
+  border-radius: 6px !important;
+  color: #fff !important;
+  background: var(--ax-pds-accent) !important;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color var(--ax-pds-fast) ease, border-color var(--ax-pds-fast) ease, color var(--ax-pds-fast) ease !important;
+}
+.ax-modern-shell .primary-button:hover:not(:disabled),
+.ax-modern-shell .ax-action-primary:hover:not(:disabled),
+.ax-modern-shell .hero-button:hover:not(:disabled),
+.ax-modern-shell .ax-sharing-primary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 86%, #000) !important;
+  background: color-mix(in srgb, var(--ax-pds-accent) 86%, #000) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.ax-modern-shell .secondary-button,
+.ax-modern-shell .ax-action-ghost,
+.ax-modern-shell .banner-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px !important;
+  padding: 8px 12px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 6px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color var(--ax-pds-fast) ease, border-color var(--ax-pds-fast) ease, color var(--ax-pds-fast) ease !important;
+}
+.ax-modern-shell .secondary-button:hover:not(:disabled),
+.ax-modern-shell .ax-action-ghost:hover:not(:disabled),
+.ax-modern-shell .banner-ghost:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ax-pds-text) 28%, var(--ax-pds-line)) !important;
+  color: var(--ax-pds-text) !important;
+  background: color-mix(in srgb, var(--ax-pds-bg) 70%, var(--ax-pds-surface)) !important;
+  transform: none !important;
+}
+.ax-modern-shell .icon-button,
+.ax-modern-shell .ax-row-actions button,
+.ax-modern-shell .ax-record-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  min-height: 40px !important;
+  padding: 6px 8px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 6px !important;
+  color: var(--ax-pds-muted) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 11px;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color var(--ax-pds-fast) ease, border-color var(--ax-pds-fast) ease, color var(--ax-pds-fast) ease !important;
+}
+.ax-modern-shell .icon-button:hover,
+.ax-modern-shell .ax-row-actions button:hover,
+.ax-modern-shell .ax-record-actions button:hover {
+  border-color: color-mix(in srgb, var(--ax-pds-text) 28%, var(--ax-pds-line)) !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-bg) !important;
+  transform: none !important;
+}
+.ax-modern-shell .danger,
+.ax-modern-shell button.danger {
+  color: #9b4b42 !important;
+}
+.ax-modern-shell button:active:not(:disabled) {
+  transform: none !important;
+  filter: brightness(.94);
+  transition-duration: 65ms !important;
+}
+.ax-modern-shell button > svg,
+.ax-modern-shell a > svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ax-modern-shell button:focus-visible,
+.ax-modern-shell a:focus-visible,
+.ax-modern-shell input:focus-visible,
+.ax-modern-shell select:focus-visible,
+.ax-modern-shell textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ax-pds-accent) 72%, white) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+
+/* Input components feel like one product, including generated and custom fields. */
+.ax-modern-shell input:not([type=checkbox]):not([type=radio]):not([type=range]),
+.ax-modern-shell select,
+.ax-modern-shell textarea {
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 6px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: none !important;
+  transition: border-color var(--ax-pds-fast) ease, background-color var(--ax-pds-fast) ease !important;
+}
+.ax-modern-shell textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.ax-modern-shell input::placeholder,
+.ax-modern-shell textarea::placeholder {
+  color: color-mix(in srgb, var(--ax-pds-muted) 78%, transparent) !important;
+}
+.ax-modern-shell input:focus,
+.ax-modern-shell select:focus,
+.ax-modern-shell textarea:focus {
+  border-color: var(--ax-pds-accent) !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: 0 0 0 3px var(--ax-pds-accent-soft) !important;
+}
+.ax-modern-shell input[type=checkbox],
+.ax-modern-shell input[type=radio],
+.ax-modern-shell input[type=range] {
+  accent-color: var(--ax-pds-accent);
+}
+.ax-modern-shell label {
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  font-weight: 550;
+}
+.ax-modern-shell label > span,
+.ax-modern-shell label > strong {
+  color: var(--ax-pds-text);
+}
+
+/* Cards and panels: one-pixel structure, no nested glow, no floating tiles. */
+.ax-modern-shell .panel-card,
+.ax-modern-shell .data-panel,
+.ax-modern-shell .settings-card,
+.ax-modern-shell .control-strip,
+.ax-modern-shell .form-card,
+.ax-modern-shell .ax-hub-explorer,
+.ax-modern-shell .ax-work-directory__toolbar,
+.ax-modern-shell .ax-work-directory__quick,
+.ax-modern-shell .ax-sharing-register {
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 8px !important;
+  color: var(--ax-pds-text);
+  background: var(--ax-pds-surface) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .panel-card,
+.ax-modern-shell .data-panel,
+.ax-modern-shell .settings-card {
+  padding: 17px;
+}
+.ax-modern-shell .control-strip {
+  padding: 12px 14px;
+  margin: 14px 0;
+}
+.ax-modern-shell .panel-heading {
+  padding: 0;
+  margin: 0 0 14px;
+  border: 0;
+}
+.ax-modern-shell .stat-card {
+  min-width: 0;
+  padding: 13px 15px;
+  border: 0 !important;
+  border-right: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  color: var(--ax-pds-text);
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  transition: background-color var(--ax-pds-standard) ease !important;
+}
+.ax-modern-shell .stat-card:last-child {
+  border-right: 0 !important;
+}
+.ax-modern-shell .stat-card:hover {
+  background: color-mix(in srgb, var(--ax-pds-bg) 60%, transparent) !important;
+  border-color: var(--ax-pds-line) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.ax-modern-shell .stat-card > span {
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .035em;
+  text-transform: none;
+}
+.ax-modern-shell .stat-card strong {
+  color: var(--ax-pds-text) !important;
+  font-family: "Manrope", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .stat-card small {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10.5px;
+}
+
+/* Dashboard and module directories. */
+.ax-modern-shell .institutional-banner,
+.ax-modern-shell .ax-sharing-hero,
+.ax-modern-shell .ax-followup-banner,
+.ax-modern-shell .ax-work-directory__hero {
+  padding: 17px 0 18px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  color: var(--ax-pds-text);
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .institutional-banner::before,
+.ax-modern-shell .institutional-banner::after,
+.ax-modern-shell .ax-sharing-hero-orbit,
+.ax-modern-shell .ax-sharing-hero::before,
+.ax-modern-shell .ax-sharing-hero::after,
+.ax-modern-shell .ax-module-hero-grid,
+.ax-modern-shell .ax-module-hero-mark {
+  display: none !important;
+  content: none !important;
+}
+.ax-modern-shell .institutional-copy h2,
+.ax-modern-shell .ax-sharing-hero h2,
+.ax-modern-shell .ax-work-directory__hero h2 {
+  color: var(--ax-pds-text) !important;
+  font: 700 clamp(22px, 2vw, 28px)/1.22 "Manrope", sans-serif;
+  letter-spacing: -.035em;
+  text-shadow: none !important;
+}
+.ax-modern-shell .institutional-copy p,
+.ax-modern-shell .ax-sharing-hero p,
+.ax-modern-shell .ax-work-directory__hero p {
+  color: var(--ax-pds-muted) !important;
+  max-width: 760px;
+  font-size: 12.5px;
+}
+.ax-modern-shell .banner-aside {
+  min-width: 150px;
+  padding: 0 0 0 17px;
+  border: 0;
+  border-left: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  color: var(--ax-pds-text);
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.ax-modern-shell .banner-aside > span {
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+.ax-modern-shell .banner-aside > strong {
+  color: var(--ax-pds-text) !important;
+  font: 700 24px "Manrope", sans-serif;
+}
+.ax-modern-shell .banner-aside > small {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-dashboard-summary,
+.ax-modern-shell .ax-dashboard-summary-effect {
+  border: 0 !important;
+  border-bottom: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ax-modern-shell .ax-dashboard-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0 18px;
+}
+.ax-modern-shell .ax-dashboard-summary__main > span {
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .05em;
+}
+.ax-modern-shell .ax-dashboard-summary__main > strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--ax-pds-text);
+  font: 700 clamp(26px, 3vw, 36px)/1.12 "Manrope", sans-serif;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-dashboard-summary__main > small {
+  display: block;
+  margin-top: 5px;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+}
+.ax-modern-shell .ax-dashboard-summary__meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ax-modern-shell .ax-dashboard-summary__meta > span {
+  display: grid;
+  gap: 3px;
+  color: var(--ax-pds-text);
+  font-size: 11px;
+}
+.ax-modern-shell .ax-dashboard-summary__meta b {
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+.ax-modern-shell .module-card,
+.ax-modern-shell .ax-module-directory-card,
+.ax-modern-shell .ax-module-record-card,
+.ax-modern-shell .ax-sharing-property-card,
+.ax-modern-shell .ax-sharing-property {
+  min-width: 0;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 8px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  transition: background-color var(--ax-pds-standard) ease, border-color var(--ax-pds-standard) ease !important;
+}
+.ax-modern-shell .module-card::before,
+.ax-modern-shell .module-card::after,
+.ax-modern-shell .ax-module-directory-card::before,
+.ax-modern-shell .ax-module-directory-card::after {
+  content: none !important;
+  display: none !important;
+}
+.ax-modern-shell .module-card:hover,
+.ax-modern-shell .ax-module-directory-card:hover,
+.ax-modern-shell .ax-module-record-card:hover,
+.ax-modern-shell .ax-sharing-property-card:hover,
+.ax-modern-shell .ax-sharing-property:hover {
+  border-color: color-mix(in srgb, var(--ax-pds-text) 24%, var(--ax-pds-line)) !important;
+  background: color-mix(in srgb, var(--ax-pds-bg) 45%, var(--ax-pds-surface)) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.ax-modern-shell .module-card h3,
+.ax-modern-shell .ax-module-directory-card__title,
+.ax-modern-shell .ax-module-record-card h3 {
+  color: var(--ax-pds-text) !important;
+  font: 650 14px/1.35 "Manrope", sans-serif;
+  letter-spacing: -.015em;
+}
+.ax-modern-shell .module-card p,
+.ax-modern-shell .ax-module-directory-card__description {
+  color: var(--ax-pds-muted) !important;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.ax-modern-shell .module-card .module-number,
+.ax-modern-shell .module-card .module-link,
+.ax-modern-shell .ax-module-directory-card__index {
+  display: none !important;
+}
+.ax-modern-shell .module-card .module-group,
+.ax-modern-shell .ax-module-directory-card__domain {
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.ax-modern-shell .ax-module-card-grid,
+.ax-modern-shell .ax-module-directory-card-grid,
+.ax-modern-shell .ax-module-directory-groups {
+  gap: 10px;
+}
+.ax-modern-shell .ax-module-directory-card {
+  min-height: 118px;
+  padding: 14px;
+}
+.ax-modern-shell .ax-module-directory-card__icon {
+  width: 30px;
+  height: 30px;
+  border: 0 !important;
+  border-radius: 6px !important;
+  color: var(--ax-pds-accent) !important;
+  background: var(--ax-pds-accent-soft) !important;
+}
+.ax-modern-shell .ax-module-directory-card__icon svg {
+  width: 16px;
+  height: 16px;
+}
+.ax-modern-shell .ax-module-directory-card__footer {
+  padding-top: 9px;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-module-directory-card__open {
+  color: var(--ax-pds-accent) !important;
+  font-size: 10px;
+}
+
+/* Module register and workbench controls. */
+.ax-modern-shell .ax-module-workbench {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ax-modern-shell .ax-module-workbench > .ax-module-hero {
+  display: block;
+  padding: 0 0 14px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-hero-copy {
+  max-width: none;
+}
+.ax-modern-shell .ax-module-hero-copy > .ax-kicker,
+.ax-modern-shell .ax-module-hero-mark {
+  display: none !important;
+}
+.ax-modern-shell .ax-module-hero-copy > h2 {
+  margin: 0;
+  color: var(--ax-pds-text) !important;
+  font: 700 clamp(20px, 1.9vw, 26px)/1.2 "Manrope", sans-serif !important;
+  letter-spacing: -.035em;
+}
+.ax-modern-shell .ax-module-hero-copy > p {
+  margin: 5px 0 0;
+  color: var(--ax-pds-muted) !important;
+  font-size: 12px;
+}
+.ax-modern-shell .ax-module-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+.ax-modern-shell .ax-module-hero-actions > * {
+  flex: 0 0 auto;
+}
+.ax-modern-shell .ax-module-export-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border: 0;
+  border-top: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent;
+}
+.ax-modern-shell .ax-module-export-tools label {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-module-export-tools select {
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-module-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 8px !important;
+  background: var(--ax-pds-surface) !important;
+}
+.ax-modern-shell .ax-module-kpi {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 0 !important;
+  border-right: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-kpi:last-child {
+  border-right: 0 !important;
+}
+.ax-modern-shell .ax-module-kpi::before,
+.ax-modern-shell .ax-module-kpi::after {
+  content: none !important;
+  display: none !important;
+}
+.ax-modern-shell .ax-module-kpi > span {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .035em;
+  text-transform: none;
+}
+.ax-modern-shell .ax-module-kpi > strong {
+  display: block;
+  margin: 3px 0;
+  color: var(--ax-pds-text) !important;
+  font: 700 clamp(18px, 1.6vw, 22px)/1.2 "Manrope", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-module-kpi > small {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-module-controlbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 10px;
+  border: 0;
+  border-bottom: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent;
+}
+.ax-modern-shell .ax-module-view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 6px;
+  background: var(--ax-pds-bg);
+}
+.ax-modern-shell .ax-module-view-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px !important;
+  padding: 6px 10px;
+  border: 1px solid transparent !important;
+  border-radius: 4px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-view-switch button.active {
+  color: var(--ax-pds-text) !important;
+  border-color: var(--ax-pds-line) !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-search,
+.ax-modern-shell .ax-module-filter {
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 6px !important;
+  color: var(--ax-pds-muted) !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-search input {
+  min-height: 26px !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  color: var(--ax-pds-text) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 11px;
+}
+.ax-modern-shell .ax-module-filter select {
+  min-height: 25px !important;
+  padding: 2px 3px !important;
+  border: 0 !important;
+  color: var(--ax-pds-text) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 11px;
+}
+.ax-modern-shell .ax-module-workbench-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ax-modern-shell .ax-module-quick-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ax-modern-shell .ax-module-quick-filters button,
+.ax-modern-shell .ax-module-density button,
+.ax-modern-shell .ax-module-reset-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px !important;
+  padding: 6px 9px;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  font-size: 10px;
+  font-weight: 600;
+}
+.ax-modern-shell .ax-module-quick-filters button.selected,
+.ax-modern-shell .ax-module-density button.selected {
+  color: var(--ax-pds-accent) !important;
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 28%, var(--ax-pds-line)) !important;
+  background: var(--ax-pds-accent-soft) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-quick-filters button b {
+  min-width: 18px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--ax-pds-muted);
+  background: color-mix(in srgb, var(--ax-pds-bg) 75%, var(--ax-pds-line));
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-module-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+}
+.ax-modern-shell .ax-module-sort select {
+  min-height: 32px !important;
+  padding: 5px 8px !important;
+  border-radius: 5px !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-module-result-count {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-stage-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 0 0 7px;
+  background: transparent !important;
+}
+.ax-modern-shell .ax-stage-strip button:first-child {
+  display: none !important;
+}
+.ax-modern-shell .ax-stage-strip button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px !important;
+  padding: 5px 8px;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-muted) !important;
+  background: color-mix(in srgb, var(--ax-pds-bg) 74%, var(--ax-pds-surface)) !important;
+  font-size: 10px;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-stage-strip button.selected {
+  color: var(--ax-pds-accent) !important;
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 22%, var(--ax-pds-line)) !important;
+  background: var(--ax-pds-accent-soft) !important;
+}
+.ax-modern-shell .ax-stage-strip button strong {
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ax-pds-text) !important;
+  background: color-mix(in srgb, var(--ax-pds-line) 60%, var(--ax-pds-surface)) !important;
+  font-size: 9px;
+}
+.ax-modern-shell .ax-stage-dot {
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-stage-1 { background: #8b9690 !important; }
+.ax-modern-shell .ax-stage-2 { background: #7188a1 !important; }
+.ax-modern-shell .ax-stage-3 { background: #8c80a7 !important; }
+.ax-modern-shell .ax-stage-4 { background: #5f9275 !important; }
+.ax-modern-shell .ax-stage-5 { background: #ae8952 !important; }
+.ax-modern-shell .ax-stage-6 { background: #a96b65 !important; }
+.ax-modern-shell .ax-status-chip.open {
+  color: #356b50 !important;
+  border-color: #d2e2d5 !important;
+  background: #eff6f0 !important;
+}
+.ax-modern-shell .ax-status-chip.closed {
+  color: #68756d !important;
+  border-color: var(--ax-pds-line) !important;
+  background: var(--ax-pds-bg) !important;
+}
+.ax-modern-shell .ax-module-kpi.attention > strong {
+  color: #986f32 !important;
+}
+.ax-modern-shell .ax-module-kpi.healthy > strong {
+  color: #356b50 !important;
+}
+.ax-modern-shell .ax-sharing-state.complete,
+.ax-modern-shell .ax-share-register-state.complete {
+  color: #356b50 !important;
+  background: #eff6f0 !important;
+  border-color: #d2e2d5 !important;
+}
+.ax-modern-shell .ax-sharing-state.needs-review,
+.ax-modern-shell .ax-share-register-state.incomplete {
+  color: #91672b !important;
+  background: #faf3e6 !important;
+  border-color: #ead9b7 !important;
+}
+.ax-modern-shell .danger,
+.ax-modern-shell button.danger {
+  color: #a24d46 !important;
+}
+
+/* Record cards use content hierarchy, not decorative activity containers. */
+.ax-modern-shell .ax-module-record-register {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.ax-modern-shell .ax-module-record-card {
+  padding: 15px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 8px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+}
+.ax-modern-shell .ax-record-type {
+  display: none !important;
+}
+.ax-modern-shell .ax-module-record-card h3 {
+  margin: 6px 0 4px;
+  color: var(--ax-pds-text) !important;
+  font: 650 15px/1.35 "Manrope", sans-serif;
+}
+.ax-modern-shell .ax-record-location {
+  margin: 0 0 8px;
+  color: var(--ax-pds-muted) !important;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.ax-modern-shell .ax-record-value {
+  margin: 4px 0 9px;
+  color: var(--ax-pds-text) !important;
+  font: 700 22px/1.2 "Manrope", sans-serif;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-status-chip {
+  padding: 3px 7px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 4px !important;
+  color: var(--ax-pds-muted) !important;
+  background: var(--ax-pds-bg) !important;
+  font-size: 9.5px;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-status-chip::before {
+  width: 5px;
+  height: 5px;
+  background: currentColor !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-status-chip.closed {
+  color: var(--ax-pds-muted) !important;
+  border-color: var(--ax-pds-line) !important;
+  background: var(--ax-pds-bg) !important;
+}
+.ax-modern-shell .ax-record-progress {
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.ax-modern-shell .ax-record-progress .ax-progress-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--ax-pds-line);
+}
+.ax-modern-shell .ax-record-progress .ax-progress-track i {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--ax-pds-accent);
+}
+.ax-modern-shell .ax-record-progress span {
+  color: var(--ax-pds-muted) !important;
+  font-size: 9px;
+}
+.ax-modern-shell .ax-record-next {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--ax-pds-line);
+  color: var(--ax-pds-muted) !important;
+  font-size: 10.5px;
+}
+.ax-modern-shell .ax-record-next svg {
+  color: var(--ax-pds-muted) !important;
+}
+.ax-modern-shell .ax-record-related-activity {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 7px 0 4px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.ax-modern-shell .ax-record-related-activity button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px !important;
+  padding: 4px 7px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 4px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  font-size: 9.5px;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-record-related-activity button:hover {
+  color: var(--ax-pds-text) !important;
+  border-color: color-mix(in srgb, var(--ax-pds-text) 26%, var(--ax-pds-line)) !important;
+  background: var(--ax-pds-bg) !important;
+}
+.ax-modern-shell .ax-record-followup-people {
+  margin: 7px 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent;
+}
+.ax-modern-shell .ax-record-followup-people__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--ax-pds-muted);
+}
+.ax-modern-shell .ax-record-followup-people__heading svg {
+  color: var(--ax-pds-muted);
+}
+.ax-modern-shell .ax-record-followup-people__heading span {
+  color: var(--ax-pds-muted);
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: .035em;
+}
+.ax-modern-shell .ax-record-followup-people__content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.ax-modern-shell .ax-followup-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  background: var(--ax-pds-bg);
+}
+.ax-modern-shell .ax-followup-contact__name {
+  color: var(--ax-pds-text);
+  font-size: 10px;
+}
+.ax-modern-shell .ax-followup-contact__remove {
+  width: 24px;
+  height: 24px;
+  color: var(--ax-pds-muted);
+  border: 0;
+  background: transparent;
+}
+.ax-modern-shell .ax-followup-contact-add {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px !important;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  color: var(--ax-pds-accent) !important;
+  background: var(--ax-pds-surface);
+  font-size: 10px !important;
+}
+.ax-modern-shell .ax-followup-contact-add svg {
+  width: 13px;
+  height: 13px;
+}
+.ax-modern-shell .ax-followup-contact-empty {
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+}
+.ax-modern-shell .ax-record-add-followup {
+  display: none !important;
+}
+.ax-modern-shell .ax-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 9px 0 0;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-record-actions button {
+  min-height: 36px !important;
+  padding: 5px 8px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-muted) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-record-actions button.danger {
+  margin-left: auto;
+  color: #9b4b42 !important;
+}
+.ax-modern-shell .ax-record-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.ax-modern-shell .ax-record-quick-actions button {
+  min-height: 32px !important;
+  padding: 5px 8px;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-accent) !important;
+  background: var(--ax-pds-accent-soft) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-record-expanded {
+  margin: 9px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent;
+}
+.ax-modern-shell .ax-record-expanded p {
+  border-color: var(--ax-pds-line);
+}
+.ax-modern-shell .ax-record-expanded p span {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-record-expanded p strong {
+  color: var(--ax-pds-text) !important;
+  font-size: 11px;
+}
+.ax-modern-shell .ax-module-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--ax-pds-line);
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+
+/* Follow-up, ownership and work assignment use the same hierarchy. */
+.ax-modern-shell .ax-followup-kpis,
+.ax-modern-shell .ax-sharing-kpis,
+.ax-modern-shell .ax-work-directory__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 8px;
+  background: var(--ax-pds-surface);
+}
+.ax-modern-shell .ax-followup-kpis button,
+.ax-modern-shell .ax-sharing-kpi,
+.ax-modern-shell .ax-work-directory__stats article {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 0 !important;
+  border-right: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  color: var(--ax-pds-text) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.ax-modern-shell .ax-followup-kpis button:last-child,
+.ax-modern-shell .ax-sharing-kpi:last-child,
+.ax-modern-shell .ax-work-directory__stats article:last-child {
+  border-right: 0 !important;
+}
+.ax-modern-shell .ax-followup-kpis button.active {
+  background: var(--ax-pds-accent-soft) !important;
+  box-shadow: inset 0 -2px var(--ax-pds-accent) !important;
+}
+.ax-modern-shell .ax-followup-kpis button > span,
+.ax-modern-shell .ax-sharing-kpi > span,
+.ax-modern-shell .ax-work-directory__stats span {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.ax-modern-shell .ax-followup-kpis button strong,
+.ax-modern-shell .ax-sharing-kpi > strong,
+.ax-modern-shell .ax-work-directory__stats strong {
+  color: var(--ax-pds-text) !important;
+  font: 700 21px/1.2 "Manrope", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-followup-kpis button small,
+.ax-modern-shell .ax-sharing-kpi > small,
+.ax-modern-shell .ax-work-directory__stats small {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-sharing-kpi > svg {
+  display: none !important;
+}
+.ax-modern-shell .ax-sharing-pipeline,
+.ax-modern-shell .ax-sharing-register {
+  padding: 14px 0;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-sharing-stage-row button {
+  min-height: 36px !important;
+  padding: 7px 10px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-muted) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 10px;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-sharing-stage-row button.active {
+  color: var(--ax-pds-accent) !important;
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 35%, var(--ax-pds-line)) !important;
+  background: var(--ax-pds-accent-soft) !important;
+}
+.ax-modern-shell .ax-sharing-stage-number {
+  display: none !important;
+}
+.ax-modern-shell .ax-sharing-hero-tags span {
+  padding: 0;
+  border: 0;
+  color: var(--ax-pds-muted);
+  background: transparent;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-work-directory__daily {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent;
+}
+.ax-modern-shell .ax-work-directory__daily > div:first-child {
+  color: var(--ax-pds-accent);
+}
+.ax-modern-shell .ax-work-directory__daily strong,
+.ax-modern-shell .ax-work-directory__section-head h3 {
+  color: var(--ax-pds-text) !important;
+}
+.ax-modern-shell .ax-work-directory__daily small,
+.ax-modern-shell .ax-work-directory__daily-count small {
+  color: var(--ax-pds-muted) !important;
+}
+.ax-modern-shell .ax-work-directory__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent !important;
+}
+.ax-modern-shell .ax-work-directory__toolbar label {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-work-directory__person,
+.ax-modern-shell .ax-work-directory__unassigned,
+.ax-modern-shell .ax-work-directory__quick {
+  border: 0;
+  border-top: 1px solid var(--ax-pds-line);
+  border-radius: 0;
+  background: transparent !important;
+}
+.ax-modern-shell .ax-work-directory__person > header {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-work-directory__avatar {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ax-pds-accent);
+  background: var(--ax-pds-accent-soft);
+}
+.ax-modern-shell .ax-work-directory__rows article {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-work-directory__rows article:last-child {
+  border-bottom: 0;
+}
+.ax-modern-shell .ax-work-directory__task > strong {
+  color: var(--ax-pds-text);
+  font-size: 12px;
+}
+.ax-modern-shell .ax-work-directory__task > div span {
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 4px;
+  color: var(--ax-pds-muted);
+  background: var(--ax-pds-bg);
+}
+.ax-modern-shell .ax-work-directory__actions button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 6px !important;
+  color: var(--ax-pds-muted) !important;
+  background: var(--ax-pds-surface) !important;
+}
+
+/* Tables are quiet, aligned and data-first. */
+.ax-modern-shell table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.ax-modern-shell th {
+  color: var(--ax-pds-muted) !important;
+  background: color-mix(in srgb, var(--ax-pds-bg) 72%, var(--ax-pds-surface)) !important;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .025em;
+  text-transform: none;
+}
+.ax-modern-shell td {
+  color: var(--ax-pds-text);
+  font-size: 11px;
+}
+.ax-modern-shell tbody tr:hover td {
+  background: color-mix(in srgb, var(--ax-pds-accent-soft) 38%, var(--ax-pds-surface));
+}
+.ax-modern-shell td,
+.ax-modern-shell th {
+  border-color: var(--ax-pds-line) !important;
+}
+.ax-modern-shell .ax-hub-results-wrap,
+.ax-modern-shell .ax-hub-export-panel {
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 7px !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-hub-results th {
+  color: var(--ax-pds-muted) !important;
+  background: var(--ax-pds-bg) !important;
+}
+
+/* Dialogs and menus open in place: short fade, no spring, no oversized zoom. */
+.ax-modern-shell .modal-backdrop,
+.ax-modern-shell .ax-hub-modal-backdrop,
+.ax-modern-shell .ax-universal-overlay {
+  background: rgba(20, 30, 24, .34) !important;
+  backdrop-filter: blur(3px);
+  animation: ax-pds-backdrop-in 130ms ease-out both !important;
+}
+.ax-modern-shell .modal,
+.ax-modern-shell [role="dialog"],
+.ax-modern-shell [role="alertdialog"],
+.ax-modern-shell .ax-hub-record-modal,
+.ax-modern-shell .ax-universal-palette {
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 9px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: 0 16px 44px rgba(19, 30, 23, .15) !important;
+  animation: ax-pds-dialog-in var(--ax-pds-enter) var(--ax-pds-ease) both !important;
+}
+.ax-modern-shell .ax-universal-popover {
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 7px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: 0 10px 28px rgba(19, 30, 23, .12) !important;
+  animation: ax-pds-popover-in 120ms ease-out both !important;
+}
+.ax-modern-shell .modal-heading,
+.ax-modern-shell .ax-hub-record-modal__head {
+  border-bottom: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .modal-heading h2,
+.ax-modern-shell .ax-hub-record-modal__head h2 {
+  color: var(--ax-pds-text) !important;
+}
+@keyframes ax-pds-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ax-pds-dialog-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ax-pds-popover-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* The entire live application uses one motion contract. */
+.ax-modern-shell .nav-item,
+.ax-modern-shell .ax-sidebar-module,
+.ax-modern-shell .module-card,
+.ax-modern-shell .ax-module-directory-card,
+.ax-modern-shell .ax-module-record-card,
+.ax-modern-shell .panel-card,
+.ax-modern-shell .data-panel,
+.ax-modern-shell .settings-card,
+.ax-modern-shell .stat-card,
+.ax-modern-shell .primary-button,
+.ax-modern-shell .secondary-button,
+.ax-modern-shell .ax-action-primary,
+.ax-modern-shell .ax-action-ghost,
+.ax-modern-shell .icon-button,
+.ax-modern-shell .ax-record-actions button,
+.ax-modern-shell .ax-record-quick-actions button,
+.ax-modern-shell .ax-row-actions button {
+  animation: none !important;
+  transform: none !important;
+  transition:
+    background-color var(--ax-pds-standard) ease,
+    border-color var(--ax-pds-standard) ease,
+    color var(--ax-pds-standard) ease,
+    opacity var(--ax-pds-standard) ease !important;
+}
+.ax-modern-shell .module-card:hover,
+.ax-modern-shell .ax-module-directory-card:hover,
+.ax-modern-shell .ax-module-record-card:hover,
+.ax-modern-shell .panel-card:hover,
+.ax-modern-shell .data-panel:hover,
+.ax-modern-shell .settings-card:hover,
+.ax-modern-shell .stat-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-primary-action-glare,
+.ax-modern-shell .ax-dashboard-summary-effect,
+.ax-modern-shell .axivestra-magnet,
+.ax-modern-shell .glare-hover,
+.ax-modern-shell .spotlight-card {
+  display: contents !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+.ax-modern-shell .glare-hover__glare,
+.ax-modern-shell .spotlight-card__light,
+.ax-modern-shell .spotlight-card__grain,
+.ax-modern-shell .spotlight-card__border,
+.ax-modern-shell .spotlight-card__edge {
+  display: none !important;
+}
+::view-transition-old(axivestra-workspace) {
+  animation: ax-pds-backdrop-in 90ms reverse both !important;
+}
+::view-transition-new(axivestra-workspace) {
+  animation: ax-pds-dialog-in 140ms ease-out both !important;
+}
+
+/* Responsive rules preserve the same hierarchy, not a second mobile design. */
+@media (max-width: 1100px) {
+  .ax-modern-shell .ax-module-kpis,
+  .ax-modern-shell .ax-followup-kpis,
+  .ax-modern-shell .ax-sharing-kpis,
+  .ax-modern-shell .ax-work-directory__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ax-modern-shell .ax-module-kpi:nth-child(2),
+  .ax-modern-shell .ax-followup-kpis button:nth-child(2),
+  .ax-modern-shell .ax-sharing-kpi:nth-child(2),
+  .ax-modern-shell .ax-work-directory__stats article:nth-child(2) {
+    border-right: 0 !important;
+  }
+  .ax-modern-shell .ax-module-kpi:nth-child(-n+2),
+  .ax-modern-shell .ax-followup-kpis button:nth-child(-n+2),
+  .ax-modern-shell .ax-sharing-kpi:nth-child(-n+2),
+  .ax-modern-shell .ax-work-directory__stats article:nth-child(-n+2) {
+    border-bottom: 1px solid var(--ax-pds-line) !important;
+  }
+}
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-sidebar-module,
+  .ax-modern-shell .ax-sidebar-modules > summary,
+  .ax-modern-shell .ax-sidebar-add-custom-module,
+  .ax-modern-shell .menu-toggle,
+  .ax-modern-shell .topbar .menu-toggle {
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-record-related-activity button,
+  .ax-modern-shell .ax-record-actions button,
+  .ax-modern-shell .ax-record-quick-actions button,
+  .ax-modern-shell .ax-work-directory__actions button,
+  .ax-modern-shell .ax-followup-contact__remove {
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-record-related-activity button,
+  .ax-modern-shell .ax-sharing-stage-row button,
+  .ax-modern-shell .ax-stage-strip button {
+    min-height: 44px !important;
+    padding-inline: 9px;
+  }
+  .ax-modern-shell .ax-followup-contact__remove {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+  .ax-modern-shell .content {
+    padding: 15px 14px calc(98px + env(safe-area-inset-bottom, 0px));
+  }
+  .ax-modern-shell .topbar,
+  .ax-modern-shell .topbar.is-compact {
+    min-height: 58px !important;
+    height: 58px !important;
+    padding-inline: 12px;
+  }
+  .ax-modern-shell .welcome-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ax-modern-shell .welcome-row .subtitle {
+    font-size: 12px;
+  }
+  .ax-modern-shell .ax-dashboard-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ax-modern-shell .ax-dashboard-summary__meta {
+    width: 100%;
+    justify-content: flex-start;
+    padding-top: 10px;
+    border-top: 1px solid var(--ax-pds-line);
+  }
+  .ax-modern-shell .ax-module-record-register,
+  .ax-modern-shell .ax-module-record-register.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .ax-modern-shell .ax-module-kpi {
+    padding: 10px;
+  }
+  .ax-modern-shell .ax-module-controlbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .ax-modern-shell .ax-module-view-switch {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ax-modern-shell .ax-module-view-switch::-webkit-scrollbar {
+    display: none;
+  }
+  .ax-modern-shell .ax-module-view-switch button {
+    flex: 0 0 auto;
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-module-workbench-tools {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ax-modern-shell .ax-module-quick-filters {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ax-modern-shell .ax-module-quick-filters button {
+    flex: 0 0 auto;
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-module-result-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ax-modern-shell .ax-work-directory__toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ax-modern-shell .ax-work-directory__toolbar .ax-work-directory__search {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 420px) {
+  .ax-modern-shell .content {
+    padding-inline: 11px;
+  }
+  .ax-modern-shell .ax-module-record-card {
+    padding: 12px;
+  }
+  .ax-modern-shell .ax-record-value {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell *,
+  .ax-modern-shell *::before,
+  .ax-modern-shell *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* AXIVESTRA HOUSE — structural product design, not another surface-only theme. */
+:root[data-ax-theme] {
+  --ax-pds-bg: var(--ax-ui-bg, #f0efe9);
+  --ax-pds-surface: var(--ax-ui-surface, #faf9f5);
+  --ax-pds-text: var(--ax-ui-text, #202923);
+  --ax-pds-muted: var(--ax-ui-muted, #62665e);
+  --ax-pds-line: var(--ax-ui-border, #d9d5ca);
+  --ax-pds-accent: var(--ax-ui-accent, #80633d);
+  --ax-pds-accent-soft: var(--ax-ui-accentSoft, #eee6d8);
+  --ax-pds-sidebar: var(--ax-ui-sidebar, #171e1a);
+  --ax-pds-sidebar-text: var(--ax-ui-sidebarText, #e4e0d6);
+  --ax-pds-radius-xs: 3px;
+  --ax-pds-radius-sm: 4px;
+  --ax-pds-radius-md: 6px;
+  --ax-pds-radius-lg: 8px;
+}
+
+/* Editorial hierarchy: the page title leads; metadata never competes. */
+.ax-modern-shell .content {
+  max-width: 1720px;
+  padding: 30px clamp(20px, 2.7vw, 44px) 48px;
+}
+.ax-modern-shell .welcome-row {
+  align-items: flex-end;
+  margin: 0 0 28px;
+  gap: 28px;
+}
+.ax-modern-shell .welcome-row h1 {
+  max-width: 820px;
+  margin: 0;
+  font: 500 clamp(30px, 3vw, 42px)/1.08 Georgia, "Times New Roman", serif !important;
+  letter-spacing: -.035em;
+  color: var(--ax-pds-text) !important;
+}
+.ax-modern-shell .welcome-row .eyebrow {
+  margin-bottom: 10px;
+  color: var(--ax-pds-accent) !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  letter-spacing: .16em !important;
+}
+.ax-modern-shell .welcome-row .subtitle {
+  max-width: 620px;
+  margin: 10px 0 0;
+  color: var(--ax-pds-muted) !important;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ax-modern-shell .welcome-row > div:first-child {
+  min-width: 0;
+}
+.ax-modern-shell .welcome-row > .primary-button {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding-inline: 17px;
+  border: 1px solid var(--ax-pds-accent) !important;
+  border-radius: 4px !important;
+  color: #fffdf8 !important;
+  background: #28382f !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  font-weight: 650;
+}
+.ax-modern-shell .welcome-row > .primary-button:hover {
+  background: #35483c !important;
+}
+
+/* The portfolio figure is the one deliberate focal surface on the home screen. */
+.ax-modern-shell .ax-dashboard-summary {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-height: 176px;
+  margin: 0 0 22px;
+  padding: 26px 30px 25px;
+  overflow: hidden;
+  border: 1px solid #33433a !important;
+  border-top: 2px solid #a88a5d !important;
+  border-radius: 3px !important;
+  color: #f1eee5 !important;
+  background: #19241e !important;
+}
+.ax-modern-shell .ax-dashboard-summary::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -112px;
+  right: 14%;
+  width: 340px;
+  height: 340px;
+  border: 1px solid rgba(210,190,152,.18);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px rgba(210,190,152,.025), 0 0 0 68px rgba(210,190,152,.018);
+  pointer-events: none;
+}
+.ax-modern-shell .ax-dashboard-summary__main > span {
+  display: block;
+  color: #c2b69f !important;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.ax-modern-shell .ax-dashboard-summary__main > strong {
+  margin-top: 12px;
+  color: #fbf8f0 !important;
+  font: 500 clamp(38px, 4.2vw, 58px)/1 Georgia, "Times New Roman", serif !important;
+  letter-spacing: -.045em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ax-modern-shell .ax-dashboard-summary__main > small {
+  display: block;
+  margin-top: 13px;
+  color: #b9c2ba !important;
+  font-size: 11px;
+}
+.ax-modern-shell .ax-dashboard-summary__meta {
+  z-index: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 190px;
+  padding-left: 28px;
+  border-left: 1px solid rgba(232,224,207,.22);
+}
+.ax-modern-shell .ax-dashboard-summary__meta > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #eee9de !important;
+  font-size: 12px;
+}
+.ax-modern-shell .ax-dashboard-summary__meta b {
+  color: #aeb8ae !important;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* Four figures become one financial statement strip, not four decorative tiles. */
+.ax-modern-shell .stats-grid.institutional-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 34px;
+  padding: 17px 0 19px;
+  border-top: 1px solid var(--ax-pds-line);
+  border-bottom: 1px solid var(--ax-pds-line);
+  background: transparent !important;
+}
+.ax-modern-shell .institutional-stats .stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  padding: 2px 22px;
+  border: 0 !important;
+  border-left: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .institutional-stats .stat-card:first-child {
+  padding-left: 0;
+  border-left: 0 !important;
+}
+.ax-modern-shell .institutional-stats .stat-card > span {
+  display: none !important;
+}
+.ax-modern-shell .institutional-stats .stat-card > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 7px;
+}
+.ax-modern-shell .institutional-stats .stat-card strong {
+  color: var(--ax-pds-text) !important;
+  font: 600 26px/1.1 "Manrope", sans-serif;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .institutional-stats .stat-card small {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Workspace directory becomes a register: alignment, whitespace and typography do the work. */
+.ax-modern-shell .ax-module-command-center {
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-command-center__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-module-command-center__intro h2 {
+  margin: 7px 0 6px;
+  color: var(--ax-pds-text) !important;
+  font: 500 clamp(22px, 2.1vw, 30px)/1.12 Georgia, "Times New Roman", serif !important;
+  letter-spacing: -.025em;
+}
+.ax-modern-shell .ax-module-command-center__intro p {
+  max-width: 560px;
+  color: var(--ax-pds-muted) !important;
+  font-size: 12px;
+}
+.ax-modern-shell .ax-module-command-center__summary {
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  padding-bottom: 3px;
+}
+.ax-modern-shell .ax-module-command-center__summary > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ax-modern-shell .ax-module-command-center__summary strong {
+  color: var(--ax-pds-text);
+  font: 600 20px/1 "Manrope", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-module-command-center__summary small {
+  color: var(--ax-pds-muted);
+  font-size: 9px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.ax-modern-shell .ax-module-directory-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 0 10px;
+  border: 0 !important;
+}
+.ax-modern-shell .ax-module-directory-search {
+  max-width: 420px;
+  min-height: 40px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 3px !important;
+  background: var(--ax-pds-surface) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-category-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-module-category-rail button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid transparent !important;
+  border-radius: 3px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  font-size: 10px;
+  font-weight: 600;
+}
+.ax-modern-shell .ax-module-category-rail button.active {
+  border-color: var(--ax-pds-line) !important;
+  color: var(--ax-pds-text) !important;
+  background: #e9e5db !important;
+}
+.ax-modern-shell .ax-module-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-bottom: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-module-directory-card {
+  display: grid;
+  grid-template-columns: 38px minmax(105px, 135px) minmax(180px, 1fr) minmax(150px, 210px);
+  grid-template-rows: auto auto;
+  grid-template-areas: "icon domain title footer" "icon domain description footer";
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 3px;
+  width: 100%;
+  min-height: 82px;
+  padding: 14px 8px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  text-align: left;
+}
+.ax-modern-shell .ax-module-directory-card:hover {
+  background: #ebe9e1 !important;
+}
+.ax-modern-shell .ax-module-directory-card__icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 3px;
+  color: var(--ax-pds-accent) !important;
+  background: transparent !important;
+}
+.ax-modern-shell .ax-module-directory-card__icon svg {
+  width: 16px;
+  height: 16px;
+}
+.ax-modern-shell .ax-module-directory-card__domain {
+  grid-area: domain;
+  align-self: center;
+  color: var(--ax-pds-muted) !important;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.ax-modern-shell .ax-module-directory-card__title {
+  grid-area: title;
+  align-self: end;
+  color: var(--ax-pds-text) !important;
+  font: 650 14px/1.25 "Manrope", sans-serif !important;
+}
+.ax-modern-shell .ax-module-directory-card__description {
+  grid-area: description;
+  align-self: start;
+  color: var(--ax-pds-muted) !important;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.ax-modern-shell .ax-module-directory-card__footer {
+  grid-area: footer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-module-directory-card__footer .has-records {
+  color: var(--ax-pds-text) !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-module-directory-card__open {
+  color: var(--ax-pds-accent) !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.ax-modern-shell .ax-module-directory-card__open::after {
+  content: " ↗";
+}
+
+/* Module workspaces: figures form a financial strip; records form a register. */
+.ax-modern-shell .ax-module-workbench {
+  gap: 0;
+}
+.ax-modern-shell .ax-module-workbench > .ax-module-hero {
+  padding: 4px 0 20px;
+  border-bottom: 1px solid var(--ax-pds-line) !important;
+}
+.ax-modern-shell .ax-module-hero-copy > h2 {
+  font: 500 clamp(25px, 2.3vw, 34px)/1.1 Georgia, "Times New Roman", serif !important;
+  letter-spacing: -.025em;
+}
+.ax-modern-shell .ax-module-hero-copy > p {
+  max-width: 660px;
+  font-size: 12.5px;
+}
+.ax-modern-shell .ax-module-hero-actions {
+  margin-top: 15px;
+  gap: 8px;
+}
+.ax-modern-shell .ax-action-primary,
+.ax-modern-shell .ax-action-ghost {
+  min-height: 36px;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  font-size: 11px;
+}
+.ax-modern-shell .ax-action-primary {
+  border: 1px solid #28382f !important;
+  color: #fffdf8 !important;
+  background: #28382f !important;
+}
+.ax-modern-shell .ax-action-ghost {
+  border: 1px solid var(--ax-pds-line) !important;
+  color: var(--ax-pds-text) !important;
+  background: transparent !important;
+}
+.ax-modern-shell .ax-module-kpis {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 0;
+  margin: 0;
+  padding: 16px 0 18px;
+  border-bottom: 1px solid var(--ax-pds-line);
+  background: transparent !important;
+}
+.ax-modern-shell .ax-module-kpi {
+  min-height: 0;
+  padding: 2px 18px;
+  border: 0 !important;
+  border-left: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-kpi:first-child {
+  padding-left: 0;
+  border-left: 0 !important;
+}
+.ax-modern-shell .ax-module-kpi > span {
+  color: var(--ax-pds-muted) !important;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.ax-modern-shell .ax-module-kpi strong {
+  margin: 8px 0 4px;
+  color: var(--ax-pds-text) !important;
+  font: 600 24px/1.1 "Manrope",sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-module-kpi small {
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px;
+}
+.ax-modern-shell .ax-module-controlbar {
+  position: sticky;
+  top: 62px;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 0;
+  padding: 12px 0;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: color-mix(in srgb, var(--ax-pds-bg) 96%, transparent) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(10px);
+}
+.ax-modern-shell .ax-module-view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.ax-modern-shell .ax-module-view-switch button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent !important;
+  border-radius: 3px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  font-size: 10px;
+  font-weight: 650;
+}
+.ax-modern-shell .ax-module-view-switch button.active {
+  border-color: var(--ax-pds-line) !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+}
+.ax-modern-shell .ax-module-search {
+  min-height: 35px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 3px !important;
+  background: var(--ax-pds-surface) !important;
+}
+.ax-modern-shell .ax-module-record-register {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+  align-items: stretch;
+  border-bottom: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-module-record-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(210px,1.2fr) minmax(125px,.65fr) minmax(190px,1fr) minmax(150px,.8fr);
+  grid-template-rows: auto auto auto auto;
+  grid-template-areas:
+    "name value progress actions"
+    "location value next actions"
+    "activity activity activity activity"
+    "people people people people"
+    "assets assets assets assets"
+    "details details details details"
+    "quick quick quick quick";
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 7px;
+  min-width: 0;
+  padding: 18px 8px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .ax-module-record-card:hover {
+  background: #ebe9e1 !important;
+}
+.ax-modern-shell .ax-record-topline {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+}
+.ax-modern-shell .ax-module-record-card h3 {
+  grid-area: name;
+  margin: 0;
+  font: 650 14px/1.3 "Manrope",sans-serif !important;
+}
+.ax-modern-shell .ax-record-title-open {
+  padding: 0;
+  border: 0;
+  color: var(--ax-pds-text) !important;
+  background: transparent !important;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ax-modern-shell .ax-record-title-open:hover {
+  color: var(--ax-pds-accent) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ax-modern-shell .ax-record-location {
+  grid-area: location;
+  margin: 0;
+  font-size: 10.5px;
+}
+.ax-modern-shell .ax-record-value {
+  grid-area: value;
+  align-self: center;
+  margin: 0;
+  padding-right: 8px;
+  color: var(--ax-pds-text) !important;
+  font: 500 25px/1.08 Georgia,"Times New Roman",serif !important;
+  letter-spacing: -.035em;
+}
+.ax-modern-shell .ax-record-progress {
+  grid-area: progress;
+  min-width: 0;
+  margin: 0;
+}
+.ax-modern-shell .ax-record-next {
+  grid-area: next;
+  min-width: 0;
+  margin: 0;
+  color: var(--ax-pds-muted) !important;
+  font-size: 10.5px;
+}
+.ax-modern-shell .ax-record-related-activity {
+  grid-area: activity;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb,var(--ax-pds-line) 72%,transparent);
+}
+.ax-modern-shell .ax-record-related-activity button,
+.ax-modern-shell .ax-record-followup-people button,
+.ax-modern-shell .ax-record-actions button,
+.ax-modern-shell .ax-record-quick-actions button {
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 0 !important;
+  border-radius: 2px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 10px;
+  font-weight: 600;
+}
+.ax-modern-shell .ax-record-related-activity button:hover,
+.ax-modern-shell .ax-record-followup-people button:hover,
+.ax-modern-shell .ax-record-actions button:hover,
+.ax-modern-shell .ax-record-quick-actions button:hover {
+  color: var(--ax-pds-accent-strong, #795c36) !important;
+  background: var(--ax-pds-accent-soft) !important;
+}
+.ax-modern-shell .ax-record-followup-people {
+  grid-area: people;
+  min-width: 0;
+  padding: 6px 0 0;
+  border-top: 1px solid color-mix(in srgb,var(--ax-pds-line) 72%,transparent);
+}
+.ax-modern-shell .ax-record-associated-assets {
+  grid-area: assets;
+}
+.ax-modern-shell .ax-record-expanded {
+  grid-area: details;
+  display: none !important;
+}
+.ax-modern-shell .ax-record-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-self: start;
+  gap: 2px;
+  padding-top: 22px;
+}
+.ax-modern-shell .ax-record-quick-actions {
+  grid-area: quick;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-start;
+  padding-top: 3px;
+}
+.ax-modern-shell .ax-module-footer {
+  margin-top: 0;
+  padding: 14px 0;
+  border-top: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+/* Inspecting a record is a contextual side panel, not a floating dialog. */
+.ax-modern-shell .ax-module-detail-backdrop {
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: flex-end !important;
+  padding: 0 !important;
+  background: rgba(17,26,21,.38) !important;
+  backdrop-filter: blur(4px);
+}
+.ax-modern-shell .ax-module-detail-modal {
+  width: min(680px, 94vw) !important;
+  max-width: 680px !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 0 0 auto !important;
+  overflow: auto;
+  border: 0 !important;
+  border-left: 1px solid var(--ax-pds-line) !important;
+  border-radius: 0 !important;
+  box-shadow: -18px 0 50px rgba(13,22,17,.18) !important;
+  animation: ax-house-drawer-in 210ms cubic-bezier(.2,.7,.2,1) both !important;
+}
+@keyframes ax-house-drawer-in {
+  from { opacity: .8; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 24px 26px 18px;
+  background: var(--ax-pds-surface);
+}
+.ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__grid {
+  padding: 22px 26px;
+}
+.ax-modern-shell .ax-module-detail-modal .ax-hub-modal-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: 20px;
+  padding: 14px 26px;
+  border-top: 1px solid var(--ax-pds-line);
+  background: var(--ax-pds-surface);
+}
+
+/* The nav is institutional, not a stack of brightly filled pills. */
+.ax-modern-shell .sidebar {
+  width: 246px;
+  background: #171e1a !important;
+}
+.ax-modern-shell .brand {
+  min-height: 82px;
+  border-bottom-color: rgba(228,224,214,.13);
+}
+.ax-modern-shell .brand strong {
+  color: #f1eee5 !important;
+  font: 650 17px/1 "Manrope",sans-serif;
+  letter-spacing: .08em;
+}
+.ax-modern-shell .brand span {
+  color: #aeb9af !important;
+  font-size: 8px;
+  letter-spacing: .17em;
+}
+.ax-modern-shell .workspace-label,
+.ax-modern-shell .ax-sidebar-modules > summary {
+  color: #9ca99e !important;
+  font-size: 9px;
+  letter-spacing: .14em;
+}
+.ax-modern-shell .nav-item,
+.ax-modern-shell .ax-sidebar-module {
+  min-height: 36px;
+  border: 0 !important;
+  border-left: 2px solid transparent !important;
+  border-radius: 2px !important;
+  color: #c2cbc1 !important;
+  background: transparent !important;
+  font-size: 11px;
+}
+.ax-modern-shell .nav-item.active,
+.ax-modern-shell .ax-sidebar-module.active {
+  border-left-color: #b28b56 !important;
+  color: #f6f1e6 !important;
+  background: rgba(222,210,185,.09) !important;
+}
+.ax-modern-shell .nav-item:hover,
+.ax-modern-shell .ax-sidebar-module:hover {
+  color: #fff !important;
+  background: rgba(222,210,185,.06) !important;
+}
+.ax-modern-shell .profile {
+  border-top-color: rgba(228,224,214,.13) !important;
+}
+.ax-modern-shell .ax-mobile-dock {
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 8px !important;
+  background: rgba(250,249,245,.97) !important;
+  box-shadow: 0 8px 28px rgba(22,31,25,.12) !important;
+  backdrop-filter: blur(16px);
+}
+.ax-modern-shell .ax-mobile-dock__button {
+  color: var(--ax-pds-muted) !important;
+  border-radius: 4px !important;
+}
+.ax-modern-shell .ax-mobile-dock__button[aria-current="page"] {
+  color: var(--ax-pds-accent) !important;
+  background: var(--ax-pds-accent-soft) !important;
+}
+
+/* Forms, selectors and popovers share one physical language. */
+.ax-modern-shell input,
+.ax-modern-shell select,
+.ax-modern-shell textarea {
+  border-radius: 3px !important;
+  border-color: var(--ax-pds-line) !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell button:focus-visible,
+.ax-modern-shell a:focus-visible,
+.ax-modern-shell input:focus-visible,
+.ax-modern-shell select:focus-visible,
+.ax-modern-shell textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb,var(--ax-pds-accent) 72%,white) !important;
+  outline-offset: 2px;
+}
+.ax-modern-shell .primary-button,
+.ax-modern-shell .secondary-button,
+.ax-modern-shell .text-button {
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+.ax-modern-shell .primary-button {
+  background: #28382f !important;
+  border-color: #28382f !important;
+  color: #fffdf8 !important;
+}
+.ax-modern-shell .secondary-button {
+  background: transparent !important;
+  border-color: var(--ax-pds-line) !important;
+  color: var(--ax-pds-text) !important;
+}
+
+/* Smaller screens keep the hierarchy, then deliberately collapse the register. */
+@media (max-width: 980px) {
+  .ax-modern-shell .ax-module-directory-card {
+    grid-template-columns: 34px 110px minmax(140px,1fr) minmax(115px,160px);
+    column-gap: 10px;
+  }
+  .ax-modern-shell .ax-module-record-card {
+    grid-template-columns: minmax(160px,1.1fr) minmax(100px,.65fr) minmax(150px,1fr) auto;
+    column-gap: 10px;
+  }
+}
+@media (max-width: 720px) {
+  .ax-modern-shell .content {
+    padding: 20px 15px 92px;
+  }
+  .ax-modern-shell .welcome-row {
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .ax-modern-shell .welcome-row h1 {
+    font-size: 30px;
+    line-height: 1.08;
+  }
+  .ax-modern-shell .welcome-row .subtitle {
+    font-size: 12px;
+  }
+  .ax-modern-shell .welcome-row > .primary-button {
+    min-height: 42px;
+    padding-inline: 12px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-dashboard-summary {
+    min-height: 152px;
+    padding: 20px 18px;
+  }
+  .ax-modern-shell .ax-dashboard-summary__main > strong {
+    font-size: 38px;
+  }
+  .ax-modern-shell .ax-dashboard-summary__meta {
+    min-width: 104px;
+    gap: 12px;
+    padding-left: 12px;
+  }
+  .ax-modern-shell .ax-dashboard-summary__meta > span {
+    font-size: 10px;
+  }
+  .ax-modern-shell .stats-grid.institutional-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    row-gap: 15px;
+    padding: 15px 0;
+  }
+  .ax-modern-shell .institutional-stats .stat-card {
+    padding: 0 10px;
+  }
+  .ax-modern-shell .institutional-stats .stat-card:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0 !important;
+  }
+  .ax-modern-shell .institutional-stats .stat-card strong {
+    font-size: 22px;
+  }
+  .ax-modern-shell .ax-module-command-center__head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ax-modern-shell .ax-module-command-center__summary {
+    gap: 20px;
+  }
+  .ax-modern-shell .ax-module-directory-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ax-modern-shell .ax-module-directory-card {
+    grid-template-columns: 30px minmax(0,1fr) auto;
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "icon domain footer"
+      "title title title"
+      "description description description";
+    gap: 5px 9px;
+    min-height: 92px;
+    padding: 14px 2px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__title {
+    padding-top: 3px;
+  }
+  .ax-modern-shell .ax-module-directory-card__footer {
+    justify-content: flex-end;
+  }
+  .ax-modern-shell .ax-module-kpis {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    row-gap: 14px;
+  }
+  .ax-modern-shell .ax-module-kpi {
+    padding: 0 10px;
+  }
+  .ax-modern-shell .ax-module-kpi:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0 !important;
+  }
+  .ax-modern-shell .ax-module-controlbar {
+    position: static;
+  }
+  .ax-modern-shell .ax-module-record-register {
+    display: block;
+  }
+  .ax-modern-shell .ax-module-record-card {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas:
+      "name status"
+      "location location"
+      "value value"
+      "progress progress"
+      "next next"
+      "activity activity"
+      "people people"
+      "assets assets"
+      "details details"
+      "actions actions"
+      "quick quick";
+    row-gap: 8px;
+    padding: 16px 0 !important;
+  }
+  .ax-modern-shell .ax-record-topline {
+    position: static;
+    grid-area: status;
+    justify-self: end;
+  }
+  .ax-modern-shell .ax-module-record-card h3 {
+    grid-area: name;
+    align-self: center;
+  }
+  .ax-modern-shell .ax-record-value {
+    font-size: 27px;
+  }
+  .ax-modern-shell .ax-record-actions {
+    justify-content: flex-start;
+    padding-top: 6px;
+  }
+  .ax-modern-shell .ax-record-expanded {
+    display: block !important;
+  }
+  .ax-modern-shell .ax-module-detail-modal {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    border-left: 0 !important;
+  }
+  .ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__head,
+  .ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__grid {
+    padding-inline: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-module-detail-modal {
+    animation: none !important;
+  }
+}
+
+
+/* AXIVESTRA HOUSE — directory card identity and fully theme-reactive mobile dock. */
+.ax-modern-shell .ax-module-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px 0 4px;
+  border: 0;
+}
+.ax-modern-shell .ax-module-directory-card {
+  --module-accent: var(--ax-pds-accent);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  min-height: 190px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  padding: 18px !important;
+  border: 1px solid color-mix(in srgb, var(--ax-pds-line) 76%, var(--module-accent) 24%) !important;
+  border-radius: 7px !important;
+  color: var(--ax-pds-text) !important;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--ax-pds-surface) 94%, var(--module-accent) 6%),
+    var(--ax-pds-surface) 72%
+  ) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent), 0 2px 8px rgba(20,28,22,.035) !important;
+  transform: none;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(.2,.75,.25,1) !important;
+  text-align: left;
+  cursor: pointer;
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="mint"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 76%, #438b7d 24%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="blue"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #527ca3 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="violet"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #786b9b 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="amber"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #98703f 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="green"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #4d805c 28%);
+}
+.ax-modern-shell .ax-module-directory-card[data-accent="rose"] {
+  --module-accent: color-mix(in srgb, var(--ax-pds-accent) 72%, #9a6370 28%);
+}
+.ax-modern-shell .ax-module-directory-card::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: -1;
+  top: -66px;
+  right: -42px;
+  width: 150px;
+  height: 150px;
+  border: 1px solid color-mix(in srgb, var(--module-accent) 30%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 16px color-mix(in srgb, var(--module-accent) 5%, transparent),
+    0 0 0 34px color-mix(in srgb, var(--module-accent) 4%, transparent);
+  opacity: .78;
+  transform: rotate(-14deg);
+  transition: transform 480ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease;
+  pointer-events: none;
+}
+.ax-modern-shell .ax-module-directory-card::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 2;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(90deg, transparent, var(--module-accent) 22%, var(--module-accent) 78%, transparent);
+  opacity: .78;
+  transform: scaleX(.28);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease;
+  pointer-events: none;
+}
+.ax-modern-shell .ax-module-directory-card:hover {
+  border-color: color-mix(in srgb, var(--module-accent) 54%, var(--ax-pds-line)) !important;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--ax-pds-surface) 90%, var(--module-accent) 10%),
+    var(--ax-pds-surface) 76%
+  ) !important;
+  box-shadow: 0 12px 26px rgba(20,28,22,.09), inset 0 1px 0 color-mix(in srgb, white 45%, transparent) !important;
+  transform: translateY(-2px) !important;
+}
+.ax-modern-shell .ax-module-directory-card:hover::before {
+  opacity: 1;
+  transform: rotate(0deg) scale(1.06);
+}
+.ax-modern-shell .ax-module-directory-card:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+  animation: ax-house-card-line-draw 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+.ax-modern-shell .ax-module-directory-card:focus-visible {
+  outline: 2px solid var(--module-accent) !important;
+  outline-offset: 3px;
+}
+.ax-modern-shell .ax-module-directory-card__icon {
+  position: relative;
+  z-index: 1;
+  display: grid !important;
+  flex: 0 0 auto;
+  width: 44px !important;
+  height: 44px !important;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--module-accent) 42%, var(--ax-pds-line)) !important;
+  border-radius: 7px !important;
+  color: var(--module-accent) !important;
+  background: color-mix(in srgb, var(--ax-pds-accent-soft) 55%, var(--ax-pds-surface)) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 220ms cubic-bezier(.2,.75,.25,1);
+}
+.ax-modern-shell .ax-module-directory-card__icon svg {
+  display: block !important;
+  width: 21px !important;
+  height: 21px !important;
+  color: currentColor !important;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ax-modern-shell .ax-module-directory-card:hover .ax-module-directory-card__icon {
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-accent-soft) !important;
+  border-color: var(--module-accent) !important;
+  transform: translateY(-2px);
+}
+.ax-modern-shell .ax-module-directory-card__domain {
+  position: absolute;
+  top: 22px;
+  left: 74px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--module-accent) !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  letter-spacing: .11em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.ax-modern-shell .ax-module-directory-card__domain::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 1px;
+  background: currentColor;
+  opacity: .8;
+}
+.ax-modern-shell .ax-module-directory-card__title {
+  position: relative;
+  z-index: 1;
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  color: var(--ax-pds-text) !important;
+  font: 650 15px/1.28 "Manrope", sans-serif !important;
+  letter-spacing: -.025em;
+}
+.ax-modern-shell .ax-module-directory-card__description {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
+  min-height: 34px;
+  overflow: hidden;
+  color: var(--ax-pds-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ax-modern-shell .ax-module-directory-card__footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--module-accent) 24%, var(--ax-pds-line)) !important;
+  color: var(--ax-pds-muted) !important;
+  font-size: 10px !important;
+}
+.ax-modern-shell .ax-module-directory-card__footer .has-records {
+  color: var(--ax-pds-text) !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ax-modern-shell .ax-module-directory-card__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--module-accent) !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+}
+.ax-modern-shell .ax-module-directory-card__open::after {
+  content: "↗";
+  font-size: 12px;
+  transition: transform 160ms ease;
+}
+.ax-modern-shell .ax-module-directory-card:hover .ax-module-directory-card__open::after {
+  transform: translate(2px,-2px);
+}
+@keyframes ax-house-card-line-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* The mobile dock has five destinations. Every colour is bound to the chosen theme. */
+.ax-modern-shell .ax-mobile-dock {
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--ax-pds-surface) 94%, var(--ax-pds-bg)) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ax-pds-text) 16%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  color: var(--ax-pds-text) !important;
+}
+.ax-modern-shell .ax-mobile-dock__button {
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-muted) !important;
+  background: transparent !important;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.ax-modern-shell .ax-mobile-dock__button svg {
+  color: currentColor !important;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.ax-modern-shell .ax-mobile-dock__button[aria-current="page"],
+.ax-modern-shell .ax-mobile-dock__button.active {
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 34%, var(--ax-pds-line)) !important;
+  color: color-mix(in srgb, var(--ax-pds-accent) 72%, var(--ax-pds-text)) !important;
+  background: color-mix(in srgb, var(--ax-pds-accent-soft) 82%, var(--ax-pds-surface)) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 28%, transparent) !important;
+}
+.ax-modern-shell .ax-mobile-dock__button[aria-current="page"] svg,
+.ax-modern-shell .ax-mobile-dock__button.active svg {
+  color: currentColor !important;
+  animation: none !important;
+}
+@media (max-width: 1050px) {
+  .ax-modern-shell .ax-module-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ax-modern-shell .ax-module-directory-card {
+    min-height: 174px;
+  }
+  .ax-modern-shell .ax-mobile-dock {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-auto-flow: column;
+    min-height: 68px;
+    gap: 3px;
+    padding: 5px;
+    border-radius: 8px !important;
+  }
+  .ax-modern-shell .ax-mobile-dock__button {
+    min-height: 54px;
+    padding: 3px 1px;
+    gap: 4px;
+    font-size: 8.5px;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-module-directory-card,
+  .ax-modern-shell .ax-module-directory-card::before,
+  .ax-modern-shell .ax-module-directory-card::after,
+  .ax-modern-shell .ax-module-directory-card__icon,
+  .ax-modern-shell .ax-mobile-dock__button {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ax-modern-shell .ax-module-directory-card:hover {
+    transform: none !important;
+  }
+}
+
+/* AXIVESTRA CORE — anti-slop design contract: clarity, identity and purposeful motion. */
+:root[data-ax-theme] {
+  color-scheme: light;
+  --ax-pds-bg:var(--ax-ui-bg,#edf2f5); --ax-pds-surface:var(--ax-ui-surface,#fff);
+  --ax-pds-text:var(--ax-ui-text,#172633); --ax-pds-muted:var(--ax-ui-muted,#5b6b78);
+  --ax-pds-line:var(--ax-ui-border,#d7e1e7); --ax-pds-accent:var(--ax-ui-accent,#1e7185);
+  --ax-pds-accent-soft:var(--ax-ui-accentSoft,#e1eef2); --ax-pds-sidebar:var(--ax-ui-sidebar,#142632);
+  --ax-pds-sidebar-text:var(--ax-ui-sidebarText,#e4edf1);
+  --ax-pds-radius-xs:4px; --ax-pds-radius-sm:5px; --ax-pds-radius-md:7px; --ax-pds-radius-lg:9px;
+  --ax-pds-fast:120ms; --ax-pds-standard:170ms; --ax-pds-enter:250ms; --ax-pds-exit:160ms;
+  --ax-pds-ease:cubic-bezier(.2,.72,.25,1);
+}
+:root[data-ax-theme="cyberpunk"],:root[data-ax-theme="futuristic-sci-fi"],:root[data-ax-theme="cinematic-dark"],:root[data-ax-theme="luxury-metallic"],:root[data-ax-theme="holographic"],:root[data-ax-theme="terminal"],:root[data-ax-theme="spatial-3d"],:root[data-ax-theme="generative-art"] {color-scheme:dark}
+.ax-modern-shell {color-scheme:normal!important;background:var(--ax-pds-bg)!important;color:var(--ax-pds-text)!important;font-family:"DM Sans",Inter,system-ui,sans-serif!important}
+.ax-modern-shell h1,.ax-modern-shell h2,.ax-modern-shell h3,.ax-modern-shell h4,.ax-modern-shell .ax-dashboard-summary__main>strong,.ax-modern-shell .ax-module-directory-card__title,.ax-modern-shell .ax-record-value {font-family:"Manrope","DM Sans",sans-serif!important;font-synthesis:none;text-shadow:none!important;letter-spacing:-.025em}
+.ax-modern-shell .content {max-width:1640px;padding:28px clamp(20px,2.6vw,40px) 46px}
+.ax-modern-shell .welcome-row {align-items:center;gap:22px;margin:0 0 26px;padding:8px 0 6px;overflow:visible}
+.ax-modern-shell .welcome-row>div:first-child {min-width:0;overflow:visible}
+.ax-modern-shell .welcome-row h1 {display:block;max-width:850px;margin:0;padding:2px 0 0;overflow:visible;color:var(--ax-pds-text)!important;font:700 clamp(30px,2.8vw,39px)/1.18 "Manrope",sans-serif!important;letter-spacing:-.04em!important}
+.ax-modern-shell .welcome-row .subtitle {max-width:660px;margin:9px 0 0;color:var(--ax-pds-muted)!important;font-size:14px;line-height:1.55}
+.ax-modern-shell .welcome-row .eyebrow,.ax-modern-shell .welcome-row .live-dot {display:none!important}
+.ax-modern-shell .section-kicker,.ax-modern-shell .ax-kicker,.ax-modern-shell .ax-sharing-kicker,.ax-modern-shell .institutional-label {color:var(--ax-pds-muted)!important;font-size:12px!important;line-height:1.35;font-weight:650!important;letter-spacing:.015em!important;text-transform:none!important}
+.ax-modern-shell .welcome-row>.primary-button {flex:0 0 auto;min-height:44px;padding:0 17px;border:1px solid var(--ax-pds-accent)!important;border-radius:5px!important;color:#fff!important;background:var(--ax-pds-accent)!important;box-shadow:none!important;font-size:13px;font-weight:650}
+
+/* Portfolio value is a data band, not a decorative glowing hero. */
+.ax-modern-shell .ax-dashboard-summary {position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:138px;margin:0 0 22px;padding:22px 24px;overflow:hidden;border:0!important;border-top:2px solid var(--ax-pds-accent)!important;border-bottom:1px solid color-mix(in srgb,var(--ax-pds-sidebar-text) 20%,transparent)!important;border-radius:3px!important;color:var(--ax-pds-sidebar-text)!important;background:var(--ax-pds-sidebar)!important;box-shadow:none!important}
+.ax-modern-shell .ax-dashboard-summary::before,.ax-modern-shell .ax-dashboard-summary::after {display:none!important;content:none!important}
+.ax-modern-shell .ax-summary-label {color:color-mix(in srgb,var(--ax-pds-sidebar-text) 78%,var(--ax-pds-accent))!important;font-size:12px;font-weight:650;letter-spacing:.01em}
+.ax-modern-shell .ax-dashboard-summary__main>strong {display:block;margin-top:8px;color:var(--ax-pds-sidebar-text)!important;font:750 clamp(36px,4vw,52px)/1.05 "Manrope",sans-serif!important;letter-spacing:-.045em!important;font-variant-numeric:tabular-nums}
+.ax-modern-shell .ax-dashboard-summary__main>small {display:block;margin-top:8px;color:color-mix(in srgb,var(--ax-pds-sidebar-text) 72%,transparent)!important;font-size:11px}
+.ax-modern-shell .ax-dashboard-summary__meta {position:relative;z-index:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:170px;padding-left:24px;border-left:1px solid color-mix(in srgb,var(--ax-pds-sidebar-text) 24%,transparent)}
+.ax-modern-shell .ax-dashboard-summary__meta>span {display:flex;flex-direction:column;gap:3px;color:var(--ax-pds-sidebar-text)!important;font-size:12px}
+.ax-modern-shell .ax-dashboard-summary__meta b {color:color-mix(in srgb,var(--ax-pds-sidebar-text) 65%,transparent)!important;font-size:11px;font-weight:600;letter-spacing:.01em;text-transform:none}
+
+/* Metrics are one aligned strip, not four independent cards. */
+.ax-modern-shell .stats-grid.institutional-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 30px;padding:14px 0 16px;border-top:1px solid var(--ax-pds-line);border-bottom:1px solid var(--ax-pds-line);background:transparent!important}
+.ax-modern-shell .institutional-stats .stat-card {display:flex;min-width:0;padding:3px 20px;border:0!important;border-left:1px solid var(--ax-pds-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ax-modern-shell .institutional-stats .stat-card:first-child {padding-left:0;border-left:0!important}
+.ax-modern-shell .institutional-stats .stat-card>span {display:none!important}
+.ax-modern-shell .institutional-stats .stat-card>div {display:flex;flex-direction:column-reverse;gap:6px}
+.ax-modern-shell .institutional-stats .stat-card strong {color:var(--ax-pds-text)!important;font:700 25px/1.1 "Manrope",sans-serif;font-variant-numeric:tabular-nums}
+.ax-modern-shell .institutional-stats .stat-card small {color:var(--ax-pds-muted)!important;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}
+
+/* Directory canvas stays open; only the destinations are cards. */
+.ax-modern-shell .ax-module-command-center {padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ax-modern-shell .ax-module-command-center__head {display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 0 15px;border-bottom:1px solid var(--ax-pds-line)}
+.ax-modern-shell .ax-module-command-center__intro h2 {margin:0 0 6px;color:var(--ax-pds-text)!important;font:700 25px/1.2 "Manrope",sans-serif!important}
+.ax-modern-shell .ax-module-command-center__intro p {max-width:650px;margin:0;color:var(--ax-pds-muted)!important;font-size:13px;line-height:1.5}
+.ax-modern-shell .ax-module-command-center__summary {display:flex;align-items:flex-end;gap:22px;padding:0 0 2px;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ax-modern-shell .ax-module-command-center__summary>span {display:flex;flex-direction:column;gap:3px;padding-left:12px;border-left:1px solid var(--ax-pds-line)}
+.ax-modern-shell .ax-module-command-center__summary>span:first-child {border-left:0;padding-left:0}
+.ax-modern-shell .ax-module-command-center__summary strong {color:var(--ax-pds-text);font:700 19px/1 "Manrope",sans-serif;font-variant-numeric:tabular-nums}
+.ax-modern-shell .ax-module-command-center__summary small {color:var(--ax-pds-muted);font-size:11px;letter-spacing:0;text-transform:none}
+.ax-modern-shell .ax-module-directory-toolbar {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0 9px;border:0!important}
+.ax-modern-shell .ax-module-directory-search {max-width:420px;min-height:42px;border:1px solid var(--ax-pds-line)!important;border-radius:5px!important;background:var(--ax-pds-surface)!important;box-shadow:none!important}
+.ax-modern-shell .ax-module-category-rail {display:flex;flex-wrap:wrap;gap:2px 14px;padding:5px 0 9px;border-bottom:1px solid var(--ax-pds-line)}
+.ax-modern-shell .ax-module-category-rail button {min-height:34px;padding:0 2px;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;color:var(--ax-pds-muted)!important;background:transparent!important;font-size:12px;font-weight:600}
+.ax-modern-shell .ax-module-category-rail button.active {border-bottom-color:var(--ax-pds-accent)!important;color:var(--ax-pds-text)!important;background:transparent!important}
+.ax-modern-shell .ax-module-category-rail button span {margin-left:5px;color:var(--ax-pds-muted)!important;background:transparent!important}
+
+/* Two-column module destinations retain icons and a thin animated line. */
+.ax-modern-shell .ax-module-card-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 4px;border:0}
+.ax-modern-shell .ax-module-directory-card {--module-accent:var(--ax-pds-accent);position:relative;isolation:isolate;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(90px,130px);grid-template-rows:auto auto auto;grid-template-areas:"icon domain footer" "icon title footer" "icon description footer";align-items:center;column-gap:13px;row-gap:2px;min-width:0;min-height:112px;padding:15px!important;overflow:hidden;border:1px solid var(--ax-pds-line)!important;border-radius:7px!important;color:var(--ax-pds-text)!important;background:var(--ax-pds-surface)!important;box-shadow:none!important;transform:none;transition:border-color 170ms ease,background-color 170ms ease,transform 120ms ease!important;text-align:left;cursor:pointer}
+.ax-modern-shell .ax-module-directory-card[data-accent="mint"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 82%,#438b7d)}
+.ax-modern-shell .ax-module-directory-card[data-accent="blue"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#527ca3)}
+.ax-modern-shell .ax-module-directory-card[data-accent="violet"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#786b9b)}
+.ax-modern-shell .ax-module-directory-card[data-accent="amber"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#98703f)}
+.ax-modern-shell .ax-module-directory-card[data-accent="green"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#4d805c)}
+.ax-modern-shell .ax-module-directory-card[data-accent="rose"] {--module-accent:color-mix(in srgb,var(--ax-pds-accent) 78%,#9a6370)}
+.ax-modern-shell .ax-module-directory-card::before {content:""!important;display:block!important;position:absolute;z-index:0;top:0;right:0;width:52px;height:35px;border-top:1px solid color-mix(in srgb,var(--module-accent) 48%,transparent);border-right:1px solid color-mix(in srgb,var(--module-accent) 48%,transparent);opacity:.8;pointer-events:none}
+.ax-modern-shell .ax-module-directory-card::after {content:""!important;display:block!important;position:absolute;z-index:2;left:15px;right:15px;bottom:0;height:2px;background:var(--module-accent);transform:scaleX(0);transform-origin:left center;transition:transform 250ms cubic-bezier(.2,.72,.25,1);pointer-events:none}
+.ax-modern-shell .ax-module-directory-card:hover {border-color:color-mix(in srgb,var(--module-accent) 50%,var(--ax-pds-line))!important;background:color-mix(in srgb,var(--ax-pds-surface) 96%,var(--module-accent) 4%)!important;box-shadow:none!important;transform:translateY(-1px)!important}
+.ax-modern-shell .ax-module-directory-card:hover::after {transform:scaleX(1)}
+.ax-modern-shell .ax-module-directory-card:active {transform:scale(.985)!important}
+.ax-modern-shell .ax-module-directory-card__icon {grid-area:icon;display:grid!important;place-items:center;width:42px!important;height:42px!important;border:1px solid color-mix(in srgb,var(--module-accent) 38%,var(--ax-pds-line))!important;border-radius:6px!important;color:var(--module-accent)!important;background:color-mix(in srgb,var(--ax-pds-accent-soft) 65%,var(--ax-pds-surface))!important;box-shadow:none!important}
+.ax-modern-shell .ax-module-directory-card__icon svg {display:block!important;width:21px!important;height:21px!important;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ax-modern-shell .ax-module-directory-card__domain {grid-area:domain;color:var(--module-accent)!important;font-size:11px!important;font-weight:650!important;letter-spacing:0!important;text-transform:none!important}
+.ax-modern-shell .ax-module-directory-card__title {grid-area:title;color:var(--ax-pds-text)!important;font:700 14px/1.25 "Manrope",sans-serif!important;letter-spacing:-.015em!important}
+.ax-modern-shell .ax-module-directory-card__description {grid-area:description;display:-webkit-box;min-height:0;overflow:hidden;color:var(--ax-pds-muted)!important;font-size:11px!important;line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.ax-modern-shell .ax-module-directory-card__footer {grid-area:footer;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;width:100%;padding-left:8px;border:0!important;color:var(--ax-pds-muted)!important;font-size:10px!important;text-align:right}
+.ax-modern-shell .ax-module-directory-card__footer .has-records {color:var(--ax-pds-text)!important;font-weight:650;font-variant-numeric:tabular-nums}
+.ax-modern-shell .ax-module-directory-card__open {color:var(--module-accent)!important;font-size:10px!important;font-weight:700!important}
+.ax-modern-shell .ax-module-directory-card__open::after {content:none!important}
+
+/* Module workspaces use headings and data density, not sparkle/index decoration. */
+.ax-modern-shell .ax-module-workbench {gap:0}
+.ax-modern-shell .ax-module-workbench>.ax-module-hero {padding:2px 0 18px;border:0!important;border-bottom:1px solid var(--ax-pds-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ax-modern-shell .ax-module-hero-grid,.ax-modern-shell .ax-module-hero-mark {display:none!important}
+.ax-modern-shell .ax-module-hero-copy>.ax-kicker {display:none!important}
+.ax-modern-shell .ax-module-hero-copy>h2 {margin:0;color:var(--ax-pds-text)!important;font:700 clamp(25px,2.2vw,32px)/1.18 "Manrope",sans-serif!important;letter-spacing:-.035em}
+.ax-modern-shell .ax-module-hero-copy>p {max-width:720px;margin:7px 0 0;color:var(--ax-pds-muted)!important;font-size:13px}
+.ax-modern-shell .ax-module-hero-actions {margin-top:16px;gap:8px}
+.ax-modern-shell .ax-action-primary,.ax-modern-shell .ax-action-ghost {min-height:40px;border-radius:5px!important;box-shadow:none!important;font-size:12px}
+.ax-modern-shell .ax-action-primary {border:1px solid var(--ax-pds-accent)!important;color:white!important;background:var(--ax-pds-accent)!important}
+.ax-modern-shell .ax-action-ghost {border:1px solid var(--ax-pds-line)!important;color:var(--ax-pds-text)!important;background:transparent!important}
+.ax-modern-shell .ax-module-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:15px 0 17px;border-bottom:1px solid var(--ax-pds-line);background:transparent!important}
+.ax-modern-shell .ax-module-kpi {min-height:0;padding:2px 18px;border:0!important;border-left:1px solid var(--ax-pds-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ax-modern-shell .ax-module-kpi:first-child {padding-left:0;border-left:0!important}
+.ax-modern-shell .ax-module-kpi>span {color:var(--ax-pds-muted)!important;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}
+.ax-modern-shell .ax-module-kpi strong {margin:7px 0 3px;color:var(--ax-pds-text)!important;font:700 24px/1.1 "Manrope",sans-serif;font-variant-numeric:tabular-nums}
+.ax-modern-shell .ax-module-kpi small {color:var(--ax-pds-muted)!important;font-size:11px}
+.ax-modern-shell .ax-module-controlbar {position:sticky;top:62px;z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:9px 16px;margin:0;padding:10px 0;border:0!important;border-bottom:1px solid var(--ax-pds-line)!important;border-radius:0!important;background:color-mix(in srgb,var(--ax-pds-bg) 96%,transparent)!important;box-shadow:none!important;backdrop-filter:blur(8px)}
+.ax-modern-shell .ax-module-view-switch {display:flex;flex-wrap:wrap;gap:3px;padding:0;border:0!important;border-radius:0!important;background:transparent!important}
+.ax-modern-shell .ax-module-view-switch button {min-height:36px;padding:0 11px;border:1px solid transparent!important;border-bottom:2px solid transparent!important;border-radius:0!important;color:var(--ax-pds-muted)!important;background:transparent!important;font-size:12px}
+.ax-modern-shell .ax-module-view-switch button.active {border-bottom-color:var(--ax-pds-accent)!important;color:var(--ax-pds-text)!important;background:transparent!important}
+.ax-modern-shell .ax-module-record-register {display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch;border-bottom:1px solid var(--ax-pds-line)}
+.ax-modern-shell .ax-module-record-card {display:grid;grid-template-columns:minmax(200px,1.15fr) minmax(130px,.7fr) minmax(170px,1fr) minmax(130px,.75fr);grid-template-areas:"name value progress actions" "location value next actions" "activity activity activity activity" "people people people people" "assets assets assets assets" "details details details details" "quick quick quick quick";column-gap:16px;row-gap:7px;min-width:0;padding:16px 8px!important;border:0!important;border-top:1px solid var(--ax-pds-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ax-modern-shell .ax-module-record-card:hover {background:color-mix(in srgb,var(--ax-pds-bg) 45%,var(--ax-pds-surface))!important}
+.ax-modern-shell .ax-module-record-card h3 {grid-area:name;margin:0;color:var(--ax-pds-text)!important;font:700 14px/1.3 "Manrope",sans-serif!important}
+.ax-modern-shell .ax-record-title-open {padding:0;border:0;color:inherit!important;background:transparent!important;font:inherit;text-align:left;cursor:pointer}
+.ax-modern-shell .ax-record-title-open:hover {color:var(--ax-pds-accent)!important;text-decoration:underline;text-underline-offset:3px}
+.ax-modern-shell .ax-record-value {grid-area:value;align-self:center;margin:0;color:var(--ax-pds-text)!important;font:650 23px/1.1 "Manrope",sans-serif!important;font-variant-numeric:tabular-nums}
+.ax-modern-shell .ax-record-location,.ax-modern-shell .ax-record-next {color:var(--ax-pds-muted)!important;font-size:12px}
+.ax-modern-shell .ax-record-progress {grid-area:progress;margin:0}
+.ax-modern-shell .ax-record-next {grid-area:next;margin:0}
+.ax-modern-shell .ax-record-related-activity {grid-area:activity;display:flex;flex-wrap:wrap;gap:4px 14px;padding-top:8px;border-top:1px solid var(--ax-pds-line)}
+.ax-modern-shell .ax-record-related-activity button,.ax-modern-shell .ax-record-followup-people button,.ax-modern-shell .ax-record-actions button,.ax-modern-shell .ax-record-quick-actions button {min-height:32px;padding:5px 7px;border:0!important;border-radius:3px!important;color:var(--ax-pds-muted)!important;background:transparent!important;box-shadow:none!important;font-size:11px}
+.ax-modern-shell .ax-record-related-activity button:hover,.ax-modern-shell .ax-record-followup-people button:hover,.ax-modern-shell .ax-record-actions button:hover,.ax-modern-shell .ax-record-quick-actions button:hover {color:var(--ax-pds-accent)!important;background:var(--ax-pds-accent-soft)!important}
+.ax-modern-shell .ax-record-followup-people {grid-area:people;padding-top:5px;border-top:1px solid var(--ax-pds-line)}
+.ax-modern-shell .ax-record-associated-assets {grid-area:assets}
+.ax-modern-shell .ax-record-expanded {grid-area:details}
+.ax-modern-shell .ax-record-actions {grid-area:actions;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:2px;align-self:start;padding-top:20px}
+.ax-modern-shell .ax-record-quick-actions {grid-area:quick;display:flex;flex-wrap:wrap;gap:5px;padding-top:2px}
+.ax-modern-shell .ax-module-footer {margin:0;padding:13px 0;border-top:0!important;background:transparent!important}
+
+/* Contextual inspector is now mounted at workbench level, not inside the Table branch. */
+.ax-modern-shell .ax-module-detail-backdrop {display:flex!important;align-items:stretch!important;justify-content:flex-end!important;padding:0!important;background:color-mix(in srgb,var(--ax-pds-sidebar) 48%,transparent)!important;backdrop-filter:blur(3px)}
+.ax-modern-shell .ax-module-detail-modal {width:min(680px,94vw)!important;max-width:680px!important;height:100dvh!important;max-height:100dvh!important;margin:0 0 0 auto!important;overflow:auto;border:0!important;border-left:1px solid var(--ax-pds-line)!important;border-radius:0!important;background:var(--ax-pds-surface)!important;box-shadow:-12px 0 32px color-mix(in srgb,var(--ax-pds-sidebar) 18%,transparent)!important;animation:ax-core-drawer-enter 250ms cubic-bezier(.2,.72,.25,1) both!important}
+@keyframes ax-core-drawer-enter {from{opacity:.96;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+.ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__head {position:sticky;top:0;z-index:2;padding:22px 24px 16px;background:var(--ax-pds-surface)}
+.ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__grid {padding:20px 24px}
+.ax-modern-shell .ax-module-detail-modal .ax-hub-modal-actions {position:sticky;bottom:0;margin-top:20px;padding:14px 24px;border-top:1px solid var(--ax-pds-line);background:var(--ax-pds-surface)}
+
+/* Graphite navigation with a theme-owned selected state. */
+.ax-modern-shell .sidebar {width:246px;background:var(--ax-pds-sidebar)!important}
+.ax-modern-shell .brand {min-height:78px;border-bottom:1px solid color-mix(in srgb,var(--ax-pds-sidebar-text) 14%,transparent)}
+.ax-modern-shell .brand strong {color:var(--ax-pds-sidebar-text)!important;font:700 16px/1 "Manrope",sans-serif;letter-spacing:.045em}
+.ax-modern-shell .brand span {color:color-mix(in srgb,var(--ax-pds-sidebar-text) 68%,transparent)!important;font-size:10px;letter-spacing:.015em}
+.ax-modern-shell .nav-item,.ax-modern-shell .ax-sidebar-module {border:0!important;border-left:2px solid transparent!important;border-radius:3px!important;color:color-mix(in srgb,var(--ax-pds-sidebar-text) 83%,transparent)!important;background:transparent!important;font-size:12px}
+.ax-modern-shell .nav-item.active,.ax-modern-shell .ax-sidebar-module.active {border-left-color:var(--ax-pds-accent)!important;color:var(--ax-pds-sidebar-text)!important;background:color-mix(in srgb,var(--ax-pds-accent) 18%,var(--ax-pds-sidebar))!important}
+.ax-modern-shell .nav-item:hover,.ax-modern-shell .ax-sidebar-module:hover {color:var(--ax-pds-sidebar-text)!important;background:color-mix(in srgb,var(--ax-pds-sidebar-text) 8%,var(--ax-pds-sidebar))!important}
+
+/* Five destinations, five columns; all states follow the active theme. */
+.ax-modern-shell .ax-mobile-dock {border:1px solid var(--ax-pds-line)!important;border-radius:8px!important;background:color-mix(in srgb,var(--ax-pds-surface) 95%,var(--ax-pds-bg))!important;box-shadow:0 8px 24px color-mix(in srgb,var(--ax-pds-text) 14%,transparent)!important;color:var(--ax-pds-text)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.ax-modern-shell .ax-mobile-dock__button {min-width:0;min-height:52px;border:1px solid transparent!important;border-radius:5px!important;color:var(--ax-pds-muted)!important;background:transparent!important;transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,transform 150ms ease!important}
+.ax-modern-shell .ax-mobile-dock__button svg {color:currentColor!important;stroke:currentColor}
+.ax-modern-shell .ax-mobile-dock__button[aria-current="page"],.ax-modern-shell .ax-mobile-dock__button.active,.ax-modern-shell .ax-mobile-dock__button[aria-expanded="true"] {border-color:color-mix(in srgb,var(--ax-pds-accent) 34%,var(--ax-pds-line))!important;color:var(--ax-pds-accent)!important;background:color-mix(in srgb,var(--ax-pds-accent-soft) 78%,var(--ax-pds-surface))!important;box-shadow:none!important;transform:translateY(-1px)}
+.ax-modern-shell .ax-mobile-dock__button:active {transform:scale(.985)}
+
+/* Popovers begin at 95% scale; invalid fields get a small shake for feedback. */
+.ax-modern-shell .ax-universal-popover {transform-origin:top right;animation:ax-core-popover-enter 250ms cubic-bezier(.2,.72,.25,1) both!important}
+@keyframes ax-core-popover-enter {from{opacity:.72;transform:translateY(-4px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ax-modern-shell :is(input,textarea,select)[aria-invalid="true"] {animation:ax-core-field-nudge 260ms ease-out}
+@keyframes ax-core-field-nudge {0%,100%{transform:translateX(0)}35%{transform:translateX(-2px)}70%{transform:translateX(2px)}}
+.ax-modern-shell button:active:not(:disabled) {transform:scale(.985);transition-duration:80ms!important}
+@media(max-width:1100px){.ax-modern-shell .ax-module-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){
+ .ax-modern-shell .content{padding:18px 15px 96px}
+ .ax-modern-shell .welcome-row{align-items:flex-start;flex-direction:column;gap:13px;margin-bottom:20px}
+ .ax-modern-shell .welcome-row h1{font-size:29px;line-height:1.18}
+ .ax-modern-shell .welcome-row .subtitle{font-size:13px}
+ .ax-modern-shell .welcome-row>.primary-button{min-height:44px}
+ .ax-modern-shell .ax-dashboard-summary{min-height:0;align-items:flex-start;padding:18px 16px;gap:16px}
+ .ax-modern-shell .ax-dashboard-summary__main>strong{font-size:36px}
+ .ax-modern-shell .ax-dashboard-summary__meta{min-width:110px;padding-left:12px}
+ .ax-modern-shell .stats-grid.institutional-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+ .ax-modern-shell .institutional-stats .stat-card{padding:0 10px}
+ .ax-modern-shell .institutional-stats .stat-card:nth-child(odd){padding-left:0;border-left:0!important}
+ .ax-modern-shell .ax-module-command-center__head{align-items:flex-start;flex-direction:column;gap:13px}
+ .ax-modern-shell .ax-module-command-center__summary{gap:14px}
+ .ax-modern-shell .ax-module-directory-toolbar{align-items:stretch;flex-direction:column}
+ .ax-modern-shell .ax-module-card-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .ax-modern-shell .ax-module-directory-card{min-height:104px;padding:13px!important}
+ .ax-modern-shell .ax-module-kpis{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+ .ax-modern-shell .ax-module-kpi{padding:0 10px}
+ .ax-modern-shell .ax-module-kpi:nth-child(odd){padding-left:0;border-left:0!important}
+ .ax-modern-shell .ax-module-controlbar{position:static}
+ .ax-modern-shell .ax-module-record-register{display:block}
+ .ax-modern-shell .ax-module-record-card{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name status" "location location" "value value" "progress progress" "next next" "activity activity" "people people" "assets assets" "details details" "actions actions" "quick quick";row-gap:8px;padding:15px 0!important}
+ .ax-modern-shell .ax-record-actions{justify-content:flex-start;padding-top:5px}
+ .ax-modern-shell .ax-record-expanded{display:block!important}
+ .ax-modern-shell .ax-module-detail-modal{width:100vw!important;max-width:100vw!important;border-left:0!important}
+ .ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__head,.ax-modern-shell .ax-module-detail-modal .ax-hub-record-modal__grid{padding-inline:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ .ax-modern-shell .ax-module-directory-card,.ax-modern-shell .ax-module-directory-card::before,.ax-modern-shell .ax-module-directory-card::after,.ax-modern-shell .ax-module-directory-card__icon,.ax-modern-shell .ax-mobile-dock__button,.ax-modern-shell .ax-module-detail-modal,.ax-modern-shell .ax-universal-popover,.ax-modern-shell :is(input,textarea,select)[aria-invalid="true"]{animation:none!important;transition:none!important}
+ .ax-modern-shell button:active:not(:disabled){transform:none!important}
+}
+
+/* Five named destinations are laid out as five actual grid tracks on phones. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-mobile-dock {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-auto-flow: column;
+  }
+}
+
+/* AXIVESTRA Core motion details: arrival is staggered, feedback is reversible. */
+.ax-modern-shell .ax-module-record-row {
+  animation: ax-core-row-arrive 230ms cubic-bezier(.2,.72,.25,1) both;
+}
+.ax-modern-shell .ax-module-record-row:nth-child(2) { animation-delay: 28ms; }
+.ax-modern-shell .ax-module-record-row:nth-child(3) { animation-delay: 56ms; }
+.ax-modern-shell .ax-module-record-row:nth-child(4) { animation-delay: 84ms; }
+.ax-modern-shell .ax-module-record-row:nth-child(5) { animation-delay: 112ms; }
+@keyframes ax-core-row-arrive {
+  from { transform: translateY(6px); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-modern-shell .ax-module-record-row { animation: none !important; }
+}
+
+/* Active navigation is identified by surface and contrast, not a coloured left rail. */
+.ax-modern-shell .nav-item,
+.ax-modern-shell .ax-sidebar-module {
+  border-left: 0 !important;
+}
+.ax-modern-shell .nav-item.active,
+.ax-modern-shell .ax-sidebar-module.active {
+  border-left-color: transparent !important;
+  background: color-mix(in srgb, var(--ax-pds-accent) 18%, var(--ax-pds-sidebar)) !important;
+}
+
+
+/* AXIVESTRA Core — intentional module-card structure.
+   No inherited circular ornament; one crisp corner frame and one animated accent. */
+.ax-modern-shell .ax-module-directory-card::before {
+  border: 0 !important;
+  border-top: 1px solid color-mix(in srgb, var(--module-accent) 48%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--module-accent) 48%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+.ax-modern-shell .ax-module-directory-card:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* The icon, content stack and action footer are separate grid regions.
+   Domain, title and description are a real vertical stack, not competing cells. */
+.ax-modern-shell .ax-module-directory-card {
+  grid-template-columns: 44px minmax(0, 1fr) minmax(90px, 130px) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: "icon body footer" !important;
+  align-items: center;
+  column-gap: 13px;
+}
+.ax-modern-shell .ax-module-directory-card__icon {
+  grid-area: icon !important;
+  align-self: center;
+}
+.ax-modern-shell .ax-module-directory-card__body {
+  grid-area: body !important;
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+}
+/* Earlier workspace-card styles absolutely positioned the domain label.
+   Reset it inside the new body stack so it participates in normal flow. */
+.ax-modern-shell .ax-module-directory-card__body > .ax-module-directory-card__domain {
+  position: static !important;
+  inset: auto !important;
+  display: block !important;
+}
+.ax-modern-shell .ax-module-directory-card__domain,
+.ax-modern-shell .ax-module-directory-card__title,
+.ax-modern-shell .ax-module-directory-card__description {
+  grid-area: auto !important;
+  align-self: auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.ax-modern-shell .ax-module-directory-card__domain {
+  font-size: 10px !important;
+  line-height: 1.25;
+}
+.ax-modern-shell .ax-module-directory-card__title {
+  font-size: 14px !important;
+  line-height: 1.25 !important;
+}
+.ax-modern-shell .ax-module-directory-card__description {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  -webkit-line-clamp: 2;
+}
+.ax-modern-shell .ax-module-directory-card__footer {
+  grid-area: footer !important;
+  min-width: 0;
+}
+
+/* Phones: keep the identity readable and put record state/actions on their own row. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-directory-card {
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "icon body"
+      "footer footer" !important;
+    column-gap: 12px;
+    row-gap: 8px;
+    min-height: 142px !important;
+    padding: 13px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__icon {
+    align-self: start;
+    width: 38px !important;
+    height: 38px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__body {
+    align-self: start;
+    gap: 4px;
+  }
+  .ax-modern-shell .ax-module-directory-card__domain {
+    font-size: 10.5px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__title {
+    font-size: 14px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__description {
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__footer {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 9px 0 0 !important;
+    border-top: 1px solid var(--ax-pds-line) !important;
+    text-align: left !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__footer > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-directory-card__open {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+
+/* AXIVESTRA corrective pass — portal-backed record drawer and phone readability.
+   The drawer is portalled outside the clipped workspace scroller; the portal wrapper
+   keeps the existing theme-scoped component rules active without inheriting page clipping. */
+.ax-modern-shell.ax-module-detail-portal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10050 !important;
+  display: block !important;
+  width: 100vw !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  isolation: isolate;
+  background: transparent !important;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: flex-end !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  pointer-events: auto !important;
+  background: rgba(17, 26, 21, .42) !important;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  flex: 0 0 min(680px, 100vw) !important;
+  flex-direction: column !important;
+  align-self: stretch !important;
+  width: min(680px, 100vw) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: min(680px, 100vw) !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background: var(--ax-pds-surface, #fff) !important;
+  color: var(--ax-pds-text, #202c26) !important;
+  scroll-behavior: auto;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__head {
+  flex: 0 0 auto;
+  min-width: 0;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 3 !important;
+  background: var(--ax-pds-surface, #fff) !important;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__head h2 {
+  overflow-wrap: anywhere;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__grid {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-modal-actions {
+  flex: 0 0 auto;
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 3 !important;
+  margin-top: auto !important;
+  background: var(--ax-pds-surface, #fff) !important;
+}
+@media (max-width: 720px) {
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal {
+    flex-basis: 100vw !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    border: 0 !important;
+  }
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__head {
+    padding: max(16px, env(safe-area-inset-top, 0px)) 18px 14px !important;
+  }
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-record-modal__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 14px 18px !important;
+  }
+  .ax-modern-shell.ax-module-detail-portal .ax-module-detail-modal .ax-hub-modal-actions {
+    padding: 12px 18px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Phone workbench: readable primary data, horizontal activity rail, compact empty states. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-record-row {
+    grid-auto-rows: min-content !important;
+    grid-template-rows: none !important;
+    align-content: start !important;
+    row-gap: 10px !important;
+    padding: 15px 13px !important;
+  }
+  .ax-modern-shell .ax-module-record-row h3,
+  .ax-modern-shell .ax-module-record-row h3 .ax-record-title-open {
+    font-size: 17px !important;
+    line-height: 1.32 !important;
+    font-weight: 700 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-location {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-value {
+    font-size: 23px !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-progress {
+    align-items: center;
+    gap: 9px;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-progress span {
+    font-size: 12px !important;
+    line-height: 1.35;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-next {
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 !important;
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-related-activity {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 6px !important;
+    max-width: 100%;
+    margin: 0 -2px !important;
+    padding: 2px 2px 7px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-related-activity button {
+    flex: 0 0 auto !important;
+    min-width: max-content;
+    min-height: 44px !important;
+    padding: 0 11px !important;
+    border: 1px solid var(--ax-pds-line) !important;
+    border-radius: 6px !important;
+    background: var(--ax-pds-surface) !important;
+    color: var(--ax-pds-text) !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-followup-people {
+    display: grid;
+    gap: 7px;
+    margin: 0 !important;
+    padding: 10px 0 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-followup-people__heading span {
+    font-size: 11px !important;
+    letter-spacing: .035em !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-followup-contact-empty {
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-followup-contact-add {
+    min-height: 44px !important;
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-followup-contact-add select {
+    min-height: 42px !important;
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-actions,
+  .ax-modern-shell .ax-module-record-row .ax-record-quick-actions {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px !important;
+    margin: 0 !important;
+    padding: 9px 0 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-actions {
+    border-top: 1px solid var(--ax-pds-line);
+  }
+  .ax-modern-shell .ax-module-record-row .ax-record-actions button,
+  .ax-modern-shell .ax-module-record-row .ax-record-quick-actions button {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 44px !important;
+    padding: 0 11px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-kpis {
+    row-gap: 12px !important;
+  }
+  .ax-modern-shell .ax-module-kpi {
+    padding: 10px !important;
+  }
+  .ax-modern-shell .ax-module-kpi > span {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    letter-spacing: 0 !important;
+  }
+  .ax-modern-shell .ax-module-kpi > strong {
+    font-size: 21px !important;
+  }
+  .ax-modern-shell .ax-module-kpi > small {
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+  }
+  .ax-modern-shell .ax-module-quick-filters {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .ax-modern-shell .ax-module-quick-filters button {
+    min-height: 42px;
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-sort select,
+  .ax-modern-shell .ax-module-search input {
+    min-height: 44px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* The web-discovery feature stays available, but no longer pushes the actual register
+   below the fold on a phone. Users can expand it intentionally. */
+.ax-modern-shell .ax-workspace-discovery__compact-toggle,
+.ax-modern-shell .ax-workspace-discovery__compact-summary {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ax-modern-shell .ax-workspace-discovery {
+    gap: 9px !important;
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head {
+    gap: 8px !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head h3 {
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  .ax-modern-shell .ax-workspace-discovery__compact-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--ax-pds-line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ax-pds-text);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .ax-modern-shell .ax-workspace-discovery__head .ax-action-primary {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .ax-modern-shell .ax-workspace-discovery__compact-summary {
+    display: block;
+    margin: 0;
+    padding-top: 2px;
+    color: var(--ax-pds-muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
+
+
+/* Mobile corrective pass: align actual record children to named grid tracks.
+   The previous mobile template used "name" while the row heading resolved to "title",
+   which created an implicit final row and pushed the heading to the bottom. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-record-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "name status"
+      "location location"
+      "value value"
+      "progress progress"
+      "next next"
+      "activity activity"
+      "people people"
+      "assets assets"
+      "details details"
+      "actions actions"
+      "quick quick" !important;
+  }
+  .ax-modern-shell .ax-module-record-row > .ax-record-topline {
+    grid-area: status !important;
+    align-self: center;
+  }
+  .ax-modern-shell .ax-module-record-row > h3 {
+    grid-area: name !important;
+    min-width: 0;
+    align-self: center;
+    margin: 0 !important;
+  }
+  .ax-modern-shell .ax-module-record-row > h3 .ax-record-title-open {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .ax-modern-shell .ax-module-record-row > .ax-record-location { grid-area: location !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-value {
+    grid-area: value !important;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    text-align: left !important;
+    font-size: 23px !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .ax-modern-shell .ax-module-record-row > .ax-record-progress { grid-area: progress !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-next { grid-area: next !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-related-activity { grid-area: activity !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-followup-people { grid-area: people !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-associated-assets { grid-area: assets !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-expanded { grid-area: details !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-actions { grid-area: actions !important; }
+  .ax-modern-shell .ax-module-record-row > .ax-record-quick-actions { grid-area: quick !important; }
+}
+
+/* The domain rail remains one readable, swipeable row on phones.
+   All categories stay available; none are removed or truncated into extra rows. */
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-module-category-rail {
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 7px !important;
+    max-width: 100%;
+    padding: 8px 0 12px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ax-modern-shell .ax-module-category-rail button {
+    flex: 0 0 auto !important;
+    min-height: 42px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .ax-modern-shell .ax-module-category-rail button span {
+    font-size: 11px !important;
+  }
+  .ax-modern-shell .ax-module-directory-search {
+    width: 100%;
+    max-width: none !important;
+    min-height: 44px !important;
+  }
+  .ax-modern-shell .ax-module-directory-search input {
+    min-height: 44px !important;
+    font-size: 13px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card {
+    min-height: 122px !important;
+    padding: 15px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__domain {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__title {
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__description {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__footer {
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-directory-card__open {
+    font-size: 12px !important;
+  }
+  .ax-modern-shell .ax-module-command-center__summary strong {
+    font-size: 17px !important;
+  }
+  .ax-modern-shell .ax-module-command-center__summary small {
+    font-size: 11px !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+
+/* Government-sourced administrative jurisdiction lookup.
+   This is a reference-data tool, not a cadastral, ownership or GPS verification service. */
+.ax-modern-shell .ax-lgd-lookup {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ax-pds-surface) 92%, var(--ax-pds-bg));
+}
+.ax-modern-shell .ax-lgd-lookup__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__heading>div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ax-pds-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.ax-modern-shell .ax-lgd-lookup__heading strong {
+  color: var(--ax-pds-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ax-modern-shell .ax-lgd-lookup__heading p {
+  margin: 0;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.ax-modern-shell .ax-lgd-lookup__toggle,
+.ax-modern-shell .ax-lgd-lookup__attach {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  color: var(--ax-pds-text);
+  background: var(--ax-pds-surface);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.ax-modern-shell .ax-lgd-lookup__body {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  padding-top: 11px;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-lgd-lookup__notice {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px;
+  border-left: 2px solid var(--ax-pds-accent);
+  background: color-mix(in srgb, var(--ax-pds-accent-soft) 45%, var(--ax-pds-surface));
+}
+.ax-modern-shell .ax-lgd-lookup__notice span {
+  color: var(--ax-pds-text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.ax-modern-shell .ax-lgd-lookup__notice small {
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+}
+.ax-modern-shell .ax-lgd-lookup__cascade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.ax-modern-shell .ax-lgd-lookup label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.ax-modern-shell .ax-lgd-lookup input,
+.ax-modern-shell .ax-lgd-lookup select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 12px !important;
+}
+.ax-modern-shell .ax-lgd-lookup input::placeholder {
+  color: var(--ax-pds-muted);
+  opacity: .85;
+}
+.ax-modern-shell .ax-lgd-lookup select:disabled,
+.ax-modern-shell .ax-lgd-lookup input:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.ax-modern-shell .ax-lgd-lookup__village,
+.ax-modern-shell .ax-lgd-lookup__pin {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__pin {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding-top: 10px;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-lgd-lookup__pin .secondary-button {
+  min-height: 42px;
+}
+.ax-modern-shell .ax-lgd-lookup__results {
+  display: grid;
+  gap: 4px;
+  max-height: 205px;
+  min-width: 0;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  background: var(--ax-pds-bg);
+}
+.ax-modern-shell .ax-lgd-lookup__results button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: 43px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--ax-pds-text);
+  background: transparent;
+  text-align: left;
+}
+.ax-modern-shell .ax-lgd-lookup__results button:hover,
+.ax-modern-shell .ax-lgd-lookup__results button[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 35%, var(--ax-pds-line));
+  background: var(--ax-pds-accent-soft);
+}
+.ax-modern-shell .ax-lgd-lookup__results button strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 650;
+}
+.ax-modern-shell .ax-lgd-lookup__results button small {
+  grid-column: 1;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.ax-modern-shell .ax-lgd-lookup__results button svg,
+.ax-modern-shell .ax-lgd-lookup__results button>span {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  color: var(--ax-pds-accent);
+  font-size: 10px;
+}
+.ax-modern-shell .ax-lgd-lookup__results p {
+  margin: 0;
+  padding: 10px;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+}
+.ax-modern-shell .ax-lgd-lookup__attach {
+  justify-self: start;
+  border-color: var(--ax-pds-accent);
+  color: var(--ax-pds-accent);
+}
+.ax-modern-shell .ax-lgd-lookup__attach:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.ax-modern-shell .ax-lgd-lookup__selected {
+  margin: 0;
+  color: var(--ax-pds-text);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.ax-modern-shell .ax-lgd-lookup__attached {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--ax-pds-accent) 35%, var(--ax-pds-line));
+  border-radius: 5px;
+  background: var(--ax-pds-accent-soft);
+  color: var(--ax-pds-text);
+}
+.ax-modern-shell .ax-lgd-lookup__attached>svg {
+  flex: 0 0 auto;
+  color: var(--ax-pds-accent);
+}
+.ax-modern-shell .ax-lgd-lookup__attached>div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__attached strong {
+  font-size: 11px;
+}
+.ax-modern-shell .ax-lgd-lookup__attached span,
+.ax-modern-shell .ax-lgd-lookup__attached small {
+  overflow-wrap: anywhere;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.ax-modern-shell .ax-lgd-lookup__status {
+  margin: 0;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.ax-modern-shell .ax-lgd-lookup__source {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ax-pds-line);
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.ax-modern-shell .ax-lgd-lookup__source>div {
+  display: flex;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.ax-modern-shell .ax-lgd-lookup__source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ax-pds-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ax-modern-shell .ax-lgd-lookup__source small {
+  color: var(--ax-pds-muted);
+  font-size: 9px;
+}
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-lgd-lookup {
+    padding: 11px;
+  }
+  .ax-modern-shell .ax-lgd-lookup__heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ax-modern-shell .ax-lgd-lookup__toggle {
+    width: 100%;
+  }
+  .ax-modern-shell .ax-lgd-lookup__cascade {
+    grid-template-columns: 1fr;
+  }
+  .ax-modern-shell .ax-lgd-lookup__pin {
+    grid-template-columns: 1fr;
+  }
+  .ax-modern-shell .ax-lgd-lookup__pin .secondary-button {
+    width: 100%;
+    justify-content: center;
+  }
+  .ax-modern-shell .ax-lgd-lookup__attach {
+    width: 100%;
+    justify-self: stretch;
+  }
+}
+
+
+/* Agent Skills Studio: a source-first catalogue, not a plugin auto-installer. */
+.ax-agent-skills {
+  display: grid;
+  gap: 26px;
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+  color: var(--ax-pds-text);
+}
+.ax-agent-skills__hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 12px;
+  background: var(--ax-pds-surface);
+}
+.ax-agent-skills__hero-copy { min-width: 0; max-width: 850px; }
+.ax-agent-skills__hero h1 { margin: 8px 0 10px; }
+.ax-agent-skills__hero p,
+.ax-agent-skills__section-head p {
+  margin: 0;
+  color: var(--ax-pds-muted);
+  max-width: 780px;
+  font-size: 13px;
+}
+.ax-agent-skills__hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 22px;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+}
+.ax-agent-skills__hero-meta strong { color: var(--ax-pds-text); font-size: 13px; }
+.ax-agent-skills__hero-mark {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  color: var(--ax-pds-accent);
+  flex: 0 0 auto;
+}
+.ax-agent-skills__hero-mark span {
+  color: var(--ax-pds-muted);
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 1.45;
+  letter-spacing: .08em;
+  text-align: right;
+}
+.ax-agent-skills__workflows,
+.ax-agent-skills__catalog { display: grid; gap: 16px; }
+.ax-agent-skills__section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+.ax-agent-skills__section-head h2 { margin: 5px 0 5px; }
+.ax-agent-skills__section-count {
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ax-agent-skills__workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.ax-agent-skills__workflow,
+.ax-agent-skills__card {
+  min-width: 0;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 10px;
+  background: var(--ax-pds-surface);
+}
+.ax-agent-skills__workflow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 15px;
+  min-height: 220px;
+}
+.ax-agent-skills__workflow-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+}
+.ax-agent-skills__workflow-index {
+  color: var(--ax-pds-accent);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.ax-agent-skills__workflow h3 {
+  margin: 13px 0 6px;
+  font-size: 14px;
+}
+.ax-agent-skills__workflow p {
+  margin: 0;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.ax-agent-skills__skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 12px 0 14px;
+}
+.ax-agent-skills__skill-tags span {
+  padding: 4px 7px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  color: var(--ax-pds-muted);
+  font-size: 9px;
+}
+.ax-agent-skills__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--ax-pds-accent);
+  border-radius: 6px;
+  color: var(--ax-pds-accent);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--ax-pds-fast) var(--ax-pds-ease), border-color var(--ax-pds-fast) var(--ax-pds-ease), transform var(--ax-pds-fast) var(--ax-pds-ease);
+}
+.ax-agent-skills__action:hover { background: var(--ax-pds-accent-soft); }
+.ax-agent-skills__action:active { transform: translateY(1px); }
+.ax-agent-skills__action:focus-visible,
+.ax-agent-skills__filters button:focus-visible,
+.ax-agent-skills__toolbar input:focus-visible,
+.ax-agent-skills__toolbar button:focus-visible,
+.ax-agent-skills__source:focus-visible {
+  outline: 2px solid var(--ax-pds-accent);
+  outline-offset: 3px;
+}
+.ax-agent-skills__workflow .ax-agent-skills__action { margin-top: auto; }
+.ax-agent-skills__toolbar { display: grid; gap: 12px; }
+.ax-agent-skills__search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(100%, 560px);
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 7px;
+  color: var(--ax-pds-muted);
+  background: var(--ax-pds-surface);
+}
+.ax-agent-skills__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--ax-pds-text);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+}
+.ax-agent-skills__search button {
+  border: 0;
+  color: var(--ax-pds-muted);
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+}
+.ax-agent-skills__filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.ax-agent-skills__filters button {
+  min-height: 31px;
+  padding: 6px 10px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 6px;
+  color: var(--ax-pds-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.ax-agent-skills__filters button.active {
+  border-color: var(--ax-pds-accent);
+  color: var(--ax-pds-accent);
+  background: var(--ax-pds-accent-soft);
+  font-weight: 700;
+}
+.ax-agent-skills__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.ax-agent-skills__card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+.ax-agent-skills__card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.ax-agent-skills__category,
+.ax-agent-skills__fit {
+  font-size: 9px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.ax-agent-skills__category { color: var(--ax-pds-muted); letter-spacing: .035em; }
+.ax-agent-skills__fit {
+  padding: 4px 7px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  color: var(--ax-pds-accent);
+}
+.ax-agent-skills__fit.is-optional { color: #94651f; }
+.ax-agent-skills__fit.is-research { color: var(--ax-pds-muted); }
+.ax-agent-skills__card h3 { margin: 12px 0 4px; font-size: 16px; }
+.ax-agent-skills__repo {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  text-decoration: none;
+}
+.ax-agent-skills__repo:hover,
+.ax-agent-skills__source:hover { color: var(--ax-pds-accent); text-decoration: underline; }
+.ax-agent-skills__summary {
+  margin: 11px 0 14px;
+  min-height: 42px;
+  color: var(--ax-pds-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ax-agent-skills__fit-note,
+.ax-agent-skills__guardrail {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-agent-skills__fit-note strong,
+.ax-agent-skills__guardrail strong {
+  color: var(--ax-pds-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+.ax-agent-skills__fit-note span,
+.ax-agent-skills__guardrail span {
+  color: var(--ax-pds-text);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.ax-agent-skills__guardrail span { color: var(--ax-pds-muted); }
+.ax-agent-skills__license {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding: 10px 0;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-agent-skills__license span {
+  color: var(--ax-pds-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+.ax-agent-skills__license strong { color: var(--ax-pds-text); font-size: 10px; }
+.ax-agent-skills__license small { color: var(--ax-pds-muted); font-size: 10px; line-height: 1.45; }
+.ax-agent-skills__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-agent-skills__action.is-quiet { border-color: var(--ax-pds-line); color: var(--ax-pds-muted); }
+.ax-agent-skills__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.ax-agent-skills__empty {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 40px 16px;
+  border: 1px dashed var(--ax-pds-line);
+  border-radius: 9px;
+  color: var(--ax-pds-muted);
+}
+.ax-agent-skills__empty strong { color: var(--ax-pds-text); }
+.ax-agent-skills__empty span { font-size: 12px; }
+.ax-agent-skills__feedback {
+  margin: 0;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+}
+.ax-agent-skills__boundary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--ax-pds-line);
+  border-left: 3px solid var(--ax-pds-accent);
+  border-radius: 8px;
+  background: var(--ax-pds-surface);
+}
+.ax-agent-skills__boundary > div { display: grid; gap: 5px; }
+.ax-agent-skills__boundary strong { color: var(--ax-pds-text); font-size: 12px; }
+.ax-agent-skills__boundary p { margin: 0; color: var(--ax-pds-muted); font-size: 11px; line-height: 1.5; max-width: 900px; }
+.ax-agent-skills__audit-date { flex: 0 0 auto; color: var(--ax-pds-muted); font-size: 10px; white-space: nowrap; }
+@media (max-width: 1180px) {
+  .ax-agent-skills__workflow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ax-agent-skills__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .ax-agent-skills { gap: 20px; }
+  .ax-agent-skills__hero { padding: 18px; }
+  .ax-agent-skills__hero-mark { display: none; }
+  .ax-agent-skills__workflow-grid,
+  .ax-agent-skills__grid { grid-template-columns: minmax(0, 1fr); }
+  .ax-agent-skills__workflow { min-height: 0; }
+  .ax-agent-skills__summary { min-height: 0; }
+  .ax-agent-skills__section-head { align-items: flex-start; }
+  .ax-agent-skills__boundary { display: grid; }
+  .ax-agent-skills__audit-date { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-agent-skills__action { transition: none; }
+}

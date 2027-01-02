@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, Command, Inbox, Plus, Search, Star, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, Bell, CalendarClock, CheckCircle2, ChevronRight, Command, Inbox, Plus, Search, Star, X } from "lucide-react";
 import CaptureInbox from "./CaptureInbox";
 import {
   clearPendingAndroidShare, getPendingAndroidShare, listenForAndroidShares,
   type IncomingSharePayload
 } from "./lib/android-share";
 import type { StoredDocument } from "./lib/local-db";
+import { getPendingWidgetAction, listenForWidgetActions } from "./lib/follow-up-native";
 
 export type UniversalEntity = {
   id: string;
@@ -36,6 +37,7 @@ type Props = {
   captureScopeId: string;
   companyId?: string;
   onSharedDocumentsSaved: (documents: Array<Omit<StoredDocument, "file" | "companyId">>) => void;
+  onCreateFollowUp?: (description: string, notes: string) => void;
 };
 
 const quickActions: Array<{ id: QuickAddAction; label: string; description: string }> = [
@@ -48,7 +50,7 @@ const quickActions: Array<{ id: QuickAddAction; label: string; description: stri
   { id: "approval", label: "Request approval", description: "Submit a decision for review" }
 ];
 
-export default function UniversalInterface({ activeSection, sections, entities, notifications, onNavigate, onQuickAdd, captureScopeId, companyId, onSharedDocumentsSaved }: Props) {
+export default function UniversalInterface({ activeSection, sections, entities, notifications, onNavigate, onQuickAdd, captureScopeId, companyId, onSharedDocumentsSaved, onCreateFollowUp }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -56,6 +58,12 @@ export default function UniversalInterface({ activeSection, sections, entities, 
   const [incomingShare, setIncomingShare] = useState<IncomingSharePayload | null>(null);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<UniversalEntity | null>(null);
+  const onQuickAddRef = useRef(onQuickAdd);
+  const onNavigateRef = useRef(onNavigate);
+  const onCreateFollowUpRef = useRef(onCreateFollowUp);
+  onQuickAddRef.current = onQuickAdd;
+  onNavigateRef.current = onNavigate;
+  onCreateFollowUpRef.current = onCreateFollowUp;
   const [pinned, setPinned] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem("axivestra.pinned-workspaces.v1") || "[]") as string[]; }
     catch { return []; }
@@ -99,6 +107,21 @@ export default function UniversalInterface({ activeSection, sections, entities, 
       disposed = true;
       void listener?.remove();
     };
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    let listener: { remove: () => Promise<void> | void } | null = null;
+    const handleAction = (action: string) => {
+      if (action === "quickAdd") onQuickAddRef.current("followup");
+      else if (action === "registry") onNavigateRef.current("Follow-up Registry");
+    };
+    void getPendingWidgetAction().then(action => { if (!disposed && action) handleAction(action); });
+    void listenForWidgetActions(handleAction).then(value => {
+      if (disposed) void value?.remove();
+      else listener = value;
+    });
+    return () => { disposed = true; void listener?.remove(); };
   }, []);
 
   useEffect(() => {
@@ -152,6 +175,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
       <Command size={15}/><span>Command</span><kbd>Ctrl K</kbd>
     </button>
     <button type="button" className="ax-universal-capture" onClick={() => { setCaptureOpen(true); setPaletteOpen(false); setActionOpen(false); setNotificationOpen(false); }} aria-label="Open Capture Inbox"><Inbox size={15}/><span>Capture</span></button>
+    <button type="button" className="ax-universal-remind" onClick={() => runAction("followup")} aria-label="Create a follow-up reminder" title="Remind me"><CalendarClock size={15}/><span>Remind me</span></button>
     {pinned.length > 0 && <div className="ax-universal-pinned" aria-label="Pinned workspaces">
       {pinned.map(section => <button type="button" key={section} onClick={() => navigate(section)} title={"Open pinned workspace: "+section}>{section}</button>)}
     </div>}
@@ -197,6 +221,7 @@ export default function UniversalInterface({ activeSection, sections, entities, 
       incomingShare={incomingShare}
       onShareHandled={() => { void clearPendingAndroidShare(); setIncomingShare(null); }}
       onSharedDocumentsSaved={onSharedDocumentsSaved}
+      onCreateFollowUp={(description,notes)=>{setCaptureOpen(false);onCreateFollowUpRef.current?.(description,notes);}}
     />}
     <button type="button" className={"ax-universal-pin"+(isPinned?" active":"")} onClick={togglePin} aria-label={isPinned ? "Unpin current workspace" : "Pin current workspace"} title={isPinned ? "Unpin this workspace" : "Pin this workspace"}><Star size={17} fill={isPinned ? "currentColor" : "none"}/></button>
   </div>;

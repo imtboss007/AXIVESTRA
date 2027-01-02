@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AxivestraShareReceiverPlugin.class);
+        registerPlugin(AxivestraFollowUpBridgePlugin.class);
         super.onCreate(savedInstanceState);
     }
 
@@ -17,5 +18,6 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         AxivestraShareReceiverPlugin.dispatchIntent(intent);
+        AxivestraFollowUpBridgePlugin.dispatchWidgetAction(intent);
     }
 }

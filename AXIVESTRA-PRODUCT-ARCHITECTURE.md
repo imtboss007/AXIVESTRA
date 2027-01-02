@@ -135,6 +135,7 @@ This is a code/document review, not a production certification.
 | Intent Canvas | Panels, rule/keyword command handling and saved layout exist | Basic rule-based navigation/summary; not a general AI reasoning engine |
 | Orbital workspace visual | Present | Navigation only |
 | Cloud and device sync | Auth/company and sync code plus migrations exist; configuration and end-to-end acceptance are required | Conditional / not universally verified |
+| Indian administrative-jurisdiction reference | Read-only LGD v1 lookup integrated in the property location picker for six states; saves source snapshot and LGD codes | Limited reference data only; not title, cadastral, ownership, GPS or valuation verification |
 | External asset/market data | No connected provider evidenced in this repository review | Not implemented |
 | Global investor sourcing and enrichment | Investor Relations data-entry workspace exists; external investor discovery is not evidenced | Not implemented |
 | Automated legal research / court integrations | Litigation record fields exist; verified legal data integrations are not evidenced | Not implemented |

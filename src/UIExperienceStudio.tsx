@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
-import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Sparkles,Waves} from "lucide-react";
+import {Activity,Aperture,Check,Layers3,Palette,RotateCcw,Waves} from "lucide-react";
 import {UI_THEME_PRESETS,type UIExperienceSettings} from "./lib/ui-experience.mjs";
 import UXPrinciplesLab from "./UXPrinciplesLab";
 import UXToolkitLab from "./UXToolkitLab";
@@ -150,7 +150,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
  const replayMotion=()=>{if(canAnimate)setReplay(x=>x+1);};
  const triggerOnChange=()=>{if(previewTrigger==="change")replayMotion();};
  const reset=()=>{
-  onChange({themeId:"night-marine",motionIntensity:55,motionSpeed:100,vfxQuality:"balanced",reducedMotion:false});
+  onChange({themeId:"night-marine",motionIntensity:12,motionSpeed:100,vfxQuality:"low",reducedMotion:false});
   setEffect("bloom");setFieldMode("flow");setFieldIntensity(65);setMorphShape("orbit");setReplay(x=>x+1);setPreviewDuration(420);setPreviewEasing("cubic-bezier(0.2,0.8,0.2,1)");
   setPreviewDirection("left");setPreviewTrigger("manual");setPreviewEnabled(true);
  };
@@ -163,7 +163,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <button type="button" className={tab==="presets"?"active":""} aria-pressed={tab==="presets"} onClick={()=>setTab("presets")}><Palette size={15}/> Presets</button>
    <button type="button" className={tab==="motion"?"active":""} aria-pressed={tab==="motion"} onClick={()=>setTab("motion")}><Activity size={15}/> Motion</button>
    <button type="button" className={tab==="principles"?"active":""} aria-pressed={tab==="principles"} onClick={()=>setTab("principles")}><Activity size={15}/> 19 Principles</button>
-    <button type="button" className={tab==="ux-toolkit"?"active":""} aria-pressed={tab==="ux-toolkit"} onClick={()=>setTab("ux-toolkit")}><Sparkles size={15}/> UX toolkit</button>
+    <button type="button" className={tab==="ux-toolkit"?"active":""} aria-pressed={tab==="ux-toolkit"} onClick={()=>setTab("ux-toolkit")}><Activity size={15}/> UX toolkit</button>
    <button type="button" className={tab==="vfx"?"active":""} aria-pressed={tab==="vfx"} onClick={()=>setTab("vfx")}><Aperture size={15}/> VFX</button>
    <button type="button" className={tab==="techniques"?"active":""} aria-pressed={tab==="techniques"} onClick={()=>setTab("techniques")}><Layers3 size={15}/> Reference Register</button>
    <button type="button" className={tab==="concepts"?"active":""} aria-pressed={tab==="concepts"} onClick={()=>setTab("concepts")}><Aperture size={15}/> Visual concepts</button>
@@ -172,7 +172,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
   </nav>
   {tab==="presets"&&<div className="ax-studio-layout">
    <section className="ax-studio-controls">
-    <div className="ax-studio-title"><div><strong>Signature visual direction</strong><small>All 26 visual styles are visible; switch to the four curated defaults when preferred</small></div><span>{UI_THEME_PRESETS.length} styles</span></div>
+    <div className="ax-studio-title"><div><strong>Signature visual direction</strong><small>AXIVESTRA Core is the production direction: clear hierarchy, graphite navigation and a controlled petrol accent. Experimental presets remain optional.</small></div><span>{UI_THEME_PRESETS.length} styles</span></div>
     <div className="ax-theme-grid">{displayedThemes.map(t=><button type="button" key={t.id} className={"ax-theme-choice "+(settings.themeId===t.id?"selected":"")} aria-pressed={settings.themeId===t.id} onClick={()=>update({themeId:t.id})}>
      <span className="ax-theme-swatches" style={{background:t.tokens.bg}}><i style={{background:t.tokens.sidebar}}/><i style={{background:t.tokens.accent}}/><i style={{background:t.tokens.surface}}/><i style={{background:t.id==="night-marine"?"#b99a68":t.tokens.text}}/></span>
      <strong>{t.name}</strong><small>{t.category}</small>{settings.themeId===t.id&&<Check size={14}/>}
@@ -275,7 +275,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <section className="ax-open-source-pack" aria-label="Verified open-source creative engineering sources">
     <header><span className="section-kicker">PUBLIC REPOSITORIES / SELECTIVE REUSE</span><h3>Open-source acceleration pack</h3><p>These are source projects, not wholesale dependencies. Existing AXIVESTRA components and data contracts stay in place.</p></header>
     <div className="ax-open-source-grid">
-     <article><strong>React Bits</strong><span>MIT + Commons Clause</span><p>SpotlightCard and GlareHover patterns are already adapted for selected AXIVESTRA dashboard and primary-action surfaces. Further source reuse must preserve its no-redistribution restriction.</p><a href="https://github.com/DavidHDev/react-bits" target="_blank" rel="noreferrer">Source repository ↗</a></article>
+     <article><strong>React Bits</strong><span>MIT + Commons Clause</span><p>SpotlightCard and GlareHover adapters are retained here as isolated experiments only. Live workspaces do not use glare, spotlight or magnetic CTA effects; operational screens keep predictable pointer behaviour. Further source reuse must preserve its no-redistribution restriction.</p><a href="https://github.com/DavidHDev/react-bits" target="_blank" rel="noreferrer">Source repository ↗</a></article>
      <article><strong>Magic UI</strong><span>MIT</span><p>Copy-paste React component patterns for selective surfaces. The upstream project is a pnpm / Tailwind registry; do not add its whole stack to AXIVESTRA.</p><a href="https://github.com/magicuidesign/magicui" target="_blank" rel="noreferrer">Source repository ↗</a></article>
      <article><strong>Motion Primitives</strong><span>MIT · Motion + Tailwind</span><p>Useful interaction and transition patterns. AXIVESTRA keeps native CSS / browser APIs unless a measured workflow gap justifies adding dependencies.</p><a href="https://github.com/ibelick/motion-primitives" target="_blank" rel="noreferrer">Source repository ↗</a></article>
      <article><strong>HyperFrames</strong><span>Apache-2.0</span><p>Separate deterministic HTML/CSS-to-MP4 production path for demos and explainers; requires its own Node / FFmpeg / Bun toolchain, not an in-app renderer.</p><a href="https://github.com/heygen-com/hyperframes" target="_blank" rel="noreferrer">Source repository ↗</a></article>
@@ -290,7 +290,7 @@ export default function UIExperienceStudio({settings,onChange}:Props){
    <article><Palette/><strong>Design token engine</strong><p>26 local theme presets and global CSS semantic tokens.</p><b>Implemented</b></article>
    <article><Activity/><strong>Motion preferences</strong><p>Intensity, speed, configurable preview duration, easing, direction and trigger.</p><b>Implemented</b></article>
    <article><Waves/><strong>Canvas2D particles</strong><p>Quality tiers, resize cleanup and reduced-motion pause.</p><b>Implemented</b></article>
-   <article><Sparkles/><strong>Device quality tiers</strong><p>Manual profile selection; automatic GPU benchmarking is not enabled.</p><b className="partial">Manual profile</b></article>
+   <article><Activity/><strong>Device quality tiers</strong><p>Manual profile selection; automatic GPU benchmarking is not enabled.</p><b className="partial">Manual profile</b></article>
    <article><Layers3/><strong>WebGL / WebGPU / 3D</strong><p>No new renderer was added; model viewer and shader pipeline require a separate validated slice.</p><b className="planned">Not implemented</b></article>
    <article><Aperture/><strong>Audio / WebXR / cinematic VFX</strong><p>No microphone capture, WebXR session or heavy post-processing is activated.</p><b className="planned">Not implemented</b></article>
   </div>}

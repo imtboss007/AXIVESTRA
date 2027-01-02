@@ -14,6 +14,7 @@ import WhatsAppScheduler from "./WhatsAppScheduler";
 import type { WhatsAppExportImportPayload } from "./WhatsAppExportImporter";
 import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
 import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
+import type { SelectedIndianJurisdiction } from "./IndianJurisdictionLookup";
 import AssetPortfolioEditor from "./AssetPortfolioEditor";
 import { captureReliableDeviceLocation, reverseGeocodeRecordLocation, type RecordGpsFix } from "./lib/record-location";
 import { createAssetUnit, parseAssetUnits, serializeAssetUnits } from "./lib/asset-units.mjs";
@@ -25,6 +26,7 @@ import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
 import CrossWorkspaceNetworkPanel from "./CrossWorkspaceNetworkPanel";
 import CapitalIntelligence from "./CapitalIntelligence";
 import ModuleWorkbench from "./ModuleWorkbench";
+import AgentSkillsStudio from "./AgentSkillsStudio";
 import WorkspaceProspectDiscovery from "./WorkspaceProspectDiscovery";
 import SharingPropertyWorkspace from "./SharingPropertyWorkspace";
 import CustomModuleBuilder from "./CustomModuleBuilder";
@@ -34,6 +36,7 @@ import { persistCaptureSource } from "./lib/capture-pipeline";
 import FollowUpRegistry from "./FollowUpRegistry";
 import FollowUpForm, { type FollowUpDraft } from "./FollowUpForm";
 import { isFollowUpClosed, legacyRecordFollowUp, parseFollowUps, serializeFollowUps, type FollowUpEntry } from "./lib/follow-ups";
+import { requestNativeReminderPermission, syncNativeFollowUps } from "./lib/follow-up-native";
 import { parsePropertyRangeQueries, propertyMatchesRange, getPropertyPriceForRangeSearch, getPropertyAreaInSquareFeet } from "./lib/property-range-search";
 import { parseIndianAmount, normalizeIndianAmount, formatIndianCompactAmount } from "./lib/indian-amount.mjs";
 import { normalizeSearchText } from "./lib/normalize-search.mjs";
@@ -47,14 +50,13 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2, Inbox
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2, Inbox, Sparkles
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
-import AxivestraSpotlight from "./AxivestraSpotlight";
-import AxivestraGlare from "./AxivestraGlare";
 import SharingCenter from "./SharingCenter";
 import { loadUIExperienceSettings, normalizeUIExperienceSettings, applyUIExperienceSettings, type UIExperienceSettings } from "./lib/ui-experience.mjs";
+import "./axivestra-product-system.css";
 
 function jumpToSettingsSection(event: MouseEvent<HTMLAnchorElement>) {
   const href = event.currentTarget.getAttribute("href") || "";
@@ -166,6 +168,7 @@ const navigation = [
   { name: "Capital Intelligence", icon: Network },
   { name: "AXIVESTRA Shift", icon: Workflow },
   { name: "UI Experience Studio", icon: Palette },
+  { name: "Agent Skills Studio", label: "Agent Skills", icon: Sparkles },
   { name: "All Properties", icon: LandPlot },
   { name: "Contacts", icon: Users },
   { name: "Follow-up Registry", icon: ListTodo },
@@ -734,6 +737,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   }, []);
   const mobileMenuToggleRef = useRef<HTMLButtonElement | null>(null);
   const mobileMenuWasOpenRef = useRef(false);
+  const globalSearchRef = useRef<HTMLInputElement | null>(null);
   const [search, setSearch] = useState("");
   const [moduleDirectoryQuery, setModuleDirectoryQuery] = useState("");
   const [moduleCategory, setModuleCategory] = useState("All");
@@ -780,6 +784,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const [showFollowUpForm, setShowFollowUpForm] = useState(false);
   const [editingFollowUp, setEditingFollowUp] = useState<{ record: PropertyRecord; entry: FollowUpEntry } | null>(null);
   const [followUpDefault, setFollowUpDefault] = useState<{ propertyId?: string; contactId?: string } | null>(null);
+  const [followUpPrefillDescription, setFollowUpPrefillDescription] = useState("");
+  const [followUpPrefillNotes, setFollowUpPrefillNotes] = useState("");
+  const [followUpPrefillDate, setFollowUpPrefillDate] = useState("");
+  const [nextFollowUpPrompt, setNextFollowUpPrompt] = useState<{ record: PropertyRecord; contactId?: string; description: string; notes: string } | null>(null);
   const [followUpRegistryView, setFollowUpRegistryView] = useState<"All"|"Today"|"Overdue"|"Upcoming"|"Completed">("All");
   const [editingProperty, setEditingProperty] = useState<PropertyRecord | null>(null);
   const [editingContact, setEditingContact] = useState<ContactRecord | null>(null);
@@ -1515,7 +1523,31 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       return { entry, record: record || null, module: record?.module || task.type, recordTitle: task.property || record?.title || "No linked record", amount: record?.value || "" };
     })
   ];
+  useEffect(() => {
+    const nativeItems = registryDashboardItems
+      .filter(item => !isFollowUpClosed(item.entry.status) && Boolean(item.entry.date))
+      .map(item => ({
+        id: item.record ? "record:" + item.record.id + ":" + item.entry.id : item.entry.id,
+        title: item.entry.description || "Follow-up",
+        recordTitle: item.recordTitle || "AXIVESTRA",
+        module: item.module || "Follow-up",
+        date: item.entry.date,
+        time: item.entry.time || "10:00",
+        priority: item.entry.priority || "Normal",
+        status: item.entry.status
+      }));
+    void syncNativeFollowUps(nativeItems).catch(() => {
+      // Native reminders are a convenience layer; the existing local registry remains authoritative.
+    });
+  }, [properties, tasks]);
+
   const activeRegistryItems = registryDashboardItems.filter(item => !isFollowUpClosed(item.entry.status));
+  const recordsNeedingFollowUp = properties.filter(record => {
+    const status = String(record.status || "").trim().toLocaleLowerCase();
+    if (["completed","closed","settled","rejected","cancelled","inactive","archived"].includes(status)) return false;
+    const hasOpenEntry = registryDashboardItems.some(item => item.record?.id === record.id && !isFollowUpClosed(item.entry.status));
+    return !hasOpenEntry;
+  });
   const followUpsDueToday = activeRegistryItems.filter(item => item.entry.date === today).length;
   const overdueFollowUps = activeRegistryItems.filter(item => item.entry.date && item.entry.date < today).length;
   const upcomingFollowUps = activeRegistryItems.filter(item => item.entry.date && item.entry.date > today).length;
@@ -1552,7 +1584,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   ];
   const universalNotifications = [
     { id:"followups", title:"Follow-ups due or overdue", description:"Review today's and overdue commitments", count:followUpNavCount, section:"Follow-up Registry" },
-    { id:"tasks", title:"Open scheduled tasks", description:"Review your outstanding work items", count:upcomingTasks.length, section:"Schedule & Tasks" }
+    { id:"tasks", title:"Open scheduled tasks", description:"Review your outstanding work items", count:upcomingTasks.length, section:"Schedule & Tasks" },
+    { id:"missing-followups", title:"Open records without a next follow-up", description:"Close the gaps by adding the next action to active records", count:recordsNeedingFollowUp.length, section:"Follow-up Registry" }
   ];
   const inflowTypes = ["Sale", "Advance", "Loan Disbursal", "Receipt"];
   const outflowTypes = ["Purchase", "Loan Repayment", "Interest", "Instalment", "Brokerage", "Expense", "Settlement"];
@@ -2067,19 +2100,36 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
   const openWhatsAppFor = (contactId?: string, propertyId?: string, taskId?: string, taskTitle?: string) => { setWhatsAppPrefill({ contactId, propertyId, taskId, taskTitle }); setActive("WhatsApp Automation"); setMobileMenu(false); setNotice(""); };
   const openFinancialForm = (record: FinancialRecord | null = null) => { setEditingFinancial(record); setShowFinancialForm(true); };
   const closeFinancialForm = () => { setShowFinancialForm(false); setEditingFinancial(null); };
-  const closeFollowUpForm = () => { setShowFollowUpForm(false); setEditingFollowUp(null); setFollowUpDefault(null); };
+  const closeFollowUpForm = () => { setShowFollowUpForm(false); setEditingFollowUp(null); setFollowUpDefault(null); setFollowUpPrefillDescription(""); setFollowUpPrefillNotes(""); setFollowUpPrefillDate(""); };
   const openFollowUpRegistry = (view: "All"|"Today"|"Overdue"|"Upcoming"|"Completed" = "All") => {
     setFollowUpRegistryView(view);
     go("Follow-up Registry");
   };
-  const openFollowUpForm = (record: PropertyRecord | null = null, contact?: ContactRecord) => {
+  const openFollowUpForm = (record: PropertyRecord | null = null, contact?: ContactRecord, description = "", notes = "", date = "") => {
     if (company?.role === "read_only") {
       setNotice("Read-only company access cannot add or change follow-ups.");
       return;
     }
     setEditingFollowUp(null);
     setFollowUpDefault({ propertyId: record?.id, contactId: contact?.id });
+    setFollowUpPrefillDescription(description);
+    setFollowUpPrefillNotes(notes);
+    setFollowUpPrefillDate(date);
     setShowFollowUpForm(true);
+  };
+  const startNextFollowUp = (days: number | null) => {
+    const prompt = nextFollowUpPrompt;
+    if (!prompt) return;
+    setNextFollowUpPrompt(null);
+    let date = "";
+    if (days !== null) {
+      const next = new Date();
+      next.setHours(12, 0, 0, 0);
+      next.setDate(next.getDate() + days);
+      date = [next.getFullYear(), String(next.getMonth()+1).padStart(2,"0"), String(next.getDate()).padStart(2,"0")].join("-");
+    }
+    const contact = contacts.find(person => person.id === prompt.contactId);
+    openFollowUpForm(prompt.record, contact, prompt.description, prompt.notes, date);
   };
   const openFollowUpEditor = (record: PropertyRecord, entry: FollowUpEntry) => {
     if (company?.role === "read_only") {
@@ -2124,6 +2174,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       return;
     }
     const source = editingFollowUp?.record;
+    const suggestNextAfterSave = Boolean(editingFollowUp && editingFollowUp.entry.status !== "Completed" && entry.status === "Completed");
     const targetEntries = parseFollowUps(target.moduleData);
     const assignedPeopleKey = [...entry.contactIds].sort().join(",");
     const duplicate = targetEntries.find(item => item.id !== entry.id
@@ -2162,6 +2213,14 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       label: (editingFollowUp ? "Follow-up updated · " : "Follow-up created · ") + entry.description + " · " + target.title
     }, ...previous].slice(0, 500));
     closeFollowUpForm();
+    if (suggestNextAfterSave) setNextFollowUpPrompt({ record: target, contactId: entry.contactIds[0], description: "Follow up · " + target.title, notes: entry.nextAction ? "Next action: " + entry.nextAction : "" });
+    if (!editingFollowUp && Capacitor.getPlatform() === "android") {
+      void requestNativeReminderPermission().then(granted => {
+        if (!granted) setNotice("Follow-up saved. Enable AXIVESTRA notifications in Android Settings to receive reminders; the home-screen widget and registry remain available.");
+      }).catch(() => {
+        setNotice("Follow-up saved locally. Android notification permission could not be checked; you can still use the Follow-up Registry and widget.");
+      });
+    }
     setNotice(editingFollowUp ? "Follow-up updated on the linked module record." : "Follow-up saved and linked to the source module record.");
   };
 
@@ -2170,7 +2229,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       setNotice("Read-only company access cannot change follow-ups.");
       return;
     }
+    const previousEntry = parseFollowUps(record.moduleData).find(item => item.id === entry.id);
     const next = parseFollowUps(record.moduleData).map(item => item.id === entry.id ? entry : item);
+    if (entry.status === "Completed" && previousEntry && previousEntry.status !== "Completed") setNextFollowUpPrompt({ record, contactId: entry.contactIds[0], description: "Follow up · " + record.title, notes: entry.nextAction ? "Next action: " + entry.nextAction : "" });
     setProperties(previous => previous.map(item => item.id === record.id
       ? { ...item, moduleData: { ...item.moduleData, __followUps: serializeFollowUps(next) } }
       : item));
@@ -2991,6 +3052,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
     const task = tasks.find(item => item.id === id);
     if (!task) return;
     const isDone = !task.done;
+    if (isDone && String(task.type || "").toLocaleLowerCase().includes("follow")) {
+      const record = properties.find(item => item.id === task.propertyId);
+      if (record) setNextFollowUpPrompt({ record, contactId: task.contactId || task.followUpContactIds?.[0], description: "Follow up · " + record.title, notes: task.nextAction ? "Next action: " + task.nextAction : "" });
+    }
     setTasks(prev => prev.map(item => item.id === id ? { ...item, done: isDone } : item));
     remoteUpdateTask(id, { is_done: isDone });
   };
@@ -3051,14 +3116,15 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           <button type="button" className="mobile-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={19} /></button></div>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Primary workspace navigation">{navigation.map(({ name, label, icon: Icon }) => <button key={name} className={`nav-item ${active === name ? "active" : ""}`} aria-current={active === name ? "page" : undefined} onClick={() => { if (name === "Capture Inbox") { setMobileMenu(false); window.dispatchEvent(new Event("axivestra:open-capture-inbox")); } else go(name); }}><Icon size={18} strokeWidth={1.8} /><span>{label || name}</span>{name === "Schedule & Tasks" && upcomingTasks.length > 0 && <span className="nav-count">{upcomingTasks.length}</span>}{name === "Follow-up Registry" && followUpNavCount > 0 && <span className="nav-count">{followUpNavCount}</span>}</button>)}</nav>
-        <details className="ax-sidebar-modules" open={modules.some(item=>item.name===active)}><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} className={`ax-sidebar-module ${active===name?"active":""}`} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span><small>{String(index+1).padStart(2,"0")}</small></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
-        <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Clock3 size={18} /></span><strong>Stay ahead</strong><p>Keep every deal and deadline in one place.</p></div>
+        <details className="ax-sidebar-modules" open={modules.some(item=>item.name===active)}><summary><span>MODULE DIRECTORY</span><ChevronDown size={13}/></summary><nav className="ax-sidebar-module-list" aria-label="Asset workspaces">{modules.map(({name,icon:Icon},index)=><button key={name} data-testid={"module-directory-"+name} data-module-order={index+1} className={`ax-sidebar-module ${active===name?"active":""}`} aria-posinset={index+1} aria-setsize={modules.length} aria-current={active===name?"page":undefined} onClick={()=>go(name)}><Icon size={14}/><span>{name}</span></button>)}</nav><button type="button" className="ax-sidebar-add-custom-module" onClick={addCustomModule} disabled={company?.role === "read_only"}><FolderPlus size={14}/><span>Add custom workspace</span></button></details>
+        <div className="sidebar-bottom">
           <button type="button" className={`nav-item ${active === "Settings" ? "active" : ""}`} aria-current={active === "Settings" ? "page" : undefined} onClick={() => go("Settings")}><Settings size={18} /> Settings</button>
-          <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div><span className="online-dot" /></div></div>
+          <div className="profile"><div className="avatar ax-avatar">AX</div><div className="profile-text"><strong>AXIVESTRA</strong><span>Command workspace</span></div></div></div>
       </aside>
       {mobileMenu && <button type="button" className="scrim" onClick={() => setMobileMenu(false)} aria-label="Close menu" />}
       <nav className="ax-mobile-dock" aria-label="Mobile quick navigation">
         <button type="button" className="ax-mobile-dock__button" aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}><LayoutDashboard size={18}/><span>Home</span></button>
+        <button type="button" className="ax-mobile-dock__button" aria-label="Open global search" onClick={() => { setMobileMenu(false); globalSearchRef.current?.focus(); }}><Search size={18}/><span>Search</span></button>
         <button type="button" className={"ax-mobile-dock__button" + (mobileMenu ? " active" : "")} aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu} onClick={() => setMobileMenu(open => !open)}><Orbit size={18}/><span>Modules</span></button>
         <button type="button" className="ax-mobile-dock__button" aria-label="Open Work Assignment Directory" aria-current={active === "Work Assignment Directory" ? "page" : undefined} onClick={() => go("Work Assignment Directory")}><ListTodo size={18}/><span>Work Directory</span></button>
         <button type="button" className="ax-mobile-dock__button" aria-current={active === "Schedule & Tasks" ? "page" : undefined} onClick={() => go("Schedule & Tasks")}><CalendarClock size={18}/><span>Tasks</span></button>
@@ -3066,13 +3132,13 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       <section className="main-panel">
         <header className={"topbar" + (topbarCompact ? " is-compact" : "")}><button ref={mobileMenuToggleRef} type="button" className="menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu" aria-controls="axivestra-primary-sidebar" aria-expanded={mobileMenu}><Menu size={21} /></button>
           <div className="breadcrumb">Workspace <span>/</span> <strong>{active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : active === "Sharing Property" ? "Property Sharing" : active}</strong></div>
-          <div className="top-actions"><label className="search-box"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface activeSection={active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),"Workspaces","Insights",...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} captureScopeId={captureScopeId} companyId={company?.id || undefined} onSharedDocumentsSaved={sharedDocuments => setDocuments(previous => [...sharedDocuments, ...previous.filter(document => !sharedDocuments.some(shared => shared.id === document.id))])} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Workspaces" ? "Workspace Explorer" : section === "Insights" ? "Intelligence Hub" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
+          <div className="top-actions"><label className="search-box"><Search size={17} /><input ref={globalSearchRef} type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search workspaces and records..." aria-label="Search workspaces and records" /><kbd>Ctrl K</kbd></label>{company && <div className="company-session"><span className="company-session-name">{company.name}</span><span className="company-session-role">{company.role.replace("_"," ")}</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}{personalUserId && <div className="company-session personal-session"><span className="company-session-name">Personal workspace</span><span className="company-session-role">Private cloud</span><button type="button" title="Switch workspace" onClick={onSwitchCompany}>Switch</button><button type="button" title="Sign out" onClick={onSignOut}>Sign out</button></div>}<UniversalInterface onCreateFollowUp={(description,notes)=>openFollowUpForm(null,undefined,description,notes)} activeSection={active === "Overview" ? "Asset Intelligence" : active === "Workspace Explorer" ? "Workspaces" : active === "Intelligence Hub" ? "Insights" : String(active)} sections={Array.from(new Set([...navigation.map(item=>item.label || item.name),"Workspaces","Insights",...modules.map(item=>item.name)]))} entities={universalEntities} notifications={universalNotifications} captureScopeId={captureScopeId} companyId={company?.id || undefined} onSharedDocumentsSaved={sharedDocuments => setDocuments(previous => [...sharedDocuments, ...previous.filter(document => !sharedDocuments.some(shared => shared.id === document.id))])} onNavigate={(section,query)=>{setSearch(query || "");go(section === "Asset Intelligence" ? "Overview" : section === "Workspaces" ? "Workspace Explorer" : section === "Insights" ? "Intelligence Hub" : section === "Property Sharing" ? "Sharing Property" : section);}} onQuickAdd={(action: QuickAddAction)=>{switch(action){case "property":openPropertyForm();break;case "contact":openContactForm();break;case "followup":openFollowUpForm();break;case "task":openTaskForm();break;case "transaction":openFinancialForm();break;case "risk":setShowRiskForm(true);break;case "approval":setShowApprovalForm(true);break;}}}/></div>
         </header>
         <div className="content">
-          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> {active === "Overview" ? "ASSET INTELLIGENCE" : active === "Workspace Explorer" ? "WORKSPACE BROWSER" : active === "Intelligence Hub" ? "INSIGHTS & REPORTS" : "AXIVESTRA WORKSPACE"}</div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Workspace Explorer" ? "Your workspaces, one clear view." : active === "Intelligence Hub" ? "Find answers across your records." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A focused starting point for every asset, deal, loan, investor and legal matter." : active === "Workspace Explorer" ? "Search, filter and open a workspace. No orbit controls or hidden interactions." : active === "Intelligence Hub" ? "Search saved records first. Open advanced filters only when you need them." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
-            <AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare">
+          <div className="welcome-row"><div><h1>{active === "Overview" ? "Understand assets, capital and exposure." : active === "Workspace Explorer" ? "Your workspaces, one clear view." : active === "Intelligence Hub" ? "Find answers across your records." : active === "Sharing Property" ? "Property Sharing" : active}</h1><p className="subtitle">{active === "Overview" ? "A focused starting point for every asset, deal, loan, investor and legal matter." : active === "Workspace Explorer" ? "Search, filter and open a workspace. No orbit controls or hidden interactions." : active === "Intelligence Hub" ? "Search saved records first. Open advanced filters only when you need them." : `Manage your ${active.toLowerCase()} in one connected workspace.`}</p></div>
+            
             <button className="primary-button" onClick={() => active === "UI Experience Studio" ? go("Settings") : active === "Capital Intelligence" ? go("Investor Relations") : active === "Workspace Explorer" ? openPropertyForm() : active === "Contacts" ? openContactForm() : active === "Follow-up Registry" || active === "Intelligence Hub" ? openFollowUpForm() : active === "Schedule & Tasks" || active === "AXIVESTRA Shift" || active === "Work Assignment Directory" ? openTaskForm() : active === "Financials" ? openFinancialForm() : active === "Risk & Compliance" ? setShowRiskForm(true) : active === "Approvals" ? setShowApprovalForm(true) : openPropertyForm()}><Plus size={17} /> {active === "UI Experience Studio" ? "Open settings" : active === "Capital Intelligence" ? "Open investor workspace" : active === "Workspace Explorer" ? "New record" : active === "Contacts" ? "New contact" : active === "Follow-up Registry" || active === "Intelligence Hub" ? "Add follow-up" : active === "Schedule & Tasks" ? "New task" : active === "AXIVESTRA Shift" ? "New shift action" : active === "Work Assignment Directory" ? "New assignment" : active === "Financials" ? "New transaction" : active === "Risk & Compliance" ? "Log risk" : active === "Approvals" ? "Request approval" : active === "Client & Deal Hub" ? "New deal / property" : "New record"}</button>
-            </AxivestraGlare></div>
+            </div>
           {["Overview","Workspace Explorer","Intelligence Hub"].includes(String(active)) && <nav className="ax-asset-intelligence-tabs" aria-label="Asset Intelligence views" role="tablist">
             <button type="button" role="tab" aria-selected={active==="Overview"} className={active==="Overview"?"active":""} onClick={()=>go("Overview")}><LayoutDashboard size={15}/> Overview</button>
             <button type="button" role="tab" aria-selected={active==="Workspace Explorer"} className={active==="Workspace Explorer"?"active":""} onClick={()=>go("Workspace Explorer")}><Orbit size={15}/> Workspaces</button>
@@ -3110,7 +3176,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                       <strong>{formatRangePrice(property)}</strong>
                       <small>{property.areaValue && Number(property.areaValue) > 0 ? property.areaValue + " " + (property.areaUnit || "") : "Area not entered"}</small>
                     </span>
-                    <ArrowUpRight size={17} aria-hidden="true"/>
+                    
                   </button>)}
                 </div>
               : <div className="ax-property-range-results__empty">
@@ -3132,12 +3198,12 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               {workspaceExplorerFilteredModules.map((module,index)=>{
                 const Icon=module.icon;
                 const count=moduleRecordCount(module.name);
-                return <button type="button" key={module.name} className="ax-workspace-browser__card" data-accent={String(module.color||"mint").toLowerCase()} data-testid={"workspace-browser-"+module.name} onClick={()=>go(module.name)}>
-                  <span className="ax-workspace-browser__card-top"><span className="ax-workspace-browser__icon"><Icon size={21}/></span><small>{String(index+1).padStart(2,"0")}</small></span>
+                return <button type="button" key={module.name} className="ax-workspace-browser__card" aria-label={module.name + ", " + count + " records. Open workspace"} data-accent={String(module.color||"mint").toLowerCase()} data-testid={"workspace-browser-"+module.name} aria-posinset={index+1} aria-setsize={workspaceExplorerFilteredModules.length} onClick={()=>go(module.name)}>
+                  <span className="ax-workspace-browser__card-top"><span className="ax-workspace-browser__icon"><Icon size={21}/></span></span>
                   <span className="ax-workspace-browser__group">{module.group||"Workspace"}</span>
                   <strong>{module.name}</strong>
                   <span className="ax-workspace-browser__description">{module.description}</span>
-                  <span className="ax-workspace-browser__card-foot"><b>{count} {count===1?"record":"records"}</b><span>Open workspace <ArrowUpRight size={14}/></span></span>
+                  <span className="ax-workspace-browser__card-foot"><b>{count} {count===1?"record":"records"}</b><span>Open workspace</span></span>
                 </button>;
               })}
             </div>
@@ -3153,6 +3219,25 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             onEdit={task=>openTaskForm(task as TaskRecord)} onToggle={toggleTask}
             onDelete={deleteTask} readOnly={company?.role === "read_only"}
           />}
+          {active === "Work Assignment Directory" && <section className="data-panel ax-work-followup-register">
+            <div className="section-heading"><div><h2>Linked follow-ups</h2><p>Follow-up commitments from every module, shown here without creating duplicate work records.</p></div><button className="secondary-button" onClick={()=>openFollowUpRegistry("All")}>Open Follow-up Registry <ArrowUpRight size={14}/></button></div>
+            {activeRegistryItems.length ? <div className="ax-work-followup-register__list">
+              {activeRegistryItems.map(item => {
+                const taskId = item.entry.id.startsWith("task:") ? item.entry.id.slice(5) : "";
+                const linkedTask = taskId ? tasks.find(task => task.id === taskId) : undefined;
+                const linkedRecord = item.record as PropertyRecord | null;
+                const assignedPeople = contacts.filter(person => item.entry.contactIds.includes(person.id)).map(person => person.name);
+                return <article key={item.entry.id}>
+                  <div className="ax-work-followup-register__main"><strong>{item.entry.description || "Follow-up"}</strong><span>{item.module} · {item.recordTitle}{assignedPeople.length ? " · "+assignedPeople.join(", ") : ""}</span></div>
+                  <div className="ax-work-followup-register__due"><strong>{item.entry.date || "No date"}</strong><small>{item.entry.time || "Time not set"} · {item.entry.priority}</small></div>
+                  <div className="ax-work-followup-register__actions">
+                    <button type="button" onClick={()=>linkedTask ? openTaskForm(linkedTask) : linkedRecord ? openFollowUpEditor(linkedRecord,item.entry) : openFollowUpRegistry("All")}>Open</button>
+                    <button type="button" onClick={()=>linkedTask ? toggleTask(linkedTask.id) : linkedRecord ? updateFollowUpEntry(linkedRecord,{...item.entry,status:"Completed"}) : openFollowUpRegistry("All")} disabled={company?.role === "read_only"}>Done</button>
+                  </div>
+                </article>;
+              })}
+            </div> : <p className="ax-work-followup-register__empty">No open follow-ups across your modules.</p>}
+          </section>}
           {active === "Synopsis Creator" && <section className="data-panel">
             <div className="section-heading"><div><span className="section-kicker">DOCUMENT INTELLIGENCE</span><h2>Synopsis Creator</h2><p>Select source documents, generate an evidence-linked synopsis, then download or print the result.</p></div><button className="secondary-button" onClick={()=>go("Documents")}>Open Document Vault</button></div>
             <DocumentSynopsisStudio documents={documents} companyId={company?.id || ""} companionHost={syncHost} companionToken={syncToken} pairingBusy={syncBusy} onPairWithWindows={Capacitor.getPlatform() === "android" ? pairWhatsAppPhoneWithPc : undefined} onCapture={captureDocumentSynopsis} onNotice={setNotice}/>
@@ -3160,10 +3245,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
 
 
           {active === "Overview" && !rangeSearch && <>
-            <AxivestraSpotlight enabled={!experienceSettings.reducedMotion} className="ax-dashboard-summary-effect">
+            
               <section className="ax-dashboard-summary" aria-label="Portfolio summary">
                 <div className="ax-dashboard-summary__main">
-                  <span className="section-kicker">PORTFOLIO VALUE / EXPOSURE</span>
+                  <span className="ax-summary-label">Portfolio value</span>
                   <strong>{formatIndianCompactAmount(portfolioValue)}</strong>
                   <small>Sum of entered record values; not a net asset valuation.</small>
                 </div>
@@ -3172,11 +3257,11 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                   <span><b>As of</b>{new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</span>
                 </div>
               </section>
-            </AxivestraSpotlight>
+            
             {recentWorkspaceNames.length > 0 && <section className="ax-recent-workspaces" aria-labelledby="ax-recent-workspaces-title">
               <div className="ax-recent-workspaces__heading"><div><span className="section-kicker">CONTINUE WORKING</span><h2 id="ax-recent-workspaces-title">Recently viewed</h2></div><small>Recent workspaces on this device</small></div>
               <nav className="ax-recent-workspaces__list" aria-label="Recently viewed workspaces">
-                {recentWorkspaceNames.map(name => <button type="button" key={name} data-testid={"recent-workspace-" + name} onClick={() => go(name)}><Clock3 size={14} aria-hidden="true"/><span>{name}</span><ArrowUpRight size={13} aria-hidden="true"/></button>)}
+                {recentWorkspaceNames.map(name => <button type="button" key={name} data-testid={"recent-workspace-" + name} onClick={() => go(name)}><Clock3 size={14} aria-hidden="true"/><span>{name}</span></button>)}
               </nav>
             </section>}
             <div className="stats-grid institutional-stats">
@@ -3188,9 +3273,9 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <section className="ax-dashboard-module-directory ax-module-command-center" id="ax-dashboard-module-directory" role="region" aria-labelledby="ax-dashboard-module-directory-title">
               <div className="ax-module-command-center__head">
                 <div className="ax-module-command-center__intro">
-                  <span className="section-kicker">ASSET INTELLIGENCE · {modules.length} WORKSPACES</span>
-                  <h2 id="ax-dashboard-module-directory-title">Find the right workspace.</h2>
-                  <p>One focused directory for property, credit, ownership, ventures and governance. Filter by domain or search by name.</p>
+                  
+                  <h2 id="ax-dashboard-module-directory-title">Workspaces</h2>
+                  <p>Choose a workspace to review its records, activity and next actions.</p>
                 </div>
                 <div className="ax-module-command-center__summary" aria-label="Workspace directory summary">
                   <span><strong>{modules.length}</strong><small>workspaces</small></span>
@@ -3226,15 +3311,17 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                     const Icon=module.icon;
                     const count=moduleRecordCount(module.name);
                     const index=modules.findIndex(item=>item.name===module.name)+1;
-                    return <button type="button" data-testid={"dashboard-module-"+module.name} aria-label={module.name + ", " + count + " records. Open workspace"} className="ax-module-directory-card" data-accent={String(module.color||"mint").toLowerCase()} key={module.name} onClick={()=>go(module.name)}>
-                      <span className="ax-module-directory-card__index">{String(index).padStart(2,"0")}</span>
+                    return <button type="button" data-testid={"dashboard-module-"+module.name} aria-label={module.name + ", " + count + " records. Open workspace"} className="ax-module-directory-card" data-accent={String(module.color||"mint").toLowerCase()} aria-posinset={index} aria-setsize={modules.length} key={module.name} onClick={()=>go(module.name)}>
+                      
                       <span className="ax-module-directory-card__icon" aria-hidden="true"><Icon size={21} strokeWidth={1.7}/></span>
-                      <span className="ax-module-directory-card__domain">{module.group || "Other"}</span>
-                      <strong className="ax-module-directory-card__title">{module.name}</strong>
-                      <span className="ax-module-directory-card__description">{module.description}</span>
+                      <span className="ax-module-directory-card__body">
+                        <span className="ax-module-directory-card__domain">{module.group || "Other"}</span>
+                        <strong className="ax-module-directory-card__title">{module.name}</strong>
+                        <span className="ax-module-directory-card__description">{module.description}</span>
+                      </span>
                       <span className="ax-module-directory-card__footer">
                         <span className={count>0?"has-records":""}>{count>0 ? count+" saved "+(count===1?"record":"records") : "Ready for your first record"}</span>
-                        <span className="ax-module-directory-card__open">Open <ArrowUpRight size={14}/></span>
+                        <span className="ax-module-directory-card__open">Open workspace</span>
                       </span>
                     </button>;
                   })}
@@ -3253,10 +3340,10 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             <section className="ax-dashboard-portfolio" aria-labelledby="ax-dashboard-portfolio-title">
               <div className="ax-dashboard-portfolio__heading">
                 <div><span className="section-kicker">PORTFOLIO INTELLIGENCE</span><h2 id="ax-dashboard-portfolio-title">Portfolio analytics</h2><p>Value, activity and movement across all workspaces. Charts use saved records only.</p></div>
-                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Insights <ArrowUpRight size={14}/></button>
+                <button type="button" className="text-button" onClick={()=>go("Intelligence Hub")}>Open Insights</button>
               </div>
               <details className="ax-overview-advanced">
-              <summary><span><strong>More portfolio insights & controls</strong><small>Analytics, risks, approvals, schedules and reporting</small></span><ArrowUpRight size={16}/></summary>
+              <summary><span><strong>More portfolio insights & controls</strong><small>Analytics, risks, approvals, schedules and reporting</small></span><ChevronDown size={16}/></summary>
               <div className="ax-overview-advanced__body">
                 <PortfolioAnalytics
                 properties={properties.map(item => ({ id: item.id, title: item.title, module: item.module, value: item.value, status: item.status }))}
@@ -3282,18 +3369,18 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
                 <p>Jump straight to records and day-to-day work.</p>
               </div>
               <nav className="ax-dashboard-shortcuts" aria-label="Quick access">
-                <button type="button" onClick={()=>go("All Properties")}><span className="ax-dashboard-shortcut-icon"><LandPlot size={16} aria-hidden="true"/></span><span>All records</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Contacts")}><span className="ax-dashboard-shortcut-icon"><Users size={16} aria-hidden="true"/></span><span>Contacts</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Schedule & Tasks")}><span className="ax-dashboard-shortcut-icon"><CalendarClock size={16} aria-hidden="true"/></span><span>Tasks & schedule</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Financials")}><span className="ax-dashboard-shortcut-icon"><Calculator size={16} aria-hidden="true"/></span><span>Financials</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Documents")}><span className="ax-dashboard-shortcut-icon"><FileText size={16} aria-hidden="true"/></span><span>Documents</span><ArrowUpRight size={14} aria-hidden="true"/></button>
-                <button type="button" onClick={()=>go("Sharing & Access")}><span className="ax-dashboard-shortcut-icon"><Share2 size={16} aria-hidden="true"/></span><span>Sharing & access</span><ArrowUpRight size={14} aria-hidden="true"/></button>
+                <button type="button" onClick={()=>go("All Properties")}><span className="ax-dashboard-shortcut-icon"><LandPlot size={16} aria-hidden="true"/></span><span>All records</span></button>
+                <button type="button" onClick={()=>go("Contacts")}><span className="ax-dashboard-shortcut-icon"><Users size={16} aria-hidden="true"/></span><span>Contacts</span></button>
+                <button type="button" onClick={()=>go("Schedule & Tasks")}><span className="ax-dashboard-shortcut-icon"><CalendarClock size={16} aria-hidden="true"/></span><span>Tasks & schedule</span></button>
+                <button type="button" onClick={()=>go("Financials")}><span className="ax-dashboard-shortcut-icon"><Calculator size={16} aria-hidden="true"/></span><span>Financials</span></button>
+                <button type="button" onClick={()=>go("Documents")}><span className="ax-dashboard-shortcut-icon"><FileText size={16} aria-hidden="true"/></span><span>Documents</span></button>
+                <button type="button" onClick={()=>go("Sharing & Access")}><span className="ax-dashboard-shortcut-icon"><Share2 size={16} aria-hidden="true"/></span><span>Sharing & access</span></button>
               </nav>
             </section>
 
 
             <details className="ax-overview-advanced ax-overview-advanced--operations">
-              <summary><span><strong>More work management & controls</strong><small>Upcoming schedule, approvals and operational dashboards</small></span><ArrowUpRight size={16}/></summary>
+              <summary><span><strong>More work management & controls</strong><small>Upcoming schedule, approvals and operational dashboards</small></span><ChevronDown size={16}/></summary>
               <div className="ax-overview-advanced__body">
             <div className="control-strip">
               <div className="control-strip-heading"><div><span className="section-kicker">CONTROL & OVERSIGHT</span><h2>Items requiring attention</h2></div><button className="text-button" onClick={()=>go("Risk & Compliance")}>Open risk console <ArrowUpRight size={15}/></button></div>
@@ -3324,7 +3411,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
               onEditFollowUp={(record,entry)=>openFollowUpEditor(record as PropertyRecord,entry)}
             />
             <details className="ax-intelligence-advanced-tools">
-              <summary><span><strong>Advanced intelligence tools</strong><small>Relationship networks, portfolio analytics, follow-ups and operating signals</small></span><ArrowUpRight size={16}/></summary>
+              <summary><span><strong>Advanced intelligence tools</strong><small>Relationship networks, portfolio analytics, follow-ups and operating signals</small></span><ChevronDown size={16}/></summary>
               <div className="ax-intelligence-advanced-tools__body">
                 <IntentCanvas
               properties={properties}
@@ -3420,6 +3507,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           </section>}
           
 {active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyId={company?.id || ""} companyRole={company?.role} moduleOptions={modules.map(item=>item.name)} />}
+          {active === "Agent Skills Studio" && <AgentSkillsStudio />}
 
           {active === "Sharing Property" && <WorkspaceProspectDiscovery
             moduleName="Sharing Property"
@@ -3513,6 +3601,8 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             onDeleteTask={deleteTask}
           />}
           {active === "Follow-up Registry" && <FollowUpRegistry
+            missingRecords={recordsNeedingFollowUp}
+            onAddForRecord={record=>{const source=properties.find(item=>item.id===record.id);if(source)openFollowUpForm(source);}}
             initialTab={followUpRegistryView}
             properties={properties}
             contacts={contacts}
@@ -3532,16 +3622,16 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
             onWhatsApp={openWhatsAppFor}
           />}
           {active === "Schedule & Tasks" && <section className="data-panel"><div className="section-heading"><div><h2>One-time schedule</h2><p>Tasks and reminders saved on this device.</p></div><button className="primary-button" onClick={()=>openTaskForm()}><Plus size={16}/> Schedule task</button></div>
-            <div className="notice notice-warn"><Clock3 size={17}/> These are stored reminders, not background alarms. For reliable notifications after closing the app, we must add a deployed server scheduler in the next stage.</div>
+            <div className="notice notice-warn"><Clock3 size={17}/> On Android, saved follow-ups can notify you while AXIVESTRA is closed when notification permission is enabled. Your registry remains available offline.</div>
             {tasks.length ? <TaskList tasks={[...tasks].sort((a,b)=>`${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))} toggle={toggleTask} remove={deleteTask} edit={openTaskForm}/> : <Empty icon={<CalendarClock size={22}/>} title="Nothing scheduled yet" text="Add a dated task for a payment, meeting, registration or follow-up." action="Create schedule" onClick={()=>openTaskForm()}/>}</section>}
 
           {active === "AXIVESTRA Shift" && <section className="ax-shift-page">
             <div className="institutional-banner ax-shift-banner">
               <div className="institutional-copy">
-                <span className="institutional-label"><span className="live-dot"/> AXIVESTRA SHIFT · DAILY OPERATIONS</span>
+                <span className="institutional-label">AXIVESTRA SHIFT · DAILY OPERATIONS</span>
                 <h2>Start with what needs attention today.</h2>
                 <p>A live handover view of overdue work, today’s tasks, pending contacts and next actions. All items are linked to your existing records.</p>
-                <div className="banner-actions"><AxivestraGlare enabled={!experienceSettings.reducedMotion} className="ax-primary-action-glare"><button className="hero-button" onClick={()=>openTaskForm()}><Plus size={15}/> Add shift action</button></AxivestraGlare><button className="banner-ghost" onClick={()=>go("Schedule & Tasks")}>Open full schedule <ArrowUpRight size={14}/></button></div>
+                <div className="banner-actions"><button className="hero-button" onClick={()=>openTaskForm()}><Plus size={15}/> Add shift action</button><button className="banner-ghost" onClick={()=>go("Schedule & Tasks")}>Open full schedule <ArrowUpRight size={14}/></button></div>
               </div>
               <div className="banner-aside">
                 <span>SHIFT DATE</span>
@@ -3674,7 +3764,14 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
       {showPropertyForm && <Modal className="module-record-modal" title={editingProperty ? "Edit property record" : "Add property record"} onClose={()=>closePropertyForm()}><PropertyForm defaultModule={modules.some(m=>m.name===active)?active:modules[0].name} availableModules={modules} customModules={customModules} properties={properties} contacts={contacts} groups={savedWhatsAppGroups} initial={editingProperty} locationPrefill={whatsAppLocationPrefill} onSave={value=>{saveProperty(value);setWhatsAppLocationPrefill(null);}} onCancel={()=>{setWhatsAppLocationPrefill(null);closePropertyForm();}}/></Modal>}
       {showContactForm && <Modal title={editingContact ? "Edit contact" : "Add contact"} onClose={()=>closeContactForm()}><ContactForm initial={editingContact} onSave={saveContact} onCancel={()=>closeContactForm()}/></Modal>}
       {showTaskForm && <Modal title={editingTask ? "Edit scheduled task" : "Schedule a one-time task"} onClose={()=>closeTaskForm()}><TaskForm properties={properties} contacts={contacts} modules={modules.map(item=>item.name)} requireAssignee={active === "Work Assignment Directory"} initial={editingTask} defaultValues={taskPrefill} onSave={saveTask} onCancel={()=>closeTaskForm()}/></Modal>}
-      {showFollowUpForm && <Modal title={editingFollowUp ? "Edit follow-up" : "Add follow-up"} onClose={closeFollowUpForm} className="ax-followup-modal"><FollowUpForm properties={properties} contacts={contacts} defaultPropertyId={editingFollowUp?.record.id || followUpDefault?.propertyId} defaultContactId={followUpDefault?.contactId} initial={editingFollowUp?.entry} onSave={saveFollowUp} onCancel={closeFollowUpForm}/></Modal>}
+
+      {nextFollowUpPrompt && <Modal title="Schedule the next follow-up?" onClose={()=>setNextFollowUpPrompt(null)} className="ax-next-followup-modal">
+        <div className="ax-next-followup-prompt"><p>Completed for <strong>{nextFollowUpPrompt.record.title}</strong>. Add the next step now?</p>
+          <div><button type="button" onClick={()=>startNextFollowUp(1)}>Tomorrow</button><button type="button" onClick={()=>startNextFollowUp(3)}>3 days</button><button type="button" onClick={()=>startNextFollowUp(7)}>1 week</button><button type="button" onClick={()=>startNextFollowUp(null)}>Choose date</button></div>
+          <button type="button" className="secondary-button" onClick={()=>setNextFollowUpPrompt(null)}>Not now</button>
+        </div>
+      </Modal>}
+      {showFollowUpForm && <Modal title={editingFollowUp ? "Edit follow-up" : "Add follow-up"} onClose={closeFollowUpForm} className="ax-followup-modal"><FollowUpForm properties={properties} contacts={contacts} defaultPropertyId={editingFollowUp?.record.id || followUpDefault?.propertyId} defaultContactId={followUpDefault?.contactId} initial={editingFollowUp?.entry} initialDescription={followUpPrefillDescription} initialNotes={followUpPrefillNotes} initialDate={followUpPrefillDate} onSave={saveFollowUp} onCancel={closeFollowUpForm}/></Modal>}
       {showFinancialForm && <Modal title={editingFinancial ? "Edit financial transaction" : "Add financial transaction"} onClose={()=>closeFinancialForm()}><FinancialForm properties={properties} contacts={contacts} initial={editingFinancial} onSave={saveFinancial} onCancel={()=>closeFinancialForm()}/></Modal>}
       {showRiskForm && <Modal title="Log a risk" onClose={()=>setShowRiskForm(false)}><RiskForm properties={properties} contacts={contacts} onSave={saveRisk} onCancel={()=>setShowRiskForm(false)}/></Modal>}
       {showApprovalForm && <Modal title="Request approval" onClose={()=>setShowApprovalForm(false)}><ApprovalForm properties={properties} contacts={contacts} onSave={saveApproval} onCancel={()=>setShowApprovalForm(false)}/></Modal>}
@@ -4015,6 +4112,36 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       ? "Map/GPS point saved (±"+location.accuracyMeters+" m). The manual address was not changed."
       : "Map point saved separately. The manual address was not changed.");
   };
+  const applyIndianJurisdiction=(jurisdiction:SelectedIndianJurisdiction)=>{
+    setForm(previous=>({
+      ...previous,
+      moduleData:{
+        ...previous.moduleData,
+        __lgdSource:jurisdiction.source,
+        __lgdApiVersion:jurisdiction.apiVersion,
+        __lgdJurisdiction:jurisdiction.label,
+        __lgdCodes:jurisdiction.codes,
+        __lgdStateCode:String(jurisdiction.state.code),
+        __lgdStateName:jurisdiction.state.name,
+        __lgdDistrictCode:jurisdiction.district?String(jurisdiction.district.code):"",
+        __lgdDistrictName:jurisdiction.district?.name||"",
+        __lgdSubdistrictCode:jurisdiction.subdistrict?String(jurisdiction.subdistrict.code):"",
+        __lgdSubdistrictName:jurisdiction.subdistrict?.name||"",
+        __lgdSubdistrictType:jurisdiction.subdistrict?.type||"",
+        __lgdVillageCode:jurisdiction.village?String(jurisdiction.village.code):"",
+        __lgdVillageName:jurisdiction.village?.name||"",
+        __lgdVillageNativeName:jurisdiction.village?.nativeName||"",
+        __lgdVillageCategory:jurisdiction.village?.category||"",
+        __lgdPincode:jurisdiction.pincode||"",
+        __lgdSourceUrl:jurisdiction.sourceUrl,
+        __lgdDocumentationUrl:jurisdiction.documentationUrl,
+        __lgdDataGeneratedAt:jurisdiction.dataGeneratedAt,
+        __lgdAttribution:jurisdiction.attribution,
+        __lgdLicence:jurisdiction.licenceName
+      }
+    }));
+    setGpsStatus("Official administrative jurisdiction attached. Your manual street address and GPS coordinates were not changed. Confirm the village against the property documents.");
+  };
   const useResolvedGpsAddress=()=>{
     if(!gpsResolvedAddress)return;
     update("location",gpsResolvedAddress);
@@ -4283,7 +4410,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
             <button type="button" className="secondary-button" onClick={useResolvedGpsAddress}>Use this address</button>
           </div>}
           {gpsStatus && <small className="ax-gps-status" role="status" aria-live="polite">{gpsStatus}</small>}
-          {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
+          {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onSelectJurisdiction={applyIndianJurisdiction} onClose={()=>setMapPickerOpen(false)}/>}
         </div>
       </div>
     </section>

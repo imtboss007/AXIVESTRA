@@ -134,7 +134,7 @@ export default function IntentCanvas(props:Props) {
 
   return <section className="ax-intent-canvas">
     <div className="ax-intent-command">
-      <div className="ax-intent-command__title"><span className="section-kicker"><span className="live-dot"/> VESTRA SHIFT · INTENT CANVAS</span><h2>Start with the outcome. Assemble the workspace.</h2><p>Run supported commands against saved AXIVESTRA records, or assemble the live panels you need.</p></div>
+      <div className="ax-intent-command__title"><span className="section-kicker">VESTRA SHIFT · INTENT CANVAS</span><h2>Start with the outcome. Assemble the workspace.</h2><p>Run supported commands against saved AXIVESTRA records, or assemble the live panels you need.</p></div>
       <div className="ax-intent-composer">
         <Command size={18}/>
         <input value={command} onChange={event=>{setCommand(event.target.value);setCommandResult("");}} onKeyDown={event=>{if(event.key==="Enter")executeCommand();}} placeholder="Try: Show today's follow-ups, overdue payments, pending approvals, Property Loans…"/>

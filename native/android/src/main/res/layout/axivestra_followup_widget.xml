@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:background="#F4F7FA">
+    <TextView
+        android:id="@+id/ax_followup_widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="AXIVESTRA · FOLLOW-UPS"
+        android:textColor="#17354B"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+    <TextView
+        android:id="@+id/ax_followup_widget_counts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:text="0 overdue · 0 today · 0 upcoming"
+        android:textColor="#526779"
+        android:textSize="11sp" />
+    <TextView
+        android:id="@+id/ax_followup_widget_item_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="#20384A"
+        android:textSize="11sp" />
+    <TextView
+        android:id="@+id/ax_followup_widget_item_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="#20384A"
+        android:textSize="11sp" />
+    <TextView
+        android:id="@+id/ax_followup_widget_item_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="#20384A"
+        android:textSize="11sp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/ax_followup_widget_open"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:minHeight="40dp"
+            android:text="Open registry"
+            android:textAllCaps="false"
+            android:textSize="11sp" />
+        <Button
+            android:id="@+id/ax_followup_widget_quick_add"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:minHeight="40dp"
+            android:text="+ Remind me"
+            android:textAllCaps="false"
+            android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

@@ -13,13 +13,16 @@ test("desktop: theme presets, local persistence, motion and VFX controls work",a
   await openStudio(page);
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","night-marine");
-  await expect(page.locator("body")).toHaveCSS("background-color","rgb(11, 20, 32)");
+  await expect(page.locator("body")).toHaveCSS("background-color","rgb(237, 242, 245)");
   await expect(page.locator(".ax-theme-choice").first().locator(".ax-theme-swatches i")).toHaveCount(4);
   await page.getByRole("button",{name:/Show curated styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(4);
+  await expect(page.getByRole("button",{name:/Explore all 26 styles/})).toHaveAttribute("aria-expanded","false");
   await page.getByRole("button",{name:/Explore all 26 styles/}).click();
   await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
-  await page.getByRole("button",{name:/Cyberpunk/}).click();
+  const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
+  await cyberpunk.scrollIntoViewIfNeeded();
+  await cyberpunk.click();
   await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
   await expect(page.locator("body")).toHaveCSS("background-color","rgb(9, 13, 25)");
   await page.reload();
@@ -550,4 +553,48 @@ test("mobile: UX toolkit principles, practical patterns and preloaders are inter
   await expect(page.locator(".ax-uxt-sticky-actions")).toHaveCSS("position","sticky");
   const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+
+test("mobile: bottom quick-navigation bar follows the selected theme",async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=="mobile-chromium","Mobile dock theme contract.");
+  await page.setViewportSize({width:390,height:844});
+  await openStudio(page);
+  const dock=page.locator(".ax-mobile-dock");
+  await expect(dock).toBeVisible();
+  await expect(dock.locator("button")).toHaveCount(5);
+  const originalBackground=await dock.evaluate(el=>getComputedStyle(el).backgroundColor);
+  const originalBorder=await dock.evaluate(el=>getComputedStyle(el).borderTopColor);
+  await expect(page.locator(".ax-theme-choice")).toHaveCount(26);
+  const cyberpunk=page.getByRole("button",{name:/Cyberpunk/});
+  await cyberpunk.evaluate(element=>{
+    const grid=element.closest(".ax-theme-grid");
+    if(grid){
+      const gridRect=grid.getBoundingClientRect();
+      const itemRect=element.getBoundingClientRect();
+      const itemCenter=grid.scrollTop+itemRect.top-gridRect.top+itemRect.height/2;
+      grid.scrollTo({top:Math.max(0,itemCenter-grid.clientHeight/2),behavior:"instant"});
+    }
+    element.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+    const header=document.querySelector(".topbar");
+    const dock=document.querySelector(".ax-mobile-dock");
+    const headerBottom=header?.getBoundingClientRect().bottom??0;
+    const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:window.innerHeight;
+    const safeTop=Math.max(12,headerBottom+12);
+    const safeBottom=Math.max(safeTop+80,Math.min(window.innerHeight-12,dockTop-12));
+    const safeCenter=(safeTop+safeBottom)/2;
+    const rect=element.getBoundingClientRect();
+    window.scrollTo({top:window.scrollY+rect.top+rect.height/2-safeCenter,behavior:"instant"});
+  });
+  await cyberpunk.tap();
+  await expect(page.locator("html")).toHaveAttribute("data-ax-theme","cyberpunk");
+  await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(originalBackground);
+  await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).borderTopColor)).not.toBe(originalBorder);
+  const dockColumns=await dock.evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+  expect(dockColumns.trim().split(" ").filter(Boolean)).toHaveLength(5);
+  await dock.getByRole("button",{name:"Home"}).click();
+  const active=dock.locator('button[aria-current="page"]');
+  await expect(active).toBeVisible();
+  const activeBackground=await active.evaluate(el=>getComputedStyle(el).backgroundColor);
+  expect(activeBackground).not.toBe("rgba(0, 0, 0, 0)");
 });

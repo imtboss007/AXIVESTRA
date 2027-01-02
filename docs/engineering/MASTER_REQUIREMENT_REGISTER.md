@@ -1,10 +1,10 @@
 # AXIVESTRA — Universal Master Prompt V11 Requirement Register
 
-**Audit date:** 23 December 2026  
+**Audit date:** 30 December 2026  
 **Repository:** `https://github.com/imtboss007/AXIVESTRA`  
-**Working branch:** `fix/axivestra-android-ocr-work-directory`  
-**Pull request:** [#136](https://github.com/imtboss007/AXIVESTRA/pull/136) — open, draft, stacked on PR #135.  
-**Last application head reviewed before this register commit:** `1b1ffc6c385b2f2b95cd0b1afcaa1fc4d6cc5e12`. The register commit itself requires fresh exact-head CI.  
+**Working branch:** `feat/axivestra-followup-anywhere` (current Follow-up Anywhere execution)  
+**Pull request:** [#143](https://github.com/imtboss007/AXIVESTRA/pull/143) — open, draft, stacked on `feat/axivestra-final1-next-capture`.  
+**Last application head reviewed before this register commit:** `1b1ffc6c385b2f2b95cd0b1afcaa1fc4d6cc5e12`. The current follow-up and supplemental visual fixes are reviewed through `a97bf72566225409e348730f6cd8b23579f05463`; the supplemental register commit itself requires fresh exact-head CI.  
 **Production boundary:** `main` is not changed by this register; no merge, release, deployment or production migration is authorised.
 
 ## 1. How to read this register
@@ -229,3 +229,56 @@ The following acceptance items are tracked from the Android screenshots and user
 | ANDROID-WA-03 | Preserve PC-free/official and PC-linked personal routes without falsely claiming identical features. | Meta Business Cloud remains official and individual-number only. Baileys Hosted Hub is personal-account and supports contacts/groups/scheduling, but not live chat history or media download. The Windows linked-device route retains its existing chat/media workflow. | Physical Android verification, connected account test number and explicit consent checks remain open. Baileys is unofficial; account logout/restriction risk must be accepted by the operator. |
 
 **Hub separation:** Hosted WhatsApp credentials are stored in the phone's separate `estateflow.whatsapp.hubHost` and `estateflow.whatsapp.hubToken` keys. They do not replace the existing Windows companion keys or AXIVESTRA's own company-data sync connection. Removing the Hub configuration does not clear personal/company records or the Windows pairing.
+
+
+## 3. Release-scoped feature execution — Follow-up Anywhere
+
+The user's current instruction narrows implementation to the AXIVESTRA Follow-up Anywhere feature. It does not authorise implementing the entire V11 technology and creative catalogue.
+
+| Feature ID | Requirement | Current state on this branch | Final acceptance still required |
+|---|---|---|---|
+| FA-01 | Reuse existing follow-up records and registry | Preserved; native snapshot derives from existing registry items across module records and follow-up tasks | Exact-head web and Android CI |
+| FA-02 | Global in-app Remind me action | Implemented in UniversalInterface | Browser acceptance |
+| FA-03 | Contextual quick dates and linked-record defaults | Implemented in FollowUpForm | Browser acceptance |
+| FA-04 | Convert user-shared Android / WhatsApp content into follow-up context | Implemented using existing Android Share + Capture Inbox; source content is prefilled into follow-up notes | Cold-start/warm-start Android share test |
+| FA-05 | Android home-screen widget | Native AppWidgetProvider, RemoteViews and widget metadata added | APK build and physical-device widget placement test |
+| FA-06 | Offline local notifications | AlarmManager receiver, notification permission request, one-day snooze and boot restoration added | APK build and physical-device notification/reboot test |
+| FA-07 | No duplicate registry or silent WhatsApp scraping | Existing moduleData follow-up store retained; only explicit share/export input is used | Regression tests and device test |
+| FA-08 | Protect Final 1 baseline | All changes confined to `feat/axivestra-followup-anywhere`; no merge/release authorised | Confirm PR and branch ancestry |
+| FA-09 | Identify open module records with no active next follow-up | Action Centre counts gaps; central Follow-up Registry lists every matching record and provides one-tap Remind me linked to that record | Root tests and browser acceptance |
+| FA-10 | Suggest a next follow-up after completion | Completing a record follow-up or follow-up task opens Tomorrow / 3 days / 1 week / Choose date choices and reuses the same linked record | Root tests and browser acceptance |
+
+**Implementation boundary:** no unrelated source catalogue, AI agent framework, visual effects engine, SaaS directory, commercial service or new backend has been added for this release.
+
+**Validation status:** source changes are committed to the feature branch. The latest exact-head CI run must pass before APK delivery. Physical Android device acceptance is required to verify widget placement, notification delivery, reboot/time-change restoration and share-intent handling. Do not call the feature fully validated until both are recorded.
+
+
+
+## 10. Scope update — nine supplemental image-reference collections (30 December 2026)
+
+The user has explicitly added nine image collections to the Universal Master Prompt V11 continuation. These requirements are **additive** and must remain in force alongside all 72 original sections. They do not replace the V11 register and do not require installing every named technique or tool.
+
+Canonical item-level crosswalk: [`SUPPLEMENTAL_IMAGE_REFERENCE_REQUIREMENT_REGISTER.md`](./SUPPLEMENTAL_IMAGE_REFERENCE_REQUIREMENT_REGISTER.md).
+
+| Supplemental group | Requirement count | Assessment result |
+|---|---:|---|
+| Image 1 — 20 signs a design is AI slop | 20 | PARTIALLY IMPLEMENTED — preserve all warning signs as contextual design checks. |
+| Image 2 — 10 design tips for better UI/UX | 10 | PARTIALLY IMPLEMENTED — stagger, 250 ms popover entry, shorter exit token, 0.95 popover start and restrained everyday motion exist in bounded form; several principles remain lab-only or need route-level proof. |
+| Image 3 — performance problems and solutions | 10 | PARTIALLY IMPLEMENTED — local/bulk writes, 250-row cloud batches, SPA navigation and Cloudflare compression capability exist; deployed headers and bottleneck traces remain acceptance tasks. |
+| Image 4 — Apple-style micro-details | 10 | PARTIALLY IMPLEMENTED — segmented controls, field nudge and a translucent dock exist; other labels remain informal references or are not suitable for core operations. |
+| Image 5 — AI/ML knowledge list | 19 | ASSESSED — “BIX sampling” is unverified as a standard LLM sampler; Lasagne is a real but legacy Theano neural-network library. This is a glossary/research list, not a feature installation list. |
+| Image 6 — 10 high-craft transitions | 10 | PARTIALLY IMPLEMENTED — existing navigation/motion lab demonstrations are separate from production; destructive and decorative transitions are deferred unless the workflow needs them. |
+| Image 7 — 20 signs AI built your website | 20 | PARTIALLY IMPLEMENTED — overlaps with Image 1 are retained as separate traceability entries; no duplicate implementation work is created. |
+| Image 8 — $500 vs $20,000 craft patterns | 5 | PARTIALLY IMPLEMENTED — navigation lab, accent edge, grouped dashboard and persistent mobile actions exist in bounded forms; stacking panels remain unproven. |
+| Image 9 — 20 website tools | 20 | ASSESSED — source identities/licences and product fit are cross-referenced; no bulk dependency installation is authorised. |
+
+**Coverage:** 9/9 groups indexed; 124/124 raw item entries retained. Duplicated anti-slop entries remain traceable by their source IDs. Item-level status and evidence are in the linked supplement.
+
+**Scope correction:** the earlier Follow-up Anywhere release scope did not add unrelated source libraries or creative engines. This user follow-up now explicitly requires the nine image collections to be assessed for AXIVESTRA. That expands the audit/selection scope, but it does not authorise indiscriminate adoption. Only selected, product-relevant changes are implemented.
+
+**Current code changes from this continuation:** mobile module cards now group domain/title/description into a dedicated body stack with a separate full-width footer; the mobile preset test scrolls the selected theme out from under the fixed dock and uses a normal touch action. A CI-discovered legacy `position:absolute` rule on the domain label has now been reset to `position:static` inside the body stack, with browser and source-contract assertions. Relevant code commit: `c79f51e6f2e41447d6c6b6819e2b496a2a761279`. The latest exact-head Actions run must pass before this is marked fully verified.
+
+**Dependency decision:** no new animation, 3D, shader, smooth-scroll or commercial design-editor dependency was added from Image 9. Existing AXIVESTRA CSS/SVG/Canvas motion and theme systems remain the implementation baseline; alternatives are listed with licence/compatibility caveats in the supplemental register.
+
+
+**Supplemental register traceability:** the nine-image collection register was first created in commit `73130ef0837fc54750df817d9a9623253d0c405d`; its last source/licence row correction before the current visual-fix continuation is `c2f49b29673d76ac00c87e9a0e669515f1ba74cb`.
