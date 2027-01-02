@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Check, Clipboard, Copy, ExternalLink, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, Clipboard, Copy, ExternalLink, Search, Sparkles } from "lucide-react";
 import { agentSkillCategories, agentSkills, agentSkillWorkflows, filterAgentSkills } from "./lib/agent-skills.mjs";
 
 export default function AgentSkillsStudio() {
@@ -42,8 +42,8 @@ export default function AgentSkillsStudio() {
         <span className="ax-agent-skills__section-count">{agentSkillWorkflows.length} workflows</span>
       </div>
       <div className="ax-agent-skills__workflow-grid">
-        {agentSkillWorkflows.map(workflow => <article className="ax-agent-skills__workflow" key={workflow.id} data-testid={"agent-skill-workflow-" + workflow.id}>
-          <div className="ax-agent-skills__workflow-top"><span className="ax-agent-skills__workflow-index">{String(agentSkillWorkflows.indexOf(workflow) + 1).padStart(2,"0")}</span><span>{workflow.skills.length} skills</span></div>
+        {agentSkillWorkflows.map((workflow, index) => <article className="ax-agent-skills__workflow" key={workflow.id} data-testid={"agent-skill-workflow-" + workflow.id}>
+          <div className="ax-agent-skills__workflow-top"><span className="ax-agent-skills__workflow-index">{String(index + 1).padStart(2,"0")}</span><span>{workflow.skills.length} skills</span></div>
           <h3>{workflow.title}</h3>
           <p>{workflow.summary}</p>
           <div className="ax-agent-skills__skill-tags">{workflow.skills.map(id => <span key={id}>{agentSkills.find(skill=>skill.id===id)?.name || id}</span>)}</div>
@@ -68,7 +68,7 @@ export default function AgentSkillsStudio() {
         {visibleSkills.map(skill=><article className="ax-agent-skills__card" key={skill.id} data-testid={"agent-skill-card-" + skill.id}>
           <div className="ax-agent-skills__card-top">
             <span className="ax-agent-skills__category">{skill.category}</span>
-            <span className={"ax-agent-skills__fit " + (skill.adoption==="Research only"?"is-research":skill.adoption==="Optional separate toolchain"||skill.adoption==="Optional toolchain"||skill.adoption==="Optional marketing-site inspiration"||skill.adoption==="Optional website audit"||skill.adoption==="Optional marketing workflow"?"is-optional":"is-adopt")}>{skill.adoption}</span>
+            <span className={"ax-agent-skills__fit " + (skill.adoption==="Research only"?"is-research":skill.adoption.toLocaleLowerCase().includes("optional")?"is-optional":"is-adopt")}>{skill.adoption}</span>
           </div>
           <h3>{skill.name}</h3>
           <a className="ax-agent-skills__repo" href={skill.sourceUrl} target="_blank" rel="noreferrer">{skill.repo}<ExternalLink size={12}/></a>
