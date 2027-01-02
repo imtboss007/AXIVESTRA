@@ -70,7 +70,7 @@ test("AXIVESTRA attaches LGD jurisdiction without changing the typed address or 
 
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
   await page.route("https://mchittineni.github.io/india-village-finder/api/v1/**", async route => {
-    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    const path = new URL(route.request().url()).pathname.split("/api/v1").pop() || "/";
     const payload = fixtures[path];
     if (!payload) {
       await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ message: "Not found" }) });
