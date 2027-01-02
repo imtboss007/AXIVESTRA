@@ -78,8 +78,14 @@ try {
   const subdistrict = await loadIndiaLgdSubdistrict(582);
   assert.equal(subdistrict.type, "taluk");
   assert.equal(subdistrict.villages.length, 2);
-  assert.equal(subdistrict.villages[0].latitude, null, "missing LGD coordinates must remain null, not become 0");
-  assert.equal(subdistrict.villages[1].latitude, 12.9);
+  const sampleVillage = subdistrict.villages.find(item => item.code === 7001);
+  const coordinateVillage = subdistrict.villages.find(item => item.code === 7002);
+  assert.ok(sampleVillage);
+  assert.ok(coordinateVillage);
+  assert.equal(sampleVillage.latitude, null, "missing LGD coordinates must remain null, not become 0");
+  assert.equal(sampleVillage.longitude, null, "missing LGD coordinates must remain null, not become 0");
+  assert.equal(coordinateVillage.latitude, 12.9);
+  assert.equal(coordinateVillage.longitude, 77.5);
 
   responses.set(base + "/pincodes/560001.json", json({
     pincode: "560001",
