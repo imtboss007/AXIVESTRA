@@ -157,7 +157,8 @@ export default function RecordLocationPicker({initialLatitude,initialLongitude,i
         {selected?.latitude===match.latitude&&selected?.longitude===match.longitude&&<Check size={15}/>}
       </button>)}
     </div>}
-    {onSelectJurisdiction && <IndianJurisdictionLookup onAttach={onSelectJurisdiction}/>}\n    <div ref={mapElement} className="ax-record-map" role="application" aria-label="Choose a record GPS point by tapping the map"/>
+    {onSelectJurisdiction && <IndianJurisdictionLookup onAttach={onSelectJurisdiction}/>}
+    <div ref={mapElement} className="ax-record-map" role="application" aria-label="Choose a record GPS point by tapping the map"/>
     {selected&&<div className="ax-map-selected-point">
       <div><strong>{selected.source==="device"?"Device GPS":selected.source==="address"?"Selected address":"Selected map point"}</strong><small>{selected.latitude}, {selected.longitude}{selected.accuracyMeters!==undefined?" · ±"+selected.accuracyMeters+" m":""}</small>{selected.address&&<small>{selected.address}</small>}</div>
       <a href={"https://www.openstreetmap.org/?mlat="+encodeURIComponent(selected.latitude)+"&mlon="+encodeURIComponent(selected.longitude)+"#map=18/"+encodeURIComponent(selected.latitude)+"/"+encodeURIComponent(selected.longitude)} target="_blank" rel="noreferrer">Open map ↗</a>
