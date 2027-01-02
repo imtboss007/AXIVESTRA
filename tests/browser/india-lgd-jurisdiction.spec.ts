@@ -124,7 +124,7 @@ test("AXIVESTRA attaches LGD jurisdiction without changing the typed address or 
   await expect(villageOption).toBeVisible();
   await villageOption.click();
   await page.getByRole("button", { name: "Attach selected village and LGD codes" }).click();
-  await expect(page.getByText("Jurisdiction attached to this record")).toBeVisible();
+  await expect(page.getByText("Jurisdiction attached to this record", { exact: true })).toBeVisible();
   await expect(page.getByText("Sample Village, Bengaluru North, Bengaluru Urban, Karnataka")).toBeVisible();
 
   await page.getByRole("button", { name: "Close map" }).click();
