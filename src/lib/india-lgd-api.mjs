@@ -128,8 +128,8 @@ export async function loadIndiaLgdSubdistrict(subdistrictCode) {
         nativeSource: item.native_source || null,
         category: String(item.category || ""),
         pincode: item.pincode ? String(item.pincode) : "",
-        latitude: Number.isFinite(Number(item.lat)) ? Number(item.lat) : null,
-        longitude: Number.isFinite(Number(item.lon)) ? Number(item.lon) : null
+        latitude: item.lat !== null && item.lat !== undefined && Number.isFinite(Number(item.lat)) ? Number(item.lat) : null,
+        longitude: item.lon !== null && item.lon !== undefined && Number.isFinite(Number(item.lon)) ? Number(item.lon) : null
       }))
       .sort((a, b) => a.name.localeCompare(b.name))
   };
