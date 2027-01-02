@@ -4038,3 +4038,294 @@
     letter-spacing: 0 !important;
   }
 }
+
+
+/* Government-sourced administrative jurisdiction lookup.
+   This is a reference-data tool, not a cadastral, ownership or GPS verification service. */
+.ax-modern-shell .ax-lgd-lookup {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ax-pds-surface) 92%, var(--ax-pds-bg));
+}
+.ax-modern-shell .ax-lgd-lookup__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__heading>div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ax-pds-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.ax-modern-shell .ax-lgd-lookup__heading strong {
+  color: var(--ax-pds-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ax-modern-shell .ax-lgd-lookup__heading p {
+  margin: 0;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.ax-modern-shell .ax-lgd-lookup__toggle,
+.ax-modern-shell .ax-lgd-lookup__attach {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  color: var(--ax-pds-text);
+  background: var(--ax-pds-surface);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.ax-modern-shell .ax-lgd-lookup__body {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  padding-top: 11px;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-lgd-lookup__notice {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px;
+  border-left: 2px solid var(--ax-pds-accent);
+  background: color-mix(in srgb, var(--ax-pds-accent-soft) 45%, var(--ax-pds-surface));
+}
+.ax-modern-shell .ax-lgd-lookup__notice span {
+  color: var(--ax-pds-text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.ax-modern-shell .ax-lgd-lookup__notice small {
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+}
+.ax-modern-shell .ax-lgd-lookup__cascade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.ax-modern-shell .ax-lgd-lookup label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.ax-modern-shell .ax-lgd-lookup input,
+.ax-modern-shell .ax-lgd-lookup select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--ax-pds-line) !important;
+  border-radius: 5px !important;
+  color: var(--ax-pds-text) !important;
+  background: var(--ax-pds-surface) !important;
+  font-size: 12px !important;
+}
+.ax-modern-shell .ax-lgd-lookup input::placeholder {
+  color: var(--ax-pds-muted);
+  opacity: .85;
+}
+.ax-modern-shell .ax-lgd-lookup select:disabled,
+.ax-modern-shell .ax-lgd-lookup input:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.ax-modern-shell .ax-lgd-lookup__village,
+.ax-modern-shell .ax-lgd-lookup__pin {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__pin {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding-top: 10px;
+  border-top: 1px solid var(--ax-pds-line);
+}
+.ax-modern-shell .ax-lgd-lookup__pin .secondary-button {
+  min-height: 42px;
+}
+.ax-modern-shell .ax-lgd-lookup__results {
+  display: grid;
+  gap: 4px;
+  max-height: 205px;
+  min-width: 0;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid var(--ax-pds-line);
+  border-radius: 5px;
+  background: var(--ax-pds-bg);
+}
+.ax-modern-shell .ax-lgd-lookup__results button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: 43px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--ax-pds-text);
+  background: transparent;
+  text-align: left;
+}
+.ax-modern-shell .ax-lgd-lookup__results button:hover,
+.ax-modern-shell .ax-lgd-lookup__results button[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--ax-pds-accent) 35%, var(--ax-pds-line));
+  background: var(--ax-pds-accent-soft);
+}
+.ax-modern-shell .ax-lgd-lookup__results button strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 650;
+}
+.ax-modern-shell .ax-lgd-lookup__results button small {
+  grid-column: 1;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.ax-modern-shell .ax-lgd-lookup__results button svg,
+.ax-modern-shell .ax-lgd-lookup__results button>span {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  color: var(--ax-pds-accent);
+  font-size: 10px;
+}
+.ax-modern-shell .ax-lgd-lookup__results p {
+  margin: 0;
+  padding: 10px;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+}
+.ax-modern-shell .ax-lgd-lookup__attach {
+  justify-self: start;
+  border-color: var(--ax-pds-accent);
+  color: var(--ax-pds-accent);
+}
+.ax-modern-shell .ax-lgd-lookup__attach:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.ax-modern-shell .ax-lgd-lookup__selected {
+  margin: 0;
+  color: var(--ax-pds-text);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.ax-modern-shell .ax-lgd-lookup__attached {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--ax-pds-accent) 35%, var(--ax-pds-line));
+  border-radius: 5px;
+  background: var(--ax-pds-accent-soft);
+  color: var(--ax-pds-text);
+}
+.ax-modern-shell .ax-lgd-lookup__attached>svg {
+  flex: 0 0 auto;
+  color: var(--ax-pds-accent);
+}
+.ax-modern-shell .ax-lgd-lookup__attached>div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ax-modern-shell .ax-lgd-lookup__attached strong {
+  font-size: 11px;
+}
+.ax-modern-shell .ax-lgd-lookup__attached span,
+.ax-modern-shell .ax-lgd-lookup__attached small {
+  overflow-wrap: anywhere;
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.ax-modern-shell .ax-lgd-lookup__status {
+  margin: 0;
+  color: var(--ax-pds-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.ax-modern-shell .ax-lgd-lookup__source {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ax-pds-line);
+  color: var(--ax-pds-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.ax-modern-shell .ax-lgd-lookup__source>div {
+  display: flex;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.ax-modern-shell .ax-lgd-lookup__source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ax-pds-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ax-modern-shell .ax-lgd-lookup__source small {
+  color: var(--ax-pds-muted);
+  font-size: 9px;
+}
+@media (max-width: 720px) {
+  .ax-modern-shell .ax-lgd-lookup {
+    padding: 11px;
+  }
+  .ax-modern-shell .ax-lgd-lookup__heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ax-modern-shell .ax-lgd-lookup__toggle {
+    width: 100%;
+  }
+  .ax-modern-shell .ax-lgd-lookup__cascade {
+    grid-template-columns: 1fr;
+  }
+  .ax-modern-shell .ax-lgd-lookup__pin {
+    grid-template-columns: 1fr;
+  }
+  .ax-modern-shell .ax-lgd-lookup__pin .secondary-button {
+    width: 100%;
+    justify-content: center;
+  }
+  .ax-modern-shell .ax-lgd-lookup__attach {
+    width: 100%;
+    justify-self: stretch;
+  }
+}
