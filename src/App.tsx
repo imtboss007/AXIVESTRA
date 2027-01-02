@@ -14,6 +14,7 @@ import WhatsAppScheduler from "./WhatsAppScheduler";
 import type { WhatsAppExportImportPayload } from "./WhatsAppExportImporter";
 import DocumentSynopsisStudio from "./DocumentSynopsisStudio";
 import RecordLocationPicker, { type SelectedRecordLocation } from "./RecordLocationPicker";
+import type { SelectedIndianJurisdiction } from "./IndianJurisdictionLookup";
 import AssetPortfolioEditor from "./AssetPortfolioEditor";
 import { captureReliableDeviceLocation, reverseGeocodeRecordLocation, type RecordGpsFix } from "./lib/record-location";
 import { createAssetUnit, parseAssetUnits, serializeAssetUnits } from "./lib/asset-units.mjs";
@@ -4108,6 +4109,36 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
       ? "Map/GPS point saved (±"+location.accuracyMeters+" m). The manual address was not changed."
       : "Map point saved separately. The manual address was not changed.");
   };
+  const applyIndianJurisdiction=(jurisdiction:SelectedIndianJurisdiction)=>{
+    setForm(previous=>({
+      ...previous,
+      moduleData:{
+        ...previous.moduleData,
+        __lgdSource:jurisdiction.source,
+        __lgdApiVersion:jurisdiction.apiVersion,
+        __lgdJurisdiction:jurisdiction.label,
+        __lgdCodes:jurisdiction.codes,
+        __lgdStateCode:String(jurisdiction.state.code),
+        __lgdStateName:jurisdiction.state.name,
+        __lgdDistrictCode:jurisdiction.district?String(jurisdiction.district.code):"",
+        __lgdDistrictName:jurisdiction.district?.name||"",
+        __lgdSubdistrictCode:jurisdiction.subdistrict?String(jurisdiction.subdistrict.code):"",
+        __lgdSubdistrictName:jurisdiction.subdistrict?.name||"",
+        __lgdSubdistrictType:jurisdiction.subdistrict?.type||"",
+        __lgdVillageCode:jurisdiction.village?String(jurisdiction.village.code):"",
+        __lgdVillageName:jurisdiction.village?.name||"",
+        __lgdVillageNativeName:jurisdiction.village?.nativeName||"",
+        __lgdVillageCategory:jurisdiction.village?.category||"",
+        __lgdPincode:jurisdiction.pincode||"",
+        __lgdSourceUrl:jurisdiction.sourceUrl,
+        __lgdDocumentationUrl:jurisdiction.documentationUrl,
+        __lgdDataGeneratedAt:jurisdiction.dataGeneratedAt,
+        __lgdAttribution:jurisdiction.attribution,
+        __lgdLicence:jurisdiction.licenceName
+      }
+    }));
+    setGpsStatus("Official administrative jurisdiction attached. Your manual street address and GPS coordinates were not changed. Confirm the village against the property documents.");
+  };
   const useResolvedGpsAddress=()=>{
     if(!gpsResolvedAddress)return;
     update("location",gpsResolvedAddress);
@@ -4376,7 +4407,7 @@ function PropertyForm({defaultModule,availableModules,customModules=[],propertie
             <button type="button" className="secondary-button" onClick={useResolvedGpsAddress}>Use this address</button>
           </div>}
           {gpsStatus && <small className="ax-gps-status" role="status" aria-live="polite">{gpsStatus}</small>}
-          {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onClose={()=>setMapPickerOpen(false)}/>}
+          {mapPickerOpen && <RecordLocationPicker initialLatitude={gpsLatitude} initialLongitude={gpsLongitude} initialAddress={form.location} onSelect={applyMapLocation} onSelectJurisdiction={applyIndianJurisdiction} onClose={()=>setMapPickerOpen(false)}/>}
         </div>
       </div>
     </section>
