@@ -13,7 +13,9 @@ AXIVESTRA is designed around four connected layers:
 3. **Asset and decision intelligence** — explainable portfolio/exposure views, capital movement, pipeline health, counterparty concentration, deadlines, risk signals, data completeness and decision readiness.
 4. **Execution** — tasks, follow-ups, approvals, communications and auditable next actions.
 
-**Important scope boundary:** figures labelled as live in the app are derived from records currently stored in the AXIVESTRA workspace. This does not mean that external market feeds, title/registry data, global investor databases, court systems, sanctions/KYC providers or third-party valuation systems are connected. Investor Relations currently provides a workspace for managing entered investor records; it is not yet a globally sourced investor-intelligence database. A recorded value/exposure total is not a verified net asset value, market valuation or consolidated balance sheet.
+**Important scope boundary:** figures labelled as live in the app are derived from records currently stored in the AXIVESTRA workspace. A read-only Indian Local Government Directory (LGD) jurisdiction lookup is now available for six states, but it supplies administrative reference codes only. It does not verify land title, ownership, survey boundaries, encumbrances, GPS position or valuation. External market feeds, title/registry verification, global investor databases, court systems, sanctions/KYC providers and third-party valuation systems are not connected. Investor Relations currently provides a workspace for managing entered investor records; it is not yet a globally sourced investor-intelligence database. A recorded value/exposure total is not a verified net asset value, market valuation or consolidated balance sheet.
+
+See [Indian LGD jurisdiction integration](docs/integrations/INDIA_LGD_JURISDICTION.md) for the source, six-state coverage, provenance and limitations.
 
 See [AXIVESTRA-PRODUCT-ARCHITECTURE.md](AXIVESTRA-PRODUCT-ARCHITECTURE.md) for the canonical product definition, current maturity assessment, target architecture and delivery gates.
 
@@ -21,6 +23,7 @@ See [AXIVESTRA-PRODUCT-ARCHITECTURE.md](AXIVESTRA-PRODUCT-ARCHITECTURE.md) for t
 
 - Seventeen workspaces: Property Sale, Property Loans, JV / JDA / JD, SR Rate Settlement, Agricultural Land, Commercial Land, Sharing Property, Startup, Equity, Unsecured Company Loan, Personal Loan, Housing Loan, House Purchase, Litigation, Fund & Portfolio Management, Investor Relations, and Compliance & KYC.
 - Property records with module, location, value, status, contact, and notes.
+- Optional Indian administrative-jurisdiction lookup by state, district, mandal/taluk, village or PIN, storing LGD codes and source snapshot separately from address and GPS.
 - Contact register for buyers, sellers, brokers, lawyers, lenders, tenants, developers, and others.
 - Master contact intelligence: multiple standard/custom roles, profession, employer, designation, business type, associated company, optional income sources, email/address and referral context.
 - Phone-match duplicate warning before creating a contact; records are not silently merged.
