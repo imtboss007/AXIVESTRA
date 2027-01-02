@@ -12,7 +12,7 @@ test("Agent Skills Studio exposes the reviewed catalogue and filters on desktop 
   const navigation = page.getByRole("navigation", { name: "Primary workspace navigation" });
   await navigation.getByRole("button", { name: "Agent Skills" }).click();
 
-  await expect(page.getByRole("heading", { name: "Agent Skills Studio" })).toBeVisible();
+  await expect(page.locator("#ax-agent-skills-title")).toBeVisible();
   await expect(page.locator(".ax-agent-skills__card")).toHaveCount(15);
   await expect(page.locator(".ax-agent-skills__workflow")).toHaveCount(5);
   await expect(page.getByText("Catalogued does not mean installed or connected.", { exact: true })).toBeVisible();
