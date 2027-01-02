@@ -17,6 +17,8 @@ AXIVESTRA is designed around four connected layers:
 
 See [Indian LGD jurisdiction integration](docs/integrations/INDIA_LGD_JURISDICTION.md) for the source, six-state coverage, provenance and limitations.
 
+See [Agent Skills Studio](docs/integrations/AGENT_SKILLS_STUDIO.md) for the 15 source-reviewed agent skills, licence decisions, product-fit boundaries and copyable AXIVESTRA workflows. These are catalogue references and task briefs; third-party skills are not auto-installed or executed in the app.
+
 See [AXIVESTRA-PRODUCT-ARCHITECTURE.md](AXIVESTRA-PRODUCT-ARCHITECTURE.md) for the canonical product definition, current maturity assessment, target architecture and delivery gates.
 
 ## Included workspaces
