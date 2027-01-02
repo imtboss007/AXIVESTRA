@@ -26,6 +26,7 @@ import RelationshipIntelligencePanel from "./RelationshipIntelligencePanel";
 import CrossWorkspaceNetworkPanel from "./CrossWorkspaceNetworkPanel";
 import CapitalIntelligence from "./CapitalIntelligence";
 import ModuleWorkbench from "./ModuleWorkbench";
+import AgentSkillsStudio from "./AgentSkillsStudio";
 import WorkspaceProspectDiscovery from "./WorkspaceProspectDiscovery";
 import SharingPropertyWorkspace from "./SharingPropertyWorkspace";
 import CustomModuleBuilder from "./CustomModuleBuilder";
@@ -49,7 +50,7 @@ import {
   Search, Plus, ArrowUpRight, Clock3, CheckCircle2, Menu, X, ChevronDown,
   Trash2, Phone, CalendarDays, CircleCheck, Pencil, Download,
   Rocket, PieChart, BriefcaseBusiness, UserRound, House, Scale, ShieldCheck, ClipboardCheck,
-  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2, Inbox
+  BrainCircuit, Workflow, ListTodo, Orbit, Network, Palette, MapPin, LocateFixed, FileSearch, FolderPlus, Share2, Inbox, Sparkles
 } from "lucide-react";
 import UIExperienceStudio from "./UIExperienceStudio";
 import WorkAssignmentDirectory from "./WorkAssignmentDirectory";
@@ -167,6 +168,7 @@ const navigation = [
   { name: "Capital Intelligence", icon: Network },
   { name: "AXIVESTRA Shift", icon: Workflow },
   { name: "UI Experience Studio", icon: Palette },
+  { name: "Agent Skills Studio", label: "Agent Skills", icon: Sparkles },
   { name: "All Properties", icon: LandPlot },
   { name: "Contacts", icon: Users },
   { name: "Follow-up Registry", icon: ListTodo },
@@ -3505,6 +3507,7 @@ export default function App({ company, userId, personalUserId, onSignOut, onSwit
           </section>}
           
 {active === "Capital Intelligence" && <CapitalIntelligence records={capitalIntelligenceRecords} onChange={setCapitalIntelligenceRecords} companyId={company?.id || ""} companyRole={company?.role} moduleOptions={modules.map(item=>item.name)} />}
+          {active === "Agent Skills Studio" && <AgentSkillsStudio />}
 
           {active === "Sharing Property" && <WorkspaceProspectDiscovery
             moduleName="Sharing Property"
