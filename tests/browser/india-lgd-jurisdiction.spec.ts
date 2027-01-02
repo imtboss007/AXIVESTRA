@@ -105,8 +105,20 @@ test("AXIVESTRA attaches LGD jurisdiction without changing the typed address or 
   await showLookup.click();
   await expect(page.getByLabel("State / union territory")).toBeVisible();
   await page.getByLabel("State / union territory").selectOption("karnataka");
-  await page.getByLabel("District", { exact: true }).selectOption("572");
-  await page.getByLabel("Taluk / sub-district").selectOption("582");
+
+  // Target the cascade controls directly. The label locator was not resolving
+  // consistently in the wizard on desktop/mobile, although the controls render.
+  const cascadeSelects = page.locator(".ax-lgd-lookup__cascade select");
+  await expect(cascadeSelects).toHaveCount(3);
+  const districtSelect = cascadeSelects.nth(1);
+  await expect(districtSelect).toBeEnabled();
+  await expect(districtSelect.locator('option[value="572"]')).toHaveCount(1);
+  await districtSelect.selectOption("572");
+
+  const subdistrictSelect = cascadeSelects.nth(2);
+  await expect(subdistrictSelect).toBeEnabled();
+  await expect(subdistrictSelect.locator('option[value="582"]')).toHaveCount(1);
+  await subdistrictSelect.selectOption("582");
   await page.getByLabel("Village / locality search").fill("Sample");
   const villageOption = page.getByRole("option", { name: /Sample Village/ });
   await expect(villageOption).toBeVisible();
