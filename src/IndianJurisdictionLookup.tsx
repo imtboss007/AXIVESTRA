@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Building2, Check, ChevronDown, ExternalLink, MapPin, Search, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Search, ShieldCheck } from "lucide-react";
 import {
   buildIndiaLgdSelection,
   loadIndiaLgdDistrict,
