@@ -267,7 +267,7 @@ export const agentSkillWorkflows = [
   {
     id: "market-intelligence",
     title: "Market and growth research",
-    skills: ["last30days", "marketingskills", "claude-seo", "paid-ads"],
+    skills: ["last30days", "marketing-skills", "claude-seo", "paid-ads"],
     summary: "A research-only workflow; sources and account access must be approved separately.",
     prompt: "Prepare an evidence-based market/growth brief for AXIVESTRA using only approved public sources and supplied account exports. Separate source facts, opinions and analysis. Include exact event and publication dates, citations, coverage gaps and required credentials. Do not activate paid APIs, connect advertising accounts, change budgets or claim a dataset is complete."
   }
