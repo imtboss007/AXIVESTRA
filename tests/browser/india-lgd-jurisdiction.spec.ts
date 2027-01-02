@@ -128,10 +128,13 @@ test("AXIVESTRA attaches LGD jurisdiction without changing the typed address or 
   await expect(page.getByText("Sample Village, Bengaluru North, Bengaluru Urban, Karnataka")).toBeVisible();
 
   await page.getByRole("button", { name: "Close map" }).click();
+  const wizardNext = page.locator(".ax-property-wizard .ax-property-wizard-next");
   for (let step = 0; step < 4; step += 1) {
-    await page.locator(".ax-property-wizard .primary-button").click();
+    await expect(wizardNext).toBeVisible();
+    await wizardNext.click();
   }
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("property-form-step-title")).toHaveText("Next steps & save");
+  await wizardNext.click();
 
   await expect(page.locator(".ax-property-wizard")).toHaveCount(0);
   const saved = await page.evaluate(id => {
